@@ -39,7 +39,7 @@ function PersonForm(m: Holders<Model>) {
   return <form>
     <TextBox p label="Name:"  required value={m.name} autoComplete="name" placeholder="First Last"/>
     <TextBox p label="Age:"            value={age}    type="number"
-             parse={text => (age.set(parseFloat(text)), age.get)}/>
+             parse={text => (age.set(parseFloat(text)), age.get())}/>
     <DateBox p label="Birthdate:"      value={m.birthdate} autoComplete="bday"/>
     <TextBox p label="Address:"        value={m.address}  autoComplete="address-line1"/>
     <TextBox p label="City:"           value={m.city}     autoComplete="address-level2" maxLength={30}/>
@@ -52,8 +52,8 @@ function PersonForm(m: Holders<Model>) {
     <ColorPicker p label="Favorite color:" value={m.color}
                error={m.color.get[1] < '9' ? "That color is ugly. It needs more red!" : ""}/>
     <Label p label={<span>Gender <b>(read-only)</b></span>}>
-      <Radio label="Male" value={{get: false}}/>{" "}
-      <Radio label="Female" value={{get: true}}/>
+      <Radio label="Male" value={{ get() { return false; } }}/>{" "}
+      <Radio label="Female" value={{ get() { return true; } }}/>
     </Label>
   </form>;
 }
@@ -61,7 +61,7 @@ function PersonForm(m: Holders<Model>) {
 function asAge(date: Holder<Date|undefined>): Holder<number> {
   const msPerYear = 1000*60*60*24*365.2422; // milliseconds per year
   let age = {
-    get get() {
+    get() {
       if (date.get)
         return Math.floor((new Date() as any - (date.get as any)) / msPerYear);
     },
@@ -69,8 +69,8 @@ function asAge(date: Holder<Date|undefined>): Holder<number> {
       console.log(value);
       if (!(value === value) || value < 0 || value > 500)
         throw new Error("Invalid age (should be between 0 and 500).");
-      let changeInYears = (age.get || 0) - value;
-      let newDate = date.get || new Date();
+      let changeInYears = (age.get() || 0) - value;
+      let newDate = date.get() || new Date();
       newDate.setFullYear(newDate.getFullYear() + changeInYears);
       date.set(newDate);
     }
@@ -89,7 +89,7 @@ interface FormState {
   happiness: number;
   code: string;
   date?: Date;
-  ready?: boolean;
+  ready: boolean;
 }
 
 class StatefulForm extends React.Component<{}, FormState>
@@ -102,6 +102,7 @@ class StatefulForm extends React.Component<{}, FormState>
       fruit: undefined,
       happiness: 1,
       date: undefined,
+      ready: false,
       code: '.class Foo extends Base {\n  prefix := ""\n  constructor(@public bar: int) => {}\n  toString() => prefix + bar.toString()\n}',
     };
   }

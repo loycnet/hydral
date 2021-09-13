@@ -421,7 +421,7 @@ export interface FileButtonAttributes extends ButtonAttributes {
 //////////////////////////////////////////////////////////////////////////////////////////////
 // Some of these just guard against mistakes by not crashing if `value` is missing
 function getValue<T>(props: { value: HolderGet<T> }): T {
-  return typeof props.value === 'object' ? props.value.get : "(invalid)" as any as T;
+  return typeof props.value === 'object' ? props.value.get() : "(invalid)" as any as T;
 }
 function isDisabled<T>(props: { disabled?: boolean, value?: HolderGet<T> }): boolean {
   return props.disabled || !(props.value && props.value.set);
@@ -781,7 +781,10 @@ export function CheckBox(props: InputAttributes<boolean>)
  */
 export function Radio<T>(props: RadioAttributesWorkaround<T>)
 {
-  return renderInput(props, "radio", LabelAttrsAndIs, {
+  // 2021-09: an "is" attribute of type string was recently added to React.HTMLAttributes<T>
+  // (and to HTML itself, evidently) so RadioAttributesWorkaround<T> no longer implicitly 
+  // converts to its base interface InputAttributesBase.
+  return renderInput(props as InputAttributesBase, "radio", LabelAttrsAndIs, {
     checked: props.is !== undefined ? getValue(props) == props.is : !!getValue(props),
     onChange: (e: any) => {
       if (e.target.checked)

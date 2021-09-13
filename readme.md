@@ -24,12 +24,12 @@ The getter/setter bundle is called `Holder<T>`:
 
     /** A wrapper around a value. */
     export type Holder<T> = {
-      readonly get: T;
+      get(): T;
       set: (newValue: T) => void;
     }
 
 
-If `cacheSize` is a `Holder<number>` object, `cacheSize.get` returns the current value and `cacheSize.set(v)` is called to update `cacheSize` with a new value. This package includes three kinds of holders, and you add your own as necessary.
+If `cacheSize` is a `Holder<number>` object, `cacheSize.get()` returns the current value and `cacheSize.set(v)` is called to update `cacheSize` with a new value. This package includes three kinds of holders, and you add your own as necessary.
 
 This library consists of two very small parts:
 
@@ -72,7 +72,7 @@ function PersonForm(m: Holders<Model>) {
   return <form>
     <TextBox p label="Name:"  required value={m.name} autoComplete="name" placeholder="First Last"/>
     <TextBox p label="Age:"            value={age}    type="number"
-             parse={text => (age.set(parseFloat(text)), age.get)}/>
+             parse={text => (age.set(parseFloat(text)), age.get())}/>
     <DateBox p label="Birthdate:"      value={m.birthdate} autoComplete="bday"/>
     <TextBox p label="Address:"        value={m.address}  autoComplete="address-line1"/>
     <TextBox p label="City:"           value={m.city}     autoComplete="address-level2" maxLength={30}/>
@@ -80,13 +80,13 @@ function PersonForm(m: Holders<Model>) {
     <TextBox p label="Email address:"  value={m.email}  type="email" autoComplete="email"/>
     <p>
       <LabelSpan><CheckBox label="Married"  value={m.married} labelAfter={true}/></LabelSpan>
-      {m.married.get ? <CheckBox label="With Children" value={m.haveChildren}/> : undefined}
+      {m.married.get() ? <CheckBox label="With Children" value={m.haveChildren}/> : undefined}
     </p>
     <ColorPicker p label="Favorite color:" value={m.color}
-               error={m.color.get[1] < '9' ? "That color is ugly. It needs more red!" : ""}/>
+               error={m.color.get()[1] < '9' ? "That color is ugly. It needs more red!" : ""}/>
     <Label p label={<span>Gender <b>(read-only)</b></span>}>
-      <Radio label="Male" value={{get: false}}/>{" "}
-      <Radio label="Female" value={{get: true}}/>
+      <Radio label="Male" value={{ get() { return false; } }}/>{" "}
+      <Radio label="Female" value={{ get() { return true; } }}/>
     </Label>
   </form>;
 }
@@ -98,15 +98,15 @@ This form was clearly designed by an idiot, since there is _both_ an "Age" _and_
 function asAge(date: Holder<Date|undefined>): Holder<number> {
   const msPerYear = 1000*60*60*24*365.2422; // milliseconds per year
   let age = {
-    get get() {
-      if (date.get)
-        return Math.floor((new Date() as any - (date.get as any)) / msPerYear);
+    get() {
+      if (date.get())
+        return Math.floor((new Date() as any - (date.get() as any)) / msPerYear);
     },
     set(value: number) {
       if (!(value === value) || value < 0 || value > 200)
         throw new Error("Invalid age");
-      let changeInYears = (age.get || 0) - value;
-      let newDate = date.get || new Date();
+      let changeInYears = (age.get() || 0) - value;
+      let newDate = date.get() || new Date();
       newDate.setFullYear(newDate.getFullYear() + changeInYears);
       date.set(newDate);
     }
@@ -199,6 +199,10 @@ Features
 
 Version history
 ---------------
+
+### v5.0.0 ###
+
+- Breaking: change the type of `Holder<T>.get` from `T` to `() => T` so that `Holder<T>` is a subinterface of the `IComputedValue<T>` interface of MobX. This change was made because MobX is the most appropriate state management library to use with this library. During upgrade, users will need to change `.get` to `.get()` throughout their codebase, and any custom holders must define a `get() {}` method instead of `get get() {}` (also, replace `get: value` with `get() { return value; }`).
 
 ### v4.0.0 ###
 

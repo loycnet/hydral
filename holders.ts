@@ -1,13 +1,13 @@
 /** A wrapper around a value. */
 export type Holder<T> = {
-  readonly get: T;
+  get: () => T;
   set: (newValue: T) => void;
 }
 
 /** A wrapper around a value. It's like Holder<T> except that the `set` function is 
  *  optional. If there's no `set` function, the holder is read-only. */
 export type HolderGet<T> = {
-  readonly get: T;
+  get: () => T;
   set?: (newValue: T) => void;
 }
 
@@ -43,14 +43,14 @@ function NewValueHolderClass(delayedWrite: boolean)
   class ValueHolder<T> implements Holder<T>
   {
     onChangingThis?: any;
+
     /** Initializes the ValueHolder. */
     constructor(protected value: T, protected onChanging?: OnChanging<Holder<T>, T, "value">, onChangingThis?: any) {
-      this.value = value;
       this.onChanging = onChanging;
       if (onChangingThis)
         this.onChangingThis = onChangingThis;
     }
-    get get() {
+    get() {
       return this.value;
     }
     set(newValue: T) {
@@ -115,11 +115,11 @@ function NewPropHolderClass<M, Props extends keyof M, This>(
     
     constructor(public attr: Props) { }
     
-    get get() {
+    get() {
       return this.model()[this.attr];
     }
     set(newValue: M[Props]) {
-      let oldValue = this.get;
+      let oldValue = this.get();
       if (onChange) {
         if (!delayedWrite)
           model[this.attr] = newValue;
@@ -129,7 +129,7 @@ function NewPropHolderClass<M, Props extends keyof M, This>(
         else if (!delayedWrite)
           return;
       }
-      if (this.get !== newValue)
+      if (this.get() !== newValue)
         model[this.attr] = newValue;
     }
   }
@@ -147,7 +147,7 @@ function NewPropHolderClass<M, Props extends keyof M, This>(
  *      var onChange = (attr:any, newVal:any, oldVal:any) => {
  *        console.log(attr + " changed from " + oldVal + " to " + newVal);
  *      };
- *      var foo = hold(this.state, "foo", onChange, false);
+ *      var foo = holdProp(this.state, "foo", onChange, false);
  * 
  *  If you want holders for several properties, and the same change handler 
  *  can be used for all of them, call holdProps instead (it saves memory).
@@ -185,7 +185,7 @@ type SetStateAction<S> = S | ((prevState: S) => S);
  *  Note: the state type T itself must not be a function type.
  */
 export function holdState<T>([value, setValue]: [T, (val: SetStateAction<T>) => void]): Holder<T> {
-  return { get: value, set: setValue };
+  return { get() { return value; }, set: setValue };
 }
 
 
@@ -206,14 +206,14 @@ function NewStateHolderClass<C extends Component<State>, Attrs extends keyof Sta
     
     constructor(public readonly attr: Attrs) { }
     
-    get get() {
+    get() {
       return this.component().state[this.attr];
     }
     setState(newValue: State[Attrs]) {
       return this.component().setState({ [this.attr]: newValue });
     }
     set(newValue: State[Attrs]) {
-      let oldValue = this.get;
+      let oldValue = this.get();
       if (onChange) {
         if (!delayedWrite)
           this.setState(newValue);
@@ -223,7 +223,7 @@ function NewStateHolderClass<C extends Component<State>, Attrs extends keyof Sta
         else if (!delayedWrite)
           return;
       }
-      if (this.get !== newValue)
+      if (this.get() !== newValue)
         this.setState(newValue);
     }
   }
@@ -242,8 +242,8 @@ function NewStateHolderClass<C extends Component<State>, Attrs extends keyof Sta
  *       return this.state[attr]; // tell the holder not to change state[attr]
  *     };
  *     let held = {
- *       foo: hold(this.state, "foo", onChange);
- *       bar: hold(this.state, "bar", onChange);
+ *       foo: holdProp(this.state, "foo", onChange);
+ *       bar: holdProp(this.state, "bar", onChange);
  *     }
  */
 export function holdStates<C extends Component<State>, Attr extends keyof State, State=C["state"]>
