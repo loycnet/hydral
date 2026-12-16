@@ -200,6 +200,15 @@ Features
 Version history
 ---------------
 
+### v5.0.1 ###
+
+This is the last release of `holders`. Development continues in the `@holders/*` packages, starting over at version 1.0.0 with `@holders/core`.
+
+- Add a `TSet` type parameter: `Holder<T, TSet = T>` and `HolderGet<T, TSet = T>` let `set` accept a different type than `get()` returns.
+- `TextBox` and `TextArea` are now function components that use hooks, so React 16.8 or later is required.
+- Bug fix: `hold(value)` returned `{ get: value }`, which is not a valid holder since v5.0.0.
+- Bug fix: when the `error` prop of a form element was a holder, the element displayed its `get` function instead of the error message.
+
 ### v5.0.0 ###
 
 - Breaking: change the type of `Holder<T>.get` from `T` to `() => T` so that `Holder<T>` is a subinterface of the `IComputedValue<T>` interface of MobX. This change was made because MobX is the most appropriate state management library to use with this library. During upgrade, users will need to change `.get` to `.get()` throughout their codebase, and any custom holders must define a `get() {}` method instead of `get get() {}` (also, replace `get: value` with `get() { return value; }`).

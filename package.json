@@ -1,6 +1,6 @@
 {
   "name": "holders",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "A tiny library to help you construct React user interfaces quickly & easily",
   "main": "elements",
   "typings": "elements",
