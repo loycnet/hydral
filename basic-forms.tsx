@@ -1,8 +1,5 @@
-import {createElement, Component, HTMLAttributes, ComponentElement, ChangeEvent} from "react";
+import {createElement, useState, useRef, HTMLAttributes, ChangeEvent} from "react";
 import {HolderGet} from './holders';
-
-/* @jsx h */
-var h = createElement;
 
 /** Labeling properties that can be attached to labelable elements such as
  *  Label, TextBox, TextArea, CheckBox, Radio, Button, and Slider. 
@@ -276,13 +273,6 @@ export interface SliderAttributes extends InputAttributes<number> {
 /** Attributes supported by ColorPicker and its underlying `<input type="color">` element. */
 export interface ColorPickerAttributes extends InputAttributes<string> {}
 
-interface BaseInterface<T> {}
-interface DerivedInterface_<T> extends BaseInterface<T> {
-  type?: "text"|"url"|"tel"|"email"|"password"|"number"|"search"|"color"|
-         "time"|"date"|"datetime"|"datetime-local"|"month"|"week"|"hidden";
-  /* ... other props */
-}
-
 export interface TextAttributesBase<T> extends InputAttributes<T> {
   /** A function that parses the input string into the internal format
    *  expected by the model. This function is called on every keypress. 
@@ -315,7 +305,7 @@ export interface TextAttributesBase<T> extends InputAttributes<T> {
   showErrorEarly?: boolean;
 }
 
-type Parse<T> = (this: TextBase<T, TextAttributesBase<T>>, input:string, oldValue: T) => T|Error;
+type Parse<T> = (input:string, oldValue: T) => T|Error;
 
 /** TypeScript 3.x can no longer infer T when TextInputAttributes<T> is used. Using this instead. */
 export type TextInputAttributesWorkaround<T> = TextInputAttributes_<T> & {parse?: Parse<T>, stringify?: (t:T) => string};
@@ -455,120 +445,94 @@ const LabelAttrsAndIs = { ...LabelAttrs, is:T };
 
 interface TextBaseState { tempText?: string, hasFocus?: boolean, hadError?: boolean, parseError?: string }
 
-// Base class of TextBox and TextArea. Also used by DateBox and TimeBox.
-abstract class TextBase<T extends {}, Props extends TextAttributesBase<T>> 
-       extends Component<Props, TextBaseState>
+// Shared implementation of TextBox and TextArea. Also used by DateBox and TimeBox.
+function useTextBase<T>(props: TextAttributesBase<T>, tag: "input"|"textarea")
 {
-  protected abstract chooseTag(p2: any): string;
-  
-  state: TextBaseState = {}
-  inputElement?: HTMLInputElement|HTMLTextAreaElement|null;
-  keepBadText()    { return getEither(this.props, options.validation, "keepBadText"); }
-  showErrorEarly() { return getEither(this.props, options.validation, "showErrorEarly"); }
-  
-  render() {
-    let props = this.props, state = this.state, el = this.inputElement;
-    let inputProps = omit(props, LabelAttrsAndParse) as React.DetailedHTMLProps<React.InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>;
-    inputProps.value = state.tempText != null ? state.tempText : this.asStr(getValue(props), props.stringify);
-    inputProps.disabled = isDisabled(props);
-
-    this.addHandlers(inputProps);
-
-    let tag = this.chooseTag(inputProps);
-    let error = this.getVisibleError();
-    if (error)
-      inputProps.className = (inputProps.className ? inputProps.className + " " : "") + "user-invalid";
-    if (el)
-      el.setCustomValidity(typeof error === 'string' ? error : "");
-
-    let type = tag === 'text' ? inputProps.type : tag;
-    return composeWithLabel(createElement(tag, inputProps, props.children), type, props, error || "");
-  }
-  asStr(val: T, stringify?: (t:T) => string) {
-    if (stringify)
-      return stringify(val);
-    return val != null ? val.toString() : "";
-  }
-  addHandlers(inputProps: React.DetailedHTMLProps<React.InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>) {
-    inputProps.onBlur = () => { // lost focus
-      let change: TextBaseState = { hasFocus: false, hadError: !!this.getError() };
-      if (!this.keepBadText())
-        change.tempText = undefined, change.parseError = "";
-      this.setState(change);
-    };
-    inputProps.onFocus = () => {
-      this.setState({ hasFocus: true });
-    };
-    inputProps.ref = el => {
-      let props = this.props;
-      if ((this.inputElement = el) && (this.state.hadError || getError(props)))
-        trySetError(props, el.validationMessage);
-      if (props.refInput)
-        props.refInput(el);
-    }
-    inputProps.onChange = (e: ChangeEvent<HTMLInputElement|HTMLTextAreaElement>) => {
-      let props = this.props, el = this.inputElement;
-      let value = e.target.value;
-      let changed = false;
-      let errorMsg: string | undefined;
-      if (props.parse) {
-        try {
-          var result = props.parse.call(this, (e.target as any).value, getValue(props));
-          if (!(result instanceof Error))
-            result = trySet(props, result) || result;
-        } catch(e) {
-          result = e;
-        }
-        
-        // Bug fix: in FireFox the user can change an <input type="number"> without giving 
-        // it focus. Avoid setting tempText without focus because it blocks external updates.
-        if (this.state.hasFocus || result instanceof Error)
-          this.setState({ tempText: value });
-      } else {
-        // If user did not provide a parse function, assume T is string
-        result = trySet(props, value as any as T) || value as any as T;
-      }
-      errorMsg = result instanceof Error ? result.message : undefined;
-
-      // Save the parse error. If there's no parse error, check for HTML5 error instead
-      this.setState({ parseError: errorMsg });
-      if (!errorMsg && props.error && (props.error as any).set && !el!.checkValidity())
-        errorMsg = el!.validationMessage;
-      trySetError(props, errorMsg || "");
-    };
-  }
-  getError() {
+  let [state, replaceState] = useState<TextBaseState>({});
+  let setState = (change: TextBaseState) => replaceState(s => ({ ...s, ...change }));
+  let elRef = useRef<HTMLInputElement|HTMLTextAreaElement|null>(null), el = elRef.current;
+  let keepBadText = getEither(props, options.validation, "keepBadText");
+  let showErrorEarly = getEither(props, options.validation, "showErrorEarly");
+  let currentError = () => {
     /* Sources of truth for error message:
        - Priority 1: props.error
        - Priority 2: state.parseError
        - Priority 3: validation message from browser
     */
-    let el = this.inputElement;
+    let el = elRef.current;
     if (el)
       el.setCustomValidity(""); // we only want the browser's built-in message here
-    return getError(this.props) || this.state.parseError || el && el.validationMessage;
-  }
-  getVisibleError() {
-    // Avoid bothering the user with an error message until TextBox loses focus.
-    let state = this.state;
-    if (this.showErrorEarly() || state.hadError || (state.parseError && !this.keepBadText())) {
-      return this.getError();
+    return getError(props) || state.parseError || el && el.validationMessage;
+  };
+
+  let inputProps = omit(props, LabelAttrsAndParse) as React.DetailedHTMLProps<React.InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>;
+  inputProps.value = state.tempText != null ? state.tempText : asStr(getValue(props), props.stringify);
+  inputProps.disabled = isDisabled(props);
+  inputProps.onBlur = () => { // lost focus
+    let change: TextBaseState = { hasFocus: false, hadError: !!currentError() };
+    if (!keepBadText)
+      change.tempText = undefined, change.parseError = "";
+    setState(change);
+  };
+  inputProps.onFocus = () => setState({ hasFocus: true });
+  inputProps.ref = (el: HTMLInputElement|null) => {
+    if ((elRef.current = el) && (state.hadError || getError(props)))
+      trySetError(props, el.validationMessage);
+    if (props.refInput)
+      props.refInput(el);
+  };
+  inputProps.onChange = (e: ChangeEvent<HTMLInputElement|HTMLTextAreaElement>) => {
+    let el = elRef.current, value = e.target.value, result: T|Error|void;
+    if (props.parse) {
+      try {
+        result = props.parse(value, getValue(props));
+        if (!(result instanceof Error))
+          result = trySet(props, result) || result;
+      } catch(e) {
+        result = e;
+      }
+      
+      // Bug fix: in FireFox the user can change an <input type="number"> without giving 
+      // it focus. Avoid setting tempText without focus because it blocks external updates.
+      if (state.hasFocus || result instanceof Error)
+        setState({ tempText: value });
     } else {
-      return "";
+      // If user did not provide a parse function, assume T is string
+      result = trySet(props, value as any as T) || value as any as T;
     }
-  }
+    let errorMsg = result instanceof Error ? result.message : undefined;
+
+    // Save the parse error. If there's no parse error, check for HTML5 error instead
+    setState({ parseError: errorMsg });
+    if (!errorMsg && props.error && (props.error as any).set && !el!.checkValidity())
+      errorMsg = el!.validationMessage;
+    trySetError(props, errorMsg || "");
+  };
+  if (tag === "input")
+    inputProps.type || (inputProps.type = "text");
+
+  // Avoid bothering the user with an error message until TextBox loses focus.
+  let error = showErrorEarly || state.hadError || (state.parseError && !keepBadText) ? currentError() : "";
+  if (error)
+    inputProps.className = (inputProps.className ? inputProps.className + " " : "") + "user-invalid";
+  if (el)
+    el.setCustomValidity(typeof error === 'string' ? error : "");
+
+  return composeWithLabel(createElement(tag, inputProps, props.children), tag, props, error || "");
+}
+function asStr<T>(val: T, stringify?: (t:T) => string): string {
+  return stringify ? stringify(val) : val != null ? (val as any).toString() : "";
 }
 
 // Render function for a non-text input element with associated <p>, <LabelSpan>, 
 // <InputSpan> and/or <ErrorSpan>, if applicable.
 function renderInput(p: InputAttributesBase, defaultType: string|undefined, excludeAttrs: object, attributes?: object)
 {
-  var inputProps = omit(p, excludeAttrs) as React.DetailedHTMLProps<React.InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>;
+  let inputProps = { ...omit(p, excludeAttrs), ...attributes } as React.DetailedHTMLProps<React.InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>;
   if (defaultType)
     inputProps.type || (inputProps.type = defaultType);
   inputProps.disabled = isDisabled(p);
   inputProps.ref = p.refInput;
-  assign(inputProps, attributes);
   return composeWithLabel(createElement("input", inputProps, p.children), inputProps.type, p, getError(p));
 }
 
@@ -619,21 +583,16 @@ function defaultComposer(el: JSX.Element, type: string|undefined, p: LabelProps,
         <TextBox label="Integer:" type="number" value={numberHolder} 
                  parse={s => parseInt(s) || new Error("Not an int")}/>
 */
-export class TextBox<T> extends TextBase<T, TextInputAttributesWorkaround<T>>
-{
-  protected chooseTag(p2: any) {
-    p2.type || (p2.type = "text");
-    return "input";
-  }
+export function TextBox<T>(props: TextInputAttributesWorkaround<T>) {
+  return useTextBase(props, "input");
 }
 
 /** A wrapper for `<textarea>` based on `Holder<T>` that supports 
     parsing and possibly invalid input. If T is not `string` then 
     the `parse` property is required. Can have a label.
  */
-export class TextArea<T> extends TextBase<T, TextAreaAttributesWorkaround<T>>
-{
-  protected chooseTag(p2: any) { return "textarea"; } 
+export function TextArea<T>(props: TextAreaAttributesWorkaround<T>) {
+  return useTextBase(props, "textarea");
 }
 
 /** A Date editor based on `<input type="date">`, with `props.value.get`
@@ -853,12 +812,3 @@ function omit(o: any, props: object): any {
   }
   return r;
 }
-
-/** Assigns all non-inherited properties from `obj` to `target`. */
-var assign = (Object as any).assign || (
-  (target: any, obj: any) => {
-    for (var k in obj)
-      if (Object.prototype.hasOwnProperty.call(obj, k))
-        target[k] = obj[k];
-    return target;
-  });
