@@ -1,0 +1,78 @@
+# holders
+
+This repo holds the `holders` npm package. `holders.ts` defines `Holder<T>` (a wrapper around a value with `get` and `set`) and functions that create holders (`holdValue`, `holdProp`, `holdProps`, `holdStates`, `holdState`). `basic-forms.tsx` defines HTML form elements bound to holders (`TextBox`, `TextArea`, `CheckBox`, `Radio`, `Slider`, ...). `elements.ts` re-exports both modules. Build with `npm run build`.
+
+Planned direction: a monorepo holding a renderer-neutral `holders` package (holder types, reactivity adapter, validation, units, widget prop contracts and logic hooks) plus "heads" that render the widgets, starting with `@holders/html` and `@holders/mui`.
+
+## The Programming Process (TPP)
+
+Follow the skill `the-programming-process`
+([SKILL.md](.agents/skills/the-programming-process/SKILL.md)) on every task that writes code,
+unless asked to "bypass" it or to "prototype". It covers planning, tests, the second pass (another
+agent reviews the code; `SKILL.second-pass.md` tells it how) and commit messages
+(`SKILL.commit-messages.md`). By default, commit after completing a feature or bug fix, and offer
+to push it. If your tool does not list the skill, find it with a Grep for `^description:` in
+`.agents/skills`.
+
+## Directives
+
+### Prime directives
+
+- Concise, elegant, reuseable and reused code are crucial to maximize agents' productivity. Concise does NOT mean minimizing newlines. Instead, follow the generalized DRY principle: factor code to avoid repeating patterns of any kind. When adding features, actively seek out similar functionality to find opportunities for code re-use. Make the code concise via in-function refactoring during the Second Pass. Do not without approval add large ancillary code blocks to handle special cases.
+- Care about Separation of Concerns and Information Hiding
+- To give reviewers a simpler diff, avoid unnecessary changes during tasks (but you can ignore added/removed BOMs)
+- NEVER USE `as any`. DO NOT USE `: any`. AVOID `as unknown as`.
+
+### Style directives
+
+- Put high-level code first and callers before callees (helper functions at bottom).
+  - Put nested functions at the bottom of the outer function or of the block it is called from.
+- Renaming something? If the file has that name, rename it too.
+- Wrap code before column 120 and comments before column 100
+- Naming:
+  - Use verb phrases for names of new functions: findFoo(), not fooLookup()
+  - Affixes: XIfY() = do X in case of Y, TryX() = "do X if possible" or "does not throw on failure", MaybeX() = do X if a condition to complex to describe in an IfY suffix holds; XCore() = XCore is the "core" of X() which does ancillary tasks like checking permissions
+  - Use Is/Are/Get prefix on getter functions, but React Components and fast property-like queries can use a noun: `double MinimumAt(timeIndex)`
+  - Indicate whether transforms are in-place or not (`reverse()` vs `getReversed()`)
+  - Very long names are OK on rarely-used symbols; very oft-used words/symbols can be abbreviated
+- Avoid one-liner loops/flow: spread `if (x) continue` and `for (let x of list) write(x)` over two lines
+- Prefer nesting over early exit, e.g. instead of
+
+    let c = list.find(...);
+    if (!c) break;
+    Change(c);
+    ...
+
+  write
+  
+    let c = list.find(...);
+    if (c) {
+        Change(c);
+        ...
+    }
+
+### Other
+
+- Use subagents more often when your task is large and context exceeds 100K tokens
+- Unless you're on a dedicated temporary worktree, other agents may be working in the same tree so prefer not to stash and never switch branches when the user didn't explicitly ask for it
+
+## Communication
+
+Always write clearly, plainly, and unambiguously:
+
+1. Prefer active voice to make the subject of each sentence explicit
+2. Prefer unabbreviated code symbols over English paraphrase or pronouns: the label options => `LabelProps`
+3. Be specific.
+4. Don't use mannered prose, e.g. avoid "gate" and similar metaphors, and prioritize clarity over concision: "keepBadText flows to useTextBase which now gates reverting on it" => "TextBox passes the new keepBadText prop to useTextBase, which leaves unparseable text in the box when it's true, instead of reverting it on blur".
+5. Talk like Peter Miller, Scott Alexander, Matt Yglesias, Spencer Greenberg or Julia Galef
+6. Label things with numbered codes that are unique within a conversation, so the user can refer to them unambiguously:
+  - P1, P2, ..., Pn: Numbered proposals or propositions
+  - F1...Fn: findings
+  - D1...Dn: decisions
+  - T1...Tn: tests
+  - B1...Bn: bugs
+  - S1...Sn: sections
+  - You can invent new series too
+7. Assume your human is unfamiliar with the code: you read (and wrote) it so they didn't have to. As you start a paragraph, share background info to help make sense of what comes next.
+8. When your speech was vague/ambiguous, follow up immediately with a clarifying example, parenthetical or ", I mean..."
+9. When writing plans, state where in the code each change will be made, and include member/function/type names with signatures.
