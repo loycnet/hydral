@@ -47,10 +47,10 @@ function PersonForm(m: Holders<Model>) {
     <TextBox p label="Email address:"  value={m.email}  type="email" autoComplete="email"/>
     <p>
       <LabelSpan><CheckBox label="Married"  value={m.married} labelAfter={true}/></LabelSpan>
-      {m.married.get ? <CheckBox label="With Children" value={m.haveChildren}/> : undefined}
+      {m.married.get() ? <CheckBox label="With Children" value={m.haveChildren}/> : undefined}
     </p>
     <ColorPicker p label="Favorite color:" value={m.color}
-               error={m.color.get[1] < '9' ? "That color is ugly. It needs more red!" : ""}/>
+               error={m.color.get()[1] < '9' ? "That color is ugly. It needs more red!" : ""}/>
     <Label p label={<span>Gender <b>(read-only)</b></span>}>
       <Radio label="Male" value={{ get() { return false; } }}/>{" "}
       <Radio label="Female" value={{ get() { return true; } }}/>
@@ -62,8 +62,8 @@ function asAge(date: Holder<Date|undefined>): Holder<number> {
   const msPerYear = 1000*60*60*24*365.2422; // milliseconds per year
   let age = {
     get() {
-      if (date.get)
-        return Math.floor((new Date() as any - (date.get as any)) / msPerYear);
+      if (date.get())
+        return Math.floor((new Date() as any - (date.get() as any)) / msPerYear);
     },
     set(value: number) {
       console.log(value);

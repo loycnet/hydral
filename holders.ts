@@ -71,9 +71,9 @@ function NewValueHolderClass(delayedWrite: boolean)
   return ValueHolder;
 }
 
-/** Returns a trivial read-only holder: `{ get: value }` */
+/** Returns a trivial read-only holder whose `get()` returns `value`. */
 export function hold<T>(value: T) {
-  return { get: value };
+  return { get() { return value; } };
 }
 
 /** Creates a wrapper around a value, implementing Holder<T> and providing change 
@@ -82,7 +82,7 @@ export function hold<T>(value: T) {
  *  and it is called after or before the change is made, depending on whether the
  *  delayedWrite constructor parameter is truthy.
  * 
- *  @param initialValue Initial value of the `get` property of the returned Holder<T>.
+ *  @param initialValue Initial value returned by `get()` on the returned Holder<T>.
  *  @param onChanging Change handler (see documentation of OnChanging)
  *  @param delayedWrite If true, changes are not written immediately but
  *         only after `onChanging` is called, and only if the new value is different (!==).
@@ -139,7 +139,7 @@ function NewPropHolderClass<M, Props extends keyof M, This>(
 }
 
 /** A helper function that bundles a getter and setter into a Holder object.
- *  For example, `holdProp(model, "foo").get` returns the value of `model.foo`, 
+ *  For example, `holdProp(model, "foo").get()` returns the value of `model.foo`, 
  *  and `holdProp(model, "foo").set("newVal")` changes the value of `model.foo`
  *  to "newVal". If a third argument `onChange` is provided, it is called 
  *  before, after, or instead of updating the model. For example, the 

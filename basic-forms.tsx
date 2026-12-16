@@ -34,7 +34,7 @@ export interface LabelProps {
    * 
    *  The elements in this library also watch for the HTML5 `validationMessage` associated
    *  with the element. If the error property `== null` (or if it is a `Holder` with 
-   *  `.get == null`), the HTML5 validation message will be shown instead. If this
+   *  `.get() == null`), the HTML5 validation message will be shown instead. If this
    *  property is a Holder and it has a setter, the input element will call the `.set()`
    *  function when an HTML5 validation error event occurs.
    */
@@ -425,7 +425,7 @@ function trySet<T>(props: { value: HolderGet<T> }, newValue: T): Error|void {
     }
 }
 function getError(p: { error?: any }): string | JSX.Element | undefined {
-  return p.error && (p.error.set || p.error.get) ? p.error.get : p.error;
+  return p.error && (p.error.set || p.error.get) ? p.error.get() : p.error;
 }
 function trySetError<T>(props: { error?: string | JSX.Element | HolderGet<string | JSX.Element> }, msg: string) {
   let error = props.error;
@@ -595,7 +595,7 @@ export function TextArea<T>(props: TextAreaAttributesWorkaround<T>) {
   return useTextBase(props, "textarea");
 }
 
-/** A Date editor based on `<input type="date">`, with `props.value.get`
+/** A Date editor based on `<input type="date">`, with `props.value.get()`
  *  interpreted in the UTC or local time according to the utc property
  *  (default: local time). Its user interface will vary between browsers.
  *  When the date is modified, the time is left unchanged, so a DateBox
@@ -663,11 +663,11 @@ export function dateToString(d: Date|undefined, utc?: boolean): string|undefined
 }
 
 /** A time editor for Date values based on `<input type="time">`, with 
- *  the `props.value.get` interpreted in the UTC or local time zone 
+ *  the `props.value.get()` interpreted in the UTC or local time zone 
  *  according to the value of the `utc` property (default: local time).
  *  Its user interface will vary between browsers. The date (non-time) 
  *  component is left unchanged, so TimeBox can be used together with 
- *  DateBox to edit a single instance of `Holder<Date>`. If `value.get`
+ *  DateBox to edit a single instance of `Holder<Date>`. If `value.get()`
  *  is `undefined`, the value of the `day` property is used as the 
  *  default day when the user selects a time; if `day` is undefined then
  *  the current date is used as the default. Can have a label.
@@ -709,7 +709,7 @@ export function parse24hTime(value: string|undefined, day?: Date, utc?: boolean)
 }
 
 /** Wrapper for `<input type="checkbox">` based on `Holder<boolean>`.
- *  `props.value.get` is the current checkbox value and 
+ *  `props.value.get()` is the current checkbox value and 
  *  `props.value.set()` is called when the checkbox changes. 
  *  Can have a label. Example: 
  * 
