@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const expectedFunctions = {
     '@holders/core': ['hold', 'holdValue', 'holdProp'],
+    '@holders/core/css': ['StyleEngine', 'parseSelector'],
     '@holders/html': ['TextBox', 'CheckBox', 'Slider'],
 };
 
@@ -21,4 +22,4 @@ for (const [packageName, functionNames] of Object.entries(expectedFunctions)) {
 }
 assert.equal(require('@holders/core').hold(7).get(), 7, 'the CommonJS build should work, too');
 
-console.log(`check-load: ${Object.keys(expectedFunctions).join(' and ')} load with import and require`);
+console.log(`check-load: ${Object.keys(expectedFunctions).join(', ')} load with import and require`);

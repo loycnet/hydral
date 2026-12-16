@@ -1,0 +1,103 @@
+# The CSS engine (`@holders/core/css`)
+
+Widgets are styled with CSS-like style objects in every head. The HTML head can hand those styles
+to the browser, but a head that renders some other way (canvas, WebGL, native widgets) needs
+something to decide which rules apply to each node and what the resulting values are. That is
+`StyleEngine`. It is a separate entry point, so that apps using only HTML heads never load it.
+
+```ts
+import { StyleEngine } from '@holders/core/css';
+
+const engine = new StyleEngine([headDefaults, theme], { viewport: { width, height }, onWarning: console.warn });
+const style = engine.computeStyle(node, parentStyle); // style.width, style.color, ...
+```
+
+The engine compiles style sheets when constructed and caches each node's style object. Treat style
+objects as immutable: pass a new `style` object when its declarations change, and
+construct a new engine when style sheets change. Updating `engine.viewport` takes effect on the next
+`computeStyle()` call.
+
+Pass the original computed parent style as `parentStyle`. The engine stores custom-property,
+root-font and unitless-line-height inheritance metadata outside the returned properties; copying
+or serializing the style loses that metadata.
+
+A head describes each widget or part of a widget as a `StyledNode`: its `type` (`TextBox`), its
+`part` name within its widget (`adornment`), its `classes`, its `states` (`hover`, `focus`,
+`invalid`...), its own `style`, and its `parent`.
+
+## The style language
+
+- **Properties** use React's camelCase names. In properties that take lengths, a number means
+  pixels; elsewhere it is a plain number (`opacity: 0.5`, `lineHeight: 1.5`).
+- **Selectors** are made of types (`TextBox`, capitalized), parts (`icon`, lowercase), classes
+  (`.big`), states (`:hover`, `:not(:disabled)`), `*` and `&`, joined by spaces (descendant) or
+  `>` (child). Commas separate selectors in keys. Parts match like CSS descendants, so
+  `'&:focus item'` means the `item` parts inside the node while it has focus.
+- **Nesting** works as in Sass: a key whose value is an object is a nested rule, `&` stands for
+  the enclosing selector, and a key without `&` means a descendant. In a node's own style, `&` means
+  the node.
+- **`extends`** lists names and mixins. A name (`'.button'` or `'TextBox'`) makes everything that
+  matches the rule also count as having that class or type, so all of that name's rules apply,
+  including nested ones and ones from later style sheets, as with Sass's `@extend`. Names work only
+  in a rule for a single class or type, or at the top of a node's own style. Cycles are errors. A
+  mixin (a style object) is copied in before the rule's own properties.
+- **The cascade:** a later style sheet beats an earlier one regardless of specificity, like CSS
+  `@layer`, and a node's own style beats all style sheets. Within a layer, higher specificity wins
+  (one point per type, part, class, state or `&`), then later source order. Node styles are ordered
+  from ancestors to descendants; at equal specificity, the nearer owner's rule wins.
+- **Inheritance:** text properties (`color`, `font*`, `lineHeight`, `textAlign`...) and custom
+  properties inherit. `inherit`, `initial` and `unset` work on every property.
+- **Custom properties** (`--accent`) work with `var(--accent)` and `var(--accent, fallback)`,
+  including inside shorthands. Custom properties in a `var()` cycle become invalid, including
+  cycles through unused fallbacks. Referencing an invalid variable uses the reference's fallback.
+- **Lengths:** `px`, `%`, `em`, `rem`, `vw`, `vh`, `dvw` and `dvh` (the last two equal `vw` and `vh`
+  outside browsers). `min()`, `max()` and `clamp()` work in any length property when their
+  arguments are all percentages or all absolute. In `width` and `height` they may also mix the two:
+  `width: 'min(100%, 600px)'` computes to `width: '100%'` plus `maxWidth: 600`.
+- **Colors:** hex, `rgb()`, `rgba()`, `hsl()`, `hsla()` (with commas or spaces), the named colors,
+  `transparent` and `currentColor`.
+- **Shorthands:** `margin`, `padding`, `inset`, `gap`, `flex`, `flexFlow`, `border`, `borderTop`
+  and the other sides, `borderWidth`, `borderStyle`, `borderColor`, `borderRadius` and
+  `textDecoration`.
+- **Initial values** follow Yoga, React Native's flexbox engine, where CSS's own initial values make
+  layout fragile: every node is a column flexbox with `position: relative`, `flexShrink: 0` and no
+  minimum size. The HTML head must apply the same defaults so that both behave alike.
+- **Errors** do not throw (except an `extends` cycle). An invalid value is skipped and reported to
+  `onWarning`, as browsers skip invalid CSS. A value that becomes invalid after `var()` substitution
+  acts as `unset`, without revealing earlier declarations; an invalid shorthand unsets all its
+  longhands. An invalid selector invalidates its entire comma-separated rule. Unknown properties
+  are reported but passed through as text, and a head can declare extra properties it supports
+  with `extraProperties`.
+
+Not supported yet: `@media`, `@container`, `calc()`, transitions, sibling combinators, `:has()`,
+attribute selectors and `!important`. Shadows, transforms and filters pass through as text, with
+`var()` resolved, for heads to interpret.
+
+The value parser does not implement CSS escapes, comments or token boundaries across variable
+substitutions. Store complete values, such as `'--size': '10px'` with `width: 'var(--size)'`, rather
+than appending a unit with `width: 'var(--number)px'`. Malformed `var()` syntax may also become
+invalid after cascading instead of being rejected before cascading, so avoid relying on earlier
+declarations behind a malformed variable reference.
+
+## Decisions (2026-12-16)
+
+> Is `'&:focus item'` the `item` parts inside a focused node, and is it right that parts match as
+> ordinary descendants? (D2)
+>
+> "yes"
+>
+> Not in version 1: `@media`, `@container`, `calc()` and transitions; parsing shadows, transforms,
+> gradients and filters; sibling combinators, `:has()`, attribute selectors and `!important`. (D3)
+>
+> "yes"
+>
+> Should `@media`/`@container` and `calc()` be required of every head, or optional?
+>
+> "mostly optional, except we may need a way to limit widgets so they can enlarge with their
+> containers without getting too big (I've often used min(), never max()). Probably best/easiest
+> not to support all the CSS units either?"
+>
+> "actually... I most often use min(_, 100dvw) or min(_, 100dvh) (and vw and vh before I knew about
+> dvw/h)"
+
+Hence `min()`, `max()` and `clamp()`, and the unit list above.

@@ -2,11 +2,17 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vitest/config';
 
-// Tests import @holders/core by name, as consumers do. The alias points that name at core's
-// sources, so tests never depend on a build.
+// Tests import @holders/core by name, as consumers do. The aliases point those names at core's
+// sources, so tests never depend on a build. They match whole names, because a plain string alias
+// would also rewrite the start of '@holders/core/css'.
+const coreSource = (path: string) => fileURLToPath(new URL(`@holders/core/src/${path}`, import.meta.url));
+
 export default defineConfig({
     resolve: {
-        alias: { '@holders/core': fileURLToPath(new URL('@holders/core/src/index.ts', import.meta.url)) },
+        alias: [
+            { find: /^@holders\/core$/, replacement: coreSource('index.ts') },
+            { find: /^@holders\/core\/css$/, replacement: coreSource('css/index.ts') },
+        ],
     },
     test: {
         environment: 'jsdom',

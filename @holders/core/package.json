@@ -33,6 +33,21 @@
         "types": "./dist/cjs/index.d.ts",
         "default": "./dist/cjs/index.js"
       }
+    },
+    "./css": {
+      "import": {
+        "types": "./dist/esm/css/index.d.ts",
+        "default": "./dist/esm/css/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/css/index.d.ts",
+        "default": "./dist/cjs/css/index.js"
+      }
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "css": ["./dist/cjs/css/index.d.ts"]
     }
   },
   "files": [
