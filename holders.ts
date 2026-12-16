@@ -1,14 +1,16 @@
-/** A wrapper around a value. */
-export type Holder<T> = {
+/** A wrapper around a value. `TSet` is the type accepted by `set`, which is
+ *  normally the same as `T` but can differ, e.g. a holder that normalizes its
+ *  input could be `Holder<string, string|number>`. */
+export type Holder<T, TSet = T> = {
   get: () => T;
-  set: (newValue: T) => void;
+  set: (newValue: TSet) => void;
 }
 
-/** A wrapper around a value. It's like Holder<T> except that the `set` function is 
- *  optional. If there's no `set` function, the holder is read-only. */
-export type HolderGet<T> = {
+/** A wrapper around a value. It's like Holder<T, TSet> except that the `set` 
+ *  function is optional. If there's no `set` function, the holder is read-only. */
+export type HolderGet<T, TSet = T> = {
   get: () => T;
-  set?: (newValue: T) => void;
+  set?: (newValue: TSet) => void;
 }
 
 /** Maps an interface to a collection of Holders. For example,
