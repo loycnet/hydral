@@ -1,0 +1,5 @@
+{
+  // Used by scripts/build-package.mjs, which adds the output settings.
+  "extends": "./tsconfig.json",
+  "exclude": ["src/**/*.test.*"]
+}

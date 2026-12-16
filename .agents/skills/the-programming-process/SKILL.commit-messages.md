@@ -46,8 +46,8 @@ Also,
 
 ## Structure
 
-1. Subject line: `<area>: <summary>`, where the area is a part of the repo of substantial size (`holders` for the
-   core package, `css`, `basic-forms`, `html`, `mui`, `demo`, `docs`...) and the summary is an action phrase, not a
+1. Subject line: `<area>: <summary>`, where the area is a part of the repo of substantial size (`core` for
+   `@holders/core`, `css`, `basic-forms`, `html`, `mui`, `demo`, `docs`...) and the summary is an action phrase, not a
    noun phrase: not "css: a selector parser" but "css: add a selector parser". Add an issue number in front if there
    is one (`#12 css: ...`).
 2. Superstructure: main, then Also; divide the work into a *main* work product and *ancillary* changes that the main

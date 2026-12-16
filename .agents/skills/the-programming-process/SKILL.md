@@ -43,16 +43,16 @@ Do TDD with vitest tests (can skip this for cosmetic changes & pure refactors):
 - Make helper functions to avoid code duplication or verbose tests.
 - Name bug fix tests `Bug_YYYY_MM_X` or `Regression_YYYY_MM_X`.
 - Verify that new tests fail unless you're already sure.
-- Keep `npm run build` green in the repo root, and also `npm test` and `npm run typecheck` once they exist.
+- Keep `npm run build`, `npm run typecheck`, `npm test` and `npm run check-load` green in the repo root.
 
 ### Implementation phase
 
 While making changes:
 
 - "When in Rome": mimic existing patterns.
-- Reuse shared functions/types (e.g. the `Holder` types and `hold*` functions in holders.ts). Put new code in the
-  lowest-level package it can reasonably go in: the core `holders` package rather than a head such as
-  `@holders/html`.
+- Reuse shared functions/types (e.g. the `Holder` types and `hold*` functions in
+  `@holders/core/src/holders.ts`). Put new code in the lowest-level package it can reasonably go in:
+  `@holders/core` rather than a head such as `@holders/html`.
 - Do not make major assumptions without confirmation. If necessary, stop and ask questions in the middle of
   implementation. Small assumptions are what timed questions are for: ask, keep working on independent parts, and
   check the answer before the dependent part.

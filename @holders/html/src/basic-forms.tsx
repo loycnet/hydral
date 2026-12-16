@@ -1,5 +1,5 @@
-import {createElement, useState, useRef, HTMLAttributes, ChangeEvent} from "react";
-import {HolderGet} from './holders';
+import {createElement, useState, useRef, HTMLAttributes, ChangeEvent, JSX} from "react";
+import {HolderGet} from '@holders/core';
 
 /** Labeling properties that can be attached to labelable elements such as
  *  Label, TextBox, TextArea, CheckBox, Radio, Button, and Slider. 
@@ -421,7 +421,7 @@ function trySet<T>(props: { value: HolderGet<T> }, newValue: T): Error|void {
     try {
       props.value.set(newValue);
     } catch(e) {
-      return e;
+      return getThrownError(e);
     }
 }
 function getError(p: { error?: any }): string | JSX.Element | undefined {
@@ -489,7 +489,7 @@ function useTextBase<T>(props: TextAttributesBase<T>, tag: "input"|"textarea")
         if (!(result instanceof Error))
           result = trySet(props, result) || result;
       } catch(e) {
-        result = e;
+        result = getThrownError(e);
       }
       
       // Bug fix: in FireFox the user can change an <input type="number"> without giving 
@@ -811,4 +811,8 @@ function omit(o: any, props: object): any {
     r[k] = o[k];
   }
   return r;
+}
+
+function getThrownError(thrown: unknown): Error {
+  return thrown instanceof Error ? thrown : new Error(String(thrown));
 }

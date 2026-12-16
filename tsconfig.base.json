@@ -1,0 +1,16 @@
+{
+  // Settings shared by every package in this workspace; each package's tsconfig.json extends it.
+  // scripts/build-package.mjs adds the settings that only the build needs.
+  "compilerOptions": {
+    "target": "es2020",
+    "lib": ["es2020", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  }
+}

@@ -1,8 +1,15 @@
 # holders
 
-This repo holds the `holders` npm package. `holders.ts` defines `Holder<T>` (a wrapper around a value with `get` and `set`) and functions that create holders (`holdValue`, `holdProp`, `holdProps`, `holdStates`, `holdState`). `basic-forms.tsx` defines HTML form elements bound to holders (`TextBox`, `TextArea`, `CheckBox`, `Radio`, `Slider`, ...). `elements.ts` re-exports both modules. Build with `npm run build`.
+This repo is an npm workspace holding the `@holders/*` packages; each folder is named after its package:
 
-Planned direction: a monorepo holding a renderer-neutral `holders` package (holder types, reactivity adapter, validation, units, widget prop contracts and logic hooks) plus "heads" that render the widgets, starting with `@holders/html` and `@holders/mui`.
+- `@holders/core`: `src/holders.ts` defines `Holder<T>` (a wrapper around a value with `get()` and `set()`) and functions that create holders (`holdValue`, `holdProp`, `holdProps`, `holdStates`, `holdState`).
+- `@holders/html`: `src/basic-forms.tsx` defines HTML form elements bound to holders (`TextBox`, `TextArea`, `CheckBox`, `Radio`, `Slider`, ...). `demo/` is a demo page: run `npm run build`, then `npm run demo -w @holders/html`.
+
+The root package.json is a private workspace root that is never published. In the root, `npm run build`, `npm run typecheck`, `npm test` and `npm run check-load` (which loads the built packages with both `import` and `require`) cover every package. Each package builds to `dist/esm` and `dist/cjs` via `scripts/build-package.mjs`.
+
+`@holders/core` replaces the `holders` package, whose last release was 5.0.1 (git tag `v5.0.1`).
+
+Planned direction: `@holders/core` becomes renderer-neutral (holder types, reactivity adapter, validation, units, widget prop contracts and logic hooks), and "heads" render the widgets, starting with `@holders/html` and `@holders/mui`.
 
 ## The Programming Process (TPP)
 

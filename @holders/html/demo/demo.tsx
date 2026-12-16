@@ -1,15 +1,10 @@
 import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import {createRoot} from 'react-dom/client';
 
-// *** When using the npm package, import 'holders', 'holders/holders', or 'holders/basic-forms' instead! ***
-import {holdValue, holdStates, holdProp, holdProps, holdAllProps, Holder, Holders} from './holders';
+// *** When using the npm packages, import '@holders/html' instead of '../src/index.js'! ***
+import {holdValue, holdStates, holdProp, holdProps, holdAllProps, Holder, Holders} from '@holders/core';
 import {TextBox, TextArea, ColorPicker, Label, LabelSpan, InputSpan, CheckBox,
-        Radio, Button, Slider, DateBox, DateTimeBox, options} from './basic-forms';
-
-/* @jsx h */
-var h = React.createElement;
-var createElement = React.createElement; // the code hasn't changed, but now TypeScript is calling createElement
-var useState = React.useState;
+        Radio, Button, Slider, DateBox, DateTimeBox, options} from '../src/index.js';
 
 options.errorSpan.emitEmptyForText = true;
 
@@ -30,7 +25,7 @@ class Model {
   color: string = "#bbff44";
   married: boolean = false;
   haveChildren: boolean = false;
-  error: string;
+  error: string = "";
 }
 
 // A simple form
@@ -58,16 +53,17 @@ function PersonForm(m: Holders<Model>) {
   </form>;
 }
 
-function asAge(date: Holder<Date|undefined>): Holder<number> {
+function asAge(date: Holder<Date|undefined>): Holder<number|undefined> {
   const msPerYear = 1000*60*60*24*365.2422; // milliseconds per year
   let age = {
     get() {
-      if (date.get())
-        return Math.floor((new Date() as any - (date.get() as any)) / msPerYear);
+      const birthdate = date.get();
+      if (birthdate)
+        return Math.floor((Date.now() - birthdate.getTime()) / msPerYear);
     },
-    set(value: number) {
+    set(value: number|undefined) {
       console.log(value);
-      if (!(value === value) || value < 0 || value > 500)
+      if (value === undefined || !(value === value) || value < 0 || value > 500)
         throw new Error("Invalid age (should be between 0 and 500).");
       let changeInYears = (age.get() || 0) - value;
       let newDate = date.get() || new Date();
@@ -196,4 +192,4 @@ class App extends React.Component<{model:Model}, Holders<Model> & {model:Holder<
   }
 }
 
-ReactDOM.render(<App model={new Model()}/>, document.getElementById('app'));
+createRoot(document.getElementById('app')!).render(<App model={new Model()}/>);

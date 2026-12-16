@@ -1,60 +1,29 @@
 {
-  "name": "holders",
-  "version": "5.0.1",
-  "description": "A tiny library to help you construct React user interfaces quickly & easily",
-  "main": "elements",
-  "typings": "elements",
-  "files": [
-    "holders.js",
-    "holders.min.js",
-    "holders.d.ts",
-    "elements.js",
-    "elements.min.js",
-    "elements.d.ts",
-    "basic-forms.js",
-    "basic-forms.min.js",
-    "basic-forms.d.ts",
-    "readme.md",
-    "demo.html",
-    "demo.css",
-    "demo.tsx"
+  "name": "holders-workspace",
+  "private": true,
+  "description": "Workspace root of the @holders/* packages. It is never published.",
+  "type": "module",
+  "workspaces": [
+    "@holders/core",
+    "@holders/html"
   ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "tsc --version && tsc && npm run minify",
-    "minify": "uglifyjs -cm -o holders.min.js holders.js && uglifyjs -cm -o elements.min.js elements.js && uglifyjs -cm -o basic-forms.min.js basic-forms.js",
-    "demo": "parcel demo.html",
-    "prepare": "npm run build"
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "vitest --reporter=dot --watch=false",
+    "test:watch": "vitest",
+    "check-load": "node scripts/check-load.mjs"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/qwertie/holders.git"
-  },
-  "keywords": [
-    "react",
-    "reactjs",
-    "reactive",
-    "model",
-    "state management",
-    "data flow",
-    "forms"
-  ],
-  "author": "David Piepgrass",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/qwertie/holders/issues"
-  },
-  "homepage": "https://github.com/qwertie/holders#readme",
   "devDependencies": {
-    "@types/react": "^16.7.22",
-    "@types/react-dom": "^16.0.11",
-    "react": "^16.13.1",
-    "react-dom": "^16.13.1",
-    "typescript": "~3.6.5",
-    "uglify-js": "^3.4.7"
-  },
-  "dependencies": {},
-  "peerDependencies": {
-    "react": "^16.8.0"
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }

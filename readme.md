@@ -1,6 +1,8 @@
 Holders: speak easy to your components
 --------------------------------------
 
+> **Note:** `holders` 5.0.1 was the last release of the `holders` package. This repository now holds its successors, which are not published yet: `@holders/core` (holders, in `@holders/core/src/holders.ts`) and `@holders/html` (the form elements, in `@holders/html/src/basic-forms.tsx`). The text below documents `holders` 5.0.1.
+
 React tutorials for beginners teach you to separately send state to child components, and then receive new state back from those child components through an `onChange` handler. For instance if you've written a `Slider` component to edit a numeric value, you might use it like this:
 
 ~~~jsx
@@ -33,10 +35,10 @@ If `cacheSize` is a `Holder<number>` object, `cacheSize.get()` returns the curre
 
 This library consists of two very small parts:
 
-1. ['holders'](https://github.com/qwertie/holders/blob/master/holders.ts) is the basic code for creating holder objects, including the `holdValue`, `holdStates`, `holdProps`, and `holdAllProps` functions. This tiny module does not use or need React or JSX.
-2. ['basic-forms'](https://github.com/qwertie/holders/blob/master/basic-forms.tsx) provides small React components named `Label`, `TextBox`, `CheckBox`, `DateBox`, etc., which wrap standard forms elements like `<label>`, `<input type="text">`, and `<input type="checkbox">`. Each element can have a label and all standard HTML attributes are supported on each form element. Validation is supported (see below).
+1. ['holders'](https://github.com/qwertie/holders/blob/v5.0.1/holders.ts) is the basic code for creating holder objects, including the `holdValue`, `holdStates`, `holdProps`, and `holdAllProps` functions. This tiny module does not use or need React or JSX.
+2. ['basic-forms'](https://github.com/qwertie/holders/blob/v5.0.1/basic-forms.tsx) provides small React components named `Label`, `TextBox`, `CheckBox`, `DateBox`, etc., which wrap standard forms elements like `<label>`, `<input type="text">`, and `<input type="checkbox">`. Each element can have a label and all standard HTML attributes are supported on each form element. Validation is supported (see below).
 
-It also includes an example (demo.html, demo.tsx, demo.css). It was written in TypeScript, but is published as JavaScript code so it can be used equally well from JavaScript and TypeScript projects. 
+It also includes an example (`@holders/html/demo`). It was written in TypeScript, but is published as JavaScript code so it can be used equally well from JavaScript and TypeScript projects.
 
 To install it in your npm project, run this terminal command: `npm i holders`
 
@@ -47,7 +49,7 @@ This package lets you describe most lines of a form with only 1 to 4 lines of co
 
 Wide                      |  Narrow                   
 :------------------------:|:-------------------------:
-![](demo.png)             |  ![](demo-narrow.png)
+![](@holders/html/demo/demo.png)             |  ![](@holders/html/demo/demo-narrow.png)
 
 For example, the upper part of this demo, including validation support **and** the underlying model, is described by 38 lines of TypeScript:
 
@@ -179,15 +181,18 @@ These elements can then be styled, as demoed in the demo. If you need `TextBox` 
 Documentation
 -------------
 
-Full doc comments are provided in the source code for ['holders/holders'](https://github.com/qwertie/holders/blob/master/holders.ts) and ['holders/basic-forms'](https://github.com/qwertie/holders/blob/master/basic-forms.tsx).
+Full doc comments are provided in the source code for ['holders/holders'](https://github.com/qwertie/holders/blob/v5.0.1/holders.ts) and ['holders/basic-forms'](https://github.com/qwertie/holders/blob/v5.0.1/basic-forms.tsx).
 
 To run the demo
 ---------------
 
-    npm install --global parcel
-    npm run demo
-    
-When it succeeds, visit http://localhost:1234 in a browser.
+In the repo root:
+
+    npm install
+    npm run build
+    npm run demo -w @holders/html
+
+When it succeeds, visit the address that Vite prints (usually http://localhost:5173) in a browser.
 
 Features
 --------

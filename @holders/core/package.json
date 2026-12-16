@@ -1,0 +1,46 @@
+{
+  "name": "@holders/core",
+  "version": "1.0.0",
+  "description": "Holder<T>, a get/set wrapper around a value, and functions that create holders: the renderer-neutral core of the @holders packages",
+  "license": "ISC",
+  "author": "David Piepgrass",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qwertie/holders.git",
+    "directory": "@holders/core"
+  },
+  "bugs": "https://github.com/qwertie/holders/issues",
+  "homepage": "https://github.com/qwertie/holders#readme",
+  "keywords": [
+    "react",
+    "reactive",
+    "model",
+    "state management",
+    "data flow",
+    "forms"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build"
+  }
+}
