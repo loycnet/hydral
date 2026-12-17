@@ -1,10 +1,9 @@
 import {
-    c, getMenuKeyAction, m, reactive, runMenuCommand, useHeldState, type FullContextMenuProps, type FullMenuButtonProps,
-    type FullMenuProps, type MenuCommand, type MenuKeyAction, type PopupAnchor,
+    c, getMenuKeyAction, m, mergeRefs, reactive, runMenuCommand, useHeldState, type FullContextMenuProps,
+    type FullMenuButtonProps, type FullMenuProps, type MenuCommand, type MenuKeyAction, type PopupAnchor,
 } from '@holders/core/react';
 import { Fragment, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 
-import { mergeRefs } from './refs.js';
 import { joinClasses, partClass, useWidgetStyle } from './styling.js';
 
 /** A popup menu. Inside its `c.Popup` is an element with the class `h-Menu` and the role

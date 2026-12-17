@@ -1,8 +1,7 @@
-import { m, reactive, type FullModalProps } from '@holders/core/react';
+import { m, mergeRefs, reactive, type FullModalProps } from '@holders/core/react';
 import { useId, useRef } from 'react';
 
 import { useOverlay } from './overlays.js';
-import { mergeRefs } from './refs.js';
 import { partClass, useWidgetStyle } from './styling.js';
 
 /** A modal dialog: a `<dialog>` shown with `showModal()`, which keeps the focus inside it and

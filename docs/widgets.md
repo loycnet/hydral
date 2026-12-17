@@ -186,6 +186,15 @@ app (e.g. `npx react-native run-android` in `demo/`).
 - **GroupBox** has no `<legend>`, so its title is positioned absolutely over the top border, with
   a background that hides the border behind it: set `--h-background` (white by default) to the
   color behind the GroupBox. Expander's arrow is the character `›`, which turns while open.
+- **Menus, modals and tabs:** `Modal` is a transparent React Native `Modal` whose part `backdrop`
+  dims the screen and centers the dialog; Android's back button closes it, as Escape does in the HTML
+  head. Menu items are at least 44 pixels tall, and pressing a command with a submenu opens the
+  submenu beside it (there is no hover). On touch screens, a long press asks for a context menu, so
+  `ContextMenu` opens its menu where the user presses its children long; its root is a Pressable
+  around them, which, unlike the HTML head's `display: contents` element, takes part in layout.
+  `TabStrip` scrolls sideways; a closable tab has a close button (a 44-pixel touch target), which
+  screen readers offer as the tab's action "Close". `MenuButton`'s root counts as a `MenuButton`
+  besides a `Button`. With a hardware keyboard, menus and tabs take the same keys as in the HTML head.
 
 ## Popups, menus, dialogs and tabs
 

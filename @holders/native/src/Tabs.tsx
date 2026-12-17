@@ -1,0 +1,123 @@
+import {
+    c, getNodeText, getTabId, getTabKeyAction, m, reactive, type FullTabPanelsProps, type FullTabsProps,
+    type FullTabStripProps, type TabInfo,
+} from '@holders/core/react';
+import { useId, useRef } from 'react';
+import { Pressable, ScrollView, Text, View, type HostInstance, type KeyDownEvent } from 'react-native';
+
+import { getStates, useFocused, usePressed } from './Button.js';
+import { PartText, PartView, usePart, useWidgetStyle } from './styling.js';
+
+/** An `m.TabStrip` followed by the `c.TabPanels` of its tabs, in a View with the type `Tabs` and,
+ *  if `vertical`, the state `vertical` (which puts the strip on the left). */
+export const Tabs = reactive(function Tabs(p: FullTabsProps) {
+    const idPrefix = useId();
+    const root = useWidgetStyle('Tabs', p, p.vertical ? ['vertical'] : undefined);
+    return (
+        <View {...p.nativeView} nativeID={p.id} style={root.view}>
+            {root.provideToView(<>
+                <m.TabStrip tabs={p.tabs} selected={p.selected} vertical={p.vertical} onClose={p.onClose}
+                            idPrefix={idPrefix}/>
+                <c.TabPanels tabs={p.tabs} selected={p.selected} keepMounted={p.keepMounted} idPrefix={idPrefix}/>
+            </>)}
+        </View>
+    );
+});
+
+/** A row of tabs that scrolls sideways (a column that scrolls down, if `vertical`): Pressables
+ *  with the role `tab` and the part `tab`, with the states `selected`, `pressed` and `focus`.
+ *  Inside a tab are the parts `icon`, `text` and, if it is closable, `close`, a button that calls
+ *  `onClose`; screen readers offer it as the tab's action "Close" instead. With a hardware
+ *  keyboard, the keys work as in the HTML head. */
+export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
+    const root = useWidgetStyle('TabStrip', p, p.vertical ? ['vertical'] : undefined);
+    const tabElements = useRef<Array<HostInstance | null>>([]);
+    const selected = p.selected.get();
+    return (
+        <View nativeID={p.id} role="tablist" style={root.view}>
+            <ScrollView horizontal={!p.vertical} showsHorizontalScrollIndicator={false}
+                        keyboardShouldPersistTaps="handled">
+                {root.provideToView(p.tabs.map((tab, i) =>
+                    <Tab key={tab.id} elementRef={element => { tabElements.current[i] = element; }} tab={tab}
+                         isSelected={tab.id === selected} nativeID={getTabId(p.idPrefix, 'tab', i)}
+                         onPress={() => p.selected.set(tab.id)} onClose={() => p.onClose?.(tab.id)}
+                         onKeyDown={e => onKeyDown(e, i)}/>))}
+            </ScrollView>
+        </View>
+    );
+
+    function onKeyDown(e: KeyDownEvent, index: number) {
+        const action = getTabKeyAction(p.tabs, index, e.nativeEvent.key, !!p.vertical);
+        if (action) {
+            e.preventDefault();
+            if ('close' in action) {
+                p.onClose?.(p.tabs[action.close].id);
+            } else {
+                p.selected.set(p.tabs[action.select].id);
+                tabElements.current[action.select]?.focus();
+            }
+        }
+    }
+});
+
+/** The panels of tabs: a View with the part `panel` for the selected tab, or for every tab if
+ *  `keepMounted` (with `display: 'none'` on the others). */
+export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
+    const root = useWidgetStyle('TabPanels', p);
+    const panel = root.part('panel');
+    const selected = p.selected.get();
+    return (
+        <View nativeID={p.id} style={root.view}>
+            {p.tabs.map((tab, i) => (p.keepMounted || tab.id === selected) &&
+                // iOS cannot refer to the tab, so the tab's text names the panel
+                <View key={tab.id} role="tabpanel" nativeID={getTabId(p.idPrefix, 'panel', i)}
+                      aria-label={getNodeText(tab.label)}
+                      style={tab.id === selected ? panel.view : [panel.view, { display: 'none' }]}>
+                    {panel.provideToView(tab.content)}
+                </View>)}
+        </View>
+    );
+});
+
+interface TabProps {
+    elementRef(element: HostInstance | null): void;
+    tab: TabInfo;
+    isSelected: boolean;
+    nativeID: string | undefined;
+    onPress(): void;
+    onClose(): void;
+    onKeyDown(e: KeyDownEvent): void;
+}
+
+function Tab({ tab, ...p }: TabProps) {
+    const [pressed, pressEvents] = usePressed();
+    const [focused, focusEvents] = useFocused();
+    const part = usePart('tab', getStates({ selected: p.isSelected, pressed, focus: focused }));
+    return (
+        <Pressable ref={p.elementRef} {...pressEvents} {...focusEvents} nativeID={p.nativeID} role="tab"
+                   aria-selected={p.isSelected} style={part.view} onPress={p.onPress} onKeyDown={p.onKeyDown}
+                   accessibilityActions={tab.closable ? [{ name: 'close', label: 'Close' }] : undefined}
+                   onAccessibilityAction={e => {
+                       if (e.nativeEvent.actionName === 'close')
+                           p.onClose();
+                   }}>
+            {part.provideToText(<>
+                {tab.icon !== undefined && <PartView part="icon">{tab.icon}</PartView>}
+                <PartText part="text">{tab.label}</PartText>
+                {tab.closable && <CloseButton onPress={p.onClose}/>}
+            </>)}
+        </Pressable>
+    );
+}
+
+/** The close button of a tab, a touch target of its own inside the tab. */
+function CloseButton(p: { onPress(): void }) {
+    const [pressed, pressEvents] = usePressed();
+    const close = usePart('close', getStates({ pressed }));
+    return (
+        <Pressable {...pressEvents} role="button" aria-label="Close" aria-hidden style={close.view} focusable={false}
+                   onPress={p.onPress}>
+            <Text style={close.font}>×</Text>
+        </Pressable>
+    );
+}

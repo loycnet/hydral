@@ -6,7 +6,9 @@ import { wrapBareText, type WidgetProps } from '@holders/core/react';
 import {
     Children, cloneElement, createContext, Fragment, isValidElement, useContext, useMemo, type ReactNode,
 } from 'react';
-import { Dimensions, Platform, Text, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native';
+import {
+    Dimensions, Platform, Text, useWindowDimensions, View, type TextProps, type TextStyle, type ViewStyle,
+} from 'react-native';
 
 import { defaultSheet } from './defaults.js';
 
@@ -291,4 +293,33 @@ function getFontFamily(stack: string): string | undefined {
     if (first === 'serif')
         return Platform.OS === 'ios' ? 'Times New Roman' : 'serif';
     return first;
+}
+
+const extendingStyles = new Map<string, WeakMap<StyleProperties, StyleProperties>>();
+const noStyle: StyleProperties = {};
+
+/** Adds `type` to the types that a widget's root counts as, as if `style` had `extends: [type]`,
+ *  keeping the style object stable, so that the root's style is computed again only when its own
+ *  style changes. An editor's root counts as a `Field` this way, and a MenuButton as a `Button`
+ *  that counts as a `MenuButton`. */
+export function getStyleExtending(type: string, style: StyleProperties | undefined): StyleProperties {
+    let styles = extendingStyles.get(type);
+    if (!styles)
+        extendingStyles.set(type, styles = new WeakMap());
+    let extended = styles.get(style ?? noStyle);
+    if (!extended)
+        styles.set(style ?? noStyle, extended = { ...style, extends: [type, ...style?.extends ?? []] });
+    return extended;
+}
+
+/** A Text that is the part `part` of the nearest styled node. */
+export function PartText({ part, children, ...p }: TextProps & { part: string }) {
+    const styled = usePart(part);
+    return <Text {...p} style={styled.text}>{styled.provideToText(children)}</Text>;
+}
+
+/** A View that is the part `part` of the nearest styled node. */
+export function PartView(p: { part: string; children?: ReactNode }) {
+    const styled = usePart(p.part);
+    return <View style={styled.view}>{styled.provideToView(p.children)}</View>;
 }

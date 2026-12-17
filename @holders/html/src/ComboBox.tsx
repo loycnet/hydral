@@ -1,14 +1,13 @@
 import type { Holder } from '@holders/core';
 import {
-    c, e, findMatches, getListKeyTarget, m, reactive, stringifyValue, useField, useHeldState, useTextEditing,
-    type ComboBoxProps,
+    c, e, findMatches, getListKeyTarget, m, mergeRefs, reactive, stringifyValue, useField, useHeldState,
+    useTextEditing, type ComboBoxProps,
 } from '@holders/core/react';
 import { useRef, type KeyboardEvent } from 'react';
 
 import { useDropDown } from './dropDown.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
 import { getListOptionId } from './ListBox.js';
-import { mergeRefs } from './refs.js';
 import { partClass } from './styling.js';
 import { getTextEvents } from './TextBox.js';
 

@@ -1,9 +1,8 @@
-import type { StyleProperties } from '@holders/core/css';
 import { m, reactive, type FullFieldFrameProps } from '@holders/core/react';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-import { useWidgetStyle } from './styling.js';
+import { getStyleExtending, useWidgetStyle } from './styling.js';
 
 /** The frame around an editor's control: the label, the adornments (`atStart`, `atEnd`) in a
  *  frame around the control, the tooltip, and the message. The root counts as a `Field` and as
@@ -14,7 +13,7 @@ import { useWidgetStyle } from './styling.js';
 export const Field = reactive(function Field(p: FullFieldFrameProps) {
     const placement = p.labelPlacement ?? 'left';
     const states = [...p.states ?? [], 'label-' + placement];
-    const root = useWidgetStyle(p.type, { ...p, style: getFieldStyle(p.style) }, states);
+    const root = useWidgetStyle(p.type, { ...p, style: getStyleExtending('Field', p.style) }, states);
     const line = root.part('line'), control = line.part('control'), frame = control.part('frame');
     const label = line.part('label'), adornment = frame.part('adornment'), message = root.part('message');
     const labelText = p.label !== undefined && placement !== 'none' &&
@@ -52,17 +51,3 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
         return content !== undefined && <View style={adornment.view}>{adornment.provideToView(content)}</View>;
     }
 });
-
-const fieldStyles = new WeakMap<StyleProperties, StyleProperties>();
-const plainFieldStyle: StyleProperties = { extends: ['Field'] };
-
-/** Adds `Field` to the names that an editor's root counts as, keeping the style object stable,
- *  so that the root's style is computed again only when its own style changes. */
-function getFieldStyle(style: StyleProperties | undefined): StyleProperties {
-    if (!style)
-        return plainFieldStyle;
-    let fieldStyle = fieldStyles.get(style);
-    if (!fieldStyle)
-        fieldStyles.set(style, fieldStyle = { ...style, extends: ['Field', ...style.extends ?? []] });
-    return fieldStyle;
-}

@@ -54,3 +54,9 @@ function renderFlex(type: string, p: FullFlexProps) {
         </View>
     );
 }
+
+/** Tracks whether a Pressable has the focus (from a hardware keyboard), for the `focus` state. */
+export function useFocused() {
+    const [focused, setFocused] = useState(false);
+    return [focused, { onFocus: () => setFocused(true), onBlur: () => setFocused(false) }] as const;
+}

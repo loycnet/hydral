@@ -12,3 +12,6 @@ export * from './TextBox.js';
 export * from './ButtonBar.js';
 export * from './Choices.js';
 export * from './GroupBox.js';
+export * from './Menu.js';
+export * from './Modal.js';
+export * from './Tabs.js';

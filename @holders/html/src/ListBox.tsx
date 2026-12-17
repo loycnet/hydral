@@ -1,12 +1,11 @@
 import {
-    getOptionKey, getOptionLabel, m, reactive, useField, useListEditing, type Editors, type KeyModifiers,
-    type ListBoxProps, type MultiListBoxProps,
+    getOptionKey, getOptionLabel, m, mergeRefs, reactive, useField, useListEditing, type Editors,
+    type KeyModifiers, type ListBoxProps, type MultiListBoxProps,
 } from '@holders/core/react';
 import { useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react';
 
 import { getGroupAttributes } from './Choices.js';
 import { getFieldFrameProps } from './Field.js';
-import { mergeRefs } from './refs.js';
 import { partClass } from './styling.js';
 import { useVirtualRows } from './virtualRows.js';
 

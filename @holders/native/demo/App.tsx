@@ -1,6 +1,9 @@
 import { Unit } from '@holders/core';
-import { c, e, installHead, m, useHeldState } from '@holders/core/react';
+import {
+    c, e, installHead, m, MessageBox, showYesNoQuestion, useHeldState, type MenuItem, type MessageBoxFn, type TabInfo,
+} from '@holders/core/react';
 import { nativeHead } from '@holders/native';
+import { useRef, useState } from 'react';
 import { ScrollView, StatusBar } from 'react-native';
 
 import { Benchmark } from './Benchmark';
@@ -44,8 +47,63 @@ export default function App() {
                         <e.NumberBox label="Rate" value={volume} unit={liters} step={0.1}/>
                     </c.Expander>
                 </c.GroupBox>
+                <OverlaysDemo/>
                 <Benchmark/>
             </c.FlexCol>
         </ScrollView>
+    );
+}
+
+const allTabs: TabInfo[] = ['Pump', 'Valve', 'Sensor', 'Alarms', 'History', 'Settings'].map((label, i) => ({
+    id: label.toLowerCase(), label, closable: i > 0,
+    content: <m.Span>The {label.toLowerCase()} page. Swipe the tabs sideways to see them all.</m.Span>,
+}));
+
+/** Menus, modals and tabs. */
+function OverlaysDemo() {
+    const showMessage = useRef<MessageBoxFn>(undefined);
+    const modalOpen = useHeldState(false), wrap = useHeldState(false), newName = useHeldState('Tank 8');
+    const [log, setLog] = useState('Choose a command');
+    const [tabs, setTabs] = useState(allTabs);
+    const selectedTab = useHeldState('pump');
+    const items: MenuItem[] = [
+        { label: 'Copy', shortcut: 'Ctrl+C', run: () => setLog('Copied') },
+        { label: 'Paste', shortcut: 'Ctrl+V', disabled: true },
+        '-',
+        { label: 'Word wrap', checked: wrap },
+        { label: 'Export', submenu: [{ label: 'CSV', run: () => setLog('Exported CSV') },
+                                     { label: 'JSON', run: () => setLog('Exported JSON') }] },
+    ];
+    return (
+        <c.FlexCol gap={12}>
+            <m.Span style={{ fontSize: 18, fontWeight: 700 }}>Menus, modals and tabs</m.Span>
+            <c.FlexRow style={{ flexWrap: 'wrap' }}>
+                <m.MenuButton items={items}>Actions</m.MenuButton>
+                <m.Button onClick={() => modalOpen.set(true)}>Rename</m.Button>
+                <m.Button onClick={async () => {
+                    const answer = await showYesNoQuestion(showMessage, 'Drain the tank?', 'Draining takes an hour.');
+                    setLog(`Answer: ${answer ?? '(dismissed)'}`);
+                }}>Ask</m.Button>
+            </c.FlexRow>
+            <m.ContextMenu items={items}>
+                <m.Span style={{ padding: 16, border: '1px dashed #afb8c1', borderRadius: 6 }}>
+                    Press and hold here for a context menu
+                </m.Span>
+            </m.ContextMenu>
+            <m.Span>{log}</m.Span>
+            <c.Tabs tabs={tabs} selected={selectedTab} onClose={id => {
+                const rest = tabs.filter(tab => tab.id !== id);
+                setTabs(rest);
+                if (selectedTab.get() === id && rest.length)
+                    selectedTab.set(rest[0].id);
+            }}/>
+            <c.Modal open={modalOpen} title="Rename the tank" buttons={[
+                { label: 'OK', primary: true, onClick: () => setLog(`Renamed to ${newName.get()}`) },
+                { label: 'Cancel' },
+            ]}>
+                <e.TextBox label="New name" labelPlacement="top" value={newName} autoFocus/>
+            </c.Modal>
+            <MessageBox show={showMessage}/>
+        </c.FlexCol>
     );
 }

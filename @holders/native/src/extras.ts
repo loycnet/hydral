@@ -1,4 +1,5 @@
-import type { PressableProps, TextInputProps, TextProps, ViewProps } from 'react-native';
+import type { Ref } from 'react';
+import type { HostInstance, PressableProps, TextInputProps, TextProps, ViewProps } from 'react-native';
 
 // Props that only the React Native head supports. Their names start with `native`, so that other
 // heads ignore them and cannot collide with them (see docs/widgets.md). These declarations are
@@ -10,7 +11,7 @@ declare module '@holders/core/react' {
     interface NumberBoxExtras { nativeTextInput?: TextInputProps }
     interface CheckBoxExtras { nativePressable?: PressableProps }
     interface SwitchExtras { nativePressable?: PressableProps }
-    interface ButtonExtras { nativePressable?: PressableProps }
+    interface ButtonExtras { nativePressable?: PressableProps & { ref?: Ref<HostInstance> } }
     interface FlexExtras { nativeView?: ViewProps }
     interface SpanExtras { nativeText?: TextProps }
     interface PopupExtras { nativeView?: ViewProps }
@@ -21,4 +22,8 @@ declare module '@holders/core/react' {
     interface GroupBoxExtras { nativeView?: ViewProps }
     interface ExpanderExtras { nativeView?: ViewProps }
     interface SeparatorExtras { nativeView?: ViewProps }
+    interface ModalExtras { nativeView?: ViewProps }
+    interface MenuButtonExtras { nativePressable?: PressableProps & { ref?: Ref<HostInstance> } }
+    interface ContextMenuExtras { nativePressable?: PressableProps }
+    interface TabsExtras { nativeView?: ViewProps }
 }

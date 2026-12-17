@@ -1,9 +1,10 @@
-import { getAnchorRect, reactive, useEffectIf, type FullPopupProps, type PopupAnchor } from '@holders/core/react';
+import {
+    getAnchorRect, mergeRefs, reactive, useEffectIf, type FullPopupProps, type PopupAnchor,
+} from '@holders/core/react';
 import { useLayoutEffect, useRef } from 'react';
 
 import { useOverlay } from './overlays.js';
 import { placePopover } from './placePopover.js';
-import { mergeRefs } from './refs.js';
 import { useWidgetStyle } from './styling.js';
 
 export { getAnchorRect } from '@holders/core/react';

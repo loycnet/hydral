@@ -1,5 +1,6 @@
 import {
-    c, getTabKeyAction, m, reactive, type FullTabPanelsProps, type FullTabsProps, type FullTabStripProps,
+    c, getTabId, getTabKeyAction, m, reactive, type FullTabPanelsProps, type FullTabsProps,
+    type FullTabStripProps,
 } from '@holders/core/react';
 import { useId, useRef, type KeyboardEvent } from 'react';
 
@@ -81,8 +82,3 @@ export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
         </div>
     );
 });
-
-/** The `id` of a tab or of its panel, if the strip and the panels share an `idPrefix`. */
-function getTabId(idPrefix: string | undefined, kind: 'tab' | 'panel', index: number): string | undefined {
-    return idPrefix && `${idPrefix}-${kind}-${index}`;
-}

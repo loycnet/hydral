@@ -52,6 +52,11 @@ export function getTabKeyAction(tabs: readonly TabInfo[], index: number, key: st
     return target === undefined ? undefined : { select: target };
 }
 
+/** The `id` of a tab or of its panel, if the TabStrip and the TabPanels share an `idPrefix`. */
+export function getTabId(idPrefix: string | undefined, kind: 'tab' | 'panel', index: number): string | undefined {
+    return idPrefix && `${idPrefix}-${kind}-${index}`;
+}
+
 /** Finds the index that a navigation key moves to among `count` items, of which number `index`
  *  has the focus (-1 if none does): the next or previous item for the arrow keys of the list's
  *  orientation, wrapping around, the first for Home and the last for End, skipping items for

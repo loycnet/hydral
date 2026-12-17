@@ -170,4 +170,56 @@ export const defaultSheet: StyleSheet = {
         '& > content': { flexDirection: 'column', rowGap: 8, paddingLeft: 24, paddingBottom: 4 },
     },
     Separator: { flex: '0 0 1px', alignSelf: 'stretch', minWidth: 1, minHeight: 1, backgroundColor: line },
+    // Menus, modals and tabs
+    Menu: {
+        minWidth: 180,
+        '& item': {
+            flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: touchSize, padding: '0 12px',
+            borderRadius: 4,
+        },
+        '& item:focus, & item:expanded': { backgroundColor: 'rgba(11, 99, 197, 0.12)' },
+        '& item:pressed': { backgroundColor: line },
+        '& item:disabled': { opacity: 0.5 },
+        '& check, & icon': { width: 18, alignItems: 'center', textAlign: 'center' },
+        '& text': { flex: '1 1 auto' },
+        '& shortcut': { paddingLeft: 16, color: muted },
+        '& arrow': { color: muted, fontSize: 20 },
+        '& separator': { height: 1, margin: '4px 6px', backgroundColor: line },
+    },
+    MenuButton: { '& arrow': { marginLeft: 6, fontSize: 12 } },
+
+    // The backdrop fills the screen and centers the dialog, the root
+    Modal: {
+        width: '100%', maxWidth: 560, maxHeight: '100%', borderRadius: 8, backgroundColor: field, color: text,
+        fontSize: 16, boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
+        '& backdrop': {
+            flex: '1 1 0', alignItems: 'center', justifyContent: 'center', padding: 16,
+            backgroundColor: 'rgba(0, 0, 0, 0.4)',
+        },
+        '& title': { padding: '16px 16px 0', fontSize: 18, fontWeight: 600 },
+        '& content': { padding: '12px 16px' },
+        '& buttons': {
+            flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, padding: '4px 16px 16px',
+        },
+    },
+
+    Tabs: { '&:vertical': { flexDirection: 'row' } },
+    TabStrip: {
+        borderBottom: `1px solid ${line}`,
+        '&:vertical': { borderBottomWidth: 0, borderRight: `1px solid ${line}` },
+        '& tab': {
+            flexDirection: 'row', alignItems: 'center', columnGap: 6, minHeight: touchSize, padding: '0 16px',
+            borderBottom: '2px solid transparent', color: muted,
+        },
+        '&:vertical tab': { borderBottomWidth: 0, borderRight: '2px solid transparent' },
+        '& tab:selected': { color: accent, borderBottomColor: accent, borderRightColor: accent },
+        '& tab:pressed, & tab:focus': { backgroundColor: 'rgba(11, 99, 197, 0.12)' },
+        // A touch target as tall as the tab, reaching close to its end
+        '& close': {
+            width: touchSize, alignSelf: 'stretch', marginRight: -12, alignItems: 'center', justifyContent: 'center',
+            fontSize: 20,
+        },
+        '& close:pressed': { backgroundColor: line },
+    },
+    TabPanels: { flex: '1 1 auto', '& panel': { flex: '1 1 auto', padding: 8 } },
 };
