@@ -173,6 +173,19 @@ app (e.g. `npx react-native run-android` in `demo/`).
 - **Tests** run in jsdom with `react-native-web` standing in for React Native (see
   vitest.config.ts); it logs an error for text outside a `<Text>`, as React Native throws one.
   `npm run check-load` skips this head, since node cannot load React Native.
+- **Choices:** RadioGroup, SegmentedControl, ToggleButtons and CheckBoxGroup show each option as a
+  Pressable (part `option`, at least 44 pixels tall) with the role `radio`, `checkbox` or `button`
+  and the states `checked` and `pressed`. React Native has no `aria-pressed`, so a pressed button of
+  ToggleButtons has `aria-selected`. There are no arrow keys between options.
+- **Position states:** React Native cannot track `:first-child`, `:last-child` and `:only-child`,
+  so the head gives these states itself: to the options of the choice editors, and to the widgets
+  among a ButtonBar's children through `givePositionStates(parent, children)`, which wraps each
+  child in a context that `useWidgetStyle` reads. So a ButtonBar rounds only its outer corners with
+  the HTML head's selectors (`'& > Button:first-child'`). Elements in fragments count as children,
+  but a component that renders several widgets counts as one.
+- **GroupBox** has no `<legend>`, so its title is positioned absolutely over the top border, with
+  a background that hides the border behind it: set `--h-background` (white by default) to the
+  color behind the GroupBox. Expander's arrow is the character `›`, which turns while open.
 
 ## Popups, menus, dialogs and tabs
 

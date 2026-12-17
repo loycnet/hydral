@@ -9,3 +9,6 @@ export * from './Popup.js';
 export * from './Select.js';
 export * from './styling.js';
 export * from './TextBox.js';
+export * from './ButtonBar.js';
+export * from './Choices.js';
+export * from './GroupBox.js';

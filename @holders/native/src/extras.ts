@@ -15,3 +15,10 @@ declare module '@holders/core/react' {
     interface SpanExtras { nativeText?: TextProps }
     interface PopupExtras { nativeView?: ViewProps }
 }
+
+declare module '@holders/core/react' {
+    interface ButtonBarExtras { nativeView?: ViewProps }
+    interface GroupBoxExtras { nativeView?: ViewProps }
+    interface ExpanderExtras { nativeView?: ViewProps }
+    interface SeparatorExtras { nativeView?: ViewProps }
+}

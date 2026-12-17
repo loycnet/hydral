@@ -3,7 +3,9 @@ import {
     type StyleSheet,
 } from '@holders/core/css';
 import { wrapBareText, type WidgetProps } from '@holders/core/react';
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import {
+    Children, cloneElement, createContext, Fragment, isValidElement, useContext, useMemo, type ReactNode,
+} from 'react';
 import { Dimensions, Platform, Text, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native';
 
 import { defaultSheet } from './defaults.js';
@@ -35,6 +37,8 @@ export interface StyledPart {
 }
 
 const NodeContext = createContext<StyledPart | undefined>(undefined);
+/** The position states that `givePositionStates` gives a widget whose parent is `parent`. */
+const PositionContext = createContext<{ parent: StyledPart; states: readonly string[] } | undefined>(undefined);
 const themes: StyleSheet[] = [];
 /** The children styled so far of each styled node (or of `topLevel`). Nodes with
  *  the same parent, type, classes, states and style object share a StyledPart, so that a form of
@@ -65,11 +69,15 @@ export function installTheme(sheet: StyleSheet): () => void {
 }
 
 /** Computes the style of a widget's root, which has the type `type`, the classes in `className`,
- *  the given states and its own `style`. Its parent is the nearest enclosing styled node. */
+ *  the given states (and those that `givePositionStates` gives it) and its own `style`. Its parent
+ *  is the nearest enclosing styled node. */
 export function useWidgetStyle(type: string, p: WidgetProps, states?: readonly string[]): StyledPart {
     const parent = useContext(NodeContext);
+    const position = useContext(PositionContext);
     const { width, height } = useWindowDimensions();
     getEngine();
+    if (position && position.parent === parent)
+        states = [...states ?? [], ...position.states];
     const statesKey = states?.join(' ') ?? '';
     return useMemo(() => {
         const key = JSON.stringify([type, p.className, statesKey, p.style && getStyleId(p.style)]);
@@ -91,6 +99,31 @@ export function usePart(name: string, states?: readonly string[]): StyledPart {
     return parent.part(name, states);
 }
 
+/** Gives the widgets among `children` the states `first-child`, `last-child` and `only-child`
+ *  (see `getPositionStates`), which browsers track but React Native cannot, so that a container
+ *  such as ButtonBar can style its first and last children as the HTML head does
+ *  (`'& > Button:first-child'`). `parent` is the container's node, which must provide itself to
+ *  the children (`provideToView`); only widgets whose parent node is `parent` take the states,
+ *  not the widgets inside them. Elements in fragments count as children, but a component that
+ *  renders several widgets counts as one child, and all its widgets take its states. Bare text
+ *  does not count. */
+export function givePositionStates(parent: StyledPart, children: ReactNode): ReactNode {
+    const nodes = flattenFragments(children);
+    const count = nodes.filter(node => isValidElement(node)).length;
+    let index = 0;
+    return nodes.map(node => !isValidElement(node) ? node :
+        <PositionContext.Provider key={node.key} value={{ parent, states: getPositionStates(index++, count) }}>
+            {node}
+        </PositionContext.Provider>);
+}
+
+/** Gets the position states of child number `index` among `count` children: `first-child`,
+ *  `last-child`, and `only-child` (which comes with both of the others). */
+export function getPositionStates(index: number, count: number): string[] {
+    return count === 1 ? ['first-child', 'last-child', 'only-child']
+        : index === 0 ? ['first-child'] : index === count - 1 ? ['last-child'] : [];
+}
+
 /** Gets the style engine, creating it when the style sheets have changed. */
 export function getEngine(): StyleEngine {
     const viewport = Dimensions.get('window');
@@ -105,6 +138,15 @@ export function getEngine(): StyleEngine {
         engine.viewport = viewport;
     }
     return engine;
+}
+
+/** Lists `children` with the children of fragments in place of the fragments, keeping the
+ *  keys of elements unique. */
+function flattenFragments(children: ReactNode, keyPrefix = ''): ReactNode[] {
+    return Children.toArray(children).flatMap(child =>
+        !isValidElement<{ children?: ReactNode }>(child) ? [child]
+            : child.type === Fragment ? flattenFragments(child.props.children, keyPrefix + child.key + '/')
+            : [keyPrefix ? cloneElement(child, { key: keyPrefix + child.key }) : child]);
 }
 
 function resetEngine() {

@@ -105,4 +105,69 @@ export const defaultSheet: StyleSheet = {
         justifyContent: 'center', color: muted, fontSize: 13,
         '& bubble': { maxWidth: 280, padding: 8 },
     },
+
+    // ---- Choices and containers ----
+    // An option of a RadioGroup, SegmentedControl, CheckBoxGroup or ToggleButtons is a part
+    // `option` (in the part `options`) with the states `checked` and `pressed`, and with
+    // `first-child`, `last-child` and `only-child`, which the head gives to options and to a
+    // ButtonBar's children since React Native does not track them.
+    'RadioGroup, CheckBoxGroup': {
+        '& options': { flex: '1 1 0', flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
+        '& option': { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: touchSize },
+    },
+    RadioGroup: {
+        '& radio': {
+            width: 22, height: 22, borderRadius: 11, border: `2px solid ${line}`, alignItems: 'center',
+            justifyContent: 'center',
+        },
+        '& option:checked radio': { borderColor: accent },
+        '& dot': { width: 10, height: 10, borderRadius: 5, backgroundColor: accent },
+        '&:disabled radio': { opacity: 0.5 },
+    },
+    // Its boxes look like a CheckBox's
+    CheckBoxGroup: { extends: ['CheckBox'], '& option:checked box': { backgroundColor: accent, borderColor: accent } },
+    SegmentedControl: {
+        '& options': { flexDirection: 'row', border: `1px solid ${line}`, borderRadius: 6, overflow: 'hidden' },
+        '& option': { minHeight: touchSize, justifyContent: 'center', padding: '0 16px', backgroundColor: field },
+        '& option:not(:first-child)': { borderLeft: `1px solid ${line}` },
+        '& option:pressed': { backgroundColor: line },
+        '& option:checked': { backgroundColor: accent, color: accentText },
+        '&:disabled options': { opacity: 0.5 },
+    },
+    ToggleButtons: { extends: ['SegmentedControl'] },
+
+    ButtonBar: {
+        flexDirection: 'row',
+        '&:vertical': { flexDirection: 'column' },
+        // Neighbors overlap by their 1px borders; the pressed one is drawn on top
+        '& > Button': { borderRadius: 0 },
+        '& > Button:pressed': { zIndex: 1 },
+        '& > Button:not(:first-child)': { marginLeft: -1 },
+        '&:vertical > Button:not(:first-child)': { marginLeft: 0, marginTop: -1 },
+        '& > Button:first-child': { borderRadius: '6px 0 0 6px' },
+        '& > Button:last-child': { borderRadius: '0 6px 6px 0' },
+        '&:vertical > Button:first-child': { borderRadius: '6px 6px 0 0' },
+        '&:vertical > Button:last-child': { borderRadius: '0 0 6px 6px' },
+        '& > Button:only-child, &:vertical > Button:only-child': { borderRadius: 6 },
+    },
+    // The title sits on the top border: its line is 20 pixels tall, and it starts 11 pixels above
+    // the padding (half its line plus the border). Its background, --h-background (the color
+    // behind the GroupBox), hides the border behind it.
+    GroupBox: {
+        flexDirection: 'column', rowGap: 8, marginTop: 10, padding: '14px 10px 10px', border: `1px solid ${line}`,
+        borderRadius: 6, color: text, fontSize: 16,
+        '& > title': {
+            position: 'absolute', top: -11, left: 6, padding: '0 4px', lineHeight: 20, color: muted, fontSize: 14,
+            backgroundColor: 'var(--h-background, #ffffff)',
+        },
+    },
+    Expander: {
+        flexDirection: 'column', color: text, fontSize: 16,
+        '& > header': { flexDirection: 'row', alignItems: 'center', columnGap: 4, minHeight: touchSize },
+        '& > header:pressed': { opacity: 0.6 },
+        '& > header > icon': { width: 20, alignItems: 'center', color: muted, fontSize: 22 },
+        '&:open > header > icon': { transform: 'rotate(90deg)' },
+        '& > content': { flexDirection: 'column', rowGap: 8, paddingLeft: 24, paddingBottom: 4 },
+    },
+    Separator: { flex: '0 0 1px', alignSelf: 'stretch', minWidth: 1, minHeight: 1, backgroundColor: line },
 };

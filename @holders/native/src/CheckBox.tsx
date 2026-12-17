@@ -54,14 +54,16 @@ function CheckPart(p: Omit<PressableProps, 'children'> & { children: ReactNode }
     </Pressable>;
 }
 
-function LabelText(p: { children: ReactNode }) {
+/** Text after a control, such as a check box's label: the part `text`. */
+export function LabelText(p: { children: ReactNode }) {
     const text = usePart('text');
     return <Text style={text.text}>{text.provideToText(p.children)}</Text>;
 }
 
-function Box(p: { checked: boolean }) {
+/** The part `box` of a check box, which shows a check mark (part `mark`) while checked. */
+export function Box(p: { checked: boolean }) {
     const box = usePart('box');
-    return <View style={box.view}>{p.checked && <Text style={box.part('mark').text}>✓</Text>}</View>;
+    return <View style={box.view}>{p.checked && <Text style={box.part('mark').text} aria-hidden>✓</Text>}</View>;
 }
 
 // The Pressable around it handles touches, so that the label after it toggles it too
