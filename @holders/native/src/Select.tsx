@@ -41,13 +41,16 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
 
 /** The content of an open Select: the search box, if it is searchable, and the list of its rows,
  *  whose highlighted row is the row of the cursor. */
+// The search box does not take the focus when the list opens, as it does in the HTML head: on a
+// touch screen, the soft keyboard would then cover much of the list, and it shrinks the Modal's
+// window, which pushed the list off the screen under a field near the bottom of the window
 const SelectList = reactive(function SelectList<T>(p: SelectProps<T> & { choose(row: SelectRow<T>): void }) {
     const { query, rows, cursor, cursorIndex, highlight } = useSelectSearch(p, '');
     const isSearching = isSearchable(p);
     return (
         <>
             {isSearching && <e.TextBox value={query} labelPlacement="none" label="Search" placeholder="Search"
-                                       className="search" autoFocus
+                                       className="search"
                                        nativeTextInput={{
                                            autoCorrect: false,
                                            onSubmitEditing: () => rows[cursorIndex] && p.choose(rows[cursorIndex]),

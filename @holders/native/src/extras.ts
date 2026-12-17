@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Ref } from 'react';
 import type { HostInstance, PressableProps, TextInputProps, TextProps, ViewProps } from 'react-native';
 
@@ -28,4 +29,10 @@ declare module '@holders/core/react' {
     interface TabsExtras { nativeView?: ViewProps }
     interface ListBoxExtras { nativeScrollView?: import('react-native').ScrollViewProps }
     interface ComboBoxExtras { nativeTextInput?: TextInputProps }
+}
+
+declare module '@holders/core/react' {
+    /** Content under the control, lined up with it (as the message is), such as a ComboBox's list
+     *  of suggestions. */
+    interface FieldExtras { nativeBelow?: ReactNode }
 }

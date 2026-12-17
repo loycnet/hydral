@@ -66,7 +66,10 @@ export function placePopup(anchor: AnchorRect, size: { width: number; height: nu
             return { left, top: useBelow ? below : Math.max(margin, anchor.top - Math.min(height, maxHeight) - GAP),
                      maxHeight };
         } else {
-            return { left, top: fitsBelow ? below : Math.max(margin, anchor.top - height - GAP) };
+            // When it fits neither below nor above (e.g. under an anchor that a soft keyboard has
+            // covered), it stays inside the window, covering the anchor
+            const above = Math.min(anchor.top - height - GAP, window.height - height - margin);
+            return { left, top: fitsBelow ? below : Math.max(margin, above) };
         }
     }
 }

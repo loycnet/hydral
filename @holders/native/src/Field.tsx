@@ -16,6 +16,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
     const root = useWidgetStyle(p.type, { ...p, style: getStyleExtending('Field', p.style) }, states);
     const line = root.part('line'), control = line.part('control'), frame = control.part('frame');
     const label = line.part('label'), adornment = frame.part('adornment'), message = root.part('message');
+    const below = root.part('below');
     const labelText = p.label !== undefined && placement !== 'none' &&
         <Text style={label.text} nativeID={p.controlId && p.controlId + '-label'}>
             {label.provideToText(p.label)}
@@ -44,6 +45,8 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
                       role={p.message.severity === 'Error' ? 'alert' : undefined}>
                     {p.message.shortMessage || p.message.message}
                 </Text>}
+            {p.nativeBelow !== undefined &&
+                <View style={[below.view, indent]}>{below.provideToView(p.nativeBelow)}</View>}
         </View>
     );
 

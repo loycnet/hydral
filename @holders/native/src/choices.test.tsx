@@ -27,7 +27,8 @@ describe('T48 the React Native head\'s choices and containers', () => {
         fireEvent.click(screen.getByRole('radio', { name: 'sphere' }));
         fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Size' })).getByRole('radio', { name: 'L' }));
         expect([shape.get(), size.get()]).toEqual(['sphere', 'L']);
-        expect(screen.getAllByRole('radio', { checked: true }).map(radio => radio.textContent)).toEqual(['sphere', 'L']);
+        expect(screen.getAllByRole('radio', { checked: true }).map(radio => radio.textContent))
+            .toEqual(['sphere', 'L']);
     });
 
     test('ToggleButtons and CheckBoxGroup toggle options, keeping unlisted values', () => {
@@ -69,7 +70,7 @@ describe('T48 the React Native head\'s choices and containers', () => {
             render(<e.SegmentedControl label="Size" value={holdValue('M')} options={['S', 'M', 'L']}/>);
             const styles = screen.getAllByRole('radio').map(option => getComputedStyle(option));
             expect(styles.map(style => [style.paddingTop, style.paddingLeft, style.paddingRight])).toEqual([
-                ['0px', '5px', '16px'], ['3px', '16px', '16px'], ['0px', '16px', '7px'],
+                ['0px', '5px', '8px'], ['3px', '8px', '8px'], ['0px', '8px', '7px'],
             ]);
         });
     });

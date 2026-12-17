@@ -123,8 +123,14 @@ export const defaultSheet: StyleSheet = {
     // Its boxes look like a CheckBox's
     CheckBoxGroup: { extends: ['CheckBox'], '& option:checked box': { backgroundColor: accent, borderColor: accent } },
     SegmentedControl: {
-        '& options': { flexDirection: 'row', border: `1px solid ${line}`, borderRadius: 6, overflow: 'hidden' },
-        '& option': { minHeight: touchSize, justifyContent: 'center', padding: '0 16px', backgroundColor: field },
+        // Options shrink (their text wraps) rather than run off a narrow screen
+        '& options': {
+            flexDirection: 'row', flexShrink: 1, border: `1px solid ${line}`, borderRadius: 6, overflow: 'hidden',
+        },
+        '& option': {
+            minHeight: touchSize, minWidth: touchSize, flexShrink: 1, alignItems: 'center', justifyContent: 'center',
+            padding: '0 8px', backgroundColor: field,
+        },
         '& option:not(:first-child)': { borderLeft: `1px solid ${line}` },
         '& option:pressed': { backgroundColor: line },
         '& option:checked': { backgroundColor: accent, color: accentText },
@@ -153,7 +159,7 @@ export const defaultSheet: StyleSheet = {
         flexDirection: 'column', rowGap: 8, marginTop: 10, padding: '14px 10px 10px', border: `1px solid ${line}`,
         borderRadius: 6, color: text, fontSize: 16,
         '& > title': {
-            position: 'absolute', top: -11, left: 6, padding: '0 4px', lineHeight: 20, color: muted, fontSize: 14,
+            position: 'absolute', top: -11, left: 6, padding: '0 4px', lineHeight: '20px', color: muted, fontSize: 14,
             backgroundColor: 'var(--h-background, #ffffff)',
         },
     },
@@ -240,7 +246,7 @@ export const defaultSheet: StyleSheet = {
         '& arrow:pressed': { backgroundColor: line },
         '& arrow:disabled': { color: line },
     },
-    // The Popup of a Select or a ComboBox. Its ListBox shrinks to fit the popup's `maxHeight`,
+    // The Popup of a Select. Its ListBox shrinks to fit the popup's `maxHeight`,
     // scrolling its rows.
     DropDown: {
         '& > ListBox, & > ListBox line, & > ListBox control': { flexShrink: 1 },

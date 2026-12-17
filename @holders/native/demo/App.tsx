@@ -4,7 +4,7 @@ import {
 } from '@holders/core/react';
 import { nativeHead } from '@holders/native';
 import { useRef, useState } from 'react';
-import { ScrollView, StatusBar } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StatusBar } from 'react-native';
 
 import { Benchmark } from './Benchmark';
 
@@ -22,7 +22,10 @@ export default function App() {
     const notes = useHeldState('');
     const shape = useHeldState('box'), size = useHeldState('M'), days = useHeldState<string[]>(['Mon']);
     const alarmLevels = useHeldState<string[]>(['High']);
+    // The app draws behind the system bars (edge to edge), so it must keep its fields clear of the
+    // soft keyboard itself
     return (
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: (StatusBar.currentHeight ?? 40) + 16 }}
                     keyboardShouldPersistTaps="handled">
             <c.FlexCol gap={12}>
@@ -52,6 +55,7 @@ export default function App() {
                 <Benchmark/>
             </c.FlexCol>
         </ScrollView>
+        </KeyboardAvoidingView>
     );
 }
 

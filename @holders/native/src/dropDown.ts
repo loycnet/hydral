@@ -4,8 +4,8 @@ import { getDropDownRoom, useHeldState, type AnchorRect } from '@holders/core/re
 import { useState } from 'react';
 import { Dimensions } from 'react-native';
 
-// What a Select's drop-down list and a ComboBox's list of suggestions have in common: a `c.Popup`
-// that counts as a `DropDown` (for the style sheet), at least as wide as the editor's control, and
+// The drop-down list of a Select (a ComboBox lists its suggestions under itself instead): a
+// `c.Popup` that counts as a `DropDown` (for the style sheet), at least as wide as the editor's control, and
 // no taller than the room under (or above) the control, so that it does not cover the control.
 
 /** What `useDropDown` gives an editor with a drop-down list. */

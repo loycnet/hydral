@@ -208,9 +208,11 @@ app (e.g. `npx react-native run-android` in `demo/`).
   both heads. In the search box of a searchable Select, the keyboard's Enter key chooses the row of
   the cursor: the first match.
 - **ComboBox** is a TextBox (`extends: ['TextBox']` in the style sheet) whose TextInput has the
-  role `combobox`, with an arrow button (part `arrow`, named "Show suggestions") and a `DropDown`
-  popup. Unlike the HTML head's, its list stays open when the TextInput loses the focus, since a
-  Modal takes the focus on Android. `nativeTextInput` passes props to the TextInput.
+  role `combobox`, with an arrow button (part `arrow`, named "Show suggestions"). It lists its
+  suggestions in an `e.ListBox` under the text box (the Field's part `below`, from the native-only
+  prop `FieldExtras.nativeBelow`), not in a popup: a popup is a Modal, which takes the focus and
+  the soft keyboard from the TextInput on Android, so typing stopped after the first letter.
+  `nativeTextInput` passes props to the TextInput.
 
 ## Popups, menus, dialogs and tabs
 

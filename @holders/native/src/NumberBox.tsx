@@ -13,10 +13,10 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
     const field = useField(p, editing.error);
     // iOS's decimal pad has no minus sign
     const keyboardType = p.min !== undefined && p.min >= 0 ? 'decimal-pad' : 'numbers-and-punctuation';
-    return renderTextField('NumberBox', p, editing, field, { keyboardType, ...p.nativeTextInput }, <>
+    return renderTextField('NumberBox', p, editing, field, { keyboardType, ...p.nativeTextInput }, { after: <>
         {editing.unitText && <UnitPart text={editing.unitText}/>}
         {p.step !== undefined && <Stepper stepBy={editing.stepBy} disabled={!field.editable}/>}
-    </>);
+    </> });
 });
 
 function UnitPart(p: { text: string }) {

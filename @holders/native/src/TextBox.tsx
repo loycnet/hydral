@@ -22,19 +22,27 @@ export const TextArea = reactive(function TextArea<T = string>(p: TextAreaProps<
                            { multiline: true, numberOfLines: 3, ...p.nativeTextInput });
 });
 
-/** Renders a Field around a TextInput, with the state `focus` while the TextInput has focus.
- *  `after` follows the TextInput in the Field's frame, and `inputRef` receives the TextInput.
- *  Called unconditionally by widgets, so it may use hooks. */
+/** What `renderTextField` puts around the TextInput besides the Field: `after` follows it in the
+ *  Field's frame, `below` goes under the control (see `FieldExtras.nativeBelow`), and `inputRef`
+ *  gets the TextInput. */
+export interface TextFieldExtras {
+    after?: ReactNode;
+    below?: ReactNode;
+    inputRef?: RefObject<TextInputInstance | null>;
+}
+
+/** Renders a Field around a TextInput, with the state `focus` while the TextInput has focus, and
+ *  `extras` around it. Called unconditionally by widgets, so it may use hooks. */
 export function renderTextField(type: string, p: UntypedEditorProps & { placeholder?: string },
                                 editing: Pick<TextEditing, 'text' | 'onTextChange' | 'onFocus' | 'onBlur' | 'onKey'>,
-                                field: FieldState, input: TextInputProps | undefined, after?: ReactNode,
-                                inputRef?: RefObject<TextInputInstance | null>) {
+                                field: FieldState, input: TextInputProps | undefined, extras: TextFieldExtras = {}) {
     const [focused, setFocused] = useState(false);
     return (
-        <m.Field {...getFieldFrameProps(type, p, field)} states={[...field.states, ...getStates({ focus: focused })]}>
+        <m.Field {...getFieldFrameProps(type, p, field)} states={[...field.states, ...getStates({ focus: focused })]}
+                 nativeBelow={extras.below}>
             <TextInputPart {...input} nativeID={field.controlId} aria-label={field.labelText} value={editing.text}
                            placeholder={p.placeholder} editable={field.editable} focusOnMount={p.autoFocus}
-                           inputRef={inputRef}
+                           inputRef={extras.inputRef}
                            onChangeText={text => editing.onTextChange(text)}
                            onFocus={e => {
                                setFocused(true);
@@ -50,7 +58,7 @@ export function renderTextField(type: string, p: UntypedEditorProps & { placehol
                                editing.onKey(e.nativeEvent.key);
                                input?.onKeyPress?.(e);
                            }}/>
-            {after}
+            {extras.after}
         </m.Field>
     );
 }
