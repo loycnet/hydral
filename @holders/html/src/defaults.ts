@@ -170,4 +170,75 @@ export const defaultSheet: StyleSheet = {
         '&:vertical > Button:last-child': { borderRadius: '0 0 3px 3px' },
         '& > Button:only-child': { borderRadius: 3 },
     },
+
+    // ---- Layout widgets: Draggable, SplitPane, Scroller and its scroll bars, GroupBox, Expander,
+    // Separator. Like other boxes, they are flex columns that may shrink to nothing, and the ones
+    // that fill space do so with `flex`.
+    Draggable: { extends: [box], flexDirection: 'column', touchAction: 'none', userSelect: 'none' },
+    // SplitPane's separator: a thin line in a wider strip that overlaps the panes' edges, so that
+    // it is easy to grab but takes 1px of space. Its rules do not mention the SplitPane, which
+    // may omit its container (`noContainer`).
+    'Draggable.h-separator': {
+        flex: '0 0 auto', alignSelf: 'stretch', zIndex: 3, outline: 'none',
+        backgroundImage: `linear-gradient(${line}, ${line})`,
+        backgroundRepeat: 'no-repeat', backgroundPosition: 'center',
+        '&:hover, &:focus-visible, &:dragging': { backgroundImage: `linear-gradient(${accent}, ${accent})` },
+        '&:horizontal': { width: 7, margin: '0 -3px', cursor: 'col-resize', backgroundSize: '1px 100%' },
+        '&:vertical': { height: 7, margin: '-3px 0', cursor: 'row-resize', backgroundSize: '100% 1px' },
+        '&:horizontal:hover, &:horizontal:focus-visible, &:horizontal:dragging': { backgroundSize: '3px 100%' },
+        '&:vertical:hover, &:vertical:focus-visible, &:vertical:dragging': { backgroundSize: '100% 3px' },
+    },
+    SplitPane: {
+        extends: [box], flex: '1 1 0', overflow: 'hidden',
+        '&:horizontal': { flexDirection: 'row' },
+        '&:vertical': { flexDirection: 'column' },
+        '&:overlapping > pane': { backgroundColor: field },
+        '&:overlapping > pane:not(:covered)': { boxShadow: '0 0 12px rgb(0 0 0 / 0.2)' },
+    },
+    // These panes also appear without a SplitPane container when `noContainer` is true.
+    'split-pane': { extends: [box], flexDirection: 'column', alignSelf: 'stretch', overflow: 'hidden' },
+    Scroller: {
+        extends: [box], flexDirection: 'column', overflow: 'hidden',
+        '&:fill': { flex: '1 1 0' },
+        '&:fit': { flex: '0 1 auto' },
+        '& > viewport': {
+            extends: [box], flexDirection: 'column', flex: '1 1 auto', overflow: 'auto',
+            overscrollBehavior: 'contain', scrollbarGutter: 'stable',
+        },
+        '&:custom-scrollbars > viewport': { scrollbarWidth: 'none' },
+        // `fit-content` lets text wrap, yet grows to fit content that cannot wrap, so that the
+        // padding (the adornments' scroll room) follows the content on every side
+        '& > viewport > content': {
+            extends: [box], flexDirection: 'column', flex: '1 0 auto', width: 'fit-content', minWidth: '100%',
+        },
+        // An adornment, such as a scroll bar 100px long, shrinks to fit a smaller Scroller
+        '& > adornment': {
+            extends: [box], flexDirection: 'column', position: 'absolute', zIndex: 1, maxWidth: '100%',
+            maxHeight: '100%',
+        },
+    },
+    'HScrollBar, VScrollBar': {
+        extends: [box], maxWidth: '100%', backgroundColor: field, border: `1px solid ${line}`, borderRadius: 3,
+        '& > thumb': { position: 'absolute', backgroundColor: line, borderRadius: 2 },
+        '& > thumb:hover, & > thumb:dragging': { backgroundColor: muted },
+        '&:disabled > thumb': { visibility: 'hidden' },
+    },
+    HScrollBar: { width: 100, height: 12, '& > thumb': { top: 1, bottom: 1 } },
+    VScrollBar: { width: 12, height: 100, '& > thumb': { left: 1, right: 1 } },
+    GroupBox: {
+        extends: [box], flexDirection: 'column', gap: 8, margin: 0, padding: '4px 10px 10px',
+        border: `1px solid ${line}`, borderRadius: 3, color: text,
+        '& > title': { padding: '0 4px', color: muted },
+    },
+    Expander: {
+        extends: [box], flexDirection: 'column', color: text,
+        '& > header': {
+            extends: [focusRing], display: 'flex', alignItems: 'center', gap: 4, padding: '2px 0', border: 'none',
+            background: 'none', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer', flexShrink: 0,
+        },
+        '& > header > icon': { display: 'inline-flex', color: muted },
+        '&:open > header > icon': { transform: 'rotate(90deg)' },
+        '& > content': { extends: [box], flexDirection: 'column', flex: '1 1 auto', gap: 8, padding: '4px 0 0 20px' },
+    },
+    Separator: { flex: '0 0 1px', alignSelf: 'stretch', minWidth: 1, minHeight: 1, backgroundColor: line },
 };

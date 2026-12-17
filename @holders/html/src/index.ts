@@ -15,3 +15,7 @@ export * from './Menu.js';
 export * from './Modal.js';
 export * from './Popup.js';
 export * from './Tabs.js';
+export * from './Draggable.js';
+export * from './GroupBox.js';
+export * from './Scroller.js';
+export * from './SplitPane.js';

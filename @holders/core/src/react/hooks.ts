@@ -47,3 +47,15 @@ function holdReactState<S>(state: S, setState: (s: S | (() => S)) => void): Hold
 }
 
 function noEffect(): void {}
+
+/** For a prop that takes a holder or an initial value, such as SplitPane's `size`: returns the
+ *  holder, or else, like `useHeldState`, holds React state that starts with the given value. */
+export function useHeldStateIfNotHolder<S>(holderOrInitial: Holder<S> | S): Holder<S> {
+    // When the prop is a holder, the state is unused, so its initial value does not matter
+    const override = isHolderOf(holderOrInitial) ? holderOrInitial : undefined;
+    return useHeldStateIfNotGivenBy(override, () => holderOrInitial as S);
+}
+
+function isHolderOf<S>(value: Holder<S> | S): value is Holder<S> {
+    return typeof value === 'object' && value !== null && 'get' in value && 'set' in value;
+}

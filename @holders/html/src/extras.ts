@@ -42,3 +42,11 @@ declare module '@holders/core/react' {
     interface TabsExtras { htmlDiv?: HtmlDivProps }
     interface ButtonBarExtras { htmlDiv?: HtmlDivProps }
 }
+
+// ---- Layout widgets ----
+
+declare module '@holders/core/react' {
+    interface DraggableExtras { htmlDiv?: HtmlDivProps }
+    /** Attributes for the element that scrolls, such as `aria-label`, and a `ref` to it. */
+    interface ScrollerExtras { htmlViewport?: HtmlDivProps }
+}

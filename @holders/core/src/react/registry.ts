@@ -6,6 +6,10 @@ import type {
     FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps,
     RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
 } from './contracts.js';
+import type {
+    FullDraggableProps, FullExpanderProps, FullGroupBoxProps, FullScrollBarProps, FullScrollerProps,
+    FullSeparatorProps, FullSplitPaneProps,
+} from './layoutContracts.js';
 
 // The widget registries. Head-neutral code renders `<e.TextBox .../>`, and the widgets of the head
 // that `installHead()` installed appear. Library widgets also reach each other through these
@@ -38,6 +42,12 @@ export interface Containers {
     Tabs(props: FullTabsProps): ReactNode;
     TabPanels(props: FullTabPanelsProps): ReactNode;
     ButtonBar(props: FullButtonBarProps): ReactNode;
+
+    SplitPane(props: FullSplitPaneProps): ReactNode;
+    /** A scrolling area with adornments over its edges. */
+    Scroller(props: FullScrollerProps): ReactNode;
+    GroupBox(props: FullGroupBoxProps): ReactNode;
+    Expander(props: FullExpanderProps): ReactNode;
 }
 
 /** Other widgets. */
@@ -51,6 +61,11 @@ export interface Misc {
     MenuButton(props: FullMenuButtonProps): ReactNode;
     ContextMenu(props: FullContextMenuProps): ReactNode;
     TabStrip(props: FullTabStripProps): ReactNode;
+
+    Draggable(props: FullDraggableProps): ReactNode;
+    Separator(props: FullSeparatorProps): ReactNode;
+    HScrollBar(props: FullScrollBarProps): ReactNode;
+    VScrollBar(props: FullScrollBarProps): ReactNode;
 }
 
 /** The widgets of a head, for `installHead()`. */
@@ -63,9 +78,11 @@ export interface Head {
 export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox', 'Slider', 'CheckBox', 'Switch',
                                              'RadioGroup', 'SegmentedControl', 'Select']);
 export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol',
-                                                'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar']);
+                                                'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
+                                                'SplitPane', 'Scroller', 'GroupBox', 'Expander']);
 export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip',
-                                         'Menu', 'MenuButton', 'ContextMenu', 'TabStrip']);
+                                         'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
+                                         'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']);
 
 /** Puts a head's widgets in the registries. When several heads are given, later ones replace
  *  entries of earlier ones, so `installHead(htmlHead, { e: { TextBox: MyTextBox } })` works. */

@@ -1,0 +1,29 @@
+import { describe, expect, test } from 'vitest';
+
+import { computeOverlapSplit } from './splitting.js';
+
+describe('T40 computeOverlapSplit', () => {
+    test('when both panes fit, the pane without focus takes the space left over', () => {
+        expect(computeOverlapSplit(1000, [300, 400], [0, 0], 0))
+            .toEqual({ sizes: [300, 700], separatorAt: 300, overlapping: false });
+        expect(computeOverlapSplit(1000, [300, 400], [0, 0], 1))
+            .toEqual({ sizes: [600, 400], separatorAt: 600, overlapping: false });
+    });
+
+    test('when they do not fit, the panes keep their preferred sizes and overlap', () => {
+        expect(computeOverlapSplit(500, [300, 400], [0, 0], 0))
+            .toEqual({ sizes: [300, 400], separatorAt: 300, overlapping: true });
+        expect(computeOverlapSplit(500, [300, 400], [0, 0], 1))
+            .toEqual({ sizes: [300, 400], separatorAt: 100, overlapping: true });
+    });
+
+    test('preferred sizes respect minimums, up to the size of the container', () => {
+        expect(computeOverlapSplit(250, [300, 100], [0, 150], 1))
+            .toEqual({ sizes: [250, 150], separatorAt: 100, overlapping: true });
+    });
+
+    test('with an unknown container size, each pane gets its preferred size', () => {
+        expect(computeOverlapSplit(0, [300, 400], [0, 0], 1))
+            .toEqual({ sizes: [300, 400], separatorAt: 300, overlapping: false });
+    });
+});

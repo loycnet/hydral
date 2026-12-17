@@ -1,0 +1,111 @@
+import type { Holder } from '../holders.js';
+import { useHeldState, useHeldStateIfNotHolder } from './hooks.js';
+import type { SplitPaneProps, SplitPaneSide } from './layoutContracts.js';
+
+// Head-neutral behavior and geometry of a SplitPane. Pane 0 is the left or top pane, and pane 1
+// the right or bottom pane.
+
+/** Identifies the left/top pane (0) or the right/bottom pane (1). */
+export type PaneIndex = 0 | 1;
+
+/** What `useSplitPane` works out about a SplitPane from its props. */
+export interface SplitPaneState {
+    /** True if the panes are side by side (`left` or `right` is given), false if stacked. */
+    horizontal: boolean;
+    /** The settings of each pane, if given. */
+    sides: [SplitPaneSide | undefined, SplitPaneSide | undefined];
+    /** The size of each pane that has settings, from its holder or its state. */
+    sizes: [number | undefined, number | undefined];
+    minSizes: [number, number];
+    /** When both panes have settings, where they go (see `computeOverlapSplit`). */
+    overlap: OverlapSplit | undefined;
+    /** The pane drawn on top when the panes overlap. */
+    focused: PaneIndex;
+    /** Brings a pane to the front, e.g. when it is clicked or gets the keyboard focus. */
+    focus(pane: PaneIndex): void;
+    /** The pane whose size the separator changes: the one with settings, or the focused one if
+     *  both have settings. Undefined if neither has settings. */
+    active: PaneIndex | undefined;
+    /** The active pane's size, limited to the space available, in a holder whose `set` applies
+     *  `clampSize`, the minimum sizes and the space available. The separator changes it. */
+    activeSize: Holder<number> | undefined;
+    /** The largest size of the active pane, or undefined if the space available is unknown. */
+    activeMaxSize: number | undefined;
+    /** 1 if the active pane grows as the separator moves right or down, -1 if it shrinks. */
+    perPixel: 1 | -1;
+    /** The pixels that an arrow key moves the separator: `inSeparator.keyStep`, or 10. */
+    keyStep: number;
+}
+
+/** Head-neutral behavior of a SplitPane. `available` is the space in pixels, along the split,
+ *  that the panes share: the size of both panes together if one has settings, or the size of
+ *  the container if both do; 0 if unknown. Then the space does not limit the active pane. */
+export function useSplitPane(p: SplitPaneProps, available: number): SplitPaneState {
+    const horizontal = !!(p.left || p.right);
+    const sides: [SplitPaneSide | undefined, SplitPaneSide | undefined] =
+        horizontal ? [p.left, p.right] : [p.top, p.bottom];
+    const holders = [useHeldStateIfNotHolder(sides[0]?.size ?? 0), useHeldStateIfNotHolder(sides[1]?.size ?? 0)];
+    const focusedPane = useHeldState<PaneIndex>(1);
+    const [size0, size1] = [sides[0] && holders[0].get(), sides[1] && holders[1].get()];
+    const minSizeLT = Math.max(0, ...sides.map(side => side?.minSizeLT ?? 0));
+    const minSizes: [number, number] = [Math.max(sides[0]?.minSize ?? 0, minSizeLT), sides[1]?.minSize ?? 0];
+    const focused = focusedPane.get();
+    const overlap = size0 !== undefined && size1 !== undefined
+        ? computeOverlapSplit(available, [size0, size1], minSizes, focused) : undefined;
+    const active = overlap ? focused : sides[0] ? 0 : sides[1] ? 1 : undefined;
+    const activeSide = active === undefined ? undefined : sides[active];
+    const activeMaxSize = active === undefined || available <= 0 ? undefined
+        : Math.max(minSizes[active], overlap ? available : available - minSizes[1 - active]);
+    const activeSize = active === undefined || !activeSide ? undefined
+        : holdLimitedSize(holders[active], activeSide, minSizes[active], activeMaxSize);
+    return {
+        horizontal, sides, sizes: [size0, size1], minSizes, overlap, focused, active, activeSize, activeMaxSize,
+        perPixel: active === 1 ? -1 : 1,
+        keyStep: p.inSeparator?.keyStep ?? 10,
+        focus(pane: PaneIndex) {
+            if (overlap && pane !== focusedPane.get())
+                focusedPane.set(pane);
+        },
+    };
+}
+
+/** Wraps a pane's size in a holder that keeps it between `min` and `max`, and applies the pane's
+ *  `clampSize` to sizes proposed by the user. */
+function holdLimitedSize(holder: Holder<number>, side: SplitPaneSide, min: number, max: number | undefined)
+    : Holder<number> {
+    const limit = (size: number) => Math.max(min, Math.min(max ?? Infinity, size));
+    return {
+        get: () => limit(holder.get()),
+        set: (proposed: number) => holder.set(limit(side.clampSize ? side.clampSize(proposed) : proposed)),
+    };
+}
+
+/** Where the panes of a SplitPane go when both have preferred sizes, from `computeOverlapSplit`. */
+export interface OverlapSplit {
+    /** The size of each pane, in pixels along the split. */
+    sizes: [number, number];
+    /** The distance in pixels from the container's left or top edge to the separator. */
+    separatorAt: number;
+    /** Whether the panes overlap, with the focused pane on top. */
+    overlapping: boolean;
+}
+
+/** Computes where the panes of a SplitPane go when both have preferred sizes. A pane never gets
+ *  less than its preferred size (nor its minimum) unless the container is smaller. When both
+ *  fit in the `available` space, the pane without focus takes the space left over, so that
+ *  dragging the separator moves the focused pane's edge only. When they do not fit, each pane
+ *  gets its preferred size, capped at the container size even if its minimum is larger, and the
+ *  panes overlap. If `available` is 0 (unknown), each pane gets its preferred size. */
+export function computeOverlapSplit(available: number, preferred: readonly [number, number],
+                                    minSizes: readonly [number, number], focused: PaneIndex): OverlapSplit {
+    const first = Math.max(minSizes[0], preferred[0]), second = Math.max(minSizes[1], preferred[1]);
+    if (available <= 0) {
+        return { sizes: [first, second], separatorAt: first, overlapping: false };
+    } else if (first + second <= available) {
+        const firstSize = focused === 0 ? first : available - second;
+        return { sizes: [firstSize, available - firstSize], separatorAt: firstSize, overlapping: false };
+    } else {
+        const sizes: [number, number] = [Math.min(available, first), Math.min(available, second)];
+        return { sizes, separatorAt: focused === 0 ? sizes[0] : available - sizes[1], overlapping: true };
+    }
+}

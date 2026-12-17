@@ -168,3 +168,54 @@ everything, modals included; without it (as in jsdom), a popup is a `position: f
 Modal is a `<dialog>` shown with `showModal()`, or merely opened where that is missing. Both
 render their content only after the element is shown, since `autoFocus` fails in a hidden
 element.
+
+## Layout widgets
+
+Their contracts are in `layoutContracts.ts`; their head-neutral behavior and geometry are in
+`dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`, `computeOverlapSplit`) and
+`scrolling.ts` (`layoutAdornments`, `computeScrollThumb`, `useScrollBar`, `ScrollerContext`).
+
+| Registry | Widgets |
+|---|---|
+| `c` | `SplitPane`, `Scroller`, `GroupBox` (a titled frame), `Expander` (a header that hides its children) |
+| `m` | `Draggable`, `HScrollBar`, `VScrollBar`, `Separator` |
+
+- **Draggable** changes `xValue`/`yValue` by the distance dragged times `xPerPixel`/`yPerPixel`.
+  `hasMovedEnough` delays the drag (releasing before then calls `onClick`), Escape cancels a drag
+  and restores the values, and with `keyStep` it is focusable and arrow keys move it.
+- **SplitPane**: with one side's settings (`left: { size, minSize, minSizeLT, clampSize }`), that
+  pane has a size and the other takes the rest. With both `left` and `right` (or `top` and
+  `bottom`), each pane has a preferred size: when both fit, the pane that was not clicked or
+  focused last takes the space left over; when they do not fit, the panes overlap and the pane
+  clicked or focused last is drawn on top, while the other gets the state `covered`.
+  `minSizeLT` is the minimum size of the left or top pane, whichever side's settings it is in.
+  The separator is the registered `m.Draggable`; `inSeparator` passes it props, and arrow keys
+  move it 10px by default.
+- **Scroller** scrolls its children; `sizing="fill"` (the default) takes all the space it can,
+  and `sizing="fit"` is as big as its content until space runs out. `scrollX` and `scrollY` hold
+  the scroll position. `adornments` are widgets drawn over the edges of the visible area, such as
+  a title bar or a stumpy `m.HScrollBar`; each edge gets extra scroll room as thick as its
+  thickest adornment, so that a 25px title bar lets the user scroll 25px further up. The scroll
+  bars show the enclosing Scroller's position (through `ScrollerContext`) unless given a `value`,
+  and while one is present, the Scroller hides the browser's scroll bars.
+
+**How adornments stack** (decided without the user; see `layoutAdornments`). A place names an edge,
+then the end of that edge where its stack starts: `top-left`, `top-center`, `top-right`,
+`right-top`, `right-center`, `right-bottom`, and so on. Adornments with the same place stack along
+the edge, in the order given, `gap` pixels apart (4 by default): two `top-right` adornments sit
+side by side, the first in the corner, and two `right-top` adornments sit above each other. A
+`center` stack is centered on its edge. Two stacks that start at the same corner (`bottom-right`
+and `right-bottom`) would overlap, so the one listed first keeps the corner and the other starts
+`gap` pixels past its thickness. Stacks at different ends of an edge may overlap if they are too
+long. Adornments shrink to fit a small Scroller, and they cannot opt out of reserving scroll room.
+
+**In the HTML head**, the panes of a SplitPane have the parts `pane` and `left`/`right`/`top`/
+`bottom`. They also have the class `h-split-pane`, which supplies their layout styles even with
+`noContainer`. The root has the states `horizontal` or `vertical`, and `overlapping`. Its separator
+has the classes `h-Draggable h-separator` and the states of a Draggable (`horizontal` or
+`vertical`, and `dragging`), so it is styled even with `noContainer`. A Scroller's root holds the
+parts `viewport` (which scrolls; `htmlViewport` gives it attributes and a `ref`) and `adornment`;
+the viewport holds `content`, whose padding is the scroll room. The Scroller measures with
+`ResizeObserver` where it exists and after every render, and forwards the mouse wheel from its
+adornments to the viewport. Its root has the state `custom-scrollbars` while it hides the
+browser's scroll bars (on both axes, since CSS cannot hide one).

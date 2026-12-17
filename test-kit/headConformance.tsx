@@ -3,7 +3,7 @@ import {
     c, e, installHead, IssuesContext, m, MessageBox, ReadOnlyContext, showOkCancelQuestion, showYesNoQuestion,
     TooltipModeContext, useHeldState, type Head, type MenuItem, type MessageBoxRef,
 } from '@holders/core/react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
@@ -408,6 +408,125 @@ export function describeHeadConformance(headName: string, head: Head): void {
         test('ButtonBar groups its buttons', () => {
             render(<c.ButtonBar><m.Button>Undo</m.Button><m.Button>Redo</m.Button></c.ButtonBar>);
             expect(screen.getByRole('group').textContent).toBe('UndoRedo');
+        });
+    });
+
+    describe(`T43 ${headName} layout conformance`, () => {
+        beforeAll(() => installHead(head));
+        afterEach(cleanup);
+
+        test('Draggable changes its values by the distance dragged times the factors, and reports the drag', () => {
+            const x = holdValue(10), y = holdValue(0), events: string[] = [];
+            render(<m.Draggable xValue={x} yValue={y} xPerPixel={2} yPerPixel={() => -1}
+                                onStartDrag={() => events.push('start')}
+                                onStopDrag={cancelled => events.push(`stop ${cancelled}`)}>Handle</m.Draggable>);
+            const handle = screen.getByText('Handle');
+            fireEvent.pointerDown(handle, { button: 0, clientX: 100, clientY: 100 });
+            fireEvent.pointerMove(handle, { clientX: 105, clientY: 103 });
+            expect([x.get(), y.get()]).toEqual([20, -3]);
+            fireEvent.pointerUp(handle, { clientX: 105, clientY: 103 });
+            expect(events).toEqual(['start', 'stop false']);
+        });
+
+        test('Draggable: releasing before moving enough is a click; Escape cancels a drag, restoring values', () => {
+            const x = holdValue(10), stops: boolean[] = [];
+            let clicks = 0;
+            render(<m.Draggable xValue={x} hasMovedEnough={dx => Math.abs(dx) > 3} onClick={() => clicks++}
+                                onStopDrag={cancelled => stops.push(cancelled)}>Handle</m.Draggable>);
+            const handle = screen.getByText('Handle');
+            fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
+            fireEvent.pointerMove(handle, { clientX: 2, clientY: 0 });
+            fireEvent.pointerUp(handle);
+            expect([x.get(), clicks]).toEqual([10, 1]);
+            fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
+            fireEvent.pointerMove(handle, { clientX: 30, clientY: 0 });
+            expect(x.get()).toBe(40);
+            fireEvent.keyDown(handle, { key: 'Escape' });
+            fireEvent.pointerUp(handle);
+            expect([x.get(), stops, clicks]).toEqual([10, [true], 1]);
+        });
+
+        test('SplitPane: dragging the separator resizes the pane that has settings', () => {
+            const size = holdValue(200);
+            render(<c.SplitPane left={{ size }}><span>Tree</span><span>Details</span></c.SplitPane>);
+            const separator = screen.getByRole('separator');
+            fireEvent.pointerDown(separator, { button: 0, clientX: 200, clientY: 0 });
+            fireEvent.pointerMove(separator, { clientX: 230, clientY: 5 });
+            fireEvent.pointerUp(separator);
+            expect([size.get(), screen.getByText('Details').textContent]).toEqual([230, 'Details']);
+        });
+
+        test('SplitPane: arrow keys move the separator 10px, and minimum sizes limit the pane', () => {
+            const size = holdValue(200);
+            render(<c.SplitPane right={{ size, minSize: 185 }}><span>Main</span><span>Side</span></c.SplitPane>);
+            const separator = screen.getByRole('separator');
+            fireEvent.keyDown(separator, { key: 'ArrowRight' });
+            expect(size.get()).toBe(190);
+            fireEvent.keyDown(separator, { key: 'ArrowRight' });
+            expect(size.get()).toBe(185);
+            cleanup();
+            render(<c.SplitPane top={{ size: 100, minSizeLT: 95 }}><span>Top</span><span>Bottom</span></c.SplitPane>);
+            fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowDown' });
+            expect(screen.getByRole('separator').getAttribute('aria-valuenow')).toBe('110');
+            fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowUp' });
+            fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowUp' });
+            expect(screen.getByRole('separator').getAttribute('aria-valuenow')).toBe('95');
+        });
+
+        test('SplitPane with both sides: the separator resizes the pane last clicked or focused', () => {
+            const left = holdValue(300), right = holdValue(400);
+            render(<c.SplitPane left={{ size: left }} right={{ size: right }}>
+                <button>Chat</button><button>Sidebar</button>
+            </c.SplitPane>);
+            const separator = screen.getByRole('separator');
+            fireEvent.keyDown(separator, { key: 'ArrowLeft' });
+            expect([left.get(), right.get()]).toEqual([300, 410]);
+            fireEvent.pointerDown(screen.getByText('Chat'));
+            fireEvent.keyDown(separator, { key: 'ArrowRight' });
+            expect([left.get(), right.get()]).toEqual([310, 410]);
+            act(() => screen.getByText('Sidebar').focus());
+            fireEvent.keyDown(separator, { key: 'ArrowLeft' });
+            expect([left.get(), right.get()]).toEqual([310, 420]);
+        });
+
+        test('Scroller shows its content and adornments; scroll bars inside it control it', () => {
+            const scrollY = holdValue(30);
+            render(<c.Scroller scrollY={scrollY} adornments={[
+                { at: 'top-left', content: 'Diagram' },
+                { at: 'bottom-right', content: <m.HScrollBar/> },
+                { at: 'right-bottom', content: <m.VScrollBar/> },
+            ]}><span>Content</span></c.Scroller>);
+            expect([screen.getByText('Content'), screen.getByText('Diagram')]).toBeTruthy();
+            const bars = screen.getAllByRole('scrollbar');
+            expect(bars.map(bar => bar.getAttribute('aria-orientation'))).toEqual(['horizontal', 'vertical']);
+            const view = document.getElementById(bars[1].getAttribute('aria-controls')!)!;
+            expect(view.contains(screen.getByText('Content'))).toBe(true);
+            expect(view.scrollTop).toBe(30);
+            fireEvent.scroll(view, { target: { scrollTop: 70 } });
+            expect([scrollY.get(), bars[1].getAttribute('aria-valuenow')]).toEqual([70, '70']);
+        });
+
+        test('GroupBox is a group named by its title', () => {
+            render(<c.GroupBox title="Pump"><e.TextBox label="Model" value={holdValue('X')}/></c.GroupBox>);
+            expect(within(screen.getByRole('group', { name: 'Pump' })).getByLabelText('Model')).toBeTruthy();
+        });
+
+        test('Expander shows its children while open', () => {
+            render(<c.Expander title="Advanced"><span>Details</span></c.Expander>);
+            const header = screen.getByRole('button', { name: 'Advanced' });
+            expect([header.getAttribute('aria-expanded'), screen.queryByText('Details')]).toEqual(['false', null]);
+            fireEvent.click(header);
+            expect([header.getAttribute('aria-expanded'), !!screen.queryByText('Details')]).toEqual(['true', true]);
+            const open = holdValue(true);
+            render(<c.Expander title="More" open={open}><span>Shown</span></c.Expander>);
+            expect(screen.getByText('Shown')).toBeTruthy();
+            fireEvent.click(screen.getByRole('button', { name: 'More' }));
+            expect(open.get()).toBe(false);
+        });
+
+        test('Separator is a separator', () => {
+            render(<c.FlexCol><span>A</span><m.Separator/><span>B</span></c.FlexCol>);
+            expect(screen.getByRole('separator')).toBeTruthy();
         });
     });
 }

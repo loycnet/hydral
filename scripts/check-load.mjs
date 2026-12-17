@@ -12,12 +12,14 @@ const expectedExports = {
     '@holders/core/react': [
         'installHead', 'e', 'c', 'm', 'reactive', 'useField', 'MessageBox', 'showQuestion', 'showYesNoQuestion',
         'showYesNoCancelQuestion', 'showOkCancelQuestion', 'getMenuKeyAction', 'getTabKeyAction', 'getRovingIndex',
-        'runMenuCommand',
+        'runMenuCommand', 'useDragging', 'useHeldStateIfNotHolder', 'useSplitPane', 'computeOverlapSplit',
+        'ScrollerContext', 'useScrollBar', 'computeScrollThumb', 'layoutAdornments',
     ],
     '@holders/core/mobx': ['mobxReactivityAdapter'],
     '@holders/html': [
         'TextBox', 'CheckBox', 'htmlHead', 'installTheme', 'Popup', 'Menu', 'MenuButton', 'ContextMenu', 'Modal',
         'Tabs', 'TabStrip', 'TabPanels', 'ButtonBar', 'getAnchorRect',
+        'Draggable', 'SplitPane', 'Scroller', 'HScrollBar', 'VScrollBar', 'GroupBox', 'Expander', 'Separator',
     ],
 };
 
@@ -32,8 +34,10 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
                 ? await import('@holders/core/react') : require('@holders/core/react');
             installHead(module.htmlHead);
             for (const [registry, names] of [
-                [e, ['TextBox']], [c, ['Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar']],
-                [m, ['Menu', 'MenuButton', 'ContextMenu', 'TabStrip']],
+                [e, ['TextBox']],
+                [c, ['Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar', 'SplitPane', 'Scroller', 'GroupBox', 'Expander']],
+                [m, ['Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
+                     'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']],
             ]) {
                 for (const name of names)
                     assert.equal(registry[name], module[name], `${how} head should install ${name}`);
