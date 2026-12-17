@@ -6,7 +6,7 @@ import {
 import { matchesSelector, parseSelector, type Selector } from './selectors.js';
 import { flattenNodeStyle, flattenStyleSheet, type FlatRule } from './sheet.js';
 import type {
-    ComputedStyle, ComputedValue, Rgba, StyledNode, StyleEngineOptions, StyleRules, StyleSheet, StyleValue,
+    ComputedStyle, ComputedValue, Rgba, StyledNode, StyleEngineOptions, StyleProperties, StyleSheet, StyleValue,
 } from './types.js';
 import { getVarReferences, substituteVars, type BoundedLength, type LengthContext } from './values.js';
 
@@ -77,7 +77,7 @@ export class StyleEngine {
     private readonly ruleIndex = new Map<string, IndexedRule[]>();
     /** Maps each class (`'.primary'`) or type to the classes and types it extends. */
     private readonly baseNames = new Map<string, string[]>();
-    private readonly nodeStyles = new WeakMap<StyleRules, NodeStyleRules>();
+    private readonly nodeStyles = new WeakMap<StyleProperties, NodeStyleRules>();
     private readonly reported = new Set<string>();
     private readonly nodeStyleLayer: number;
     private nextOrder = 0;
@@ -329,7 +329,7 @@ export class StyleEngine {
             || Object.prototype.hasOwnProperty.call(this.options.extraProperties ?? {}, property);
     }
 
-    private nodeStyleRulesOf(style: StyleRules): NodeStyleRules {
+    private nodeStyleRulesOf(style: StyleProperties): NodeStyleRules {
         let rules = this.nodeStyles.get(style);
         if (!rules) {
             const names: string[] = [];

@@ -4,27 +4,39 @@ import type { ComputedLonghands, PropertyName } from './properties.js';
  *  in properties that take lengths (`width: 10`) and a plain number elsewhere (`opacity: 0.5`). */
 export type StyleValue = string | number;
 
-/** Properties of a style object that the engine understands, with React-style camelCase names, plus
- *  custom properties such as `--accent`, which inherit and can be read with `var(--accent)`. */
-export type StyleProperties = { [P in PropertyName]?: StyleValue }
+/** Properties that a head supports beyond the built-in ones. A head adds them by augmenting this
+ *  interface, and passes them to the engine in `StyleEngineOptions.extraProperties`:
+ *
+ *      declare module '@holders/core/css' {
+ *          interface ExtraStyleProps { transition?: string }
+ *      }
+ */
+export interface ExtraStyleProps {}
+
+/** A flat style object: properties with React-style camelCase names, plus custom properties such
+ *  as `--accent`, which inherit and can be read with `var(--accent)`. `StyleProperties` adds
+ *  nested rules and `extends`. */
+export type StyleProps = { [P in PropertyName]?: StyleValue } & ExtraStyleProps
     & { [custom: `--${string}`]: StyleValue | undefined };
 
-/** A CSS-like style object. A key whose value is an object is a nested rule: `'&:hover'` applies
- *  to the node or rule containing it when it is hovered, and a key without `&`, such as `'icon'`,
- *  applies to descendants, as in Sass. Commas separate selectors, as in CSS. */
-export type StyleRules = StyleProperties & {
+/** A CSS-like style object: properties plus nested rules. A nested rule's key is a selector that
+ *  contains `&`, which stands for the enclosing rule's selector: `'&:hover'` applies when the node
+ *  is hovered, and `'& icon'` applies to its `icon` parts. Commas separate selectors, as in CSS.
+ *  (At run time, a key without `&` whose value is an object means a descendant, as in Sass, but
+ *  TypeScript requires `&` so that it can reject misspelled property names.) */
+export type StyleProperties = StyleProps & {
     /** Rules to include. A string names a class (`'.button'`) or a type (`'TextBox'`); every rule
      *  for that name then applies to whatever this rule is for, as with Sass's `@extend`. This only
      *  works in a rule whose selector is a single class or type, or at the top of a node's own
      *  style. An object is a mixin: its properties and nested rules come before this rule's own. */
-    extends?: ReadonlyArray<string | StyleRules>;
-    [selectorOrProperty: string]: StyleValue | StyleRules | ReadonlyArray<string | StyleRules> | undefined;
+    extends?: ReadonlyArray<string | StyleProperties>;
+    [nested: `${string}&${string}`]: StyleProperties | undefined;
 };
 
 /** Rules keyed by selector, e.g. `{ 'TextBox:hover': { color: 'red' } }`. A selector consists of
  *  types (`TextBox`), parts (`icon`), classes (`.big`), states (`:hover`, `:not(:disabled)`) and
  *  `*`, joined by spaces (descendant) or `>` (child). */
-export type StyleSheet = { readonly [selector: string]: StyleRules };
+export type StyleSheet = { readonly [selector: string]: StyleProperties };
 
 /** Something a style applies to, as a head sees it: a widget, or a part of one. */
 export interface StyledNode {
@@ -39,7 +51,7 @@ export interface StyledNode {
     readonly states?: ReadonlySet<string>;
     /** This node's own style. It overrides all style sheets, and `&` in its nested rules means
      *  this node. */
-    readonly style?: StyleRules;
+    readonly style?: StyleProperties;
     readonly parent?: StyledNode;
 }
 

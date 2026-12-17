@@ -1,4 +1,4 @@
-import type { StyleRules, StyleSheet, StyleValue } from './types.js';
+import type { StyleProperties, StyleSheet, StyleValue } from './types.js';
 
 /** A rule of a style sheet or style object, after its nested rules and mixins have been moved out. */
 export interface FlatRule {
@@ -29,13 +29,13 @@ export function flattenStyleSheet(sheet: StyleSheet, onWarning: (message: string
 }
 
 /** Flattens a node's own style. Its top-level properties get the selector `&`. */
-export function flattenNodeStyle(style: StyleRules, onWarning: (message: string) => void): FlatRule[] {
+export function flattenNodeStyle(style: StyleProperties, onWarning: (message: string) => void): FlatRule[] {
     const rules: FlatRule[] = [];
     flattenInto(style, ['&'], rules, onWarning);
     return rules;
 }
 
-function flattenInto(style: StyleRules, selectors: readonly string[], output: FlatRule[],
+function flattenInto(style: StyleProperties, selectors: readonly string[], output: FlatRule[],
                      onWarning: (message: string) => void): void {
     const extendsNames: string[] = [];
     for (const base of style.extends ?? []) {
@@ -50,7 +50,7 @@ function flattenInto(style: StyleRules, selectors: readonly string[], output: Fl
         if (key !== 'extends' && value !== undefined) {
             if (typeof value === 'string' || typeof value === 'number')
                 rule.declarations.push([key, value]);
-            else if (isStyleRules(value))
+            else if (isStyleProperties(value))
                 flattenInto(value, nestSelectors(selectors, key), output, onWarning);
             else
                 onWarning(`Only "extends" can hold a list, so ${JSON.stringify(key)} is ignored`);
@@ -74,6 +74,6 @@ function splitSelectorList(key: string): string[] {
     return key.split(',').map(selector => selector.trim());
 }
 
-function isStyleRules(value: StyleRules | ReadonlyArray<string | StyleRules>): value is StyleRules {
+function isStyleProperties(value: StyleProperties | ReadonlyArray<string | StyleProperties>): value is StyleProperties {
     return !Array.isArray(value);
 }

@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'vitest';
 
 import { StyleEngine } from './engine.js';
-import type { ComputedStyle, StyledNode, StyleEngineOptions, StyleRules, StyleSheet } from './types.js';
+import type { ComputedStyle, StyledNode, StyleEngineOptions, StyleProperties, StyleSheet } from './types.js';
+
+// Heads declare their extra properties this way, through the module that apps import
+declare module './index.js' {
+    interface ExtraStyleProps {
+        speak?: string;
+        effect?: string;
+    }
+}
 
 const red = { r: 255, g: 0, b: 0, a: 1 };
 const blue = { r: 0, g: 0, b: 255, a: 1 };
@@ -21,16 +29,37 @@ describe('initial values', () => {
 
 describe('T3 nested rules', () => {
     const sheet: StyleSheet = {
-        TextBox: { color: 'red', '&:hover adornment': { color: 'blue' }, adornment: { backgroundColor: 'green' } },
+        TextBox: { color: 'red', '&:hover adornment': { color: 'blue' }, '& adornment': { backgroundColor: 'green' } },
         'Button, .link': { color: 'green' },
         '.dark &': { backgroundColor: 'red' }, // `&` at the top level of a sheet means nothing
     };
 
-    test('a bare key means a descendant, and & means the rule that contains it', () => {
+    test('& means the rule that contains it', () => {
         expect(computeChain([sheet], [{ type: 'TextBox', states: hover }, { part: 'adornment' }]))
             .toMatchObject({ color: blue, backgroundColor: green });
         expect(computeChain([sheet], [{ type: 'TextBox' }, { part: 'adornment' }]))
             .toMatchObject({ color: red, backgroundColor: green });
+    });
+
+    test('in untyped code, a key without & means a descendant, as in Sass', () => {
+        const untyped: StyleSheet = JSON.parse('{ "TextBox": { "adornment": { "color": "blue" } } }');
+        expect(computeChain([untyped], [{ type: 'TextBox' }, { part: 'adornment' }]).color).toEqual(blue);
+    });
+
+    test('TypeScript rejects misspelled properties and nested keys without & (checked by tsc)', () => {
+        const styles: StyleProperties[] = [
+            // @ts-expect-error: a misspelled property
+            { colr: 'red' },
+            // @ts-expect-error: a misspelled property in a nested rule
+            { '&:hover': { colr: 'red' } },
+            // @ts-expect-error: a nested key needs &
+            { adornment: { color: 'red' } },
+            // @ts-expect-error: only nested rules take objects
+            { color: { width: 1 } },
+            { color: 'red', '--accent': 'blue', speak: 'loud', extends: ['.button', { width: 1 }],
+              '&:hover': { '& icon, & label': { width: 3 } }, '.dark &': { width: 1 } },
+        ];
+        expect(styles).toHaveLength(5);
     });
 
     test('a comma separates selectors', () => {
@@ -100,7 +129,7 @@ describe('T5 extends', () => {
     });
 
     test("a mixin's properties come before the rule's own", () => {
-        const mixin: StyleRules = { color: 'red', backgroundColor: 'red', '&:hover': { color: 'green' } };
+        const mixin: StyleProperties = { color: 'red', backgroundColor: 'red', '&:hover': { color: 'green' } };
         const style = computeChain([{ '.x': { extends: [mixin], color: 'blue' } }],
                                    [{ classes: ['x'], states: hover }]);
         expect(style).toMatchObject({ color: green, backgroundColor: red });
@@ -221,7 +250,7 @@ describe('T8 values', () => {
 });
 
 describe('T9 shorthands', () => {
-    test.each<[StyleRules, object]>([
+    test.each<[StyleProperties, object]>([
         [{ margin: '1px 2px' }, { marginTop: 1, marginRight: 2, marginBottom: 1, marginLeft: 2 }],
         [{ margin: 8 }, { marginTop: 8, marginRight: 8, marginBottom: 8, marginLeft: 8 }],
         [{ margin: '1px auto' }, { marginTop: 1, marginRight: 'auto' }],
@@ -269,6 +298,7 @@ describe('T10 invalid declarations', () => {
 
     test('unknown properties are reported and passed through', () => {
         const warnings: string[] = [];
+        // @ts-expect-error: TypeScript rejects the misspelled property too
         const style = computeOne({ colr: 'red', cursor: 'pointer' }, { onWarning: w => warnings.push(w) });
         expect(style).toMatchObject({ colr: 'red', cursor: 'pointer' });
         expect(warnings).toEqual([expect.stringMatching(/colr/)]);
@@ -294,7 +324,7 @@ describe('T10 invalid declarations', () => {
 
 describe('T11 nested rules in a node style', () => {
     test("apply only to that node's descendants", () => {
-        const owner: StyledNode = { style: { icon: { color: 'red' } } };
+        const owner: StyledNode = { style: { '& icon': { color: 'red' } } };
         const sibling: StyledNode = {};
         expect(new StyleEngine([]).computeStyle({ part: 'icon', parent: owner }).color).toEqual(red);
         expect(new StyleEngine([]).computeStyle({ part: 'icon', parent: sibling }).color).toEqual(black);
@@ -304,7 +334,7 @@ describe('T11 nested rules in a node style', () => {
 describe('T12 min(), max() and clamp()', () => {
     const viewport = { width: 1000, height: 500 };
 
-    test.each<[StyleRules, object]>([
+    test.each<[StyleProperties, object]>([
         [{ width: 'min(100%, 600px)' }, { width: '100%', maxWidth: 600 }],
         [{ width: 'max(50%, 200px)' }, { width: '50%', minWidth: 200 }],
         [{ fontSize: 10, width: 'clamp(200px, 50%, 40em)' }, { width: '50%', minWidth: 200, maxWidth: 400 }],
@@ -369,7 +399,7 @@ describe('second-pass regressions', () => {
     });
 
     test('Regression_2026_12_6 (T4): node-style source order does not depend on earlier computeStyle calls', () => {
-        const owner: StyledNode = { style: { icon: { color: 'red' } } };
+        const owner: StyledNode = { style: { '& icon': { color: 'red' } } };
         const child: StyledNode = { parent: owner, part: 'icon', states: hover,
                                     style: { '&:hover': { color: 'blue' } } };
         const engine = new StyleEngine([]);
@@ -429,7 +459,7 @@ function computeChain(sheets: StyleSheet[], chain: Omit<StyledNode, 'parent'>[],
     return new StyleEngine(sheets, options).computeStyle(makeChain(chain));
 }
 
-function computeOne(style: StyleRules, options?: StyleEngineOptions): ComputedStyle {
+function computeOne(style: StyleProperties, options?: StyleEngineOptions): ComputedStyle {
     return computeChain([], [{ style }], options);
 }
 

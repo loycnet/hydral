@@ -33,9 +33,10 @@ A head describes each widget or part of a widget as a `StyledNode`: its `type` (
   (`.big`), states (`:hover`, `:not(:disabled)`), `*` and `&`, joined by spaces (descendant) or
   `>` (child). Commas separate selectors in keys. Parts match like CSS descendants, so
   `'&:focus item'` means the `item` parts inside the node while it has focus.
-- **Nesting** works as in Sass: a key whose value is an object is a nested rule, `&` stands for
-  the enclosing selector, and a key without `&` means a descendant. In a node's own style, `&` means
-  the node.
+- **Nesting** works as in Sass: a key whose value is an object is a nested rule, and `&` stands for
+  the enclosing selector, so `'& icon'` means the `icon` parts inside it. In a node's own style, `&`
+  means the node. TypeScript requires every nested key to contain `&`, which lets it reject
+  misspelled property names (`colr`); at run time, a key without `&` still means a descendant.
 - **`extends`** lists names and mixins. A name (`'.button'` or `'TextBox'`) makes everything that
   matches the rule also count as having that class or type, so all of that name's rules apply,
   including nested ones and ones from later style sheets, as with Sass's `@extend`. Names work only
@@ -66,8 +67,9 @@ A head describes each widget or part of a widget as a `StyledNode`: its `type` (
   `onWarning`, as browsers skip invalid CSS. A value that becomes invalid after `var()` substitution
   acts as `unset`, without revealing earlier declarations; an invalid shorthand unsets all its
   longhands. An invalid selector invalidates its entire comma-separated rule. Unknown properties
-  are reported but passed through as text, and a head can declare extra properties it supports
-  with `extraProperties`.
+  are reported but passed through as text. A head declares the extra properties it supports twice:
+  at run time in the `extraProperties` option, and for TypeScript by augmenting the
+  `ExtraStyleProps` interface of `@holders/core/css`.
 
 Not supported yet: `@media`, `@container`, `calc()`, transitions, sibling combinators, `:has()`,
 attribute selectors and `!important`. Shadows, transforms and filters pass through as text, with
