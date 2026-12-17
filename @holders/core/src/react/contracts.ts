@@ -69,7 +69,8 @@ export interface StringEditorProps<T = string> extends EditorProps<T> {
 export interface NumberEditorProps<T extends number | undefined = number> extends EditorProps<T> {
     min?: number;
     max?: number;
-    /** The change made by arrow keys and the mouse wheel: by default, 1 in the units shown. */
+    /** The change made by arrow keys: by default, 1 in the units shown. Giving it also shows buttons
+     *  that step the value up and down. */
     step?: number;
     /** Refuses numbers with a fractional part. */
     integer?: boolean;
@@ -122,6 +123,12 @@ export interface InfoTipProps extends WidgetProps {
     children: ReactNode;
 }
 
+/** Props of `m.Span`: a run of text, such as part of a label. Head-neutral code uses it instead of
+ *  HTML elements such as `<span>` and `<b>`, which heads such as React Native's cannot render. */
+export interface SpanProps extends WidgetProps {
+    children?: ReactNode;
+}
+
 /** Props of `m.Field`, the frame that editors put around their controls. */
 export interface FieldFrameProps extends WidgetProps, FieldProps {
     /** The editor's type, such as `'TextBox'`, for styling. */
@@ -148,6 +155,7 @@ export interface ButtonExtras {}
 export interface FlexExtras {}
 export interface InfoTipExtras {}
 export interface FieldExtras {}
+export interface SpanExtras {}
 
 export type TextBoxProps<T = string> = StringEditorProps<T> & TextBoxExtras;
 export type TextAreaProps<T = string> = StringEditorProps<T> & TextAreaExtras;
@@ -162,6 +170,7 @@ export type FullButtonProps = ButtonProps & ButtonExtras;
 export type FullFlexProps = FlexProps & FlexExtras;
 export type FullInfoTipProps = InfoTipProps & InfoTipExtras;
 export type FullFieldFrameProps = FieldFrameProps & FieldExtras;
+export type FullSpanProps = SpanProps & SpanExtras;
 
 // ---- Popups, menus, dialogs and tabs ----
 

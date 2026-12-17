@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 import { act, render, screen } from '@testing-library/react';
 import { observable } from 'mobx';
 import { afterEach, describe, expect, test } from 'vitest';

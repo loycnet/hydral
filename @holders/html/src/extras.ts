@@ -11,6 +11,7 @@ export type HtmlTextAreaProps = ComponentPropsWithRef<'textarea'>;
 export type HtmlSelectProps = ComponentPropsWithRef<'select'>;
 export type HtmlButtonProps = ComponentPropsWithRef<'button'>;
 export type HtmlDivProps = ComponentPropsWithRef<'div'>;
+export type HtmlSpanProps = ComponentPropsWithRef<'span'>;
 
 declare module '@holders/core/css' {
     /** In the HTML head, style objects accept every CSS property that React knows. */
@@ -27,6 +28,7 @@ declare module '@holders/core/react' {
     interface SelectExtras { htmlSelect?: HtmlSelectProps }
     interface ButtonExtras { htmlButton?: HtmlButtonProps }
     interface FlexExtras { htmlDiv?: HtmlDivProps }
+    interface SpanExtras { htmlSpan?: HtmlSpanProps }
 }
 
 // ---- Popups, menus, dialogs and tabs ----

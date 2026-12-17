@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 
 import { formatNumber, parseTypedNumber } from './numbers.js';
 
@@ -23,6 +23,26 @@ describe('T15 parseTypedNumber', () => {
         '%s: "%s" is refused', (locale, text) => {
             expect(parseTypedNumber(text, locale)).toBeInstanceOf(Error);
         });
+});
+
+describe('T15 parseTypedNumber without formatToParts, as on Hermes', () => {
+    const formatToParts = Object.getOwnPropertyDescriptor(Intl.NumberFormat.prototype, 'formatToParts')!;
+    afterEach(() => Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', formatToParts));
+
+    // Locales that no other test uses, since separators are cached per locale
+    test.each<[string, string, number]>([
+        ['it-IT', '1.234,5', 1234.5],
+        ['pt-BR', '0,25', 0.25],
+        ['en-GB', '12,345.5', 12345.5],
+    ])('%s: "%s" is %s', (locale, text, expected) => {
+        Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', { value: undefined, configurable: true });
+        expect(parseTypedNumber(text, locale)).toBe(expected);
+    });
+
+    test('Regression_2026_12_3: reads separators when the locale formats non-Latin digits', () => {
+        Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', { value: undefined, configurable: true });
+        expect(parseTypedNumber('1\u066c234\u066b5', 'ar-EG')).toBe(1234.5);
+    });
 });
 
 describe('formatNumber', () => {

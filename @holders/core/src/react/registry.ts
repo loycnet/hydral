@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type {
     CheckBoxProps, FullButtonBarProps, FullButtonProps, FullContextMenuProps, FullFieldFrameProps, FullFlexProps,
-    FullInfoTipProps, FullMenuButtonProps, FullMenuProps, FullModalProps, FullPopupProps,
+    FullInfoTipProps, FullMenuButtonProps, FullSpanProps, FullMenuProps, FullModalProps, FullPopupProps,
     FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps,
     RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
     CheckBoxGroupProps, ComboBoxProps, ListBoxProps, MultiListBoxProps, ToggleButtonsProps,
@@ -66,6 +66,8 @@ export interface Misc {
     /** The frame around an editor's control: its label, adornments, InfoTip and message. */
     Field(props: FullFieldFrameProps): ReactNode;
     InfoTip(props: FullInfoTipProps): ReactNode;
+    /** A run of text; use it instead of HTML elements such as `<span>` (see `SpanProps`). */
+    Span(props: FullSpanProps): ReactNode;
 
     Menu(props: FullMenuProps): ReactNode;
     MenuButton(props: FullMenuButtonProps): ReactNode;
@@ -91,7 +93,7 @@ export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox',
 export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander']);
-export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip',
+export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span',
                                          'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
                                          'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']);
 

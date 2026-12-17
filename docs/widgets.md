@@ -78,6 +78,12 @@ accidental use of these props.
   in the frame's top `border`, or nowhere (`none`, which still names the control for screen
   readers). Each head chooses its default; the HTML head's is `left`. A CheckBox's or Switch's
   label goes there too, unless `labelAfter` puts it right after the box.
+- **Text:** head-neutral code puts text in `m.Span` (or in props such as `label`), never in HTML
+  elements such as `<span>` or `<b>`, which heads such as React Native's cannot render. Bare
+  strings may appear among a container's children: heads that cannot render them there wrap them
+  with `wrapBareText`. A component that renders a bare string or an HTML element breaks those
+  heads. `getNodeText` gets the text in a ReactNode, e.g. `FieldState.labelText`, which names the
+  control where the head cannot refer to the label element (`aria-label`, `accessibilityLabel`).
 - **Tooltips:** `tooltip` shows as an InfoTip after the widget, or as a plain `title` when
   `TooltipModeContext` (or `tooltipMode`) is `'title'` and the tooltip is a string.
 - **Text editing** (`useTextEditing`): valid text is stored immediately. Text that does not parse
@@ -87,7 +93,9 @@ accidental use of these props.
 - **Numbers** (`useNumberEditing`): typed numbers are parsed in the user's locale, refusing
   ambiguous ones such as "1,5" in English; digits are grouped except while editing; a `Unit`
   converts between the holder's units and the units shown, and its suffix may be typed; arrow
-  keys and the mouse wheel step the value (by one displayed unit unless `step` is given).
+  keys step the value (by one displayed unit unless `step` is given), and so do up and down buttons
+  that heads show when `step` is given. The mouse wheel does not, so that scrolling a form cannot
+  change it by accident.
 - **Validation messages:** `IssuesContext` provides `ValidationIssues`, a map from holder name to
   messages. Holders made by `holdProp`, `holdProps` and `holdAllProps` are named after their
   property; `holdProps(model, names, { prefix: 'hydraulics.' })` adds a prefix, and so does

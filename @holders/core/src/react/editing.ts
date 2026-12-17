@@ -8,6 +8,7 @@ import type {
     ChoiceEditorProps, LabelPlacement, NumberEditorProps, StringEditorProps, TooltipMode, UntypedEditorProps,
 } from './contracts.js';
 import { runInAction } from './reactivity.js';
+import { getNodeText } from './text.js';
 
 // Head-neutral behavior of editors. A head's widget calls one of these hooks, forwards the
 // platform's events to the functions it returns, and renders the result.
@@ -21,6 +22,9 @@ export interface FieldState {
     /** Neither read-only nor disabled. */
     editable: boolean;
     labelPlacement: LabelPlacement | undefined;
+    /** The text of the label (see `getNodeText`), or undefined if it has none. Heads that cannot
+     *  refer to the label from the control, such as React Native's, name the control with it. */
+    labelText: string | undefined;
     tooltipMode: TooltipMode;
     /** The message to show: the editor's own error, or the most severe validation message. */
     message: Message | undefined;
@@ -46,7 +50,7 @@ export function useField(p: UntypedEditorProps, ownError?: Message): FieldState 
     if (message)
         states.push(message.severity === 'Error' ? 'invalid' : 'warning');
     return { controlId: p.id ?? generatedId, readOnly, disabled: !!p.disabled, editable: !readOnly && !p.disabled,
-             labelPlacement, tooltipMode, message, states };
+             labelPlacement, labelText: getNodeText(p.label) || undefined, tooltipMode, message, states };
 }
 
 /** Runs a non-text editor's changes in an action, reports thrown errors, and refreshes the
@@ -155,7 +159,7 @@ export function useTextEditing<T>(p: StringEditorProps<T>, stringifyForEditing?:
 /** What `useNumberEditing` gives a number box. */
 export interface NumberEditing<T extends number | undefined = number> extends TextEditing<T> {
     /** Adds `steps` times the step to the value, within `min` and `max`. Heads call it for
-     *  ArrowUp and ArrowDown (which `onKey` already handles), the mouse wheel, and spin buttons. */
+     *  ArrowUp and ArrowDown (which `onKey` already handles) and step buttons. */
     stepBy(steps: number): void;
     /** The step in the holder's units: `step`, or one unit as shown. */
     step: number;

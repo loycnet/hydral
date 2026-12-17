@@ -54,7 +54,16 @@ export const defaultSheet: StyleSheet = {
         },
     },
     TextArea: { '&:label-left': { alignItems: 'start' }, '& input': { resize: 'vertical' } },
-    NumberBox: { '& input': { textAlign: 'right' }, '& unit': { paddingRight: 6, color: muted } },
+    NumberBox: {
+        '& input': { textAlign: 'right' }, '& unit': { paddingRight: 6, color: muted },
+        '& stepper': { display: 'flex', flexDirection: 'column', alignSelf: 'stretch', borderLeft: `1px solid ${line}` },
+        '& stepper > up, & stepper > down': {
+            flex: '1 1 0', width: 16, padding: 0, border: 'none', backgroundColor: 'transparent', color: muted,
+            fontSize: 7, lineHeight: 1,
+            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        },
+        '& stepper > up:hover, & stepper > down:hover': { backgroundColor: line, color: text },
+    },
     Select: { '& input': { padding: '3px 2px', appearance: 'auto' } },
 
     'CheckBox, Switch, RadioGroup': {

@@ -7,6 +7,7 @@ import type {
 import { getOptionLabel, useEditorAction } from './editing.js';
 import { useHeldStateIfNotGivenBy } from './hooks.js';
 import { findMatches } from './search.js';
+import { getNodeText } from './text.js';
 
 // Head-neutral behavior of lists and of editors that choose any number of options.
 
@@ -40,11 +41,11 @@ export function getMultiChoice<T>(p: MultiChoiceEditorProps<T>): MultiChoice<T> 
     }
 }
 
-/** Gets the text of an option, for searching or for widgets that show only text: its label if
- *  that is text, and otherwise the option as a string. */
+/** Gets the text of an option, for searching or for widgets that show only text: the text of its
+ *  label (see `getNodeText`), or the option as a string if a non-string label has no text. */
 export function getOptionText<T>(p: Pick<ChoiceEditorProps<T>, 'optionLabel'>, option: T): string {
     const label = getOptionLabel(p, option);
-    return typeof label === 'string' || typeof label === 'number' ? String(label) : String(option);
+    return label === '' ? '' : getNodeText(label) || String(option);
 }
 
 /** A row of a Select's list: the "(None)" option, an option, or the stored value when it is not

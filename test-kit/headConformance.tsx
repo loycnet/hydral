@@ -49,6 +49,27 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(volume.get()).toBeCloseTo(1.501);
         });
 
+        test('NumberBox with a step has buttons that step it, and none without a step', () => {
+            const count = holdValue(5);
+            render(<><e.NumberBox label="Count" value={count} step={2} max={8}/><e.NumberBox label="Plain" value={count}/></>);
+            fireEvent.click(screen.getByRole('button', { name: 'Increase' }));
+            expect(count.get()).toBe(7);
+            fireEvent.click(screen.getByRole('button', { name: 'Decrease' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Decrease' }));
+            expect(count.get()).toBe(3);
+            expect(screen.getAllByRole('button')).toHaveLength(2);
+        });
+
+        test('An editor whose label is hidden is named by the text of its label', () => {
+            render(<e.TextBox label={<>Na<m.Span>me</m.Span></>} labelPlacement="none" value={holdValue('Ann')}/>);
+            expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Ann');
+        });
+
+        test('Span shows its text', () => {
+            render(<m.Span>Hello</m.Span>);
+            expect(screen.getByText('Hello')).toBeTruthy();
+        });
+
         test('Slider stores the chosen number', () => {
             const level = holdValue(10);
             render(<e.Slider label="Level" value={level} min={0} max={50}/>);

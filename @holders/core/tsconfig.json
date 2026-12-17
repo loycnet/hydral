@@ -1,4 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
+  // Without the "dom" library, so that the core cannot use browser APIs by accident: it must also
+  // run in React Native. Tests that need the DOM say so with `/// <reference lib="dom" />`.
+  "compilerOptions": { "lib": ["es2020"] },
   "include": ["src"]
 }

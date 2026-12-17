@@ -54,6 +54,6 @@ export function getControlAttributes(p: UntypedEditorProps, field: FieldState)
     return {
         id: field.controlId,
         'aria-invalid': field.states.includes('invalid') || undefined,
-        'aria-label': field.labelPlacement === 'none' && typeof p.label === 'string' ? p.label : undefined,
+        'aria-label': field.labelPlacement === 'none' ? field.labelText : undefined,
     };
 }

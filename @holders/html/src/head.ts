@@ -1,6 +1,6 @@
 import type { Head } from '@holders/core/react';
 
-import { Button, FlexCol, FlexRow } from './Button.js';
+import { Button, FlexCol, FlexRow, Span } from './Button.js';
 import { ButtonBar } from './ButtonBar.js';
 import { CheckBox, Switch } from './CheckBox.js';
 import { RadioGroup, SegmentedControl, Select } from './Choices.js';
@@ -27,7 +27,7 @@ export const htmlHead = {
     c: { FlexRow, FlexCol,
          Popup, Modal, Tabs, TabPanels, ButtonBar,
          SplitPane, Scroller, GroupBox, Expander },
-    m: { Button, Field, InfoTip,
+    m: { Button, Field, InfoTip, Span,
          Menu, MenuButton, ContextMenu, TabStrip,
          Draggable, Separator, HScrollBar, VScrollBar },
 } satisfies Head;

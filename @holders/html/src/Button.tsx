@@ -1,4 +1,6 @@
-import { m, reactive, TooltipModeContext, type FullButtonProps, type FullFlexProps } from '@holders/core/react';
+import {
+    m, reactive, TooltipModeContext, type FullButtonProps, type FullFlexProps, type FullSpanProps,
+} from '@holders/core/react';
 import { useContext } from 'react';
 
 import { useWidgetStyle } from './styling.js';
@@ -31,6 +33,11 @@ export const FlexRow = reactive(function FlexRow(p: FullFlexProps) {
 /** Arranges its children in a column. */
 export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
     return renderFlex('FlexCol', p);
+});
+
+/** A run of text, as a `<span>`. */
+export const Span = reactive(function Span(p: FullSpanProps) {
+    return <span {...p.htmlSpan} {...useWidgetStyle('Span', p)} id={p.id}>{p.children}</span>;
 });
 
 // Called unconditionally by FlexRow and FlexCol, so it may use hooks

@@ -1,27 +1,41 @@
 import { m, reactive, useField, useNumberEditing, type NumberBoxProps, type SliderProps } from '@holders/core/react';
-import { useEffect, useRef, type RefObject } from 'react';
 
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
-import { mergeRefs } from './refs.js';
 import { partClass } from './styling.js';
 import { getTextEvents } from './TextBox.js';
 
-/** A text box for numbers. Arrow keys and the mouse wheel (while focused) step the value. The unit,
+/** A text box for numbers. Arrow keys step the value, and so do the up and down buttons that
+ *  appear (in a part named `stepper`, with parts `up` and `down`) when `step` is given. The unit,
  *  if any, follows the `<input>` in a part named `unit`. */
 export const NumberBox = reactive(function NumberBox<T extends number | undefined = number>(p: NumberBoxProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
-    const inputRef = useRef<HTMLInputElement>(null);
-    useWheelStepping(inputRef, editing.stepBy, field.editable);
     return (
         <m.Field {...getFieldFrameProps('NumberBox', p, field)}>
-            <input type="text" inputMode="decimal" {...p.htmlInput} ref={mergeRefs(inputRef, p.htmlInput?.ref)}
+            <input type="text" inputMode="decimal" {...p.htmlInput}
                    {...getControlAttributes(p, field)} {...getTextEvents(editing, p.htmlInput)}
                    className={partClass('input')} value={editing.text} placeholder={p.placeholder}
                    readOnly={field.readOnly} disabled={field.disabled} autoFocus={p.autoFocus}/>
             {editing.unitText && <span className={partClass('unit')}>{editing.unitText}</span>}
+            {p.step !== undefined &&
+                <span className={partClass('stepper')}>
+                    {renderStepButton('up', 1)}
+                    {renderStepButton('down', -1)}
+                </span>}
         </m.Field>
     );
+
+    // The buttons stay out of the tab order (arrow keys do their job), and pressing one leaves the
+    // focus where it was, so that it does not end the editing of the text
+    function renderStepButton(part: string, steps: number) {
+        return (
+            <button type="button" tabIndex={-1} className={partClass(part)} disabled={!field.editable}
+                    aria-label={steps > 0 ? 'Increase' : 'Decrease'}
+                    onMouseDown={e => e.preventDefault()} onClick={() => editing.stepBy(steps)}>
+                {steps > 0 ? '▲' : '▼'}
+            </button>
+        );
+    }
 });
 
 /** A slider for numbers between `min` (0 by default) and `max` (100 by default), followed by the
@@ -40,23 +54,3 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
         </m.Field>
     );
 });
-
-/** Steps a value when the mouse wheel turns over an element that has focus. React's own wheel
- *  listeners are passive, so they cannot stop the page from scrolling; this listener is not. */
-function useWheelStepping(ref: RefObject<HTMLElement | null>, stepBy: (steps: number) => void, enabled: boolean) {
-    const stepByRef = useRef(stepBy);
-    stepByRef.current = stepBy;
-    useEffect(() => {
-        const element = ref.current;
-        if (element && enabled) {
-            const onWheel = (e: WheelEvent) => {
-                if (document.activeElement === element && e.deltaY !== 0) {
-                    e.preventDefault();
-                    stepByRef.current(e.deltaY < 0 ? 1 : -1);
-                }
-            };
-            element.addEventListener('wheel', onWheel, { passive: false });
-            return () => element.removeEventListener('wheel', onWheel);
-        }
-    }, [ref, enabled]);
-}

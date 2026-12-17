@@ -44,10 +44,25 @@ function getSeparators(locale: string | undefined): { group: string; decimal: st
     const key = locale ?? '';
     let separators = separatorCache.get(key);
     if (!separators) {
-        const parts = new Intl.NumberFormat(locale).formatToParts(12345.6);
-        const group = (parts.find(part => part.type === 'group')?.value ?? '').replace(/[\s'’]/g, '');
-        separators = { group, decimal: parts.find(part => part.type === 'decimal')?.value ?? '.' };
+        const { group, decimal } = readSeparators(new Intl.NumberFormat(locale));
+        separators = { group: group.replace(/[\s'’]/g, ''), decimal };
         separatorCache.set(key, separators);
     }
     return separators;
+}
+
+/** Reads the group and decimal separators that a number format uses. Hermes (the JavaScript engine
+ *  of React Native) may lack `formatToParts`, so then they are read from a formatted number. */
+function readSeparators(format: Intl.NumberFormat): { group: string; decimal: string } {
+    if (typeof format.formatToParts === 'function') {
+        const parts = format.formatToParts(12345.6);
+        return { group: parts.find(part => part.type === 'group')?.value ?? '',
+                 decimal: parts.find(part => part.type === 'decimal')?.value ?? '.' };
+    } else {
+        // In "12,345.6", the text between "12" and "345" groups digits, and the text before "6"
+        // is the decimal separator; a locale that does not group digits gives "12345.6"
+        const formatted = format.format(12345.6).replace(/\p{Decimal_Number}/gu, '0');
+        const [, group = '', decimal = '.'] = /^\D*\d+?(\D*)\d{3}(\D+)\d/.exec(formatted) ?? [];
+        return { group, decimal };
+    }
 }
