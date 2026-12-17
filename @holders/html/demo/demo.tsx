@@ -91,8 +91,8 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
             <e.RadioGroup label="Shape" value={t.shape} options={['cylinder', 'sphere', 'box'] as const}
                           optionLabel={s => s[0].toUpperCase() + s.slice(1)}/>
             <e.Select label="Fluid" value={t.fluid} options={['water', 'oil', 'brine']}/>
-            <e.CheckBox label="Heated" value={t.heated} tooltip="Keeps the fluid above freezing"/>
-            <e.Switch label="Alarms" labelAfter value={t.alarms}/>
+            <e.CheckBox label="Heated" labelAfter value={t.heated} tooltip="Keeps the fluid above freezing"/>
+            <e.Switch label="Alarms" value={t.alarms}/>
             <e.TextArea label="Notes" value={t.notes} placeholder="Anything unusual about this tank"/>
             <c.FlexRow>
                 <m.Button primary onClick={() => alert('Saved (not really)')}>Save</m.Button>

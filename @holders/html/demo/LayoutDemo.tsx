@@ -1,4 +1,4 @@
-import { c, e, m, reactive, useHeldState } from '@holders/core/react';
+import { c, e, m, reactive, useHeldState, type ScrollerAdornment } from '@holders/core/react';
 import type { ReactNode } from 'react';
 
 // The layout widgets: SplitPane, Scroller with adornments, GroupBox, Expander and Separator.
@@ -28,16 +28,22 @@ export const LayoutDemo = reactive(function LayoutDemo() {
 
 const DiagramDemo = reactive(function DiagramDemo() {
     const scrollX = useHeldState(0), scrollY = useHeldState(0), zoom = useHeldState(1);
+    const adorned = useHeldState(true);
+    // With `adorned` off, the browser's own scroll bars appear, since no m.HScrollBar or
+    // m.VScrollBar is among the adornments
+    const adornments: ScrollerAdornment[] = [
+        ...adorned.get() ? [{ key: 'title', at: 'top-left', content: <TitleBar/> } as const] : [],
+        { key: 'in', at: 'top-right', content: <m.Button onClick={() => zoomBy(1.25)}>Zoom in</m.Button> },
+        { key: 'out', at: 'top-right', content: <m.Button onClick={() => zoomBy(0.8)}>Zoom out</m.Button> },
+        ...adorned.get() ? [{ key: 'h', at: 'bottom-right', content: <m.HScrollBar/> } as const,
+                            { key: 'v', at: 'right-bottom', content: <m.VScrollBar/> } as const] : [],
+    ];
     return (
         <c.FlexCol gap={6}>
+            <e.CheckBox label="Title bar and stumpy scroll bars" labelPlacement="top" labelAfter
+                        value={adorned}/>
             <c.FlexCol style={{ ...frame, height: 320 }}>
-                <c.Scroller scrollX={scrollX} scrollY={scrollY} gap={4} adornments={[
-                    { at: 'top-left', content: <TitleBar/> },
-                    { at: 'top-right', content: <m.Button onClick={() => zoomBy(1.25)}>Zoom in</m.Button> },
-                    { at: 'top-right', content: <m.Button onClick={() => zoomBy(0.8)}>Zoom out</m.Button> },
-                    { at: 'bottom-right', content: <m.HScrollBar/> },
-                    { at: 'right-bottom', content: <m.VScrollBar/> },
-                ]}>
+                <c.Scroller scrollX={scrollX} scrollY={scrollY} gap={4} adornments={adornments}>
                     <Diagram zoom={zoom.get()}/>
                 </c.Scroller>
             </c.FlexCol>
@@ -45,7 +51,9 @@ const DiagramDemo = reactive(function DiagramDemo() {
                 Scrolled to {Math.round(scrollX.get())}, {Math.round(scrollY.get())}. Scrolling to an end clears the
                 adornments there: the title bar and buttons (top) and the scroll bars (right, bottom). The two
                 top-right buttons stack side by side; the vertical scroll bar starts above the horizontal one,
-                which was listed first and so keeps the corner.
+                which was listed first and so keeps the corner. The dotted rectangle marks the edges of the
+                diagram itself, which leaves 40px of space left of and above its units, and about 100px right
+                of and below them.
             </span>
         </c.FlexCol>
     );
@@ -68,7 +76,8 @@ function TitleBar() {
 function Diagram({ zoom }: { zoom: number }) {
     const units = [...Array(24).keys()].map(i => ({ i, x: 40 + i % 6 * 190, y: 40 + Math.floor(i / 6) * 170 }));
     return (
-        <svg width={1200 * zoom} height={720 * zoom} viewBox="0 0 1200 720" style={{ display: 'block' }}>
+        <svg width={1200 * zoom} height={720 * zoom} viewBox="0 0 1200 720"
+             style={{ display: 'block', outline: '1px dotted #8c959f', outlineOffset: -1 }}>
             {units.map(({ i, x, y }) =>
                 <g key={i} stroke="#afb8c1" strokeWidth={2}>
                     {i % 6 < 5 && <line x1={x + 120} y1={y + 30} x2={x + 190} y2={y + 30}/>}
