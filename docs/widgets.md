@@ -163,6 +163,11 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
   iOS cannot refer to a label element. A hidden label (`labelPlacement="none"`) is not rendered.
 - **Touch:** controls are at least 44 pixels tall. A NumberBox with a `step` has `−` and `+`
   buttons side by side, which are easier to hit than stacked arrows.
+- **Hardware keys:** the keyboard handling of Menu, Tabs and the like uses `onKeyDown`, which React
+  Native 0.89 sends on Android only if the app turns on the experimental feature flag
+  `enableKeyEvents`, and even then Android's focus navigation also handles the arrow keys. A
+  ComboBox reads keys from its TextInput's `onKeyPress`, which on Android gets only the soft
+  keyboard's keys, so a hardware keyboard's arrows do not move its cursor.
 - **Popup** is a transparent `Modal` (React Native's way to draw above everything else) with a
   backdrop that closes it when pressed; Android's back button closes it too. It measures its
   anchor when it opens and when the window changes size, and places itself with `placePopup`

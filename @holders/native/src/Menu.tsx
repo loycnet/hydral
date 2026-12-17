@@ -3,7 +3,7 @@ import {
     type FullMenuButtonProps, type FullMenuProps, type MenuCommand, type MenuKeyAction, type PopupAnchor,
 } from '@holders/core/react';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View, type HostInstance, type KeyDownEvent } from 'react-native';
+import { Pressable, ScrollView, type HostInstance, type KeyDownEvent } from 'react-native';
 
 import { getStates, useFocused, usePressed } from './Button.js';
 import { getStyleExtending, PartText, PartView, usePart, useWidgetStyle } from './styling.js';
@@ -103,14 +103,15 @@ const MenuList = reactive(function MenuList(p: MenuListProps) {
     return (
         <ScrollView nativeID={p.id} role="menu" style={root.view} keyboardShouldPersistTaps="handled">
             {root.provideToView(p.items.map((item, i) => item === '-'
-                ? <Separator key={i}/>
+                ? <PartView key={i} part="separator" role="separator"/>
                 : <Fragment key={i}>
                     <MenuRow elementRef={element => { itemElements.current[i] = element; }} item={item}
                              isExpanded={submenu?.index === i} hasChecks={hasChecks} hasIcons={hasIcons}
                              onPress={() => onPress(item, i)}
                              onKeyDown={e => onKeyDown(e, i)}/>
                     {submenu?.index === i && item.submenu &&
-                        <MenuPopup items={item.submenu} open={submenuOpen} anchor={itemElements.current[i] ?? undefined}
+                        <MenuPopup items={item.submenu} open={submenuOpen}
+                                   anchor={itemElements.current[i] ?? undefined}
                                    beside closeAll={p.closeAll} isSubmenu autoFocus={submenu.autoFocus}/>}
                 </Fragment>))}
         </ScrollView>
@@ -198,7 +199,3 @@ const MenuRow = reactive(function MenuRow({ item, ...p }: MenuRowProps) {
         </Pressable>
     );
 });
-
-function Separator() {
-    return <View role="separator" style={usePart('separator').view}/>;
-}

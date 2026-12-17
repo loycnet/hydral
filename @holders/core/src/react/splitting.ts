@@ -67,9 +67,8 @@ export function useSplitPane(p: SplitPaneProps, available: number): SplitPaneSta
     };
 }
 
-/** Whether a SplitPane's panes are side by side (`left` or `right` is given), and the settings
- *  of its left/top pane and its right/bottom pane, for a head that must know them before it
- *  calls `useSplitPane`, e.g. to measure the space available. */
+/** Gets a SplitPane's orientation and each pane's settings, for a head that needs them before
+ *  calling `useSplitPane`, e.g. to measure the space available. */
 export function getSplitPaneSides(p: SplitPaneProps): Pick<SplitPaneState, 'horizontal' | 'sides'> {
     const horizontal = !!(p.left || p.right);
     return { horizontal, sides: horizontal ? [p.left, p.right] : [p.top, p.bottom] };
@@ -93,8 +92,8 @@ export interface SplitPaneLayout {
     flexBasis?: number;
 }
 
-/** The inline style that places a pane: in a flex row or column if one pane has settings, or at
- *  its end of the container if both do. */
+/** Gets the style that places a pane: in a flex row or column if one pane has settings, or at its
+ *  end of the container if both do. */
 export function getPaneLayout(split: SplitPaneState, i: PaneIndex): SplitPaneLayout {
     if (split.overlap) {
         const atStart = i === 0 ? 0 : undefined, atEnd = i === 1 ? 0 : undefined, size = split.overlap.sizes[i];
@@ -112,7 +111,7 @@ export function getPaneLayout(split: SplitPaneState, i: PaneIndex): SplitPaneLay
     }
 }
 
-/** The inline style that places the separator over the panes, if both have settings. */
+/** Gets the inline style that places the separator over the panes, if both have settings. */
 export function getSeparatorPosition(split: SplitPaneState): SplitPaneLayout | undefined {
     const at = split.overlap?.separatorAt;
     return at === undefined ? undefined

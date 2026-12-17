@@ -1,12 +1,16 @@
-import type { ReactNode } from 'react';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type {
-    HostInstance, PressableProps, ScrollViewProps, TextInputProps, TextProps, ViewProps,
+    HostInstance, PressableProps, ScrollViewInstance, ScrollViewProps, TextInputProps, TextProps, ViewProps,
 } from 'react-native';
 
 // Props that only the React Native head supports. Their names start with `native`, so that other
 // heads ignore them and cannot collide with them (see docs/widgets.md). These declarations are
 // types only: `import type {} from '@holders/native'` makes them available without bundling the head.
+
+/** Props passed to a widget's ScrollView, including a ref to its scrolling controls. */
+export interface NativeScrollViewProps extends ScrollViewProps {
+    ref?: Ref<ScrollViewInstance>;
+}
 
 declare module '@holders/core/react' {
     interface TextBoxExtras { nativeTextInput?: TextInputProps }
@@ -29,7 +33,7 @@ declare module '@holders/core/react' {
     interface MenuButtonExtras { nativePressable?: PressableProps & { ref?: Ref<HostInstance> } }
     interface ContextMenuExtras { nativePressable?: PressableProps }
     interface TabsExtras { nativeView?: ViewProps }
-    interface ListBoxExtras { nativeScrollView?: import('react-native').ScrollViewProps }
+    interface ListBoxExtras { nativeScrollView?: NativeScrollViewProps }
     interface ComboBoxExtras { nativeTextInput?: TextInputProps }
 }
 
@@ -38,5 +42,5 @@ declare module '@holders/core/react' {
      *  of suggestions. */
     interface FieldExtras { nativeBelow?: ReactNode }
     interface DraggableExtras { nativeView?: ViewProps }
-    interface ScrollerExtras { nativeScrollView?: ScrollViewProps }
+    interface ScrollerExtras { nativeScrollView?: NativeScrollViewProps }
 }

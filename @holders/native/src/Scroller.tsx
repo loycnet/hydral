@@ -1,5 +1,5 @@
 import {
-    layoutAdornments, m, reactive, ScrollerContext, storeScrollPosition, useScrollBar, useScrollBarCount,
+    layoutAdornments, m, mergeRefs, reactive, ScrollerContext, storeScrollPosition, useScrollBar, useScrollBarCount,
     type AdornmentPosition, type FullScrollBarProps, type FullScrollerProps, type ScrollerInfo,
 } from '@holders/core/react';
 import { useEffect, useRef, useState } from 'react';
@@ -17,8 +17,8 @@ import { getStepActions } from './touch.js';
  *  the viewport's width, since the horizontal ScrollView lets it be as wide as it likes. The root
  *  has the state `fill` or `fit`, and `custom-scrollbars` when an `m.HScrollBar` or `m.VScrollBar`
  *  is among the adornments, which hides React Native's scroll indicators. Scrolling renders the
- *  Scroller and its scroll bars again, but not its children. `nativeScrollView` passes props to
- *  the vertical ScrollView. */
+ *  Scroller and its scroll bars again if it has scroll bars, but never its children.
+ *  `nativeScrollView` passes props to the vertical ScrollView. */
 export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     const viewRefs = { x: useRef<ScrollViewInstance>(null), y: useRef<ScrollViewInstance>(null) };
     const adornments = p.adornments ?? [];
@@ -27,7 +27,10 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     const [sizes, onLayoutOf] = useLayoutSizes();
     const view = sizes[0] ?? noSize;
     const [content, setContent] = useState(noSize);
-    const [position, setPosition] = useState({ x: 0, y: 0 });
+    // Only scroll bars show the position, so scrolling renders the Scroller again only if it has
+    // scroll bars
+    const position = useRef({ x: 0, y: 0 });
+    const [, setScrollCount] = useState(0);
     const { positions, insets } = layoutAdornments(
         adornments.map((adornment, i) => ({ at: adornment.at, ...sizes[i + 1] ?? noSize })), p.gap ?? 4);
     const wanted = { x: p.scrollX?.get(), y: p.scrollY?.get() };
@@ -36,15 +39,15 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
         for (const axis of ['x', 'y'] as const) {
             const range = Math.max(0, getLength(content, axis === 'x') - getLength(view, axis === 'x'));
             const target = wanted[axis] === undefined ? undefined : Math.min(wanted[axis], range);
-            if (target !== undefined && Math.abs(position[axis] - target) >= 1)
+            if (target !== undefined && Math.abs(position.current[axis] - target) >= 1)
                 scrollView(axis, target);
         }
     }, [wanted.x, wanted.y, content.width, content.height]);
     const root = useWidgetStyle('Scroller', p, [p.sizing ?? 'fill', ...scrollBarCount ? ['custom-scrollbars'] : []]);
     const viewport = root.part('viewport'), contentPart = viewport.part('content'), adornment = root.part('adornment');
     const info: ScrollerInfo = {
-        x: { position: position.x, contentSize: content.width, viewSize: view.width },
-        y: { position: position.y, contentSize: content.height, viewSize: view.height },
+        x: { position: position.current.x, contentSize: content.width, viewSize: view.width },
+        y: { position: position.current.y, contentSize: content.height, viewSize: view.height },
         addScrollBar,
         scrollTo(axis: 'x' | 'y', to: number) {
             scrollView(axis, to);
@@ -55,10 +58,17 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     return (
         <ScrollerContext.Provider value={info}>
             <View nativeID={p.id} style={root.view}>
-                <ScrollView {...native} ref={viewRefs.y} style={[viewport.view, native?.style]} nestedScrollEnabled
+                <ScrollView {...native} ref={mergeRefs(viewRefs.y, native?.ref)}
+                            style={[viewport.view, native?.style]} nestedScrollEnabled
                             scrollEventThrottle={16} showsVerticalScrollIndicator={!scrollBarCount}
-                            onLayout={onLayoutOf(0)}
-                            onContentSizeChange={(_, height) => setContent(old => ({ ...old, height }))}
+                            onLayout={e => {
+                                onLayoutOf(0)(e);
+                                native?.onLayout?.(e);
+                            }}
+                            onContentSizeChange={(width, height) => {
+                                setContent(old => ({ ...old, height }));
+                                native?.onContentSizeChange?.(width, height);
+                            }}
                             onScroll={e => {
                                 onScrolled('y', e.nativeEvent.contentOffset.y);
                                 native?.onScroll?.(e);
@@ -86,8 +96,10 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     );
 
     function onScrolled(axis: 'x' | 'y', to: number) {
-        setPosition(old => ({ ...old, [axis]: to }));
+        position.current = { ...position.current, [axis]: to };
         storeScrollPosition(p, axis, to);
+        if (scrollBarCount)
+            setScrollCount(n => n + 1);
     }
     function scrollView(axis: 'x' | 'y', to: number) {
         viewRefs[axis].current?.scrollTo(axis === 'x' ? { x: to, animated: false } : { y: to, animated: false });

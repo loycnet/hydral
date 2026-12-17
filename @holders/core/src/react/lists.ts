@@ -90,7 +90,7 @@ export function getSelectRowKey<T>(p: SelectProps<T>, row: SelectRow<T>): string
 
 /** What `useSelectSearch` gives the open list of a Select. */
 export interface SelectSearch<T> {
-    /** The text of the search box. Setting it moves the cursor to the first option that matches. */
+    /** The search text. Setting it moves the cursor to the first matching option. */
     query: Holder<string>;
     /** The rows that match the search (see `getSelectRows`). */
     rows: SelectRow<T>[];
@@ -104,8 +104,8 @@ export interface SelectSearch<T> {
 }
 
 /** Keeps the search text and the keyboard cursor of the open list of a Select, starting with
- *  `initialQuery`. The cursor starts on the chosen row, or, if the query is not blank, on the first
- *  option that matches it. */
+ *  `initialQuery`. The cursor starts on the chosen row, or, for a nonblank query, on the first
+ *  matching option. */
 export function useSelectSearch<T>(p: SelectProps<T>, initialQuery: string): SelectSearch<T> {
     const typed = useHeldState(initialQuery);
     const value = p.value.get();
@@ -264,8 +264,8 @@ export interface ComboBoxList<T> {
     cursor: Holder<number>;
     /** The suggestion of the cursor, or -1. */
     cursorIndex: number;
-    /** For the `value` of the ListBox that shows `suggestions`: the suggestion of the cursor, or the
-     *  ComboBox's value if the cursor is on none. Setting it moves the cursor. */
+    /** For the `value` of the ListBox that shows `suggestions`: the cursor's suggestion, or the
+     *  ComboBox's value if there is no cursor. Setting it moves the cursor. */
     highlight: Holder<T>;
     /** Whether the list is shown: the drop-down is open, and some option matches. */
     isOpen: boolean;

@@ -2,8 +2,8 @@
 import { holdValue, type Holder } from '@holders/core';
 import { c, e, installHead, m } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
-import type { AccessibilityActionEvent, ViewProps } from 'react-native';
+import { createRef, Profiler, type ReactNode } from 'react';
+import type { AccessibilityActionEvent, ScrollViewInstance, ViewProps } from 'react-native';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { nativeHead } from './head.js';
@@ -59,7 +59,9 @@ describe('T53 React Native layout widgets and Slider', () => {
         const remove = installTheme({ SplitPane: { '& pane.right': { backgroundColor: 'rgb(1, 2, 3)' } } });
         try {
             const size = holdValue(200);
-            render(<c.SplitPane right={{ size, minSize: 50 }}><m.Span>Main</m.Span><m.Span>Side</m.Span></c.SplitPane>);
+            render(<c.SplitPane right={{ size, minSize: 50 }}>
+                <m.Span>Main</m.Span><m.Span>Side</m.Span>
+            </c.SplitPane>);
             const [main, side] = [getPane('Main'), getPane('Side')];
             layOut(main, 500, 300);
             layOut(side, 200, 300);
@@ -134,8 +136,9 @@ describe('T53 React Native layout widgets and Slider', () => {
         expect(scrollX.get()).toBe(460);
     });
 
-    test('Scroller: scrollY follows scrolling and scrolls when changed; scrolling renders only the Scroller', () => {
-        const renders = vi.fn();
+    test('Scroller: scrollY follows scrolling and scrolls when changed; scrolling without scroll bars '
+         + 'renders nothing again', () => {
+        const renders = vi.fn(), commits = vi.fn();
         const view = render(<Scrolling scrollY={holdValue(0)}/>);
         const viewport = screen.getByTestId('viewport');
         layOut(viewport, 400, 300);
@@ -144,15 +147,18 @@ describe('T53 React Native layout widgets and Slider', () => {
         expect(viewport.scrollTop).toBe(120);
         const scrollY = holdValue(0);
         view.rerender(<Scrolling scrollY={scrollY}/>);
-        const rendersBefore = renders.mock.calls.length;
+        const [rendersBefore, commitsBefore] = [renders.mock.calls.length, commits.mock.calls.length];
         viewport.scrollTop = 50;
         fireEvent.scroll(viewport);
-        expect([scrollY.get(), renders.mock.calls.length]).toEqual([50, rendersBefore]);
+        expect([scrollY.get(), renders.mock.calls.length, commits.mock.calls.length])
+            .toEqual([50, rendersBefore, commitsBefore]);
 
         function Scrolling(p: { scrollY: Holder<number> }) {
-            return <c.Scroller scrollY={p.scrollY} nativeScrollView={{ testID: 'viewport' }}>
-                <Counted><m.Span>Content</m.Span></Counted>
-            </c.Scroller>;
+            return <Profiler id="Scroller" onRender={commits}>
+                <c.Scroller scrollY={p.scrollY} nativeScrollView={{ testID: 'viewport' }}>
+                    <Counted><m.Span>Content</m.Span></Counted>
+                </c.Scroller>
+            </Profiler>;
         }
         function Counted(p: { children: ReactNode }) {
             renders();
@@ -186,6 +192,37 @@ describe('T53 React Native layout widgets and Slider', () => {
         drag(slider, [10, 0], [20, 0]);
         expect([level.get(), findProps(slider, 'onAccessibilityAction')]).toEqual([50, undefined]);
     });
+
+    test('Regression_2026_12_B: Scroller forwards its native ref and layout and content-size callbacks', () => {
+        const ref = createRef<ScrollViewInstance>();
+        const onLayout = vi.fn(), onContentSizeChange = vi.fn();
+        render(<c.Scroller nativeScrollView={{ testID: 'viewport', ref, onLayout, onContentSizeChange }}>
+            <m.Span>Content</m.Span>
+        </c.Scroller>);
+        const viewport = screen.getByTestId('viewport');
+        expect(ref.current).toBe(viewport);
+        layOut(viewport, 400, 300);
+        layOutContent(screen.getByText('Content'), 400, 1000);
+        expect(onLayout).toHaveBeenCalledTimes(1);
+        expect(onContentSizeChange).toHaveBeenCalledWith(400, 1000);
+    });
+
+    test('Regression_2026_12_C: cancelling a Slider drag restores its exact original value', () => {
+        for (const initial of [52, undefined]) {
+            const level = holdValue(initial);
+            const set = vi.spyOn(level, 'set');
+            render(<e.Slider label="Level" value={level} step={5}/>);
+            const slider = screen.getByRole('slider', { name: 'Level' });
+            layOut(slider, 200, 44);
+            fireEvent.mouseDown(slider, { button: 0, buttons: 1, clientX: 162 });
+            expect(level.get()).toBe(80);
+            set.mockClear();
+            fireEvent.dragStart(slider);
+            expect(level.get()).toBe(initial);
+            expect(set.mock.calls).toEqual([[initial]]);
+            cleanup();
+        }
+    });
 });
 
 /** Reports a view's size to its `onLayout` handler, which react-native-web keeps on its element. */
@@ -215,7 +252,8 @@ function drag(element: HTMLElement, [fromX, fromY]: [number, number], [toX, toY]
 /** A touch event's init: the touches that are down, and the touch that changed, each given as
  *  its identifier and x. */
 function touchesAt(down: Array<[number, number]>, changed: [number, number]) {
-    const toTouch = ([identifier, x]: [number, number]) => ({ identifier, clientX: x, clientY: 0, pageX: x, pageY: 0 });
+    const toTouch = ([identifier, x]: [number, number]) =>
+        ({ identifier, clientX: x, clientY: 0, pageX: x, pageY: 0 });
     return { touches: down.map(toTouch), changedTouches: [toTouch(changed)] };
 }
 

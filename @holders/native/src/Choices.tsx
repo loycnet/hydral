@@ -7,8 +7,8 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { getStates, usePressed } from './Button.js';
-import { Box, LabelText } from './CheckBox.js';
-import { getPositionStates, usePart } from './styling.js';
+import { Box } from './CheckBox.js';
+import { getPositionStates, PartText, usePart } from './styling.js';
 
 // Editors that show all their options at once. Each option is a Pressable (part `option`, in the
 // part `options`) with the states `checked` and `pressed` and, since React Native cannot track
@@ -60,7 +60,7 @@ function renderChoices<T>(type: string, p: UntypedEditorProps & Pick<ChoiceEdito
                     <Option key={getOptionKey(p, i)} role={role} checked={isChosen(i)} disabled={!field.editable}
                             states={getPositionStates(i, p.options.length)}
                             onPress={() => editing.change(() => choose(i))}>
-                        {renderMark ? <>{renderMark(isChosen(i))}<LabelText>{getLabel(option)}</LabelText></>
+                        {renderMark ? <>{renderMark(isChosen(i))}<PartText part="text">{getLabel(option)}</PartText></>
                             : getLabel(option)}
                     </Option>)}
             </Options>

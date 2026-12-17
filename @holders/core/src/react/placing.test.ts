@@ -18,7 +18,7 @@ describe('T23 popup placement', () => {
         expect(placePopup(anchor, { width: 100, height: 50 }, window)).toEqual({ left: 100, top: 124 });
         expect(placePopup(anchor, { width: 100, height: 200 }, window)).toEqual({ left: 100, top: 8 });
         expect(placePopup(anchor, { width: 350, height: 50 }, window).left).toBe(42);
-        // Under an anchor at the bottom of the window, it covers the anchor rather than leave the window
+        // At the window's bottom, the popup covers its anchor to stay inside the window
         expect(placePopup({ left: 0, top: 280, right: 100, bottom: 300 }, { width: 100, height: 50 }, window).top)
             .toBe(226);
         expect(placePopup({ left: 0, top: 400, right: 100, bottom: 420 }, { width: 100, height: 50 }, window).top)

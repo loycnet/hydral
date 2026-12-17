@@ -19,9 +19,10 @@ const accent = 'var(--h-accent, #0b63c5)';
 const accentText = 'var(--h-accent-text, #ffffff)';
 const error = 'var(--h-error, #c4221b)';
 const warning = 'var(--h-warning, #9a6700)';
+/** The minimum width or height of a comfortable touch target, in pixels. */
 export const touchSize = 44;
 
-/** Defines the native widgets' colors, parts and touch target sizes. Themes override these rules. */
+/** Defines the native widgets' colors, parts and touch sizes. Themes override these rules. */
 export const defaultSheet: StyleSheet = {
     'FlexRow, FlexCol': { gap: 8, color: text, fontSize: 16 },
     FlexRow: { flexDirection: 'row', alignItems: 'center' },
@@ -255,8 +256,8 @@ export const defaultSheet: StyleSheet = {
         '& none, & unlisted': { fontStyle: 'italic' },
         '& empty': { padding: '10px 12px', color: muted },
     },
-    // ---- Layout widgets and the Slider. Separators, scroll bars and the Slider look thin, but take
-    // touches across at least 24 pixels (separators) or 44 (the others).
+    // Layout widgets and the Slider. They look thin, but take touches across at least 24 pixels
+    // (separators) or 44 (the others).
     Slider: {
         '& input': { flex: '1 1 0', alignSelf: 'stretch', justifyContent: 'center', margin: '0 12px' },
         '& track': { height: 4, borderRadius: 2, backgroundColor: line, overflow: 'hidden' },
@@ -270,7 +271,7 @@ export const defaultSheet: StyleSheet = {
         '& value': { minWidth: 48, textAlign: 'right', color: muted },
     },
     // SplitPane's separator: a strip 24 pixels thick that overlaps the panes' edges, so that it is
-    // easy to grab but takes 1px of space, with a thin line in the middle. Its rules do not mention
+    // easy to grab but takes 1px of space, with a thin line in the middle. These rules do not name
     // the SplitPane, which may omit its container (`noContainer`).
     'Draggable.separator': {
         flex: '0 0 auto', alignSelf: 'stretch', zIndex: 3, alignItems: 'center', justifyContent: 'center',

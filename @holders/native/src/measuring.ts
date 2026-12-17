@@ -7,6 +7,7 @@ export interface Size {
     height: number;
 }
 
+/** The dimensions used until a view reports its size. */
 export const noSize: Size = { width: 0, height: 0 };
 
 /** Remembers the sizes of views that report them through `onLayout`. Give the view numbered `i`

@@ -1,14 +1,14 @@
 import {
-    getFieldFrameProps, getOptionKey, getOptionLabel, m, reactive, useField, useListEditing, useRowPlan,
+    getFieldFrameProps, getOptionKey, getOptionLabel, m, mergeRefs, reactive, useField, useListEditing, useRowPlan,
     type Editors, type ListBoxProps, type MultiListBoxProps,
 } from '@holders/core/react';
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
 import {
-    Pressable, ScrollView, Text, View, type LayoutChangeEvent, type ScrollViewInstance, type ScrollViewProps,
+    Pressable, ScrollView, Text, type LayoutChangeEvent, type ScrollViewInstance, type ScrollViewProps,
 } from 'react-native';
 
 import { getStates, usePressed } from './Button.js';
-import { PartText, usePart } from './styling.js';
+import { PartText, PartView, usePart } from './styling.js';
 
 /** The height assumed for rows that a virtualized list has not measured yet: a touch target's. */
 const defaultRowHeight = 44;
@@ -35,7 +35,8 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     return (
         <m.Field {...getFieldFrameProps('ListBox', p, field)}>
             <ListPart nestedScrollEnabled keyboardShouldPersistTaps="handled" scrollEventThrottle={16} {...app}
-                      ref={scroller} nativeID={field.controlId} role="list" aria-label={field.labelText}
+                      ref={mergeRefs(scroller, app?.ref)} nativeID={field.controlId} role="list"
+                      aria-label={field.labelText}
                       aria-disabled={field.disabled || undefined}
                       onLayout={e => {
                           app?.onLayout?.(e);
@@ -54,7 +55,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                           reportVisiblePart();
                       }}>
                 {rows.slots.map(slot => 'row' in slot ? renderRow(slot.row)
-                    : <Gap key={'gap ' + slot.gapBefore} height={slot.height}/>)}
+                    : <PartView key={'gap ' + slot.gapBefore} part="gap" style={{ height: slot.height }}/>)}
                 {!p.options.length && p.placeholder !== undefined
                     && <PartText part="placeholder">{p.placeholder}</PartText>}
             </ListPart>
@@ -108,9 +109,4 @@ function OptionRow(p: OptionRowProps) {
             <Text style={option.font}>{option.provideToText(p.label)}</Text>
         </Pressable>
     );
-}
-
-/** Stands in for rows of a virtualized list that are not rendered. */
-function Gap(p: { height: number }) {
-    return <View style={[usePart('gap').view, { height: p.height }]}/>;
 }

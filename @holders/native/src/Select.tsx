@@ -14,7 +14,7 @@ import { PartText, usePart } from './styling.js';
  *  above) it (see `getDropDownRoom`), so that the list scrolls. The "(None)" row and a stored
  *  value that is not an option are parts `none` and `unlisted` of their rows. A searchable Select
  *  (see `isSearchable`) has an `e.TextBox` (class `search`) above the list, which lists the options
- *  matching the text typed in it, best first; the keyboard's Enter key chooses the first. */
+ *  matching the text typed in it, best first. Enter chooses the first match. */
 export const Select = reactive(function Select<T>(p: SelectProps<T>) {
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
@@ -70,7 +70,7 @@ function InputPart(p: Omit<PressableProps, 'children'> & { ref: Ref<HostInstance
     return <Pressable {...p} style={input.view}>{input.provideToView(p.children)}</Pressable>;
 }
 
-/** A Text that is the part `part` of the nearest enclosing styled node, on one line. */
+/** Finds the row for the stored value, including the "(None)" or unlisted row. */
 function findChosenRow<T>(p: SelectProps<T>, value: T): SelectRow<T> | undefined {
     return getSelectRows(p, '').find(row => Object.is(row.value, value));
 }

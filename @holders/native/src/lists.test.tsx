@@ -2,6 +2,8 @@
 import { holdValue } from '@holders/core';
 import { e, installHead } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
+import type { ScrollViewInstance } from 'react-native';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { nativeHead } from './head.js';
@@ -58,6 +60,12 @@ describe('T49 React Native lists, selects and combo boxes', () => {
     test('a ListBox shows its placeholder when it has no options', () => {
         render(<e.ListBox label="Empty" value={holdValue('')} options={[]} placeholder="Nothing here"/>);
         expect(screen.getByText('Nothing here')).toBeTruthy();
+    });
+
+    test('Regression_2026_12_D: a ListBox forwards the app ref to its ScrollView', () => {
+        const ref = createRef<ScrollViewInstance>();
+        render(<e.ListBox label="Fluid" value={holdValue('oil')} options={['oil']} nativeScrollView={{ ref }}/>);
+        expect(ref.current).toBe(screen.getByRole('list', { name: 'Fluid' }));
     });
 
     test('a long Select lists its options in a virtualized ListBox, and Enter chooses the first match', () => {

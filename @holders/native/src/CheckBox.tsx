@@ -5,7 +5,7 @@ import {
 import type { ReactNode } from 'react';
 import { Pressable, Switch as NativeSwitch, Text, View, type PressableProps } from 'react-native';
 
-import { usePart } from './styling.js';
+import { PartText, usePart } from './styling.js';
 
 /** A check box: a Pressable (part `check`) holding the part `box`, which shows a check mark (part
  *  `mark`) while checked. Its label goes in the label column like other editors' labels, or after
@@ -41,7 +41,7 @@ function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, field: Fi
                        aria-label={field.labelText} aria-disabled={!field.editable} disabled={!field.editable}
                        onPress={toggle}>
                 {control}
-                {isLabelAfter && <LabelText>{p.label}</LabelText>}
+                {isLabelAfter && <PartText part="text">{p.label}</PartText>}
             </CheckPart>
         </m.Field>
     );
@@ -52,12 +52,6 @@ function CheckPart(p: Omit<PressableProps, 'children'> & { children: ReactNode }
     return <Pressable {...p} style={state => [check.view, typeof p.style === 'function' ? p.style(state) : p.style]}>
         {check.provideToView(p.children)}
     </Pressable>;
-}
-
-/** Text after a control, such as a check box's label: the part `text`. */
-export function LabelText(p: { children: ReactNode }) {
-    const text = usePart('text');
-    return <Text style={text.text}>{text.provideToText(p.children)}</Text>;
 }
 
 /** The part `box` of a check box, which shows a check mark (part `mark`) while checked. */

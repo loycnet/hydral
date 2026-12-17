@@ -7,7 +7,13 @@ import { Unit } from '../units.js';
 import { Message, type ValidationIssues } from '../validation.js';
 import { IssueScope, IssuesContext, LabelPlacementContext, ReadOnlyContext, TooltipModeContext } from './contexts.js';
 import type { NumberEditorProps, StringEditorProps } from './contracts.js';
-import { getChoice, useField, useNumberEditing, useTextEditing } from './editing.js';
+import { getChoice, getSliderValue, useField, useNumberEditing, useTextEditing } from './editing.js';
+
+test('Regression_2026_12_E: slider endpoints stay on the step grid', () => {
+    expect(getSliderValue(1, 0, 98, 5)).toBe(95);
+    expect(getSliderValue(1, 0, 0.3, 0.1)).toBe(0.3);
+    expect(getSliderValue(1, 0.2, 0.3, 0.1)).toBe(0.3);
+});
 
 describe('T14 useTextEditing', () => {
     test('stores valid text immediately', () => {

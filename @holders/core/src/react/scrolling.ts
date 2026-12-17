@@ -27,8 +27,8 @@ export interface ScrollerInfo {
 /** Connects a Scroller's descendants to its dimensions and scrolling controls. */
 export const ScrollerContext = createContext<ScrollerInfo | undefined>(undefined);
 
-/** Counts the scroll bars of a Scroller that tell it they are present (see
- *  `ScrollerInfo.addScrollBar`), so that it hides the platform's scroll bars while there are any. */
+/** Counts the scroll bars that register with a Scroller (`ScrollerInfo.addScrollBar`), so that
+ *  it hides the platform's scroll bars while there are any. */
 export function useScrollBarCount() {
     const [count, setCount] = useState(0);
     const [addScrollBar] = useState(() => () => {

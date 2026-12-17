@@ -49,7 +49,8 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     // A drag starts as if the touch were on the thumb, then moves the thumb to the touch
     const responder = useDragResponder(dragging, field.editable, e => {
         const { pageX, pageY, locationX } = e.nativeEvent;
-        dragging.start(pageX - locationX + thumbAt.get(), pageY);
+        const originalValue = p.value.get();
+        dragging.start(pageX - locationX + thumbAt.get(), pageY, () => editing.store(originalValue));
         dragging.move(pageX, pageY);
     });
     const valueText = editing.text + (editing.unitText ? ' ' + editing.unitText : '');

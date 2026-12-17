@@ -7,7 +7,8 @@ import {
     Children, cloneElement, createContext, Fragment, isValidElement, useContext, useMemo, type ReactNode,
 } from 'react';
 import {
-    Dimensions, Platform, Text, useWindowDimensions, View, type TextProps, type TextStyle, type ViewStyle,
+    Dimensions, Platform, Text, useWindowDimensions, View, type TextProps, type TextStyle, type ViewProps,
+    type ViewStyle,
 } from 'react-native';
 
 import { defaultSheet } from './defaults.js';
@@ -316,14 +317,14 @@ export function getStyleExtending(type: string, style: StyleProperties | undefin
     return extended;
 }
 
-/** A Text that is the part `part` of the nearest styled node. */
+/** Renders a Text as the part `part` of the nearest styled node. */
 export function PartText({ part, children, ...p }: TextProps & { part: string }) {
     const styled = usePart(part);
-    return <Text {...p} style={styled.text}>{styled.provideToText(children)}</Text>;
+    return <Text {...p} style={[styled.text, p.style]}>{styled.provideToText(children)}</Text>;
 }
 
-/** A View that is the part `part` of the nearest styled node. */
-export function PartView(p: { part: string; children?: ReactNode }) {
-    const styled = usePart(p.part);
-    return <View style={styled.view}>{styled.provideToView(p.children)}</View>;
+/** Renders a View as the part `part` of the nearest styled node. */
+export function PartView({ part, children, ...p }: ViewProps & { part: string }) {
+    const styled = usePart(part);
+    return <View {...p} style={[styled.view, p.style]}>{styled.provideToView(children)}</View>;
 }

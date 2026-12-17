@@ -12,8 +12,10 @@ export interface Dragging {
     /** States for styling: `'horizontal'` or `'vertical'` if only `xValue` or only `yValue` is
      *  given, and `'dragging'` during a drag. */
     states: string[];
-    /** Starts following the pointer, at a position in pixels, when its button goes down. */
-    start(x: number, y: number): void;
+    /** Starts following the pointer, at a position in pixels, when its button goes down. If the
+     *  numeric holders derive from another value, `restoreValues` restores that value exactly on
+     *  cancellation instead of setting the holders to their starting values. */
+    start(x: number, y: number, restoreValues?: () => void): void;
     /** Changes the values as the pointer moves, once it has moved enough. */
     move(x: number, y: number): void;
     /** Ends a drag when the button is released, calling `onStopDrag`, or `onClick` if the
@@ -33,6 +35,7 @@ interface DragState {
     xValue: number;
     yValue: number;
     movedEnough: boolean;
+    restoreValues?: () => void;
 }
 
 /** Dragging: while the pointer's button is down, sets `xValue` to its value at the start plus
@@ -47,9 +50,11 @@ export function useDragging(p: DraggableProps): Dragging {
         isDragging,
         states: [...p.xValue && !p.yValue ? ['horizontal'] : [], ...p.yValue && !p.xValue ? ['vertical'] : [],
                  ...isDragging ? ['dragging'] : []],
-        start(x: number, y: number) {
+        start(x: number, y: number, restoreValues?: () => void) {
             const q = props.current;
-            drag.current = { x, y, xValue: q.xValue?.get() ?? 0, yValue: q.yValue?.get() ?? 0, movedEnough: false };
+            drag.current = {
+                x, y, xValue: q.xValue?.get() ?? 0, yValue: q.yValue?.get() ?? 0, movedEnough: false, restoreValues,
+            };
         },
         move(x: number, y: number) {
             const d = drag.current, q = props.current;
@@ -89,8 +94,12 @@ export function useDragging(p: DraggableProps): Dragging {
         if (d) {
             drag.current = undefined;
             if (d.movedEnough) {
-                if (cancelled)
-                    setValues(d.xValue, d.yValue);
+                if (cancelled) {
+                    if (d.restoreValues)
+                        d.restoreValues();
+                    else
+                        setValues(d.xValue, d.yValue);
+                }
                 setIsDragging(false);
                 q.onStopDrag?.(cancelled);
             } else if (!cancelled) {

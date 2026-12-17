@@ -5,14 +5,14 @@ import { useState } from 'react';
 import { Dimensions } from 'react-native';
 
 // The drop-down list of a Select (a ComboBox lists its suggestions under itself instead): a
-// `c.Popup` that counts as a `DropDown` (for the style sheet), at least as wide as the editor's control, and
-// no taller than the room under (or above) the control, so that it does not cover the control.
+// `c.Popup` that counts as a `DropDown` for styling, at least as wide as the editor's control and
+// no taller than the room under or above it, so that the list does not cover the control.
 
 /** What `useDropDown` gives an editor with a drop-down list. */
 export interface DropDown {
     /** For the `open` prop of `c.Popup`. */
     open: Holder<boolean>;
-    /** For the `style` prop of `c.Popup`: `extends: ['DropDown']`, and the room around the control,
+    /** For the `style` prop of `c.Popup`: `extends: ['DropDown']` and the space around the control,
      *  measured when the drop-down opens. */
     style: StyleProperties | undefined;
     /** Opens the drop-down, measuring the room around the control. */

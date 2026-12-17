@@ -52,7 +52,7 @@ export function getTabKeyAction(tabs: readonly TabInfo[], index: number, key: st
     return target === undefined ? undefined : { select: target };
 }
 
-/** The `id` of a tab or of its panel, if the TabStrip and the TabPanels share an `idPrefix`. */
+/** Gets the `id` of a tab or of its panel, if the TabStrip and TabPanels share an `idPrefix`. */
 export function getTabId(idPrefix: string | undefined, kind: 'tab' | 'panel', index: number): string | undefined {
     return idPrefix && `${idPrefix}-${kind}-${index}`;
 }

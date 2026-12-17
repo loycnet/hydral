@@ -5,7 +5,7 @@ import {
 import { View } from 'react-native';
 
 import { getLength, useLayoutSizes } from './measuring.js';
-import { usePart, useWidgetStyle } from './styling.js';
+import { PartView, useWidgetStyle } from './styling.js';
 
 /** Two panes and a separator between them. The panes are parts named `pane`, with the class of
  *  their side (`left`, `right`, `top` or `bottom`) and the classes and style of their side's
@@ -41,7 +41,7 @@ export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
                          ...separator?.nativeView,
                          style: [getSeparatorPosition(split), separator?.nativeView?.style],
                      }}>
-            <SeparatorLine/>
+            <PartView part="line"/>
         </m.Draggable>
         {renderPane(1)}
     </>;
@@ -64,10 +64,6 @@ export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
         );
     }
 });
-
-function SeparatorLine() {
-    return <View style={usePart('line').view}/>;
-}
 
 function joinClasses(...names: Array<string | undefined>): string {
     return names.filter(Boolean).join(' ');
