@@ -1,293 +1,295 @@
-Holders: speak easy to your components
---------------------------------------
+# @holders
 
-> **Note:** `holders` 5.0.1 was the last release of the `holders` package. This repository now holds its successors, which are not published yet: `@holders/core` (holders, in `@holders/core/src/holders.ts`) and `@holders/html` (the form elements, in `@holders/html/src/basic-forms.tsx`). The text below documents `holders` 5.0.1.
+A multi-headed React UI toolkit: write components once against renderer-neutral widget contracts,
+and swap **heads** at startup to render them as HTML (`@holders/html`), React Native
+(`@holders/native`), or another UI framework.
 
-React tutorials for beginners teach you to separately send state to child components, and then receive new state back from those child components through an `onChange` handler. For instance if you've written a `Slider` component to edit a numeric value, you might use it like this:
+> **Note:** `holders` 5.0.1 was the last release of the `holders` package (git tag `v5.0.1`). This
+> repository now holds its redesigned successors, which are not published to npm yet:
+> `@holders/core` (1.0.0), `@holders/html` (0.1.0), and `@holders/native` (0.1.0).
 
-~~~jsx
-    <Slider value={this.props.cacheSize} 
-            onChange={value => this.props.onCacheSizeChanged(value)} 
-            min={1} max={20} step={1} style={ {width:"12em"} }/>
-~~~
+## What is in the box
 
-And then, whatever code creates _your_ component has to do the same thing again, sending in its own value for `onCacheSizeChanged`.
+- **Multi-headed widget system (`@holders/core/react`):** 36 widgets across three registries —
+  editors (`e`), containers (`c`), and misc (`m`) — defined by data-oriented prop contracts and
+  shared editing, navigation, layout, and list-virtualization hooks. Both `@holders/html` and
+  `@holders/native` implement the full set.
+- **Holders (`@holders/core`):** two-way getter/setter bundles (`Holder<T>`) that let you "speak
+  easy to your components" without threading `value` and `onChange` pairs through every layer.
+- **Cross-head styling (`@holders/core/css`):** CSS-like camelCase style objects with nesting,
+  custom properties, `extends`, and cascade layers. `@holders/html` compiles them to CSS `@layer`
+  rules; `@holders/native` evaluates them with `StyleEngine`.
+- **Units, numbers, and validation (`@holders/core`):** linear `Unit` conversions, locale-aware
+  number parsing and formatting, and structured validation (`Message`, `ValidationIssues`,
+  `IssuesContext`).
+- **Pluggable reactivity (`@holders/core/mobx`):** an optional `mobxReactivityAdapter` so widgets
+  re-render automatically when MobX observables they read change.
 
-The *holders* library removes both of these annoyances by bundling the "getter" (`this.props.cacheSize`) together with the "setter" (`value => this.props.onCacheSizeChanged(value)`), in order to simplify communication between components to this:
+## Packages
 
-~~~jsx
-    <Slider value={this.props.cacheSize} 
-            min={1} max={20} step={1} style={ {width:"12em"} }/>
-~~~
+| Package | Role |
+|---|---|
+| `@holders/core` | Zero-React core: `Holder<T>`, `hold*` helpers, `Unit`, number parsing/formatting, `Message` and `ValidationIssues`. |
+| `@holders/core/react` | Widget prop contracts, the `e`/`c`/`m` registries, `installHead()`, contexts, `useHeldState`, `reactive()`, `MessageBox`, and head-neutral behavior hooks. |
+| `@holders/core/mobx` | `mobxReactivityAdapter` for MobX + `mobx-react-lite`. |
+| `@holders/core/css` | Style language types, `compileStyleSheets()` / `compileNodeStyle()` for browser heads, and `StyleEngine` for non-browser heads. |
+| `@holders/html` | HTML head (`htmlHead`), styled by compiling its `defaultSheet` and app themes to CSS. Requires React `>=18`. |
+| `@holders/native` | React Native head (`nativeHead`), styled by `StyleEngine`. Requires React `>=19` and React Native `>=0.82` (New Architecture). |
 
-Plus, you don't have to write a `Slider` component - this library already includes it.
+Every package is written in TypeScript and built to both ES modules (`dist/esm`) and CommonJS
+(`dist/cjs`) targeting ES2020, with `.d.ts` files for each, so they can be used equally well from
+JavaScript and TypeScript projects.
 
-The getter/setter bundle is called `Holder<T>`:
+## Programming should always be this easy
 
-    /** A wrapper around a value. */
-    export type Holder<T> = {
-      get(): T;
-      set: (newValue: T) => void;
-    }
+This library lets you describe most lines of a form with only 1 to 4 lines of code — and the same
+component renders on the web or on React Native depending on which head you install at startup:
 
+```tsx
+import { makeAutoObservable } from 'mobx';
+import { holdProps, Unit } from '@holders/core';
+import { mobxReactivityAdapter } from '@holders/core/mobx';
+import { c, e, installHead, m, reactive, setReactivityAdapter } from '@holders/core/react';
+import { htmlHead } from '@holders/html'; // or: import { nativeHead } from '@holders/native'
 
-If `cacheSize` is a `Holder<number>` object, `cacheSize.get()` returns the current value and `cacheSize.set(v)` is called to update `cacheSize` with a new value. This package includes three kinds of holders, and you add your own as necessary.
+installHead(htmlHead);
+setReactivityAdapter(mobxReactivityAdapter);
 
-This library consists of two very small parts:
+const cubicMeters = new Unit('m³', 1, { decimals: 2 });
+const liters = new Unit('L', 1000, { decimals: 0 });
+const celsius = new Unit('°C', 1, { offset: -273.15, decimals: 1 });
 
-1. ['holders'](https://github.com/qwertie/holders/blob/v5.0.1/holders.ts) is the basic code for creating holder objects, including the `holdValue`, `holdStates`, `holdProps`, and `holdAllProps` functions. This tiny module does not use or need React or JSX.
-2. ['basic-forms'](https://github.com/qwertie/holders/blob/v5.0.1/basic-forms.tsx) provides small React components named `Label`, `TextBox`, `CheckBox`, `DateBox`, etc., which wrap standard forms elements like `<label>`, `<input type="text">`, and `<input type="checkbox">`. Each element can have a label and all standard HTML attributes are supported on each form element. Validation is supported (see below).
-
-It also includes an example (`@holders/html/demo`). It was written in TypeScript, but is published as JavaScript code so it can be used equally well from JavaScript and TypeScript projects.
-
-To install it in your npm project, run this terminal command: `npm i holders`
-
-Programming should always be this easy
---------------------------------------
-
-This package lets you describe most lines of a form with only 1 to 4 lines of code.
-
-Wide                      |  Narrow                   
-:------------------------:|:-------------------------:
-![](@holders/html/demo/demo.png)             |  ![](@holders/html/demo/demo-narrow.png)
-
-For example, the upper part of this demo, including validation support **and** the underlying model, is described by 38 lines of TypeScript:
-
-~~~tsx
-class Model {
-  name: string = "";
-  birthdate?: Date = undefined; // redundancy: because it's only an example
-  address: string = "";
-  city: string = "";
-  province: string = "";
-  email: string = "";
-  date?: Date = undefined;
-  color: string = "#bbff44";
-  married: boolean = false;
-  haveChildren: boolean = false;
-  error: string;
+class Tank {
+  name = 'Tank 7';
+  volume = 1.5;        // stored in m³
+  temperature = 293.15; // stored in K
+  fillPercent = 40;
+  shape: 'cylinder' | 'sphere' | 'box' = 'cylinder';
+  alarms = true;
+  units: Unit = liters;
 }
 
-// A simple form
-function PersonForm(m: Holders<Model>) {
-  let age = asAge(m.birthdate);
-  return <form>
-    <TextBox p label="Name:"  required value={m.name} autoComplete="name" placeholder="First Last"/>
-    <TextBox p label="Age:"            value={age}    type="number"
-             parse={text => (age.set(parseFloat(text)), age.get())}/>
-    <DateBox p label="Birthdate:"      value={m.birthdate} autoComplete="bday"/>
-    <TextBox p label="Address:"        value={m.address}  autoComplete="address-line1"/>
-    <TextBox p label="City:"           value={m.city}     autoComplete="address-level2" maxLength={30}/>
-    <TextBox p label="Province/state:" value={m.province} autoComplete="address-level1" maxLength={30}/>
-    <TextBox p label="Email address:"  value={m.email}  type="email" autoComplete="email"/>
-    <p>
-      <LabelSpan><CheckBox label="Married"  value={m.married} labelAfter={true}/></LabelSpan>
-      {m.married.get() ? <CheckBox label="With Children" value={m.haveChildren}/> : undefined}
-    </p>
-    <ColorPicker p label="Favorite color:" value={m.color}
-               error={m.color.get()[1] < '9' ? "That color is ugly. It needs more red!" : ""}/>
-    <Label p label={<span>Gender <b>(read-only)</b></span>}>
-      <Radio label="Male" value={{ get() { return false; } }}/>{" "}
-      <Radio label="Female" value={{ get() { return true; } }}/>
-    </Label>
-  </form>;
-}
-~~~
+const tank = makeAutoObservable(new Tank());
 
-This form was clearly designed by an idiot, since there is _both_ an "Age" _and_ a "Birthdate" field. In order to convert ages to dates (and vice versa) we're going to need an adapter. That will require another 18 lines of code:
-
-~~~ts
-function asAge(date: Holder<Date|undefined>): Holder<number> {
-  const msPerYear = 1000*60*60*24*365.2422; // milliseconds per year
-  let age = {
-    get() {
-      if (date.get())
-        return Math.floor((new Date() as any - (date.get() as any)) / msPerYear);
-    },
-    set(value: number) {
-      if (!(value === value) || value < 0 || value > 200)
-        throw new Error("Invalid age");
-      let changeInYears = (age.get() || 0) - value;
-      let newDate = date.get() || new Date();
-      newDate.setFullYear(newDate.getFullYear() + changeInYears);
-      date.set(newDate);
-    }
-  };
-  return age;
-}
-~~~
-
-You'll also need some glue to combine the model and view, and here it is:
-
-~~~tsx
-function App(props: { model: Model }) {
-  const [holders, setHolders] = React.useState(
-    holdAllProps(props.model, () => { this.setHolders(holders); })
+const TankForm = reactive(function TankForm() {
+  const t = holdProps(tank, ['name', 'volume', 'temperature', 'fillPercent', 'shape', 'alarms', 'units']);
+  return (
+    <c.FlexCol gap={10}>
+      <e.TextBox label="Name" value={t.name} tooltip="Shown on the site map"/>
+      <e.NumberBox label="Volume" value={t.volume} unit={t.units.get()} min={0}
+                   atEnd={<e.Select value={t.units} options={[liters, cubicMeters]}
+                                    optionLabel={u => u.suffix} labelPlacement="none" label="Volume unit"/>}/>
+      <e.NumberBox label="Temperature" value={t.temperature} unit={celsius} step={0.5}/>
+      <e.Slider label="Fill level" value={t.fillPercent} min={0} max={100} unit="%"/>
+      <e.RadioGroup label="Shape" value={t.shape} options={['cylinder', 'sphere', 'box'] as const}/>
+      <e.Switch label="Alarms" value={t.alarms}/>
+      <c.FlexRow>
+        <m.Button primary onClick={() => console.log(tank)}>Save</m.Button>
+      </c.FlexRow>
+    </c.FlexCol>
   );
-  return <PersonForm {...holders}/>
-}
+});
+```
 
-ReactDOM.render(<App model={new Model()}/>, document.getElementById('app'));
-~~~
+Head-neutral components use `<m.Span>` instead of HTML elements such as `<span>` or `<b>` for
+inline text, since non-HTML heads such as React Native cannot render HTML elements.
 
-The built-in holders are not designed for advanced scenarios or hierarchical data. It's on my to-do list to try integrating this with an easy state-management library like MobX (I expect MobX, specifically, to work nicely with this library).
+## The multi-headed architecture
 
-Form elements: design goals
----------------------------
+Widgets live in three registries exported from `@holders/core/react`:
 
-- Be easy and concise to use
-- Be small (under 10K minified)
-- Be flexible (has global `options`, has various props for customization)
-- Be well-documented
-- Be minimal but complete. All advanced functionality (e.g. Date input, autocomplete, 
-  validation) is offloaded to the browser as much as possible, and styling is left up to 
-  CSS (see demo.css for example styling). The standard browser validation API was designed 
-  very badly, though, so this library augments the built-in support.
+| Registry | Widgets |
+|---|---|
+| `e` (editors) | `TextBox`, `TextArea`, `NumberBox`, `Slider`, `CheckBox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Select`, `ListBox`, `ComboBox`, `ToggleButtons`, `CheckBoxGroup` |
+| `c` (containers) | `FlexRow`, `FlexCol`, `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar`, `SplitPane`, `Scroller`, `GroupBox`, `Expander` |
+| `m` (misc) | `Button`, `Field`, `InfoTip`, `Span`, `Menu`, `MenuButton`, `ContextMenu`, `TabStrip`, `Draggable`, `Separator`, `HScrollBar`, `VScrollBar` |
 
-Validation support
-------------------
+`@holders/core/react` also provides the head-neutral `MessageBox` component (plus `showQuestion`,
+`showYesNoQuestion`, `showYesNoCancelQuestion`, and `showOkCancelQuestion`), built on `c.Modal`.
 
-Your app can provide validation errors in four different ways:
+Key properties of the registry design:
 
-1. The `parse` prop can return or throw a `new Error` to display a message
-2. The `value.set` function can throw a `new Error` to display a message
-3. You can set the `error` prop to display a message or a JSX element
-4. You can set HTML5 validation attributes such as `required` or `pattern`, or use a `type` that has built-in validation behavior provided by the browser (e.g. `<TextBox type="email">`)
+- **Swappable and customizable:** `installHead(htmlHead)` populates `e`, `c`, and `m`. Passing
+  additional partial heads overrides individual entries — for example,
+  `installHead(htmlHead, { e: { TextBox: MyTextBox } })`. Because library widgets reach each other
+  through the registries (for instance, every editor renders `<m.Field>` and searchable selects
+  render `<e.ListBox>` inside `<c.Popup>`), replacing one entry updates every widget that uses it.
+- **Data-oriented contracts:** prop types follow the type of data being edited rather than how the
+  control looks, so widgets for the same type are interchangeable: `NumberBox` and `Slider` share
+  `NumberEditorProps`, `RadioGroup` / `SegmentedControl` / `Select` share `ChoiceEditorProps`, and
+  `ToggleButtons` / `CheckBoxGroup` / multi-select `ListBox` share `MultiChoiceEditorProps`.
+- **Head-specific props:** each widget's props type intersects an `...Extras` interface that heads
+  augment with prefixed props — such as `htmlInput={{ autoComplete: 'off' }}` in `@holders/html` or
+  `nativeTextInput={{ ... }}` in `@holders/native` — so head-specific attributes cannot collide and
+  other heads safely ignore them.
+- **Shared contexts:** `LabelPlacementContext` (`'left' | 'top' | 'border' | 'none'`),
+  `TooltipModeContext` (`'infotip' | 'title'`), `ReadOnlyContext`, and `IssuesContext` (with
+  `IssueScope`) configure whole subtrees across any head.
 
-If the Holder Forms component is text-based (TextBox or TextArea), it will notify the element that it is invalid using the `setCustomValidity` API, and then you can style it with a selector like `input[type="text"]:invalid` or `.user-invalid`. The `user-invalid` class will appear on elements that have a validation error after the user has interacted with them. Typically it is applied when the element loses focus (see the documentation of `showErrorEarly` in `TextAttributesBase` for exceptions to this rule).
+See [docs/widgets.md](docs/widgets.md) for the full contract, head behavior, and layout details.
 
-Since validation support sucks ass in most browsers, the component produces extra HTML for validation errors. For example, consider this humble component:
+## Holders: speak easy to your components
 
-~~~tsx
-   <TextBox p label="Name:"  required value={m.name} autoComplete="name" placeholder="First Last"/>
-~~~
+React tutorials for beginners teach you to separately send state to child components, and then
+receive new state back from those child components through an `onChange` handler. For instance, if
+you've written a `Slider` component to edit a numeric value, you might use it like this:
 
-It is marked as `required`, so if you tab out of the component without filling it in, an error will appear. Here's the HTML it produces:
+```tsx
+<Slider value={props.cacheSize}
+        onChange={value => props.onCacheSizeChanged(value)}
+        min={1} max={20} step={1} style={{ width: '12em' }}/>
+```
 
-~~~html
-<p>
-  <label>
-    <span class="labelspan">Name:</span>
-    <span class="inputspan">
-      <input required="" autocomplete="name" placeholder="First Last" type="text" value="" class="user-invalid">
-      <span class="errorspan">Please fill out this field.</span>
-    </span>
-  </label>
-</p>
-~~~
+And then, whatever code creates *your* component has to do the same thing again, sending in its own
+value for `onCacheSizeChanged`.
 
-These elements can then be styled, as demoed in the demo. If you need `TextBox` to produce different markup, there are various things you can do. For example, the `noErrorSpan` prop will suppress the error, the `errorFirst` prop will put the error before the `<input>`, and you can replace the entire layout by installing a custom function for `composeElementWithLabel`.
+Holders remove both of these annoyances by bundling the getter (`props.cacheSize`) together with
+the setter (`value => props.onCacheSizeChanged(value)`), in order to simplify communication between
+components to this:
 
-Documentation
--------------
+```tsx
+<e.Slider value={props.cacheSize}
+          min={1} max={20} step={1} style={{ width: '12em' }}/>
+```
 
-Full doc comments are provided in the source code for ['holders/holders'](https://github.com/qwertie/holders/blob/v5.0.1/holders.ts) and ['holders/basic-forms'](https://github.com/qwertie/holders/blob/v5.0.1/basic-forms.tsx).
+Plus, you don't have to write a `Slider` component — this library already includes it.
 
-To run the demo
----------------
+The getter/setter bundle is called `Holder<T, TSet = T>` (with `HolderGet<T, TSet = T>` when `set`
+is optional; any editor given a holder without `set` automatically becomes read-only):
+
+```ts
+export type Holder<T, TSet = T> = {
+  get: () => T;
+  set: (newValue: TSet) => void;
+  readonly name?: string;
+};
+```
+
+If `cacheSize` is a `Holder<number>` object, `cacheSize.get()` returns the current value and
+`cacheSize.set(v)` updates `cacheSize` with a new value. The optional `name` identifies the held
+property so widgets can look up validation messages in `IssuesContext`.
+
+`@holders/core` does not use or need React or JSX, and includes helpers to create holders (and you
+can write your own custom holders as necessary):
+
+- `hold(value)` — trivial read-only holder.
+- `holdValue(initialValue, onChanging?, delayedWrite?, onChangingThis?)` — mutable standalone
+  holder.
+- `holdProp(model, attr, options?)`, `holdProps(model, propNames, options?)`,
+  `holdAllProps(model, options?)` — wrap properties of an object, setting each holder's `name`
+  (with an optional `prefix`, plus `onChanging` and `delayedWrite` in `HoldOptions`).
+- `holdState(useState(...))` and `holdStates(component, stateNames, ...)` — wrap React state.
+- `holdWithUnit(holder, unit)` — adapt a numeric holder between a base unit and a display `Unit`.
+- In `@holders/core/react`: `useHeldState(initial)` (like `holdState(useState(initial))`, except
+  `set()` updates `get()` immediately and safely stores function values),
+  `useHeldStateIfNotGivenBy`, and `useHeldStateIfNotHolder`.
+
+## Cross-head styling
+
+Widgets in every head are styled with the same CSS-like style language in `@holders/core/css`:
+
+```tsx
+import { installTheme } from '@holders/html'; // same API in @holders/native
+
+installTheme({
+  '*': { '--h-accent': '#0a66c2', '--h-label-width': '11em' },
+  Button: {
+    borderRadius: 6,
+    '&:hover': { opacity: 0.9 },
+  },
+  TextBox: {
+    '&:invalid frame': { borderColor: 'var(--h-error)' },
+  },
+});
+```
+
+- Properties use React's camelCase names (with TypeScript rejecting misspelled properties).
+- Selectors match widget types (`TextBox`), parts (`label`, `frame`, `input`), classes, and states
+  (`:hover`, `:focus`, `:invalid`, `:disabled`, `:read-only`), with Sass-like nesting (`&`),
+  `extends` (for sharing rules and mixins), custom properties (`var(--h-accent)`), shorthands, and
+  cascade layers (later themes beat earlier ones regardless of specificity, and a widget's own
+  `style` prop beats all themes).
+- `@holders/html` compiles `defaultSheet` and themes into CSS `@layer` rules (so browser apps never
+  bundle `StyleEngine`). `@holders/native` evaluates the exact same style language with
+  `StyleEngine` and converts the result to React Native `ViewStyle` and `TextStyle` objects.
+
+See [docs/css-engine.md](docs/css-engine.md) for the full style language reference.
+
+## Units, validation, and reactivity
+
+### Units and numbers
+
+`Unit` converts linearly between a base unit stored in your model and the unit shown to the user
+(`display = base * factor + offset`), with configurable `prefix`, `suffix`, `decimals`, and derived
+units via `unit.over(denominator)` and `unit.times(other)`. `NumberBox` and `Slider` accept a
+`unit` prop directly; `NumberBox` parses typed numbers in the user's locale (`parseTypedNumber`),
+groups digits when unfocused, and steps values with arrow keys or optional `step` buttons.
+
+### Validation
+
+Editors display validation errors and warnings from four sources:
+
+1. The `parse` prop returning or throwing a `new Error`
+2. The `value.set` function throwing a `new Error`
+3. The `messages` prop (`readonly Message[]`) passed directly to an editor
+4. `IssuesContext`, which provides a `ValidationIssues` map (`ReadonlyMap<string, readonly Message[]>`)
+   matched against each holder's `name` (prefixed by any enclosing `<IssueScope prefix="...">` or
+   `HoldOptions.prefix`)
+
+An editor displays its own parse/`set` error first, or else the most severe `Message` (`Error`,
+`Warning`, `Note`, `Info`, `Debug`), preferring `shortMessage` when present. In text editors,
+invalid text stays in the box with an error until blur (or stays after blur when `keepBadText` is
+true, with `showErrorEarly` controlling whether errors appear before blur); pressing Escape reverts
+unsaved text.
+
+### Reactivity
+
+Heads wrap widgets in `reactive()` from `@holders/core/react`. By default, `reactive()` is a
+no-op, so plain React state and `useHeldState` work with zero extra dependencies. Calling
+`setReactivityAdapter(mobxReactivityAdapter)` from `@holders/core/mobx` makes every widget observe
+MobX state automatically and runs widget updates inside MobX actions.
+
+## Running the demos and tests
 
 In the repo root:
 
-    npm install
-    npm run build
-    npm run demo -w @holders/html
+```sh
+npm install
+npm run build
+npm run typecheck
+npm test
+npm run check-load
+```
 
-When it succeeds, visit the address that Vite prints (usually http://localhost:5173) in a browser.
+### HTML demo
 
-Features
---------
+In the repo root:
 
-- CommonJS modules targeting ES5 (old browsers supported)
-- Minified size: 2.3K for holders.min.js, 9.3K for basic-forms.min.js
-- Includes d.ts files (this package is written in TypeScript)
-- Elements are expected to be compatible with Preact as well as React
+```sh
+npm run build
+npm run demo -w @holders/html
+```
 
-Version history
----------------
+When it succeeds, visit the address that Vite prints (usually `http://localhost:5173`) in a
+browser.
 
-### v5.0.1 ###
+### React Native demo
 
-This is the last release of `holders`. Development continues in the `@holders/*` packages, starting over at version 1.0.0 with `@holders/core`.
+Run `npm run build` in the repo root, then build `@holders/native/demo` as a standard React Native
+app (for example, `npx react-native run-android` inside `@holders/native/demo`).
 
-- Add a `TSet` type parameter: `Holder<T, TSet = T>` and `HolderGet<T, TSet = T>` let `set` accept a different type than `get()` returns.
-- `TextBox` and `TextArea` are now function components that use hooks, so React 16.8 or later is required.
-- Bug fix: `hold(value)` returned `{ get: value }`, which is not a valid holder since v5.0.0.
-- Bug fix: when the `error` prop of a form element was a holder, the element displayed its `get` function instead of the error message.
+## Documentation and history
 
-### v5.0.0 ###
+- [docs/widgets.md](docs/widgets.md) — widget contracts, registries, HTML and React Native head
+  details, popups/menus/modals/tabs, layout widgets, and virtualized lists.
+- [docs/css-engine.md](docs/css-engine.md) — the cross-head style language and `StyleEngine`.
+- [docs/decisions.md](docs/decisions.md) — architecture and design decisions for the `@holders/*`
+  redesign.
 
-- Breaking: change the type of `Holder<T>.get` from `T` to `() => T` so that `Holder<T>` is a subinterface of the `IComputedValue<T>` interface of MobX. This change was made because MobX is the most appropriate state management library to use with this library. During upgrade, users will need to change `.get` to `.get()` throughout their codebase, and any custom holders must define a `get() {}` method instead of `get get() {}` (also, replace `get: value` with `get() { return value; }`).
-
-### v4.0.0 ###
-
-- Remove deprecated `holdState` function
-- Add new `holdState` helper function. `holdState(useState(...))` converts a React
-  state tuple to `Holder<T>`.
-- Switch module format from "umd" to "CommonJS". This improves compatibility with
-  webpack and parcel, but reduces compatibility with the less popular AMD module system.
-
-### v3.1.3 ###
-
-- Bug fix: Avoid accidentally adding class called `undefined` to invalid input elements
-
-### v3.1.1 ###
-
-- define `HolderGet<T>` (a holder with optional setter).
-  Form elements will recognize a holder without a setter as read-only.
-- Rename `elements` module to `basic-forms` (`elements` still exists and exports both `basic-forms` and `holders`)
-- `holders/basic-forms` module:
-  - Enhance the hell out of the validation support
-    - Add props `keepBadText`, `showErrorEarly`, `noErrorSpan`
-    - `TextBox` is designed to hide the validation error message until it gains and loses focus
-  - Export `options` object with new `FormOptions` type
-  - Wrap most input elements in `<span class="inputspan">` to make css styling easier.
-    The `inputspan` wraps both the `<input>` element and the `<span class="errorspan">`
-    element which displays validation errors. The `inputspan` span can be suppressed
-    with the `noInputSpan` prop.
-  - Add `ColorPicker` component (alternative to `<TextBox type="color">`)
-  - Add `DateTimeBox` component
-  - Add `InputSpan` component
-  - Add `ErrorSpan` component, plus new props on other form elements to support  
-    displaying errors: `LabelProps.error`, `LabelProps.errorFirst`
-  - Add `options.composeElementWithLabel` function that allows you to control how basic 
-    form elements (such as `<input type="text">`) are combined with a label and error 
-    string. The default composer function is called `defaultComposer`.
-  - Add `refInput` in `InputAttributesBase` for advanced customization
-  - When your `parse` prop is called, `this` now refers to the `TextBox` or `TextArea` 
-    that the user is changing
-
-### v3.0.0 ###
-
-There are almost no users, so some breaking changes should be okay...
-
-TypeScript version is 3.6.5 to avoid breaking clients that use TypeScript 3.5 or earlier.
-
-- Change signature of all `onChanging` handlers. The new signature is
-  the same for value holders and prop holders; the attribute name is
-  the third parameter rather than the first.
-- Rename `hold()` to `holdProp()`
-- `holdProps` and `holdStates` are now optimized to lower memory use of
-  groups of holders, but `holdProp` and `holdState` use more memory than
-  before (assumption: people usually make multiple holders at once.)
-- Add `holdStates()` which uses new code specialized for the React state
-  holders it creates. This package still does not require React.
-- Add `delayedWrite` parameter to all holders. The old behavior was as
-  if `delayedWrite` was always true, but now the default value of
-  `delayedWrite` is false.
-- Elements no longer throw _initially_ if `value` prop is missing
-- Add `RadioAttributesWorkaround<T>`. This is used as a workaround for
-  the mysterious difficulty TypeScript has handling
-  `RadioAttributes<string>`. You see, `<Radio value={h} is="X"/>` works
-  fine if `h` is a `Holder<"X"|"Y">`, but if `h` is `Holder<string>`, it
-  says without further explanation that the props of Radio are
-  "not assignable" to it. The workaround is to mark `is` optional, even
-  though it is required when T is not boolean.
-- Bug fix: in FireFox the user can change an <input type="number">
-  without giving it focus, which could cause it to fail to be updated
-  when `value.get` is changed.
-- Improve css styling of the demo
-
-To Learn More
--------------
-
-This library is part of the [TypeScript-React Primer](http://typescript-react-primer.loyc.net); see [part 5, example 5](http://typescript-react-primer.loyc.net/tutorial-5.html#example-5-simple-forms) to learn more about how to use *holders*.
+**History:** The original single-package `holders` library (last released as `5.0.1`) is preserved
+at git tag [`v5.0.1`](https://github.com/qwertie/holders/tree/v5.0.1), including its original
+[README](https://github.com/qwertie/holders/blob/v5.0.1/readme.md) and source files
+([`holders.ts`](https://github.com/qwertie/holders/blob/v5.0.1/holders.ts) and
+[`basic-forms.tsx`](https://github.com/qwertie/holders/blob/v5.0.1/basic-forms.tsx)). The
+[TypeScript-React Primer](http://typescript-react-primer.loyc.net/tutorial-5.html#example-5-simple-forms)
+documents that earlier `holders` library.
