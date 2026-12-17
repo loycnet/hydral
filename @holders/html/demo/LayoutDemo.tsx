@@ -99,12 +99,12 @@ const SplitPaneDemo = reactive(function SplitPaneDemo() {
             <span>
                 One pane has a size and the other takes the rest. Drag a separator, or focus it and press arrow keys.
             </span>
-            <c.FlexCol style={{ ...frame, height: 200 }}>
+            <c.FlexCol style={{ ...frame, height: 320 }}>
                 <c.SplitPane left={{ size: treeWidth, minSize: 80 }}>
-                    <Panel>Tree, {Math.round(treeWidth.get())}px wide</Panel>
-                    <c.SplitPane bottom={{ size: 70, minSize: 30 }}>
-                        <Panel>Details</Panel>
-                        <Panel>Log, at least 30px tall</Panel>
+                    <Panel color="#dbeafe">Tree, {Math.round(treeWidth.get())}px wide</Panel>
+                    <c.SplitPane bottom={{ size: 130, minSize: 30 }}>
+                        <Panel color="#dcfce7">Details</Panel>
+                        <Panel color="#fef3c7">Log, at least 30px tall</Panel>
                     </c.SplitPane>
                 </c.SplitPane>
             </c.FlexCol>
@@ -112,18 +112,32 @@ const SplitPaneDemo = reactive(function SplitPaneDemo() {
                 Both panes have preferred sizes (480px and 420px). When both fit, the pane you clicked last keeps its
                 size and the other takes the rest; when they do not, they overlap, with that pane on top.
             </span>
-            <c.FlexCol style={{ ...frame, height: 160 }}>
+            <c.FlexCol style={{ ...frame, height: 240 }}>
                 <c.SplitPane left={{ size: 480, minSize: 120 }} right={{ size: 420, minSize: 120 }}>
-                    <Panel>Chat <e.TextBox label="Message" labelPlacement="top" value={message}/></Panel>
-                    <Panel>Sidebar</Panel>
+                    <Panel color="#fce7f3">
+                        Chat
+                        <e.TextBox label="Message" labelPlacement="top" value={message}
+                                   style={{ alignSelf: 'stretch', margin: '0 12px' }}/>
+                    </Panel>
+                    <Panel color="#ede9fe">Sidebar</Panel>
                 </c.SplitPane>
             </c.FlexCol>
         </c.FlexCol>
     );
 });
 
-function Panel({ children }: { children: ReactNode }) {
-    return <c.FlexCol gap={8} style={{ flex: '1 1 0', padding: 8 }}>{children}</c.FlexCol>;
+/** A pane's content: a colored rectangle 40px inside the pane's edges, with the children centered
+ *  in it. The rectangle shrinks to nothing, and hides what overflows, in a small pane. */
+function Panel({ color, children }: { color: string; children: ReactNode }) {
+    return (
+        <c.FlexCol style={{ flex: '1 1 0', padding: 40 }}>
+            <c.FlexCol gap={8} style={{ flex: '1 1 0', alignItems: 'center', justifyContent: 'center',
+                                        textAlign: 'center', overflow: 'hidden', borderRadius: 4,
+                                        backgroundColor: color }}>
+                {children}
+            </c.FlexCol>
+        </c.FlexCol>
+    );
 }
 
 const FitDemo = reactive(function FitDemo() {
