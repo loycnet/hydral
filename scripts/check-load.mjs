@@ -22,6 +22,9 @@ const expectedExports = {
         'Draggable', 'SplitPane', 'Scroller', 'HScrollBar', 'VScrollBar', 'GroupBox', 'Expander', 'Separator',
     ],
 };
+// Lists, searchable selects, combo boxes and multiple choices
+expectedExports['@holders/core/react'].push('useListEditing', 'planRows', 'RowTreeNode', 'findMatches');
+expectedExports['@holders/html'].push('ListBox', 'ComboBox', 'DropDownSelect', 'ToggleButtons', 'CheckBoxGroup');
 
 for (const [packageName, names] of Object.entries(expectedExports)) {
     const loaded = { import: await import(packageName), require: require(packageName) };

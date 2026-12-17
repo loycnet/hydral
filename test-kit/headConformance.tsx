@@ -529,6 +529,122 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByRole('separator')).toBeTruthy();
         });
     });
+
+    describe(`T47 ${headName} lists, searchable selects, combo boxes and multiple choices`, () => {
+        beforeAll(() => installHead(head));
+        afterEach(cleanup);
+
+        test('ListBox chooses the clicked option, and arrow keys move the choice', () => {
+            const fluid = holdValue('oil');
+            render(<e.ListBox label="Fluid" value={fluid} options={['oil', 'water', 'brine']}/>);
+            const list = screen.getByRole('listbox', { name: 'Fluid' });
+            fireEvent.click(screen.getByRole('option', { name: 'water' }));
+            expect([fluid.get(), screen.getByRole('option', { name: 'water' }).getAttribute('aria-selected')])
+                .toEqual(['water', 'true']);
+            fireEvent.keyDown(list, { key: 'ArrowDown' });
+            expect(fluid.get()).toBe('brine');
+        });
+
+        test('a multiple-choice ListBox: Shift+click chooses a range, Ctrl+click toggles, Ctrl+A chooses all', () => {
+            const tags = holdValue<string[]>([]);
+            render(<e.ListBox multiple label="Tags" value={tags} options={['a', 'b', 'c', 'd']}/>);
+            fireEvent.click(screen.getByRole('option', { name: 'a' }));
+            fireEvent.click(screen.getByRole('option', { name: 'c' }), { shiftKey: true });
+            expect(tags.get()).toEqual(['a', 'b', 'c']);
+            fireEvent.click(screen.getByRole('option', { name: 'b' }), { ctrlKey: true });
+            expect(tags.get()).toEqual(['a', 'c']);
+            fireEvent.keyDown(screen.getByRole('listbox'), { key: 'a', ctrlKey: true });
+            expect(tags.get()).toEqual(['a', 'b', 'c', 'd']);
+        });
+
+        test('a long ListBox renders only some rows, but the keyboard reaches every row', () => {
+            const options = Array.from({ length: 10000 }, (_, i) => `Item ${i}`);
+            const item = holdValue('Item 0');
+            render(<e.ListBox label="Items" value={item} options={options}/>);
+            expect(screen.getAllByRole('option').length).toBeLessThan(200);
+            fireEvent.focus(screen.getByRole('listbox'));
+            fireEvent.keyDown(screen.getByRole('listbox'), { key: 'End' });
+            expect(item.get()).toBe('Item 9999');
+            expect(screen.getByRole('option', { name: 'Item 9999' }).getAttribute('aria-selected')).toBe('true');
+        });
+
+        test('a searchable Select lists the options that match the search, best first, and Enter chooses one', () => {
+            const fluid = holdValue('water');
+            render(<e.Select label="Fluid" value={fluid} searchable options={['saltwater', 'oil', 'water', 'brine']}/>);
+            fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
+            fireEvent.change(screen.getByRole('textbox', { name: 'Search' }), { target: { value: 'wat' } });
+            expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['water', 'saltwater']);
+            fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search' }), { key: 'ArrowDown' });
+            fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ArrowDown' });
+            fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Enter' });
+            expect([fluid.get(), screen.queryByRole('listbox')]).toEqual(['saltwater', null]);
+        });
+
+        test('a Select with more than 20 options is searchable; Escape closes its list without choosing', () => {
+            const options = Array.from({ length: 30 }, (_, i) => `Pump ${i}`);
+            const pump = holdValue('Pump 3');
+            render(<e.Select label="Pump" value={pump} options={options}/>);
+            fireEvent.click(screen.getByRole('combobox', { name: 'Pump' }));
+            fireEvent.change(screen.getByRole('textbox', { name: 'Search' }), { target: { value: 'Pump 2' } });
+            expect(screen.getAllByRole('option')[0].textContent).toBe('Pump 2');
+            fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search' }), { key: 'Escape' });
+            expect([pump.get(), screen.queryByRole('listbox')]).toEqual(['Pump 3', null]);
+        });
+
+        test('a Select shows a stored value that is not an option, and its "(None)" option stores noneValue', () => {
+            const fluid = holdValue<string | undefined>('mud');
+            render(<e.Select label="Fluid" value={fluid} options={['oil', 'water']} searchable noneLabel="(None)"/>);
+            expect(screen.getByRole('combobox', { name: 'Fluid' }).textContent).toContain('mud');
+            fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
+            expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['(None)', 'oil', 'water',
+                                                                                               'mud']);
+            fireEvent.click(screen.getByRole('option', { name: '(None)' }));
+            expect(fluid.get()).toBeUndefined();
+        });
+
+        test('ComboBox stores typed text and suggests matching options; arrow keys and Enter pick one', () => {
+            const city = holdValue('');
+            render(<e.ComboBox label="City" value={city} options={['Calgary', 'Edmonton', 'Red Deer']}/>);
+            const input = screen.getByRole('combobox', { name: 'City' });
+            fireEvent.change(input, { target: { value: 'e' } });
+            expect(city.get()).toBe('e');
+            expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Edmonton', 'Red Deer']);
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            fireEvent.keyDown(input, { key: 'Enter' });
+            expect([city.get(), screen.queryByRole('listbox')]).toEqual(['Red Deer', null]);
+        });
+
+        test('Escape in a ComboBox closes the list first, and reverts unparseable text second', () => {
+            const count = holdValue(1);
+            render(<e.ComboBox<number> label="Count" value={count} options={[1, 10, 100]} parse={parseDigits}/>);
+            const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Count' });
+            fireEvent.change(input, { target: { value: '1x' } });
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            expect(screen.getByRole('listbox')).toBeTruthy();
+            fireEvent.keyDown(input, { key: 'Escape' });
+            expect([screen.queryByRole('listbox'), input.value]).toEqual([null, '1x']);
+            fireEvent.keyDown(input, { key: 'Escape' });
+            expect([input.value, count.get()]).toEqual(['1', 1]);
+        });
+
+        test('ToggleButtons and CheckBoxGroup store the chosen options in order, keeping unlisted values', () => {
+            const days = holdValue(['Fri', 'Sun']), alarms = holdValue<string[]>([]);
+            render(<>
+                <e.ToggleButtons label="Days" value={days} options={['Mon', 'Tue', 'Wed', 'Fri']}/>
+                <e.CheckBoxGroup label="Alarms" value={alarms} options={['High', 'Low']}/>
+            </>);
+            fireEvent.click(screen.getByRole('button', { name: 'Mon' }));
+            expect(days.get()).toEqual(['Mon', 'Fri', 'Sun']);
+            expect(screen.getByRole('button', { name: 'Mon' }).getAttribute('aria-pressed')).toBe('true');
+            fireEvent.click(screen.getByRole('button', { name: 'Fri' }));
+            expect(days.get()).toEqual(['Mon', 'Sun']);
+            fireEvent.click(screen.getByLabelText('Low'));
+            fireEvent.click(screen.getByLabelText('High'));
+            expect(alarms.get()).toEqual(['High', 'Low']);
+            expect(screen.getByRole('group', { name: 'Alarms' })).toBeTruthy();
+        });
+    });
 }
 
 const parseDigits = (text: string) => /^\d+$/.test(text) ? Number(text) : new Error('Digits only');

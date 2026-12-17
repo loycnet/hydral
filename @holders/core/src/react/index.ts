@@ -10,3 +10,7 @@ export * from './dragging.js';
 export type * from './layoutContracts.js';
 export * from './scrolling.js';
 export * from './splitting.js';
+export * from './lists.js';
+export * from './rows.js';
+export * from './rowTree.js';
+export * from './search.js';

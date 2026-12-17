@@ -5,7 +5,7 @@ import { Unit } from '../units.js';
 import { getThrownMessage, Message } from '../validation.js';
 import { LabelPlacementContext, ReadOnlyContext, TooltipModeContext, useFieldMessage } from './contexts.js';
 import type {
-    ChoiceEditorProps, EditorProps, LabelPlacement, NumberEditorProps, StringEditorProps, TooltipMode,
+    ChoiceEditorProps, LabelPlacement, NumberEditorProps, StringEditorProps, TooltipMode, UntypedEditorProps,
 } from './contracts.js';
 import { runInAction } from './reactivity.js';
 
@@ -30,7 +30,7 @@ export interface FieldState {
 }
 
 /** Resolves an editor's read-only status, label and tooltip settings, and validation message. */
-export function useField<T>(p: EditorProps<T>, ownError?: Message): FieldState {
+export function useField(p: UntypedEditorProps, ownError?: Message): FieldState {
     const generatedId = useId();
     const readOnly = useReadOnly(p);
     const labelPlacementContext = useContext(LabelPlacementContext);
@@ -51,7 +51,7 @@ export function useField<T>(p: EditorProps<T>, ownError?: Message): FieldState {
 
 /** Runs a non-text editor's changes in an action, reports thrown errors, and refreshes the
  *  editor even when its holder does not provide observable updates. */
-export function useEditorAction<T>(p: EditorProps<T>) {
+export function useEditorAction(p: UntypedEditorProps) {
     const [state, setState] = useState<{ error?: Message }>({});
     const readOnly = useReadOnly(p);
     return {
@@ -105,7 +105,8 @@ export function useTextEditing<T>(p: StringEditorProps<T>, stringifyForEditing?:
     const isEditable = !readOnly && !p.disabled;
     const revert = () => update({ tempText: undefined, error: undefined });
     return {
-        text: state.tempText ?? (state.hasFocus && stringifyForEditing ? stringifyForEditing(value) : stringify(value)),
+        text: state.tempText
+            ?? (state.hasFocus && stringifyForEditing ? stringifyForEditing(value) : stringifyValue(p, value)),
         error: showError ? state.error : undefined,
         onTextChange(text: string) {
             if (isEditable) {
@@ -141,9 +142,6 @@ export function useTextEditing<T>(p: StringEditorProps<T>, stringifyForEditing?:
         revert,
     };
 
-    function stringify(v: T): string {
-        return p.stringify ? p.stringify(v) : v == null ? '' : String(v);
-    }
     // Without `parse`, T is assumed to be string, as `StringEditorProps` documents
     function parseAsString(text: string): T {
         return text as T;
@@ -249,14 +247,29 @@ export interface Choice<T> {
 export function getChoice<T>(p: ChoiceEditorProps<T>): Choice<T> {
     const value = p.value.get();
     return {
-        keys: p.options.map((option, i) => p.optionKey ? p.optionKey(option, i) : String(i)),
+        keys: p.options.map((_, i) => getOptionKey(p, i)),
         selectedIndex: p.options.findIndex(option => Object.is(option, value)),
-        getLabel: option => p.optionLabel ? p.optionLabel(option) : String(option),
+        getLabel: option => getOptionLabel(p, option),
         choose(index: number) {
             if (index >= 0 && index < p.options.length)
                 p.value.set?.(p.options[index]);
         },
     };
+}
+
+/** Converts a value to text with `stringify`, or else with `String` (null and undefined become ''). */
+export function stringifyValue<T>(p: Pick<StringEditorProps<T>, 'stringify'>, value: T): string {
+    return p.stringify ? p.stringify(value) : value == null ? '' : String(value);
+}
+
+/** Gets the key of option number `index`: from `optionKey`, or else the index. */
+export function getOptionKey<T>(p: Pick<ChoiceEditorProps<T>, 'options' | 'optionKey'>, index: number): string {
+    return p.optionKey ? p.optionKey(p.options[index], index) : String(index);
+}
+
+/** Gets the label of an option: from `optionLabel`, or else the option as a string. */
+export function getOptionLabel<T>(p: Pick<ChoiceEditorProps<T>, 'optionLabel'>, option: T): ReactNode {
+    return p.optionLabel ? p.optionLabel(option) : String(option);
 }
 
 /** Runs an action through the reactivity adapter; returns the error it throws, if any. */
@@ -269,7 +282,7 @@ function tryRunAction(action: () => void): Message | undefined {
     }
 }
 
-function useReadOnly<T>(p: EditorProps<T>): boolean {
+function useReadOnly(p: UntypedEditorProps): boolean {
     const context = useContext(ReadOnlyContext);
     return (p.readOnly ?? context) || !p.value.set;
 }

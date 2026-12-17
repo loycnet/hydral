@@ -119,3 +119,26 @@ Also settled in the same discussion:
 - Decided without asking (revisit if wrong): push buttons of which one is pressed are a
   `SegmentedControl`, distinct from `RadioGroup`; `@holders/core/react` and the heads require
   React 18 or later, for `useId`.
+
+## 2026-12-16: lists, searchable selects, combo boxes and multiple choices (M4)
+
+Decided without asking (revisit if wrong):
+
+- Multiple choices are held in arrays, not sets; see widgets.md for why.
+- ListBox is one widget for single and multiple choices, with `multiple` choosing between two
+  props types, rather than two widgets.
+- Virtualization plans rows from the scroll position (`planRows`) instead of datatable-tree's
+  IntersectionObserver, which kept every row it had shown; the cursor's row is always rendered,
+  so the keyboard never loses it.
+- `RowTreeNode` is in the core now, to show (with tests) that the list's data model can serve a
+  tree list without flattening it, in O(depth × log(branching + 1)) time (O(depth) with bounded
+  branching); no tree list uses it yet.
+- In a single-choice ListBox, moving the cursor chooses its row, as in desktop list boxes. A
+  Select's drop-down list therefore gives its ListBox a holder of the highlighted row, and
+  `onPick` stores it.
+- A Select uses its drop-down list (with a search box) above 20 options; `htmlNative` overrides
+  that. A native Select lists the "(None)" option first and an unlisted value last, as the
+  drop-down list does.
+- `useField`, `useEditorAction`, `getFieldFrameProps` and `getControlAttributes` take
+  `UntypedEditorProps`, since they never use the type of the value, so that they accept props
+  whose `value` is a union (as ListBox's are).

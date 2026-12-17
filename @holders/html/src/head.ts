@@ -4,12 +4,15 @@ import { Button, FlexCol, FlexRow } from './Button.js';
 import { ButtonBar } from './ButtonBar.js';
 import { CheckBox, Switch } from './CheckBox.js';
 import { RadioGroup, SegmentedControl, Select } from './Choices.js';
+import { ComboBox } from './ComboBox.js';
 import { Draggable } from './Draggable.js';
 import { Field } from './Field.js';
 import { Expander, GroupBox, Separator } from './GroupBox.js';
 import { InfoTip } from './InfoTip.js';
+import { ListBox } from './ListBox.js';
 import { ContextMenu, Menu, MenuButton } from './Menu.js';
 import { Modal } from './Modal.js';
+import { CheckBoxGroup, ToggleButtons } from './MultiChoices.js';
 import { NumberBox, Slider } from './NumberBox.js';
 import { Popup } from './Popup.js';
 import { HScrollBar, Scroller, VScrollBar } from './Scroller.js';
@@ -19,7 +22,8 @@ import { TextArea, TextBox } from './TextBox.js';
 
 /** The widgets of the HTML head, for `installHead(htmlHead)` from `@holders/core/react`. */
 export const htmlHead = {
-    e: { TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl, Select },
+    e: { TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl, Select,
+         ListBox, ComboBox, ToggleButtons, CheckBoxGroup },
     c: { FlexRow, FlexCol,
          Popup, Modal, Tabs, TabPanels, ButtonBar,
          SplitPane, Scroller, GroupBox, Expander },

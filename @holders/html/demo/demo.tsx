@@ -11,6 +11,7 @@ import {
 import { htmlHead } from '../src/index.js';
 import { OverlaysDemo } from './OverlaysDemo.js';
 import { LayoutDemo } from './LayoutDemo.js';
+import { ListsDemo } from './ListsDemo.js';
 
 installHead(htmlHead);
 // The model is a MobX observable, so widgets and the model display update when it changes
@@ -70,6 +71,7 @@ const Demo = reactive(function Demo() {
             <pre className="model">{JSON.stringify(tank, (key, v) => v instanceof Unit ? v.name : v, 2)}</pre>
             <OverlaysDemo/>
             <LayoutDemo/>
+            <ListsDemo/>
         </c.FlexCol>
     );
 });

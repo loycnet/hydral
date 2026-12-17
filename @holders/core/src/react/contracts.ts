@@ -153,7 +153,7 @@ export type CheckBoxProps = BoolEditorProps & CheckBoxExtras;
 export type SwitchProps = BoolEditorProps & SwitchExtras;
 export type RadioGroupProps<T> = ChoiceEditorProps<T> & RadioGroupExtras;
 export type SegmentedControlProps<T> = ChoiceEditorProps<T> & SegmentedControlExtras;
-export type SelectProps<T> = ChoiceEditorProps<T> & SelectExtras;
+export type SelectProps<T> = ChoiceEditorProps<T> & SelectOwnProps<T> & SelectExtras;
 export type FullButtonProps = ButtonProps & ButtonExtras;
 export type FullFlexProps = FlexProps & FlexExtras;
 export type FullInfoTipProps = InfoTipProps & InfoTipExtras;
@@ -337,3 +337,71 @@ export type FullTabsProps = TabsProps & TabsExtras;
 export type FullTabStripProps = TabStripProps & TabStripExtras;
 export type FullTabPanelsProps = TabPanelsProps & TabPanelsExtras;
 export type FullButtonBarProps = ButtonBarProps & ButtonBarExtras;
+
+// ---- Lists, searchable selects, combo boxes and multiple choices ----
+
+/** The props of an editor that do not depend on the type of its value: what `useField`,
+ *  `useEditorAction` and the heads' frame helpers use. Every editor's props fit this type. */
+export interface UntypedEditorProps extends Omit<EditorProps<unknown>, 'value'> {
+    value: { get(): unknown; readonly name?: string; set?: unknown };
+}
+
+/** Props of editors that choose any number of options. The value is an array, as models usually
+ *  store lists; the editors store the chosen options in the order of `options`, followed by any
+ *  values that are not among the options, which they keep. The holder may hold a `T[]` or a
+ *  `readonly T[]`. */
+export interface MultiChoiceEditorProps<T> extends Omit<EditorProps<readonly T[]>, 'value'>,
+    Pick<ChoiceEditorProps<T>, 'options' | 'optionLabel' | 'optionKey'> {
+    value: HolderGet<readonly T[], T[]>;
+}
+
+/** Props of a ListBox besides those of a choice editor. */
+export interface ListBoxOwnProps<T> {
+    /** Content shown when there are no options. */
+    placeholder?: ReactNode;
+    /** The estimated height of a row in pixels, which a virtualized list assumes for the rows that
+     *  it has not shown yet. The head's default suits rows of one line. */
+    rowHeight?: number;
+    /** Renders only the rows near the visible part of the list. By default, a list does this if
+     *  it has more than 100 options. */
+    virtualize?: boolean;
+    /** The row of the keyboard cursor (-1 for none), which arrow keys move, and which Space and
+     *  Enter act on. The list keeps it itself unless given a holder, which lets another widget
+     *  move it, such as the text box of a ComboBox. */
+    cursor?: Holder<number>;
+    /** False keeps the focus out of the list, so that it stays in the widget that moves `cursor`.
+     *  Rows can still be clicked. */
+    focusable?: boolean;
+    /** Called after the user chooses a row by clicking it (without Shift or Ctrl), pressing
+     *  Enter, or pressing Space in a single-choice list, but not when the cursor merely moves. */
+    onPick?(option: T, index: number): void;
+    /** Makes a click toggle its row in a multiple-choice list, as Ctrl+click otherwise does. */
+    toggleOnClick?: boolean;
+}
+
+/** Props of a Select besides those of a choice editor. */
+export interface SelectOwnProps<T> {
+    /** Shows a search box above the options, which lists the options that match the text typed
+     *  in it, best first. By default, a Select is searchable if it has more than 20 options. */
+    searchable?: boolean;
+    /** Adds an option, first, that stores `noneValue`. It appears if either prop is given, and its
+     *  label is "(None)" by default. */
+    noneLabel?: ReactNode;
+    noneValue?: T;
+}
+
+export interface ListBoxExtras {}
+export interface ComboBoxExtras {}
+export interface ToggleButtonsExtras {}
+export interface CheckBoxGroupExtras {}
+
+/** Props of a list of options that the user can scroll through and choose one of. */
+export type ListBoxProps<T> = ChoiceEditorProps<T> & ListBoxOwnProps<T> & { multiple?: false } & ListBoxExtras;
+/** Props of a list of options that the user can choose any number of. */
+export type MultiListBoxProps<T> = MultiChoiceEditorProps<T> & ListBoxOwnProps<T> & { multiple: true }
+    & ListBoxExtras;
+/** Props of a text box (see `StringEditorProps`) whose options are suggestions, listed under it
+ *  while they match the text typed. `stringify` gives each option's text. */
+export type ComboBoxProps<T = string> = StringEditorProps<T> & ChoiceEditorProps<T> & ComboBoxExtras;
+export type ToggleButtonsProps<T> = MultiChoiceEditorProps<T> & ToggleButtonsExtras;
+export type CheckBoxGroupProps<T> = MultiChoiceEditorProps<T> & CheckBoxGroupExtras;

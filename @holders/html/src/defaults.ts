@@ -241,4 +241,52 @@ export const defaultSheet: StyleSheet = {
         '& > content': { extends: [box], flexDirection: 'column', flex: '1 1 auto', gap: 8, padding: '4px 0 0 20px' },
     },
     Separator: { flex: '0 0 1px', alignSelf: 'stretch', minWidth: 1, minHeight: 1, backgroundColor: line },
+
+    // ---- Lists, searchable selects, combo boxes and multiple choices ----
+
+    ListBox: {
+        '&:label-left': { alignItems: 'start' },
+        '& > control > frame': {
+            alignItems: 'stretch', border: `1px solid ${line}`, borderRadius: 3, backgroundColor: field,
+        },
+        '&:focus > control > frame': { borderColor: accent, boxShadow: `0 0 0 1px ${accent}` },
+        '&:invalid > control > frame': { borderColor: error },
+        '& list': { flex: '1 1 auto', minWidth: 0, maxHeight: '16em', overflowY: 'auto', outline: 'none' },
+        '& option': { padding: '2px 8px', cursor: 'default', userSelect: 'none' },
+        '& option:hover': { backgroundColor: 'rgb(0 0 0 / 0.06)' },
+        '& option:selected': { backgroundColor: accent, color: accentText },
+        '&:focus option:cursor': { outline: '1px dotted currentColor', outlineOffset: -2 },
+        '&:read-only option:selected, &:disabled option:selected': { backgroundColor: line, color: text },
+        '& placeholder': { padding: '2px 8px', color: muted },
+    },
+    ComboBox: {
+        extends: ['TextBox'],
+        '& arrow': {
+            alignSelf: 'stretch', padding: '0 6px', border: 'none', background: 'transparent', color: muted,
+            font: 'inherit', fontSize: '0.8em', cursor: 'pointer',
+        },
+    },
+    // The button of a DropDownSelect
+    'Select picker': {
+        display: 'flex', alignItems: 'center', gap: 6, padding: '4px 6px', appearance: 'none', textAlign: 'left',
+        cursor: 'pointer', minHeight: '1.9em',
+    },
+    'Select picker text': { flex: '1 1 auto', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+    'Select picker arrow': { color: muted, fontSize: '0.8em' },
+    // The Popup of a DropDownSelect or a ComboBox. Its ListBox shrinks to fit the popup's
+    // `maxHeight`, scrolling its rows.
+    DropDown: {
+        display: 'flex', flexDirection: 'column', gap: 4, overflow: 'hidden',
+        '& > *': { flexShrink: 0 },
+        '& > ListBox': {
+            display: 'flex', flexDirection: 'column', alignItems: 'stretch', flex: '0 1 auto', minHeight: 0,
+        },
+        '& > ListBox > control': { flex: '0 1 auto', minHeight: 0, alignItems: 'stretch' },
+        '& > ListBox > control > frame': { minHeight: 0, border: 'none', boxShadow: 'none' },
+        '& > ListBox list': { maxHeight: 'none' },
+        '& none, & unlisted': { fontStyle: 'italic' },
+        '& empty': { padding: '2px 8px', color: muted },
+    },
+    ToggleButtons: { extends: ['SegmentedControl'] },
+    CheckBoxGroup: { extends: ['RadioGroup'] },
 };

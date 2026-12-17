@@ -50,3 +50,15 @@ declare module '@holders/core/react' {
     /** Attributes for the element that scrolls, such as `aria-label`, and a `ref` to it. */
     interface ScrollerExtras { htmlViewport?: HtmlDivProps }
 }
+
+// ---- Lists, searchable selects, combo boxes and multiple choices ----
+
+declare module '@holders/core/react' {
+    interface ListBoxExtras { htmlList?: HtmlDivProps }
+    interface ComboBoxExtras { htmlInput?: HtmlInputProps }
+    interface SelectExtras {
+        /** True makes a Select a native `<select>` even if it is searchable; false makes it a
+         *  `DropDownSelect` even if it is not. */
+        htmlNative?: boolean;
+    }
+}

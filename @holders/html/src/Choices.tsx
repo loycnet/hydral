@@ -1,9 +1,11 @@
 import {
-    getChoice, m, reactive, useEditorAction, useField, type ChoiceEditorProps, type FieldState, type RadioGroupProps,
-    type SegmentedControlProps, type SelectProps,
+    getChoice, getSelectRows, isSearchable, m, reactive, useEditorAction, useField, type FieldState,
+    type RadioGroupProps,
+    type SegmentedControlProps, type SelectProps, type UntypedEditorProps,
 } from '@holders/core/react';
 import { useRef, type KeyboardEvent } from 'react';
 
+import { DropDownSelect, getSelectRowKey, getSelectRowText } from './DropDownSelect.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
 import { partClass } from './styling.js';
 
@@ -67,24 +69,29 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
     }
 });
 
-/** A drop-down list (a native `<select>`). If the value is not among the options, it is shown
- *  as an extra option, so that the stored value is never hidden. */
+/** A drop-down list. A searchable Select (by default, one with more than 20 options) is a
+ *  `DropDownSelect`; otherwise it is a native `<select>`, unless `htmlNative` says otherwise. */
 export const Select = reactive(function Select<T>(p: SelectProps<T>) {
+    return (p.htmlNative ?? !isSearchable(p)) ? <NativeSelect {...p}/> : <DropDownSelect {...p}/>;
+});
+
+/** A native `<select>`. Its options are the rows of `getSelectRows`, so if the value is not among
+ *  the options, it is shown as an extra option, and the stored value is never hidden. */
+export const NativeSelect = reactive(function NativeSelect<T>(p: SelectProps<T>) {
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
-    const choice = getChoice(p);
+    const rows = getSelectRows(p, '');
     const value = p.value.get();
-    const isUnlisted = choice.selectedIndex < 0;
+    const chosen = rows.findIndex(row => Object.is(row.value, value));
     return (
         <m.Field {...getFieldFrameProps('Select', p, field)}>
             <select {...p.htmlSelect} {...getControlAttributes(p, field)} className={partClass('input')}
-                    value={isUnlisted ? '' : choice.keys[choice.selectedIndex]}
-                    disabled={!field.editable} autoFocus={p.autoFocus}
-                    onChange={e => editing.change(() => choice.choose(choice.keys.indexOf(e.target.value)))}>
-                {isUnlisted && <option value="" disabled>{value == null ? '' : String(value)}</option>}
-                {p.options.map((option, i) =>
-                    <option key={choice.keys[i]} value={choice.keys[i]}>
-                        {getOptionText(choice.getLabel(option), option)}
+                    value={chosen < 0 ? '' : String(chosen)} disabled={!field.editable} autoFocus={p.autoFocus}
+                    onChange={e => editing.change(() => p.value.set?.(rows[Number(e.target.value)].value))}>
+                {chosen < 0 && <option value="" disabled/>}
+                {rows.map((row, i) =>
+                    <option key={getSelectRowKey(p, row)} value={String(i)} disabled={row.kind === 'unlisted'}>
+                        {getSelectRowText(p, row)}
                     </option>)}
             </select>
         </m.Field>
@@ -92,13 +99,8 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
 });
 
 /** Attributes that name a group of options after the field's label. */
-function getGroupAttributes<T>(p: ChoiceEditorProps<T>, field: FieldState) {
+export function getGroupAttributes(p: UntypedEditorProps, field: FieldState) {
     const attributes = getControlAttributes(p, field);
     const isLabelShown = p.label !== undefined && !attributes['aria-label'];
     return { ...attributes, 'aria-labelledby': isLabelShown ? attributes.id + '-label' : undefined };
-}
-
-/** A native `<option>` can only contain text. */
-function getOptionText(label: unknown, option: unknown): string {
-    return typeof label === 'string' || typeof label === 'number' ? String(label) : String(option);
 }

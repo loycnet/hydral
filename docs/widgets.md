@@ -219,3 +219,69 @@ the viewport holds `content`, whose padding is the scroll room. The Scroller mea
 `ResizeObserver` where it exists and after every render, and forwards the mouse wheel from its
 adornments to the viewport. Its root has the state `custom-scrollbars` while it hides the
 browser's scroll bars (on both axes, since CSS cannot hide one).
+
+## Lists, searchable selects, combo boxes and multiple choices
+
+| Props | Widgets (all in `e`) |
+|---|---|
+| `ListBoxProps<T>`: `ChoiceEditorProps<T>` and `ListBoxOwnProps<T>` | ListBox |
+| `MultiListBoxProps<T>`: `MultiChoiceEditorProps<T>`, `ListBoxOwnProps<T>` and `multiple: true` | ListBox |
+| `MultiChoiceEditorProps<T>` | ToggleButtons, CheckBoxGroup |
+| `ComboBoxProps<T>`: `StringEditorProps<T>` and `ChoiceEditorProps<T>` | ComboBox |
+| `SelectOwnProps<T>` (`searchable`, `noneLabel`, `noneValue`), added to `SelectProps<T>` | Select |
+
+- **Multiple choices** are held in an array, `HolderGet<readonly T[], T[]>`, not a `Set`: models
+  and JSON usually store lists as arrays, and the two type arguments accept holders of both `T[]`
+  and `readonly T[]` (a `Holder<string[]>` is not a `HolderGet<readonly string[]>`, because `set`
+  would get a read-only array). Editors store the chosen options in the order of `options`,
+  followed by any values that are not options, which they keep. They build a `Set` of the value
+  once per render, so membership tests stay cheap.
+- **ListBox** (`useListEditing`): in a single-choice list, the arrow keys, PageUp, PageDown, Home
+  and End move the keyboard cursor and choose its row. With `multiple`, a click or a cursor move
+  chooses one row only; Ctrl+click (⌘ on a Mac) and Space toggle a row (`toggleOnClick` makes a
+  plain click toggle); Shift extends the choice from the last row chosen otherwise; Ctrl with
+  arrow keys moves the cursor alone; Ctrl+A chooses all. `onPick` reports a row chosen by a click,
+  Enter, or (in a single-choice list) Space. A `cursor` holder and `focusable={false}` let another
+  widget, with the focus, move the cursor, as a ComboBox does. The list's props type is a union,
+  so `e.ListBox` has one overload for each kind; helpers that do not care about the value's type
+  take `UntypedEditorProps`.
+- **Virtualization:** a ListBox with more than 100 options (or `virtualize`) renders only the rows
+  near its visible part, plus the row of the cursor, with gaps for the others. The core's
+  `planRows(layout, top, bottom, margin, pinned)` chooses the rows; a `RowLayout` says where rows
+  are. `ListRowLayout` keeps row heights in a `SumTree` (a Fenwick tree), estimated at `rowHeight`
+  until measured, so finding the row at a position takes O(log n) time. The head measures the
+  visible part on every scroll of the list or anything around it, and the heights of the rows it
+  renders. Rows that scroll away become gaps again, with their measured heights.
+- **Trees:** `RowTreeNode` is a `RowLayout` for the rows of a tree list, which is not built yet.
+  Each node keeps a `SumTree` of the number of rows that each child shows and another of their
+  heights, so finding a row by position or index, expanding or collapsing a node, and changing a
+  row's height take O(d log(b + 1)) time for depth d and up to b children per node, whatever the
+  number of rows; nothing flattens the tree. A tree list would give `planRows` its root node.
+- **Select** is searchable when it has more than 20 options, or with `searchable`. Its rows
+  (`getSelectRows`) are the "(None)" option if `noneLabel` or `noneValue` is given, the options
+  matching the search, best first, and the stored value if it is not among the options. Search
+  ranking (`scoreMatch`, `findMatches`, adapted from Barreleye's FilterAlgorithm) puts options
+  that start with the text first, then those with a word that starts with it, then those that
+  contain it, then those that contain each of its words in order.
+- **ComboBox:** typing stores text as a TextBox does and lists the options matching it
+  (`stringify` gives an option's text); ArrowDown lists every option. While the list is open,
+  arrow keys move through it, Enter or a click stores a suggestion, and Escape closes the list;
+  then Escape reverts unsaved text, as in a TextBox.
+
+In the HTML head:
+
+- **ListBox** is an element with the role `listbox` and the part `list`, which scrolls (its
+  `max-height` is 16em) and has the focus (`aria-activedescendant` names the cursor's row). Its
+  rows are parts `option`, with the states `selected` and `cursor`, and parts `gap`.
+  `htmlList` passes attributes to the list.
+- **Select** is a native `<select>` unless it is searchable or `htmlNative={false}`; then it is a
+  `DropDownSelect`: a button (parts `input` and `picker`) that opens a `c.Popup` with the class
+  `h-DropDown` holding an `e.TextBox` (the search box) and an `e.ListBox`. ArrowDown moves the
+  focus from the search box to the list, ArrowUp on the list's first row moves it back, and
+  typing in the list types in the search box. The popup's height is capped to the room below the
+  field, or above it if there is more room there; its ListBox shrinks to fit and scrolls.
+  `htmlNative` makes even a searchable Select native.
+- **ComboBox** is a TextBox (`extends: ['TextBox']` in the style sheet) whose `<input>` has the
+  role `combobox`, with an arrow button (part `arrow`) and an `h-DropDown` popup.
+- **ToggleButtons** looks like a SegmentedControl and **CheckBoxGroup** like a RadioGroup (by
+  `extends` in the style sheet); their options are parts `option` with the state `checked`.

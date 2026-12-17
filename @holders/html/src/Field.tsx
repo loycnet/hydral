@@ -1,5 +1,6 @@
-import { m, reactive, type EditorProps, type FieldFrameProps, type FieldState, type FullFieldFrameProps }
-    from '@holders/core/react';
+import {
+    m, reactive, type FieldFrameProps, type FieldState, type FullFieldFrameProps, type UntypedEditorProps,
+} from '@holders/core/react';
 
 import { partClass, useWidgetStyle } from './styling.js';
 
@@ -37,7 +38,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
 });
 
 /** Gets the props of `m.Field` for an editor of the given type. */
-export function getFieldFrameProps<T>(type: string, p: EditorProps<T>, field: FieldState)
+export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: FieldState)
     : Omit<FieldFrameProps, 'children'> {
     return {
         type, className: p.className, style: p.style, label: p.label, tooltip: p.tooltip, atStart: p.atStart,
@@ -48,7 +49,7 @@ export function getFieldFrameProps<T>(type: string, p: EditorProps<T>, field: Fi
 
 /** Gets the attributes that every editor's control needs: its id, and its accessible name when
  *  the label is not shown. */
-export function getControlAttributes<T>(p: EditorProps<T>, field: FieldState)
+export function getControlAttributes(p: UntypedEditorProps, field: FieldState)
     : { id: string; 'aria-invalid'?: boolean; 'aria-label'?: string } {
     return {
         id: field.controlId,

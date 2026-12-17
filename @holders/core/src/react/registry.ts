@@ -5,6 +5,7 @@ import type {
     FullInfoTipProps, FullMenuButtonProps, FullMenuProps, FullModalProps, FullPopupProps,
     FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps,
     RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
+    CheckBoxGroupProps, ComboBoxProps, ListBoxProps, MultiListBoxProps, ToggleButtonsProps,
 } from './contracts.js';
 import type {
     FullDraggableProps, FullExpanderProps, FullGroupBoxProps, FullScrollBarProps, FullScrollerProps,
@@ -28,6 +29,15 @@ export interface Editors {
     RadioGroup<T>(props: RadioGroupProps<T>): ReactNode;
     SegmentedControl<T>(props: SegmentedControlProps<T>): ReactNode;
     Select<T>(props: SelectProps<T>): ReactNode;
+
+    /** A list of options to choose one of or, if `multiple`, any number of. */
+    ListBox<T>(props: ListBoxProps<T>): ReactNode;
+    ListBox<T>(props: MultiListBoxProps<T>): ReactNode;
+    /** A text box whose options are suggestions, listed while they match the text. */
+    ComboBox<T = string>(props: ComboBoxProps<T>): ReactNode;
+    /** Joined push buttons, of which any number can be pressed. */
+    ToggleButtons<T>(props: ToggleButtonsProps<T>): ReactNode;
+    CheckBoxGroup<T>(props: CheckBoxGroupProps<T>): ReactNode;
 }
 
 /** Widgets that contain and arrange other widgets. */
@@ -76,7 +86,8 @@ export interface Head {
 }
 
 export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox', 'Slider', 'CheckBox', 'Switch',
-                                             'RadioGroup', 'SegmentedControl', 'Select']);
+                                             'RadioGroup', 'SegmentedControl', 'Select',
+                                             'ListBox', 'ComboBox', 'ToggleButtons', 'CheckBoxGroup']);
 export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander']);
