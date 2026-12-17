@@ -28,3 +28,17 @@ declare module '@holders/core/react' {
     interface ButtonExtras { htmlButton?: HtmlButtonProps }
     interface FlexExtras { htmlDiv?: HtmlDivProps }
 }
+
+// ---- Popups, menus, dialogs and tabs ----
+
+/** Attributes for a `<dialog>` and a ref to it. */
+export type HtmlDialogProps = ComponentPropsWithRef<'dialog'>;
+
+declare module '@holders/core/react' {
+    interface PopupExtras { htmlDiv?: HtmlDivProps }
+    interface MenuButtonExtras { htmlButton?: HtmlButtonProps }
+    interface ContextMenuExtras { htmlDiv?: HtmlDivProps }
+    interface ModalExtras { htmlDialog?: HtmlDialogProps }
+    interface TabsExtras { htmlDiv?: HtmlDivProps }
+    interface ButtonBarExtras { htmlDiv?: HtmlDivProps }
+}

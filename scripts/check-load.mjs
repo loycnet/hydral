@@ -9,9 +9,16 @@ const require = createRequire(import.meta.url);
 const expectedExports = {
     '@holders/core': ['hold', 'holdValue', 'holdProp', 'Unit', 'Message'],
     '@holders/core/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets'],
-    '@holders/core/react': ['installHead', 'e', 'reactive', 'useField'],
+    '@holders/core/react': [
+        'installHead', 'e', 'c', 'm', 'reactive', 'useField', 'MessageBox', 'showQuestion', 'showYesNoQuestion',
+        'showYesNoCancelQuestion', 'showOkCancelQuestion', 'getMenuKeyAction', 'getTabKeyAction', 'getRovingIndex',
+        'runMenuCommand',
+    ],
     '@holders/core/mobx': ['mobxReactivityAdapter'],
-    '@holders/html': ['TextBox', 'CheckBox', 'htmlHead', 'installTheme'],
+    '@holders/html': [
+        'TextBox', 'CheckBox', 'htmlHead', 'installTheme', 'Popup', 'Menu', 'MenuButton', 'ContextMenu', 'Modal',
+        'Tabs', 'TabStrip', 'TabPanels', 'ButtonBar', 'getAnchorRect',
+    ],
 };
 
 for (const [packageName, names] of Object.entries(expectedExports)) {
@@ -20,11 +27,20 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
         for (const name of names) {
             assert.notEqual(module[name], undefined, `${how} '${packageName}' should give ${name}`);
         }
+        if (packageName === '@holders/html') {
+            const { e, c, m, installHead } = how === 'import'
+                ? await import('@holders/core/react') : require('@holders/core/react');
+            installHead(module.htmlHead);
+            for (const [registry, names] of [
+                [e, ['TextBox']], [c, ['Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar']],
+                [m, ['Menu', 'MenuButton', 'ContextMenu', 'TabStrip']],
+            ]) {
+                for (const name of names)
+                    assert.equal(registry[name], module[name], `${how} head should install ${name}`);
+            }
+        }
     }
 }
 assert.equal(require('@holders/core').hold(7).get(), 7, 'the CommonJS build should work, too');
-const { e, installHead } = require('@holders/core/react');
-installHead(require('@holders/html').htmlHead);
-assert.equal(e.TextBox, require('@holders/html').TextBox, 'the CommonJS head should install');
 
 console.log(`check-load: ${Object.keys(expectedExports).join(', ')} load with import and require`);

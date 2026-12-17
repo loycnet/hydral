@@ -126,3 +126,45 @@ accidental use of these props.
   `--h-field`, `--h-accent`, `--h-accent-text`, `--h-error`, `--h-warning`, and
   `--h-label-width` sets the width of the label column.
 - **Apps must set** `* { box-sizing: border-box; }`.
+
+## Popups, menus, dialogs and tabs
+
+| Registry | Widgets |
+|---|---|
+| `c` | `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar` |
+| `m` | `Menu`, `MenuButton`, `ContextMenu`, `TabStrip` |
+| none (head-neutral, in the core) | `MessageBox` |
+
+- **Popup** shows its `children` while `open` (a `Holder<boolean>`) holds true, beside an
+  `anchor`: a point or rectangle in window coordinates (`{ x, y }`, a DOMRect), an element, or a
+  ref to one. It sets `open` to false when the user presses Escape or presses the mouse outside
+  it and its anchor element. Escape closes only the popup or modal opened last, and not if a
+  widget inside used the key (as a TextBox does to revert its text). Content is mounted only
+  while open, and focus returns to where it was when it closes.
+- **Menu** shows `items`: commands (`{ label, icon, shortcut, checked, disabled, submenu, run }`)
+  and `'-'` for separators. Choosing a command closes every menu, toggles `checked` if that
+  holder has `set`, and calls `run`. The keys follow the WAI-ARIA menu pattern; see
+  `getMenuKeyAction` in `navigation.ts`. A `MenuButton` opens a menu under itself; a
+  `ContextMenu` around other widgets opens one at the pointer. To open a menu at a point from
+  code, render `<m.Menu open={...} anchor={{ x, y }} items={...}/>`.
+- **Modal** has a `title`, content and `buttons` (`ModalButton`: a button's props plus `label`).
+  Clicking a button calls its `onClick` and then closes the modal, unless `onClick` returns
+  false. `closeOnBackdropClick` closes it on a click outside it.
+- **MessageBox** stores a `MessageBoxFn` in its `show` ref (in a layout effect). `show.current(
+  msg, timeout)` shows content or a component, or a `MessageBoxContent` (`{ title, detail,
+  buttons }`). `showQuestion(show, title, detail, buttons, defaultButtonIndex)` returns the
+  clicked button's `value` (or index), and `showYesNoQuestion`, `showYesNoCancelQuestion` and
+  `showOkCancelQuestion` return `'yes'`, `'no'`, `'ok'` or `'cancel'`; all return undefined
+  when the user closes the box with Escape.
+- **Tabs** is a `TabStrip` and the `TabPanels` of the same `tabs` (`{ id, label, icon, content,
+  closable }`) and `selected` id. Use the two apart to put the strip elsewhere, giving both the
+  same `idPrefix`. `keepMounted` keeps unselected panels mounted (but hidden), for content such
+  as terminals and iframes that would lose their state. A closable tab calls `onClose(id)`,
+  from its × or the Delete key; the app removes the tab and selects another.
+- **ButtonBar** joins its children, such as `m.Button`s and `m.MenuButton`s, into one bar.
+
+In the HTML head, Popup uses the Popover API (`popover="manual"`), so popups appear above
+everything, modals included; without it (as in jsdom), a popup is a `position: fixed` element.
+Modal is a `<dialog>` shown with `showModal()`, or merely opened where that is missing. Both
+render their content only after the element is shown, since `autoFocus` fails in a hidden
+element.

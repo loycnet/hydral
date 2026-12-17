@@ -7,10 +7,17 @@ import { Field } from './Field.js';
 import { InfoTip } from './InfoTip.js';
 import { NumberBox, Slider } from './NumberBox.js';
 import { TextArea, TextBox } from './TextBox.js';
+import { ButtonBar } from './ButtonBar.js';
+import { ContextMenu, Menu, MenuButton } from './Menu.js';
+import { Modal } from './Modal.js';
+import { Popup } from './Popup.js';
+import { TabPanels, Tabs, TabStrip } from './Tabs.js';
 
 /** The widgets of the HTML head, for `installHead(htmlHead)` from `@holders/core/react`. */
 export const htmlHead = {
     e: { TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl, Select },
-    c: { FlexRow, FlexCol },
-    m: { Button, Field, InfoTip },
+    c: { FlexRow, FlexCol,
+         Popup, Modal, Tabs, TabPanels, ButtonBar },
+    m: { Button, Field, InfoTip,
+         Menu, MenuButton, ContextMenu, TabStrip },
 } satisfies Head;

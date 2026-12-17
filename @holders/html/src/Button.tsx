@@ -12,7 +12,7 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     const root = useWidgetStyle('Button', p, states);
     const tooltipIsTitle = tooltipMode === 'title' && typeof p.tooltip === 'string';
     const button =
-        <button type="button" {...p.htmlButton} {...root} id={p.id} disabled={p.disabled}
+        <button type="button" {...p.htmlButton} {...root} id={p.id} disabled={p.disabled} autoFocus={p.autoFocus}
                 title={tooltipIsTitle ? String(p.tooltip) : p.htmlButton?.title}
                 onClick={e => {
                     p.htmlButton?.onClick?.(e);

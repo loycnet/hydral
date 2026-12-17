@@ -101,4 +101,73 @@ export const defaultSheet: StyleSheet = {
             boxShadow: '0 2px 8px rgb(0 0 0 / 0.25)',
         },
     },
+
+    // ---- Popups, menus, dialogs and tabs ----
+
+    // `inset` and `margin` undo the browser's centering of popovers; placePopover sets `left`
+    // and `top`
+    Popup: {
+        position: 'fixed', inset: 'auto', margin: 0, zIndex: 1000, padding: 4, overflow: 'auto',
+        border: `1px solid ${line}`, borderRadius: 4, backgroundColor: field, color: text,
+        boxShadow: '0 4px 12px rgb(0 0 0 / 0.15)',
+    },
+    Menu: {
+        display: 'flex', flexDirection: 'column', minWidth: 160,
+        '& item': {
+            display: 'flex', alignItems: 'center', gap: 8, padding: '3px 10px', borderRadius: 2,
+            whiteSpace: 'nowrap', cursor: 'default', outline: 'none',
+        },
+        '& item:focus, & item:expanded': { backgroundColor: accent, color: accentText },
+        '& item:disabled': { opacity: 0.5 },
+        '& check, & icon': { display: 'inline-flex', justifyContent: 'center', width: '1em' },
+        '& text': { flex: '1 1 auto' },
+        '& shortcut': { paddingLeft: 16, color: muted },
+        '& item:focus shortcut, & item:expanded shortcut': { color: 'inherit' },
+        '& separator': { height: 1, margin: '4px 6px', backgroundColor: line },
+    },
+    MenuButton: { '& arrow': { marginLeft: 6, fontSize: '0.8em' } },
+    ContextMenu: { display: 'contents' },
+
+    // Its parts have the padding, so that a click on the dialog itself is on its backdrop
+    Modal: {
+        minWidth: 280, maxWidth: 'min(640px, 100vw)', padding: 0, border: `1px solid ${line}`, borderRadius: 4,
+        backgroundColor: field, color: text, boxShadow: '0 8px 24px rgb(0 0 0 / 0.25)',
+        '& title': { padding: '12px 16px 0', fontSize: '1.1em', fontWeight: 600 },
+        '& content': { padding: '10px 16px' },
+        '& buttons': { display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '4px 16px 12px' },
+    },
+
+    Tabs: { extends: [box], flexDirection: 'column', '&:vertical': { flexDirection: 'row' } },
+    TabStrip: {
+        display: 'flex', borderBottom: `1px solid ${line}`,
+        '&:vertical': { flexDirection: 'column', borderBottom: 'none', borderRight: `1px solid ${line}` },
+        '& tab': {
+            extends: [focusRing], display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 12px',
+            marginBottom: -1, border: 'none', borderBottom: '2px solid transparent', background: 'transparent',
+            color: muted, font: 'inherit', cursor: 'pointer',
+        },
+        '&:vertical tab': {
+            marginBottom: 0, marginRight: -1, borderBottom: 'none', borderRight: '2px solid transparent',
+        },
+        '& tab:hover': { color: text },
+        '& tab:selected': { color: accent, borderBottomColor: accent, borderRightColor: accent },
+        '& close': { padding: '0 3px', borderRadius: 3, lineHeight: 1 },
+        '& close:hover': { backgroundColor: line, color: text },
+    },
+    TabPanels: { flex: '1 1 auto', minWidth: 0, minHeight: 0, '& panel': { extends: [focusRing], padding: 8 } },
+
+    ButtonBar: {
+        display: 'inline-flex',
+        '&:vertical': { flexDirection: 'column' },
+        // Neighbors overlap by their 1px borders; the hovered or focused one is drawn on top
+        '& > Button': { position: 'relative', borderRadius: 0 },
+        '& > Button:hover, & > Button:focus-visible': { zIndex: 1 },
+        '& > Button:not(:first-child)': { marginLeft: -1 },
+        '&:vertical > Button:not(:first-child)': { marginLeft: 0, marginTop: -1 },
+        '& > Button:first-child': { borderRadius: '3px 0 0 3px' },
+        '& > Button:last-child': { borderRadius: '0 3px 3px 0' },
+        '&:vertical > Button:first-child': { borderRadius: '3px 3px 0 0' },
+        '&:vertical > Button:last-child': { borderRadius: '0 0 3px 3px' },
+        '& > Button:only-child': { borderRadius: 3 },
+    },
 };

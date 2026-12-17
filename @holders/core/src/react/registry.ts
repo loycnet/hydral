@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 
 import type {
-    CheckBoxProps, FullButtonProps, FullFieldFrameProps, FullFlexProps, FullInfoTipProps, NumberBoxProps,
+    CheckBoxProps, FullButtonBarProps, FullButtonProps, FullContextMenuProps, FullFieldFrameProps, FullFlexProps,
+    FullInfoTipProps, FullMenuButtonProps, FullMenuProps, FullModalProps, FullPopupProps,
+    FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps,
     RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
 } from './contracts.js';
 
@@ -28,6 +30,14 @@ export interface Editors {
 export interface Containers {
     FlexRow(props: FullFlexProps): ReactNode;
     FlexCol(props: FullFlexProps): ReactNode;
+
+    /** Content shown above the page, next to an anchor, until the user closes it. */
+    Popup(props: FullPopupProps): ReactNode;
+    Modal(props: FullModalProps): ReactNode;
+    /** A TabStrip (`m.TabStrip`) and the TabPanels of its tabs. */
+    Tabs(props: FullTabsProps): ReactNode;
+    TabPanels(props: FullTabPanelsProps): ReactNode;
+    ButtonBar(props: FullButtonBarProps): ReactNode;
 }
 
 /** Other widgets. */
@@ -36,6 +46,11 @@ export interface Misc {
     /** The frame around an editor's control: its label, adornments, InfoTip and message. */
     Field(props: FullFieldFrameProps): ReactNode;
     InfoTip(props: FullInfoTipProps): ReactNode;
+
+    Menu(props: FullMenuProps): ReactNode;
+    MenuButton(props: FullMenuButtonProps): ReactNode;
+    ContextMenu(props: FullContextMenuProps): ReactNode;
+    TabStrip(props: FullTabStripProps): ReactNode;
 }
 
 /** The widgets of a head, for `installHead()`. */
@@ -47,8 +62,10 @@ export interface Head {
 
 export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox', 'Slider', 'CheckBox', 'Switch',
                                              'RadioGroup', 'SegmentedControl', 'Select']);
-export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol']);
-export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip']);
+export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol',
+                                                'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar']);
+export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip',
+                                         'Menu', 'MenuButton', 'ContextMenu', 'TabStrip']);
 
 /** Puts a head's widgets in the registries. When several heads are given, later ones replace
  *  entries of earlier ones, so `installHead(htmlHead, { e: { TextBox: MyTextBox } })` works. */

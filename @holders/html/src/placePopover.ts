@@ -10,13 +10,17 @@ export interface PlacePopoverOptions {
     beside?: boolean;
 }
 
+/** The rectangle that a popover is placed next to, in window coordinates, such as a DOMRect. */
+export type AnchorRect = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
+
 /** Gap between a popover and its anchor. */
 const GAP = 4;
 
 /** Places a `position: fixed` popover under `anchor`, or above it if it doesn't fit below, keeping
  *  it inside the window; or beside `anchor` without covering it if `options.beside`. Call it from
  *  the popover's `ref` callback. */
-export function placePopover(popover: HTMLElement | null, anchor: DOMRect, options: PlacePopoverOptions = {}): void {
+export function placePopover(popover: HTMLElement | null, anchor: AnchorRect, options: PlacePopoverOptions = {})
+    : void {
     if (popover) {
         const margin = options.margin ?? 8;
         if (options.beside) {

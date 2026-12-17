@@ -1,7 +1,8 @@
 import { m, reactive, useField, useNumberEditing, type NumberBoxProps, type SliderProps } from '@holders/core/react';
-import { useEffect, useRef, type Ref, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
+import { mergeRefs } from './refs.js';
 import { partClass } from './styling.js';
 import { getTextEvents } from './TextBox.js';
 
@@ -58,15 +59,4 @@ function useWheelStepping(ref: RefObject<HTMLElement | null>, stepBy: (steps: nu
             return () => element.removeEventListener('wheel', onWheel);
         }
     }, [ref, enabled]);
-}
-
-/** Combines this widget's ref with the app's `htmlInput.ref`. */
-function mergeRefs<E>(own: RefObject<E | null>, app: Ref<E> | undefined): (element: E | null) => void {
-    return element => {
-        own.current = element;
-        if (typeof app === 'function')
-            app(element);
-        else if (app)
-            app.current = element;
-    };
 }

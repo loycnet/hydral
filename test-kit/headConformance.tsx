@@ -1,9 +1,11 @@
 import { holdProps, holdValue, Message, Unit, type Holder } from '@holders/core';
 import {
-    c, e, installHead, IssuesContext, m, ReadOnlyContext, TooltipModeContext, type Head,
+    c, e, installHead, IssuesContext, m, MessageBox, ReadOnlyContext, showOkCancelQuestion, showYesNoQuestion,
+    TooltipModeContext, useHeldState, type Head, type MenuItem, type MessageBoxRef,
 } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, test } from 'vitest';
+import type { ReactNode } from 'react';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 /** T20: behavior that every head must have, whatever it looks like. A head's tests call this. */
 export function describeHeadConformance(headName: string, head: Head): void {
@@ -192,4 +194,244 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByRole('alert').textContent).toBe('Rejected');
         });
     });
+
+    describe(`T30 ${headName} popups, menus, dialogs and tabs`, () => {
+        beforeAll(() => installHead(head));
+        afterEach(cleanup);
+
+        test('Popup shows its content while open; a press outside and Escape (unless used inside) close it', () => {
+            let open!: Holder<boolean>;
+            render(<WithHeld initial={true} render={held => {
+                open = held;
+                return <><button>Outside</button><c.Popup open={held} anchor={{ x: 10, y: 10 }}>
+                    <e.TextBox<number> label="Count" value={holdValue(1)} parse={parseDigits}/></c.Popup></>;
+            }}/>);
+            const input = screen.getByLabelText<HTMLInputElement>('Count');
+            fireEvent.mouseDown(input);
+            expect(open.get()).toBe(true);
+            fireEvent.mouseDown(screen.getByText('Outside'));
+            expect(screen.queryByLabelText('Count')).toBeNull();
+            act(() => open.set(true));
+            fireEvent.change(screen.getByLabelText('Count'), { target: { value: 'x' } });
+            fireEvent.keyDown(screen.getByLabelText('Count'), { key: 'Escape' }); // reverts the text only
+            expect(screen.getByLabelText<HTMLInputElement>('Count').value).toBe('1');
+            fireEvent.keyDown(screen.getByLabelText('Count'), { key: 'Escape' });
+            expect(screen.queryByLabelText('Count')).toBeNull();
+        });
+
+        test('Menu focuses its first item; keys move between items and choose one, which closes it', () => {
+            const runs: string[] = [], wrap = holdValue(false);
+            const items: MenuItem[] = [{ label: 'Cut', run: () => runs.push('cut') }, '-',
+                                       { label: 'Wrap', checked: wrap }, { label: 'Paste', disabled: true }];
+            renderOpenMenu(items);
+            expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Cut' }));
+            pressKey('ArrowDown');
+            expect(document.activeElement).toBe(screen.getByRole('menuitemcheckbox', { name: 'Wrap' }));
+            pressKey('p');
+            expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Paste' }));
+            pressKey('Enter'); // disabled
+            pressKey('Home');
+            pressKey('Enter');
+            expect(runs).toEqual(['cut']);
+            expect(screen.queryByRole('menu')).toBeNull();
+            renderOpenMenu(items);
+            pressKey('End');
+            pressKey('ArrowUp');
+            pressKey(' ');
+            expect(wrap.get()).toBe(true);
+            renderOpenMenu(items);
+            pressKey('Escape');
+            expect(screen.queryByRole('menu')).toBeNull();
+        });
+
+        test('Regression_2026_12_InfoTipConsumesEscapeBeforePopup', () => {
+            render(<WithHeld initial={true} render={open =>
+                <c.Popup open={open}><m.InfoTip>Help inside popup</m.InfoTip></c.Popup>}/>);
+            const icon = screen.getByRole('img', { name: 'More information' });
+            act(() => icon.focus());
+            expect(screen.getByRole('tooltip')).toBeTruthy();
+            fireEvent.keyDown(icon, { key: 'Escape' });
+            expect(screen.queryByRole('tooltip')).toBeNull();
+            expect(screen.getByRole('img', { name: 'More information' })).toBe(icon);
+            fireEvent.keyDown(icon, { key: 'Escape' });
+            expect(screen.queryByRole('img')).toBeNull();
+        });
+
+        test('submenus open with ArrowRight and close with ArrowLeft; choosing an item in one closes all', () => {
+            const runs: string[] = [];
+            renderOpenMenu([{ label: 'Open' },
+                            { label: 'Recent', submenu: [{ label: 'a.txt', run: () => runs.push('a') }] }]);
+            pressKey('ArrowDown');
+            pressKey('ArrowRight');
+            expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'a.txt' }));
+            pressKey('ArrowLeft');
+            expect(screen.queryByRole('menuitem', { name: 'a.txt' })).toBeNull();
+            expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Recent' }));
+            pressKey('Enter');
+            pressKey('Enter');
+            expect(runs).toEqual(['a']);
+            expect(screen.queryByRole('menu')).toBeNull();
+        });
+
+        test('MenuButton opens its menu; choosing an item runs it and returns the focus to the button', () => {
+            const runs: string[] = [];
+            render(<m.MenuButton items={[{ label: 'Delete', run: () => runs.push('delete') }]}>Actions</m.MenuButton>);
+            const button = screen.getByRole('button', { name: 'Actions' });
+            button.focus();
+            fireEvent.click(button);
+            fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+            expect([runs, screen.queryByRole('menu'), document.activeElement]).toEqual([['delete'], null, button]);
+        });
+
+        test('ContextMenu shows its menu on a right click, until a press outside it', () => {
+            render(<m.ContextMenu items={[{ label: 'Rename' }]}><p>Tank 7</p></m.ContextMenu>);
+            fireEvent.contextMenu(screen.getByText('Tank 7'), { clientX: 50, clientY: 60 });
+            expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeTruthy();
+            fireEvent.mouseDown(screen.getByText('Tank 7'));
+            expect(screen.queryByRole('menu')).toBeNull();
+        });
+
+        test('Modal shows its title, content and buttons; a button closes it unless its onClick returns false', () => {
+            let saves = 0;
+            render(<WithHeld initial={true} render={open =>
+                <c.Modal open={open} title="Rename" buttons={[
+                    { label: 'Save', primary: true, onClick: () => ++saves > 1 }, { label: 'Cancel', autoFocus: true },
+                ]}>New name?</c.Modal>}/>);
+            expect(screen.getByRole('dialog', { name: 'Rename' }).textContent).toContain('New name?');
+            expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+            expect(screen.getByRole('dialog')).toBeTruthy();
+            fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+            expect([saves, screen.queryByRole('dialog')]).toEqual([2, null]);
+        });
+
+        test('Escape closes the popup opened last: a menu in a modal, then the modal', () => {
+            render(<WithHeld initial={true} render={open =>
+                <c.Modal open={open} title="Tank"><m.MenuButton items={[{ label: 'Copy' }]}>More</m.MenuButton>
+                </c.Modal>}/>);
+            fireEvent.click(screen.getByRole('button', { name: 'More' }));
+            pressKey('Escape');
+            expect([screen.queryByRole('menu'), screen.getByRole('dialog')]).toEqual([null, expect.anything()]);
+            fireEvent.keyDown(document.body, { key: 'Escape' });
+            expect(screen.queryByRole('dialog')).toBeNull();
+        });
+
+        test('questions in a MessageBox return the answer, or undefined when dismissed', async () => {
+            const show: MessageBoxRef = { current: undefined };
+            render(<MessageBox show={show}/>);
+            let answer: Promise<string | undefined> = Promise.resolve(undefined);
+            act(() => { answer = showYesNoQuestion(show, 'Delete the tank?', 'This cannot be undone.', 'no'); });
+            expect(screen.getByRole('dialog', { name: 'Delete the tank?' }).textContent)
+                .toContain('This cannot be undone.');
+            expect(document.activeElement).toBe(screen.getByRole('button', { name: 'No' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+            expect(await answer).toBe('yes');
+            act(() => { answer = showOkCancelQuestion(show, 'Proceed?', ''); });
+            pressKey('Escape');
+            expect(await answer).toBeUndefined();
+        });
+
+        test('a MessageBox message hides after its timeout, or when replaced', async () => {
+            vi.useFakeTimers();
+            try {
+                const show: MessageBoxRef = { current: undefined };
+                render(<MessageBox show={show}/>);
+                let first = Promise.resolve(), second = Promise.resolve();
+                act(() => { first = show.current!('Saved', 1000); });
+                act(() => { second = show.current!(() => <b>Saved again</b>, 1000); });
+                await first;
+                expect(screen.getByText('Saved again')).toBeTruthy();
+                act(() => vi.advanceTimersByTime(1000));
+                await second;
+                expect(screen.queryByRole('dialog')).toBeNull();
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        test('Regression_2026_12_ReplacingQuestionFocusesItsDefaultAnswer', async () => {
+            const show: MessageBoxRef = { current: undefined };
+            render(<MessageBox show={show}/>);
+            let first = Promise.resolve<string | undefined>(undefined);
+            act(() => { first = showYesNoQuestion(show, 'First?', '', 'no'); });
+            expect(document.activeElement).toBe(screen.getByRole('button', { name: 'No' }));
+            act(() => { void showYesNoQuestion(show, 'Second?', '', 'yes'); });
+            expect(await first).toBeUndefined();
+            expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Yes' }));
+        });
+
+        test('Regression_2026_12_MessageBoxUnmountSettlesMessageAndClearsTimeout', async () => {
+            vi.useFakeTimers();
+            try {
+                const show: MessageBoxRef = { current: undefined };
+                const { unmount } = render(<MessageBox show={show}/>);
+                const resolved = vi.fn();
+                act(() => { void show.current!('Saved', 1000).then(resolved); });
+                unmount();
+                await Promise.resolve();
+                expect(resolved).toHaveBeenCalledTimes(1);
+                expect(show.current).toBeUndefined();
+                expect(vi.getTimerCount()).toBe(0);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        test('Tabs show the selected tab\'s panel; clicks and arrow keys select; Delete closes', () => {
+            const closed: string[] = [];
+            render(<WithHeld initial="a" render={selected =>
+                <c.Tabs tabs={tabs} selected={selected} onClose={id => closed.push(id)}/>}/>);
+            expect(screen.getByRole('tabpanel', { name: 'Alpha' }).textContent).toBe('A content');
+            fireEvent.click(screen.getByRole('tab', { name: 'Beta' }));
+            expect(screen.getByRole('tab', { name: 'Beta' }).getAttribute('aria-selected')).toBe('true');
+            fireEvent.keyDown(screen.getByRole('tab', { name: 'Beta' }), { key: 'ArrowRight' });
+            expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Gamma' }));
+            expect(screen.getByRole('tabpanel', { name: 'Gamma' })).toBeTruthy();
+            pressKey('Home');
+            expect(screen.getByRole('tabpanel', { name: 'Alpha' })).toBeTruthy();
+            fireEvent.keyDown(screen.getByRole('tab', { name: 'Beta' }), { key: 'Delete' });
+            expect(closed).toEqual(['b']);
+        });
+
+        test('with keepMounted, unselected panels keep their state; TabStrip and TabPanels work apart', () => {
+            render(<WithHeld initial="b" render={selected => <>
+                <m.TabStrip tabs={tabs} selected={selected} idPrefix="t"/>
+                <p>between</p>
+                <c.TabPanels tabs={tabs} selected={selected} idPrefix="t" keepMounted/>
+            </>}/>);
+            fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'kept' } });
+            fireEvent.click(screen.getByRole('tab', { name: 'Alpha' }));
+            expect(screen.getByRole('tabpanel', { name: 'Alpha' })).toBeTruthy();
+            expect(screen.getByLabelText<HTMLInputElement>('Note').value).toBe('kept');
+        });
+
+        test('ButtonBar groups its buttons', () => {
+            render(<c.ButtonBar><m.Button>Undo</m.Button><m.Button>Redo</m.Button></c.ButtonBar>);
+            expect(screen.getByRole('group').textContent).toBe('UndoRedo');
+        });
+    });
+}
+
+const parseDigits = (text: string) => /^\d+$/.test(text) ? Number(text) : new Error('Digits only');
+
+const tabs = [
+    { id: 'a', label: 'Alpha', content: 'A content' },
+    { id: 'b', label: 'Beta', content: <input aria-label="Note"/>, closable: true },
+    { id: 'c', label: 'Gamma', content: 'C content' },
+];
+
+/** Renders `render(holder)`, where the holder holds React state, so that widgets re-render when
+ *  they set it. */
+export function WithHeld<T>(p: { initial: T; render(held: Holder<T>): ReactNode }) {
+    return <>{p.render(useHeldState(p.initial))}</>;
+}
+
+function renderOpenMenu(items: MenuItem[]) {
+    cleanup();
+    render(<WithHeld initial={true} render={open => <m.Menu open={open} anchor={{ x: 0, y: 0 }} items={items}/>}/>);
+}
+
+/** Presses a key on the focused element. */
+function pressKey(key: string) {
+    fireEvent.keyDown(document.activeElement ?? document.body, { key });
 }

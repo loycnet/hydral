@@ -10,3 +10,8 @@ export * from './NumberBox.js';
 export * from './placePopover.js';
 export * from './styling.js';
 export * from './TextBox.js';
+export * from './ButtonBar.js';
+export * from './Menu.js';
+export * from './Modal.js';
+export * from './Popup.js';
+export * from './Tabs.js';

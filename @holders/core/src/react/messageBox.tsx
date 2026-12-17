@@ -1,0 +1,131 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+
+import type { MessageBoxContent, MessageBoxFn, MessageBoxProps, MessageBoxRef, ModalButton } from './contracts.js';
+import { reactive } from './reactivity.js';
+import { c } from './registry.js';
+
+// A message box that code can show from anywhere, built on `c.Modal`, and questions built on
+// it. Both are head-neutral.
+
+/** A button of a question asked by `showQuestion`. */
+export interface QuestionButton extends Pick<ModalButton, 'label' | 'className' | 'style' | 'tooltip'> {
+    /** What `showQuestion` returns when the user clicks the button; its index by default. */
+    value?: string;
+}
+
+/** Shows messages in a `c.Modal` when code calls the `MessageBoxFn` that it puts in `show`
+ *  while it is mounted. A message without buttons closes when the user presses Escape or
+ *  clicks outside it. For example:
+ *
+ *      const showMsg = useRef<MessageBoxFn>(undefined);
+ *      return <>
+ *          <m.Button onClick={() => showMsg.current?.('You clicked it!', 2000)}>Click me</m.Button>
+ *          <MessageBox show={showMsg}/>
+ *      </>;
+ */
+export const MessageBox = reactive(function MessageBox(p: MessageBoxProps) {
+    const [message, setMessage] = useState<MessageBoxContent>();
+    const [messageId, setMessageId] = useState(0);
+    const shown = useRef<{ resolve(): void; timer?: ReturnType<typeof setTimeout> }>(undefined);
+    useLayoutEffect(() => {
+        const show: MessageBoxFn = (msg, timeout) => {
+            replaceMessage(msg === undefined ? undefined : isMessageBoxContent(msg) ? msg : { detail: msg });
+            return msg === undefined ? Promise.resolve() : new Promise<void>(resolve => {
+                const timer = timeout && timeout > 0 ? setTimeout(() => replaceMessage(undefined), timeout) : undefined;
+                shown.current = { resolve, timer };
+            });
+        };
+        p.show.current = show;
+        return () => {
+            if (p.show.current === show)
+                p.show.current = undefined;
+        };
+    }, [p.show]);
+    useLayoutEffect(() => resolveMessage, []);
+    const Detail = message?.detail;
+    const open = {
+        get: () => message !== undefined,
+        set(isOpen: boolean) {
+            if (!isOpen)
+                replaceMessage(undefined);
+        },
+    };
+    return (
+        <c.Modal key={messageId} open={open} title={message?.title} buttons={message?.buttons}
+                 closeOnBackdropClick={!message?.buttons?.length} className={p.className} style={p.style} id={p.id}>
+            {typeof Detail === 'function' ? <Detail/> : Detail}
+        </c.Modal>
+    );
+
+    /** Resolves the promise of the message shown, if any, and shows the next one. */
+    function replaceMessage(next: MessageBoxContent | undefined) {
+        resolveMessage();
+        setMessage(next);
+        // A replacement starts fresh, including component state and the default button's focus.
+        setMessageId(id => id + 1);
+    }
+
+    /** Settles the active message and cancels its timeout, including during unmount. */
+    function resolveMessage() {
+        const previous = shown.current;
+        shown.current = undefined;
+        if (previous) {
+            clearTimeout(previous.timer);
+            previous.resolve();
+        }
+    }
+});
+
+/** Asks a question in a MessageBox with a title, a detail and a row of buttons. Returns the
+ *  `value` of the button that the user clicked (or its index, if it has no value), or undefined
+ *  if the user closed the box in another way, such as with Escape. The default button has the
+ *  focus, so Enter clicks it. */
+export async function showQuestion(show: MessageBoxRef, title: ReactNode, detail: ReactNode,
+                                   buttons: readonly QuestionButton[], defaultButtonIndex = 0)
+    : Promise<string | number | undefined> {
+    if (!show.current)
+        throw new Error('showQuestion: no MessageBox is mounted with this `show` ref');
+    let answer: string | number | undefined;
+    await show.current({
+        title, detail,
+        buttons: buttons.map(({ value, ...button }, i) => ({
+            ...button, primary: i === defaultButtonIndex, autoFocus: i === defaultButtonIndex,
+            onClick() { answer = value ?? i; },
+        })),
+    });
+    return answer;
+}
+
+/** Asks a question with Yes and No buttons; returns undefined if dismissed. */
+export function showYesNoQuestion(show: MessageBoxRef, title: ReactNode, detail: ReactNode,
+                                  defaultButton: 'yes' | 'no' = 'yes'): Promise<'yes' | 'no' | undefined> {
+    return askForAnswer(show, title, detail, ['yes', 'no'], defaultButton);
+}
+
+/** Asks a question with Yes, No and Cancel buttons; returns undefined if dismissed. */
+export function showYesNoCancelQuestion(show: MessageBoxRef, title: ReactNode, detail: ReactNode,
+                                        defaultButton: 'yes' | 'no' | 'cancel' = 'yes')
+    : Promise<'yes' | 'no' | 'cancel' | undefined> {
+    return askForAnswer(show, title, detail, ['yes', 'no', 'cancel'], defaultButton);
+}
+
+/** Asks a question with OK and Cancel buttons; returns undefined if dismissed. */
+export function showOkCancelQuestion(show: MessageBoxRef, title: ReactNode, detail: ReactNode,
+                                     defaultButton: 'ok' | 'cancel' = 'ok'): Promise<'ok' | 'cancel' | undefined> {
+    return askForAnswer(show, title, detail, ['ok', 'cancel'], defaultButton);
+}
+
+const answerLabels = { yes: 'Yes', no: 'No', ok: 'OK', cancel: 'Cancel' };
+
+async function askForAnswer<A extends keyof typeof answerLabels>(show: MessageBoxRef, title: ReactNode,
+                                                                 detail: ReactNode, answers: readonly A[],
+                                                                 defaultAnswer: A): Promise<A | undefined> {
+    const index = await showQuestion(show, title, detail, answers.map(answer => ({ label: answerLabels[answer] })),
+                                     answers.indexOf(defaultAnswer));
+    return typeof index === 'number' ? answers[index] : undefined;
+}
+
+/** Tells a `MessageBoxContent` apart from content (a React element, a string, an array...). */
+function isMessageBoxContent(msg: unknown): msg is MessageBoxContent {
+    return typeof msg === 'object' && msg !== null && 'detail' in msg;
+}

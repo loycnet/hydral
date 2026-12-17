@@ -19,8 +19,10 @@ export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
                   aria-describedby={anchor && bubbleId} onFocus={() => setActive('focused', true)}
                   onBlur={() => setActive('focused', false)}
                   onKeyDown={e => {
-                      if (e.key === 'Escape')
+                      if (e.key === 'Escape' && anchor) {
+                          e.preventDefault();
                           setAnchor(undefined);
+                      }
                   }}>
                 {infoIcon}
             </span>
