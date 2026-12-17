@@ -1,7 +1,6 @@
-import type { Holder } from '@holders/core';
 import {
-    c, e, getOptionKey, getOptionLabel, getOptionText, getSelectRows, isSearchable, m, reactive, useEditorAction,
-    useField, useHeldState, type SelectProps, type SelectRow,
+    c, e, getOptionLabel, getOptionText, getSelectRowKey, getSelectRows, isSearchable, m, reactive,
+    useEditorAction, useField, useSelectSearch, type SelectProps, type SelectRow,
 } from '@holders/core/react';
 import { useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 
@@ -71,28 +70,12 @@ interface SelectListProps<T> extends SelectProps<T> {
 
 /** The content of an open DropDownSelect: the search box, and the list of its rows. */
 const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
-    const query = useHeldState(p.initialQuery);
-    const value = p.value.get();
-    const rows = getSelectRows(p, query.get());
-    const cursor = useHeldState(() => getCursorFor(rows));
-    const cursorIndex = Math.min(cursor.get(), rows.length - 1);
+    const { query, rows, cursor, cursorIndex, highlight } = useSelectSearch(p, p.initialQuery);
     const list = useRef<HTMLDivElement>(null), search = useRef<HTMLInputElement>(null);
-    // The rows are the ListBox's options; its cursor moves the highlight, which `choose` stores
-    const highlight: Holder<SelectRow<T> | undefined> = {
-        get: () => rows[cursorIndex],
-        set: row => cursor.set(row ? rows.indexOf(row) : -1),
-    };
-    const searchText: Holder<string> = {
-        get: query.get,
-        set(text: string) {
-            query.set(text);
-            cursor.set(getCursorFor(getSelectRows(p, text), text));
-        },
-    };
     return (
         <>
             {p.searchable &&
-                <e.TextBox value={searchText} label="Search" labelPlacement="none" placeholder="Search" autoFocus
+                <e.TextBox value={query} label="Search" labelPlacement="none" placeholder="Search" autoFocus
                            htmlInput={{
                                ref: search, autoComplete: 'off', onKeyDown: onSearchKey, onFocus: moveCaretToEnd,
                            }}/>}
@@ -106,13 +89,6 @@ const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
                 && <div className={partClass('empty')}>No matches</div>}
         </>
     );
-
-    /** Finds the row for the cursor: the first option that matches `text`, or with no text, the
-     *  chosen row. */
-    function getCursorFor(shownRows: SelectRow<T>[], text = p.initialQuery) {
-        return text.trim() ? shownRows.findIndex(row => row.kind === 'option')
-            : shownRows.findIndex(row => Object.is(row.value, value));
-    }
 
     function onSearchKey(e: KeyboardEvent<HTMLInputElement>) {
         if (e.key === 'ArrowDown' && rows.length) {
@@ -156,11 +132,6 @@ export function getSelectRowText<T>(p: SelectProps<T>, row: SelectRow<T>): strin
     const noneLabel = p.noneLabel ?? '(None)';
     return row.kind === 'option' ? getOptionText(p, row.value) : row.kind === 'unlisted' ? String(row.value)
         : typeof noneLabel === 'string' ? noneLabel : '(None)';
-}
-
-/** Gets a key for a row of a Select, unique among its rows. */
-export function getSelectRowKey<T>(p: SelectProps<T>, row: SelectRow<T>): string {
-    return row.kind === 'option' ? 'option ' + getOptionKey(p, row.index) : row.kind;
 }
 
 function moveCaretToEnd(e: FocusEvent<HTMLInputElement>) {

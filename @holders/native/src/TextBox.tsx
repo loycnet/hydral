@@ -2,7 +2,7 @@ import {
     getFieldFrameProps, m, reactive, useField, useTextEditing, type FieldState, type TextAreaProps,
     type TextBoxProps, type TextEditing, type UntypedEditorProps,
 } from '@holders/core/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TextInput, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { getStates } from './Button.js';
@@ -23,16 +23,18 @@ export const TextArea = reactive(function TextArea<T = string>(p: TextAreaProps<
 });
 
 /** Renders a Field around a TextInput, with the state `focus` while the TextInput has focus.
- *  `after` follows the TextInput in the Field's frame. Called unconditionally by widgets, so it
- *  may use hooks. */
+ *  `after` follows the TextInput in the Field's frame, and `inputRef` receives the TextInput.
+ *  Called unconditionally by widgets, so it may use hooks. */
 export function renderTextField(type: string, p: UntypedEditorProps & { placeholder?: string },
                                 editing: Pick<TextEditing, 'text' | 'onTextChange' | 'onFocus' | 'onBlur' | 'onKey'>,
-                                field: FieldState, input: TextInputProps | undefined, after?: ReactNode) {
+                                field: FieldState, input: TextInputProps | undefined, after?: ReactNode,
+                                inputRef?: RefObject<TextInputInstance | null>) {
     const [focused, setFocused] = useState(false);
     return (
         <m.Field {...getFieldFrameProps(type, p, field)} states={[...field.states, ...getStates({ focus: focused })]}>
             <TextInputPart {...input} nativeID={field.controlId} aria-label={field.labelText} value={editing.text}
                            placeholder={p.placeholder} editable={field.editable} focusOnMount={p.autoFocus}
+                           inputRef={inputRef}
                            onChangeText={text => editing.onTextChange(text)}
                            onFocus={e => {
                                setFocused(true);
@@ -56,9 +58,12 @@ export function renderTextField(type: string, p: UntypedEditorProps & { placehol
 /** A TextInput styled as the part `input` of the Field's frame around it. Its placeholder has the
  *  color of the input's part `placeholder`. With `focusOnMount`, it takes the focus after the
  *  first frame, since `autoFocus` fails in a Modal on Android. */
-function TextInputPart({ focusOnMount, ...p }: TextInputProps & { focusOnMount?: boolean }) {
+function TextInputPart({ focusOnMount, inputRef, ...p }: TextInputProps & {
+    focusOnMount?: boolean; inputRef?: RefObject<TextInputInstance | null>;
+}) {
     const input = usePart('input');
-    const ref = useRef<TextInputInstance>(null);
+    const ownRef = useRef<TextInputInstance>(null);
+    const ref = inputRef ?? ownRef;
     useEffect(() => {
         if (focusOnMount) {
             const timer = setTimeout(() => ref.current?.focus(), 100);

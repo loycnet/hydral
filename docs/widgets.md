@@ -195,6 +195,22 @@ app (e.g. `npx react-native run-android` in `demo/`).
   `TabStrip` scrolls sideways; a closable tab has a close button (a 44-pixel touch target), which
   screen readers offer as the tab's action "Close". `MenuButton`'s root counts as a `MenuButton`
   besides a `Button`. With a hardware keyboard, menus and tabs take the same keys as in the HTML head.
+- **ListBox** is a ScrollView (part `list`, with the role `list`, since React Native has no
+  `listbox` role, and a `maxHeight` of 16em) of Pressables with the role `option` (parts `option`,
+  with the states `selected`, `cursor` and `pressed`), at least 44 pixels tall, and parts `gap`. It
+  virtualizes as the HTML head's does, through the core's `useRowPlan`, measuring the visible part
+  with `onScroll` and `onLayout`. A touch screen has no Ctrl or Shift key, so pressing a row of a
+  multiple-choice ListBox toggles it (`toggleOnClick` is true by default), and a long press chooses
+  the rows from the row pressed last to the row pressed, as Shift+click does. Lists do not handle
+  keys. `nativeScrollView` passes props to the ScrollView.
+- **Select** lists its rows in an `e.ListBox` (so that long lists are virtualized) in a `c.Popup`
+  whose style `extends: ['DropDown']`, so that `DropDown` in a style sheet means the drop-downs in
+  both heads. In the search box of a searchable Select, the keyboard's Enter key chooses the row of
+  the cursor: the first match.
+- **ComboBox** is a TextBox (`extends: ['TextBox']` in the style sheet) whose TextInput has the
+  role `combobox`, with an arrow button (part `arrow`, named "Show suggestions") and a `DropDown`
+  popup. Unlike the HTML head's, its list stays open when the TextInput loses the focus, since a
+  Modal takes the focus on Android. `nativeTextInput` passes props to the TextInput.
 
 ## Popups, menus, dialogs and tabs
 
@@ -318,9 +334,10 @@ browser's scroll bars (on both axes, since CSS cannot hide one).
   near its visible part, plus the row of the cursor, with gaps for the others. The core's
   `planRows(layout, top, bottom, margin, pinned)` chooses the rows; a `RowLayout` says where rows
   are. `ListRowLayout` keeps row heights in a `SumTree` (a Fenwick tree), estimated at `rowHeight`
-  until measured, so finding the row at a position takes O(log n) time. The head measures the
-  visible part on every scroll of the list or anything around it, and the heights of the rows it
-  renders. Rows that scroll away become gaps again, with their measured heights.
+  until measured, so finding the row at a position takes O(log n) time. `useRowPlan` keeps a
+  list's layout and plan between renders; the head measures the visible part on every scroll of
+  the list or anything around it, and the heights of the rows it renders. Rows that scroll away
+  become gaps again, with their measured heights.
 - **Trees:** `RowTreeNode` is a `RowLayout` for the rows of a tree list, which is not built yet.
   Each node keeps a `SumTree` of the number of rows that each child shows and another of their
   heights, so finding a row by position or index, expanding or collapsing a node, and changing a
@@ -331,11 +348,13 @@ browser's scroll bars (on both axes, since CSS cannot hide one).
   matching the search, best first, and the stored value if it is not among the options. Search
   ranking (`scoreMatch`, `findMatches`, adapted from Barreleye's FilterAlgorithm) puts options
   that start with the text first, then those with a word that starts with it, then those that
-  contain it, then those that contain each of its words in order.
+  contain it, then those that contain each of its words in order. `useSelectSearch` keeps the
+  search text and the cursor of an open Select.
 - **ComboBox:** typing stores text as a TextBox does and lists the options matching it
   (`stringify` gives an option's text); ArrowDown lists every option. While the list is open,
   arrow keys move through it, Enter or a click stores a suggestion, and Escape closes the list;
-  then Escape reverts unsaved text, as in a TextBox.
+  then Escape reverts unsaved text, as in a TextBox. `useComboBoxList` implements this, apart from
+  the text editing.
 
 In the HTML head:
 

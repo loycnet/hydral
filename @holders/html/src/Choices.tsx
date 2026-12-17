@@ -1,11 +1,11 @@
 import {
-    getChoice, getSelectRows, isSearchable, m, reactive, useEditorAction, useField, type FieldState,
+    getChoice, getSelectRowKey, getSelectRows, isSearchable, m, reactive, useEditorAction, useField, type FieldState,
     type RadioGroupProps,
     type SegmentedControlProps, type SelectProps, type UntypedEditorProps,
 } from '@holders/core/react';
 import { useRef, type KeyboardEvent } from 'react';
 
-import { DropDownSelect, getSelectRowKey, getSelectRowText } from './DropDownSelect.js';
+import { DropDownSelect, getSelectRowText } from './DropDownSelect.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
 import { partClass } from './styling.js';
 

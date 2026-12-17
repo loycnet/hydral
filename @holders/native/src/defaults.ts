@@ -65,12 +65,8 @@ export const defaultSheet: StyleSheet = {
     Select: {
         '& input': { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
         '& value': { flex: '1 1 0' },
-        '& list': { flexShrink: 1 },
         '& arrow': { paddingLeft: 6, color: muted },
         '& .search': { margin: 4 },
-        '& option': { padding: '10px 12px', minHeight: touchSize, justifyContent: 'center' },
-        '& option:cursor': { backgroundColor: 'rgba(11, 99, 197, 0.12)' },
-        '& option:pressed': { backgroundColor: line },
     },
 
     'CheckBox, Switch': {
@@ -222,4 +218,35 @@ export const defaultSheet: StyleSheet = {
         '& close:pressed': { backgroundColor: line },
     },
     TabPanels: { flex: '1 1 auto', '& panel': { flex: '1 1 auto', padding: 8 } },
+    // ---- Lists, combo boxes and drop-downs ----
+
+    ListBox: {
+        '&:label-left > line': { alignItems: 'flex-start' },
+        '& control, & frame': { alignItems: 'stretch' },
+        '& frame': { border: `1px solid ${line}`, borderRadius: 6, backgroundColor: field },
+        '&:invalid frame': { borderColor: error },
+        '& list': { flex: '1 1 0', maxHeight: '16em' },
+        '& option': { padding: '10px 12px', minHeight: touchSize, justifyContent: 'center' },
+        '& option:selected': { backgroundColor: accent, color: accentText },
+        '&:read-only option:selected, &:disabled option:selected': { backgroundColor: line, color: text },
+        '& option:pressed': { backgroundColor: line },
+        '& placeholder': { padding: '10px 12px', color: muted },
+    },
+    ComboBox: {
+        extends: ['TextBox'],
+        '& arrow': {
+            width: touchSize, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', color: muted,
+        },
+        '& arrow:pressed': { backgroundColor: line },
+        '& arrow:disabled': { color: line },
+    },
+    // The Popup of a Select or a ComboBox. Its ListBox shrinks to fit the popup's `maxHeight`,
+    // scrolling its rows.
+    DropDown: {
+        '& > ListBox, & > ListBox line, & > ListBox control': { flexShrink: 1 },
+        '& > ListBox frame': { border: 'none', minHeight: 0 },
+        '& > ListBox list': { maxHeight: 'none' },
+        '& none, & unlisted': { fontStyle: 'italic' },
+        '& empty': { padding: '10px 12px', color: muted },
+    },
 };

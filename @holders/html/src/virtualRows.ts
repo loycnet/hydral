@@ -1,24 +1,13 @@
-import { ListRowLayout, planRows, type RowSlot } from '@holders/core/react';
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, type RefObject } from 'react';
+import { useRowPlan, type RowPlan } from '@holders/core/react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 // The DOM part of list virtualization: it measures the visible part of a list and the heights of
-// the rows it renders, and the core's `planRows` decides which rows to render. Rows that scroll
-// out of view become gaps again, whose heights are those measured.
-
-/** Rows within this many pixels of the visible part of a list are rendered too, so that rows
- *  appear at once when the list scrolls a little. */
-const overscan = 300;
-
-/** The height assumed for the visible part of a list that is not laid out (as in jsdom). */
-const unmeasuredHeight = 600;
+// the rows it renders, and the core's `useRowPlan` decides which rows to render.
 
 /** What `useVirtualRows` gives a list. */
-export interface VirtualRows {
-    slots: readonly RowSlot[];
+export interface VirtualRows extends Pick<RowPlan, 'slots' | 'getRowTop'> {
     /** A ref callback for the element of row number `index`, which measures its height. */
     measureRow(index: number): (element: HTMLElement | null) => void;
-    /** The position of the top of a row, measured or estimated, from the top of the first row. */
-    getRowTop(index: number): number;
 }
 
 /** Plans which of `count` rows to render in a list whose element `list` is (or is inside) the
@@ -27,11 +16,9 @@ export interface VirtualRows {
  *  rendered. */
 export function useVirtualRows(list: RefObject<HTMLElement | null>, count: number, rowHeight: number,
                                isEnabled: boolean, pinned: readonly number[]): VirtualRows {
-    const layout = useMemo(() => new ListRowLayout(count, rowHeight), [count, rowHeight]);
-    const view = useRef({ top: 0, bottom: unmeasuredHeight });
+    const plan = useRowPlan(count, rowHeight, isEnabled, pinned);
     const rowElements = useRef(new Map<number, HTMLElement>()).current;
     const resizeObserver = useRef<ResizeObserver | undefined>(undefined);
-    const [, forceUpdate] = useReducer((n: number) => n + 1, 0);
     const latestUpdate = useRef(update);
     useLayoutEffect(() => {
         latestUpdate.current = update;
@@ -58,8 +45,7 @@ export function useVirtualRows(list: RefObject<HTMLElement | null>, count: numbe
         }
     }, [isEnabled]);
     return {
-        slots: isEnabled ? planRows(layout, view.current.top, view.current.bottom, overscan, pinned)
-            : Array.from({ length: count }, (_, row) => ({ row })),
+        slots: plan.slots,
         measureRow: index => element => {
             const previous = rowElements.get(index);
             if (previous)
@@ -70,35 +56,27 @@ export function useVirtualRows(list: RefObject<HTMLElement | null>, count: numbe
             } else
                 rowElements.delete(index);
         },
-        getRowTop: index => layout.getRowTop(index),
+        getRowTop: plan.getRowTop,
     };
 
-    /** Measures the rendered rows and the visible part, and renders again if the plan changes. */
+    /** Measures the rendered rows and the visible part; the plan renders again if it changes. */
     function update(): void {
         const element = list.current;
         if (element && isEnabled) {
-            let isChanged = false;
-            for (const [index, row] of rowElements) {
-                // A row that is not laid out (or is hidden) measures 0
-                if (index < layout.count && row.offsetHeight > 0)
-                    isChanged = layout.setRowHeight(index, row.offsetHeight) || isChanged;
-            }
-            const next = measureVisiblePart(element);
-            const getRange = (v: { top: number; bottom: number }) =>
-                [layout.findRowAt(v.top - overscan), layout.findRowAt(v.bottom + overscan)];
-            const [oldFirst, oldLast] = getRange(view.current), [first, last] = getRange(next);
-            view.current = next;
-            if (isChanged || first !== oldFirst || last !== oldLast)
-                forceUpdate();
+            for (const [index, row] of rowElements)
+                plan.setRowHeight(index, row.offsetHeight);
+            const { top, bottom } = measureVisiblePart(element);
+            plan.setVisiblePart(top, bottom);
         }
     }
 }
 
 /** Finds the part of an element's content that is visible in its own client area and in the
- *  window, as positions from the top of its content. */
-function measureVisiblePart(element: HTMLElement): { top: number; bottom: number } {
+ *  window, as positions from the top of its content; `bottom` is undefined if the element is not
+ *  laid out. */
+function measureVisiblePart(element: HTMLElement): { top: number; bottom?: number } {
     if (!element.clientHeight)
-        return { top: element.scrollTop, bottom: element.scrollTop + unmeasuredHeight };
+        return { top: element.scrollTop };
     const rect = element.getBoundingClientRect();
     const clientTop = rect.top + element.clientTop;
     const contentTop = clientTop - element.scrollTop;

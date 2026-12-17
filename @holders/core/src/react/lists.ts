@@ -1,11 +1,14 @@
 import { useRef, type ReactNode } from 'react';
 
+import type { Holder } from '../holders.js';
 import type { Message } from '../validation.js';
 import type {
-    ChoiceEditorProps, ListBoxProps, MultiChoiceEditorProps, MultiListBoxProps, SelectProps,
+    ChoiceEditorProps, ComboBoxProps, ListBoxProps, MultiChoiceEditorProps, MultiListBoxProps, SelectProps,
 } from './contracts.js';
-import { getOptionLabel, useEditorAction } from './editing.js';
-import { useHeldStateIfNotGivenBy } from './hooks.js';
+import {
+    getOptionKey, getOptionLabel, stringifyValue, useEditorAction, type TextEditing,
+} from './editing.js';
+import { useHeldState, useHeldStateIfNotGivenBy } from './hooks.js';
 import { findMatches } from './search.js';
 import { getNodeText } from './text.js';
 
@@ -78,6 +81,60 @@ export function getSelectRows<T>(p: SelectProps<T>, query: string): SelectRow<T>
         ...indexes.map(index => ({ kind: 'option' as const, value: p.options[index], index })),
         ...isListed || value == null || value === '' ? [] : [{ kind: 'unlisted' as const, value, index: -1 }],
     ];
+}
+
+/** Gets a key for a row of a Select, unique among its rows. */
+export function getSelectRowKey<T>(p: SelectProps<T>, row: SelectRow<T>): string {
+    return row.kind === 'option' ? 'option ' + getOptionKey(p, row.index) : row.kind;
+}
+
+/** What `useSelectSearch` gives the open list of a Select. */
+export interface SelectSearch<T> {
+    /** The text of the search box. Setting it moves the cursor to the first option that matches. */
+    query: Holder<string>;
+    /** The rows that match the search (see `getSelectRows`). */
+    rows: SelectRow<T>[];
+    /** For the `cursor` of the ListBox that shows `rows`. */
+    cursor: Holder<number>;
+    /** The row of the cursor, or -1. */
+    cursorIndex: number;
+    /** For the `value` of the ListBox that shows `rows`: the row of the cursor, which the Select
+     *  stores when the user picks it. Setting it moves the cursor. */
+    highlight: Holder<SelectRow<T> | undefined>;
+}
+
+/** Keeps the search text and the keyboard cursor of the open list of a Select, starting with
+ *  `initialQuery`. The cursor starts on the chosen row, or, if the query is not blank, on the first
+ *  option that matches it. */
+export function useSelectSearch<T>(p: SelectProps<T>, initialQuery: string): SelectSearch<T> {
+    const typed = useHeldState(initialQuery);
+    const value = p.value.get();
+    const rows = getSelectRows(p, typed.get());
+    const cursor = useHeldState(() => findCursorRow(rows, initialQuery));
+    const cursorIndex = Math.min(cursor.get(), rows.length - 1);
+    return {
+        query: {
+            get: typed.get,
+            set(text: string) {
+                typed.set(text);
+                cursor.set(findCursorRow(getSelectRows(p, text), text));
+            },
+        },
+        rows,
+        cursor,
+        cursorIndex,
+        highlight: {
+            get: () => rows[cursorIndex],
+            set: row => cursor.set(row ? rows.indexOf(row) : -1),
+        },
+    };
+
+    /** Finds the row for the cursor: the first option that matches `text`, or with no text, the
+     *  chosen row. */
+    function findCursorRow(shownRows: SelectRow<T>[], text: string) {
+        return text.trim() ? shownRows.findIndex(row => row.kind === 'option')
+            : shownRows.findIndex(row => Object.is(row.value, value));
+    }
 }
 
 /** Finds the row that a key moves the keyboard cursor to in a list of `count` rows, from row
@@ -196,4 +253,91 @@ export function useListEditing<T>(p: ListBoxProps<T> | MultiListBoxProps<T>): Li
             });
         }
     }
+}
+
+/** What `useComboBoxList` gives a ComboBox. */
+export interface ComboBoxList<T> {
+    /** The options that match the text typed since the list opened, best first, or every option
+     *  after `showAll`. */
+    suggestions: readonly T[];
+    /** For the `cursor` of the ListBox that shows `suggestions`. */
+    cursor: Holder<number>;
+    /** The suggestion of the cursor, or -1. */
+    cursorIndex: number;
+    /** For the `value` of the ListBox that shows `suggestions`: the suggestion of the cursor, or the
+     *  ComboBox's value if the cursor is on none. Setting it moves the cursor. */
+    highlight: Holder<T>;
+    /** Whether the list is shown: the drop-down is open, and some option matches. */
+    isOpen: boolean;
+    /** Lists the options that match `text`, which the user typed, opening the list if the
+     *  ComboBox is editable. */
+    onType(text: string): void;
+    /** Lists every option, with the cursor on the value. */
+    showAll(): void;
+    /** Stores an option, as the user picked it, and closes the list. */
+    pick(option: T): void;
+    /** Handles a key, named as in `KeyboardEvent.key`, pressed in the text box. While the list is
+     *  closed, ArrowDown, ArrowUp, PageDown and PageUp (which moves `pageSize` rows) list every
+     *  option; while it is open, they move the cursor (up from the first suggestion, back to the
+     *  typed text), Enter stores the suggestion of the cursor, and Escape closes the list. Returns
+     *  true if the key was used, in which case the text box should not use it too. */
+    onKey(key: string, pageSize: number): boolean;
+}
+
+/** Keeps the list of suggestions of a ComboBox, which opens in `dropDown`; `editing` and
+ *  `isEditable` are the ComboBox's text editing and `FieldState.editable`. */
+export function useComboBoxList<T>(p: ComboBoxProps<T>, editing: Pick<TextEditing<T>, 'store'>, isEditable: boolean,
+                                   dropDown: { open: Holder<boolean>; show(): void }): ComboBoxList<T> {
+    /** The text typed since the list opened, which suggestions must match; undefined lists all. */
+    const query = useHeldState<string | undefined>(undefined);
+    const cursor = useHeldState(-1);
+    const typed = query.get();
+    const suggestions = typed === undefined ? p.options
+        : findMatches(typed, p.options, option => stringifyValue(p, option));
+    const cursorIndex = Math.min(cursor.get(), suggestions.length - 1);
+    const isOpen = dropDown.open.get() && suggestions.length > 0;
+    const list: ComboBoxList<T> = {
+        suggestions,
+        cursor,
+        cursorIndex,
+        highlight: {
+            get: () => cursorIndex >= 0 ? suggestions[cursorIndex] : p.value.get(),
+            set: option => cursor.set(suggestions.indexOf(option)),
+        },
+        isOpen,
+        onType(text: string) {
+            query.set(text);
+            cursor.set(-1);
+            if (!dropDown.open.get() && isEditable)
+                dropDown.show();
+        },
+        showAll() {
+            query.set(undefined);
+            cursor.set(p.options.findIndex(option => Object.is(option, p.value.get())));
+            dropDown.show();
+        },
+        pick(option: T) {
+            editing.store(option);
+            dropDown.open.set(false);
+        },
+        onKey(key: string, pageSize: number) {
+            const isMove = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(key);
+            let isUsed = true;
+            if (isMove && !isOpen && isEditable) {
+                list.showAll();
+            } else if (isMove && isOpen) {
+                // Moving up from the first suggestion returns to the typed text
+                const target = getListKeyTarget(key, cursorIndex, suggestions.length, pageSize);
+                cursor.set(target ?? (key === 'ArrowUp' || key === 'PageUp' ? -1 : cursorIndex));
+            } else if (key === 'Enter' && isOpen && cursorIndex >= 0) {
+                list.pick(suggestions[cursorIndex]);
+            } else if (key === 'Escape' && isOpen) {
+                dropDown.open.set(false);
+            } else {
+                isUsed = false;
+            }
+            return isUsed;
+        },
+    };
+    return list;
 }

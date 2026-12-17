@@ -14,11 +14,14 @@ import { Expander, GroupBox, Separator } from './GroupBox.js';
 import { ContextMenu, Menu, MenuButton } from './Menu.js';
 import { Modal } from './Modal.js';
 import { TabPanels, Tabs, TabStrip } from './Tabs.js';
+import { ComboBox } from './ComboBox.js';
+import { ListBox } from './ListBox.js';
 
 /** The widgets of the React Native head, for `installHead(nativeHead)` from `@holders/core/react`. */
 export const nativeHead = {
     e: { TextBox, TextArea, NumberBox, CheckBox, Switch, Select,
-         RadioGroup, SegmentedControl, ToggleButtons, CheckBoxGroup },
+         RadioGroup, SegmentedControl, ToggleButtons, CheckBoxGroup,
+         ListBox, ComboBox },
     c: { FlexRow, FlexCol, Popup,
          ButtonBar, GroupBox, Expander,
          Modal, TabPanels, Tabs },

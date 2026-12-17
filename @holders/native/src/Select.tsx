@@ -1,57 +1,64 @@
 import {
-    c, e, getAnchorRect, getDropDownRoom, getFieldFrameProps, getOptionKey, getOptionLabel, getSelectRows,
-    isSearchable, m, reactive, useEditorAction, useField, useHeldState, type SelectProps, type SelectRow,
+    c, e, getAnchorRect, getFieldFrameProps, getOptionLabel, getSelectRowKey, getSelectRows, isSearchable, m,
+    reactive, useEditorAction, useField, useSelectSearch, type SelectProps, type SelectRow,
 } from '@holders/core/react';
-import { useRef, useState, type ReactNode, type Ref } from 'react';
-import {
-    Dimensions, Pressable, ScrollView, Text, type HostInstance, type PressableProps, type ScrollViewProps,
-} from 'react-native';
+import { useRef, type ReactNode, type Ref } from 'react';
+import { Pressable, type HostInstance, type PressableProps } from 'react-native';
 
-import { getStates, usePressed } from './Button.js';
-import { usePart } from './styling.js';
+import { useDropDown } from './dropDown.js';
+import { PartText, usePart } from './styling.js';
 
 /** A field whose Pressable (part `input`) shows the chosen option (part `value`) and an arrow
- *  (part `arrow`), and lists the options in a `c.Popup` when pressed: at least as wide as the
- *  field, and no taller than the room under (or above) it (see `getDropDownRoom`), so that the
- *  list (part `list`) scrolls. The list's rows are parts `option`, with the state `cursor` on the
- *  chosen one. A searchable Select (see `isSearchable`) has an `e.TextBox` (part
- *  `search`) above the list, which lists the options matching the text typed in it, best first. */
+ *  (part `arrow`), and lists the options in an `e.ListBox` in a `c.Popup` that counts as a
+ *  `DropDown` when pressed: at least as wide as the field, and no taller than the room under (or
+ *  above) it (see `getDropDownRoom`), so that the list scrolls. The "(None)" row and a stored
+ *  value that is not an option are parts `none` and `unlisted` of their rows. A searchable Select
+ *  (see `isSearchable`) has an `e.TextBox` (class `search`) above the list, which lists the options
+ *  matching the text typed in it, best first; the keyboard's Enter key chooses the first. */
 export const Select = reactive(function Select<T>(p: SelectProps<T>) {
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
-    const open = useHeldState(false);
-    const query = useHeldState('');
     const anchor = useRef<HostInstance>(null);
-    const [room, setRoom] = useState<{ maxHeight?: number; minWidth?: number }>({});
+    const dropDown = useDropDown(() => getAnchorRect(anchor));
     const value = p.value.get();
-    const rows = open.get() ? getSelectRows(p, query.get()) : [];
-    const choose = (row: SelectRow<T>) => {
-        editing.change(() => p.value.set?.(row.value));
-        open.set(false);
-        query.set('');
-    };
     return (
         <m.Field {...getFieldFrameProps('Select', p, field)}>
             <InputPart ref={anchor} nativeID={field.controlId} role="combobox" aria-label={field.labelText}
-                       aria-expanded={open.get()} aria-disabled={!field.editable} disabled={!field.editable}
-                       onPress={() => {
-                           setRoom(getDropDownRoom(getAnchorRect(anchor), Dimensions.get('window')));
-                           open.set(true);
-                       }}>
-                <PartText part="value">{getRowLabel(p, findChosenRow(p, value))}</PartText>
-                <PartText part="arrow">▾</PartText>
+                       aria-expanded={dropDown.open.get()} aria-disabled={!field.editable} disabled={!field.editable}
+                       onPress={dropDown.show}>
+                <PartText part="value" numberOfLines={1}>{getRowLabel(p, findChosenRow(p, value))}</PartText>
+                <PartText part="arrow" aria-hidden>▾</PartText>
             </InputPart>
-            <c.Popup open={open} anchor={anchor} style={room}>
-                {isSearchable(p) && <e.TextBox value={query} labelPlacement="none" label="Search" placeholder="Search"
-                                               className="search" autoFocus/>}
-                <ListPart keyboardShouldPersistTaps="handled">
-                    {rows.map(row =>
-                        <OptionRow key={row.kind === 'option' ? 'option ' + getOptionKey(p, row.index) : row.kind}
-                                   label={getRowLabel(p, row)} isChosen={Object.is(row.value, value)}
-                                   onPress={() => choose(row)}/>)}
-                </ListPart>
+            <c.Popup open={dropDown.open} anchor={anchor} style={dropDown.style}>
+                <SelectList {...p} choose={row => {
+                    editing.change(() => p.value.set?.(row.value));
+                    dropDown.open.set(false);
+                }}/>
             </c.Popup>
         </m.Field>
+    );
+});
+
+/** The content of an open Select: the search box, if it is searchable, and the list of its rows,
+ *  whose highlighted row is the row of the cursor. */
+const SelectList = reactive(function SelectList<T>(p: SelectProps<T> & { choose(row: SelectRow<T>): void }) {
+    const { query, rows, cursor, cursorIndex, highlight } = useSelectSearch(p, '');
+    const isSearching = isSearchable(p);
+    return (
+        <>
+            {isSearching && <e.TextBox value={query} labelPlacement="none" label="Search" placeholder="Search"
+                                       className="search" autoFocus
+                                       nativeTextInput={{
+                                           autoCorrect: false,
+                                           onSubmitEditing: () => rows[cursorIndex] && p.choose(rows[cursorIndex]),
+                                       }}/>}
+            <e.ListBox<SelectRow<T> | undefined> options={rows} value={highlight} cursor={cursor} label={p.label}
+                                                labelPlacement="none"
+                                                optionKey={row => row ? getSelectRowKey(p, row) : ''}
+                                                optionLabel={row => getRowLabel(p, row)}
+                                                onPick={row => row && p.choose(row)}/>
+            {isSearching && !rows.some(row => row.kind === 'option') && <PartText part="empty">No matches</PartText>}
+        </>
     );
 });
 
@@ -60,34 +67,16 @@ function InputPart(p: Omit<PressableProps, 'children'> & { ref: Ref<HostInstance
     return <Pressable {...p} style={input.view}>{input.provideToView(p.children)}</Pressable>;
 }
 
-function ListPart(p: ScrollViewProps) {
-    return <ScrollView {...p} style={usePart('list').view}/>;
-}
-
-function PartText(p: { part: string; children: ReactNode }) {
-    const part = usePart(p.part);
-    return <Text style={part.text} numberOfLines={1}>{part.provideToText(p.children)}</Text>;
-}
-
-function OptionRow(p: { label: ReactNode; isChosen: boolean; onPress(): void }) {
-    const [pressed, pressEvents] = usePressed();
-    const option = usePart('option', getStates({ cursor: p.isChosen, pressed }));
-    return (
-        <Pressable {...pressEvents} role="option" aria-selected={p.isChosen} style={option.view} onPress={p.onPress}>
-            <Text style={option.font}>{option.provideToText(p.label)}</Text>
-        </Pressable>
-    );
-}
-
+/** A Text that is the part `part` of the nearest enclosing styled node, on one line. */
 function findChosenRow<T>(p: SelectProps<T>, value: T): SelectRow<T> | undefined {
     return getSelectRows(p, '').find(row => Object.is(row.value, value));
 }
 
-/** The label of a row of a Select: "(None)" or `noneLabel` for the "(None)" option, the option's
- *  label, or the stored value as text if it is not an option. */
+/** The label of a row of a Select: the option's label, or else "(None)" (or `noneLabel`) for the
+ *  "(None)" option, or the stored value as text if it is not an option, as a part `none` or
+ *  `unlisted`. */
 function getRowLabel<T>(p: SelectProps<T>, row: SelectRow<T> | undefined): ReactNode {
     return row === undefined ? ''
-        : row.kind === 'none' ? p.noneLabel ?? '(None)'
         : row.kind === 'option' ? getOptionLabel(p, row.value)
-        : String(row.value);
+        : <PartText part={row.kind}>{row.kind === 'none' ? p.noneLabel ?? '(None)' : String(row.value)}</PartText>;
 }

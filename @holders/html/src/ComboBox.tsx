@@ -1,9 +1,7 @@
-import type { Holder } from '@holders/core';
 import {
-    c, e, findMatches, getListKeyTarget, m, mergeRefs, reactive, stringifyValue, useField, useHeldState,
-    useTextEditing, type ComboBoxProps,
+    c, e, m, mergeRefs, reactive, stringifyValue, useComboBoxList, useField, useTextEditing, type ComboBoxProps,
 } from '@holders/core/react';
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef } from 'react';
 
 import { useDropDown } from './dropDown.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
@@ -25,22 +23,11 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
     const field = useField(p, editing.error);
     const input = useRef<HTMLInputElement>(null);
     const dropDown = useDropDown(input);
-    /** The text typed since the list opened, which suggestions must match; undefined lists all. */
-    const query = useHeldState<string | undefined>(undefined);
-    const cursor = useHeldState(-1);
-    const typed = query.get();
-    const getText = (option: T) => stringifyValue(p, option);
-    const suggestions = typed === undefined ? p.options : findMatches(typed, p.options, getText);
-    const cursorIndex = Math.min(cursor.get(), suggestions.length - 1);
-    const isOpen = dropDown.open.get() && suggestions.length > 0;
+    const list = useComboBoxList(p, editing, field.editable, dropDown);
+    const isOpen = list.isOpen;
     const listId = field.controlId + '-list';
-    const cursorId = isOpen && cursorIndex >= 0 ? getListOptionId(listId, cursorIndex) : undefined;
+    const cursorId = isOpen && list.cursorIndex >= 0 ? getListOptionId(listId, list.cursorIndex) : undefined;
     const app = p.htmlInput;
-    // The suggestion of the cursor is highlighted (or the value, if the cursor is on none)
-    const highlight: Holder<T> = {
-        get: () => cursorIndex >= 0 ? suggestions[cursorIndex] : p.value.get(),
-        set: option => cursor.set(suggestions.indexOf(option)),
-    };
     return (
         <m.Field {...getFieldFrameProps('ComboBox', p, field)}>
             <input type="text" role="combobox" aria-autocomplete="list" aria-expanded={isOpen}
@@ -51,10 +38,7 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
                        ...app,
                        onChange(e) {
                            app?.onChange?.(e);
-                           query.set(e.target.value);
-                           cursor.set(-1);
-                           if (!dropDown.open.get() && field.editable)
-                               dropDown.show();
+                           list.onType(e.target.value);
                        },
                        onBlur(e) {
                            app?.onBlur?.(e);
@@ -62,8 +46,8 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
                        },
                        onKeyDown(e) {
                            app?.onKeyDown?.(e);
-                           if (!e.defaultPrevented)
-                               onKeyDown(e);
+                           if (!e.defaultPrevented && list.onKey(e.key, pageSize))
+                               e.preventDefault(); // so that Escape closes the list before it reverts the text
                        },
                    })}
                    className={partClass('input')} value={editing.text} placeholder={p.placeholder}
@@ -73,43 +57,17 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
                     onClick={() => isOpen ? dropDown.open.set(false) : showAll()}>▾</button>
             <c.Popup open={{ get: () => isOpen, set: open => dropDown.open.set(open) }} anchor={dropDown.anchor}
                      className="h-DropDown" style={dropDown.style}>
-                <e.ListBox<T> id={listId} options={suggestions} value={highlight} cursor={cursor} focusable={false}
-                              label={p.label} labelPlacement="none" optionKey={p.optionKey}
-                              optionLabel={option => p.optionLabel ? p.optionLabel(option) : getText(option)}
-                              onPick={pick}/>
+                <e.ListBox<T> id={listId} options={list.suggestions} value={list.highlight} cursor={list.cursor}
+                              focusable={false} label={p.label} labelPlacement="none" optionKey={p.optionKey}
+                              optionLabel={option => p.optionLabel ? p.optionLabel(option) : stringifyValue(p, option)}
+                              onPick={list.pick}/>
             </c.Popup>
         </m.Field>
     );
 
-    function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-        const isMove = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(e.key);
-        if (isMove && !isOpen && field.editable) {
-            e.preventDefault();
-            showAll();
-        } else if (isMove && isOpen) {
-            e.preventDefault();
-            // Moving up from the first suggestion returns to the typed text
-            const target = getListKeyTarget(e.key, cursorIndex, suggestions.length, pageSize);
-            cursor.set(target ?? (e.key === 'ArrowUp' || e.key === 'PageUp' ? -1 : cursorIndex));
-        } else if (e.key === 'Enter' && isOpen && cursorIndex >= 0) {
-            e.preventDefault();
-            pick(suggestions[cursorIndex]);
-        } else if (e.key === 'Escape' && isOpen) {
-            e.preventDefault(); // closes the list before Escape reverts the text
-            dropDown.open.set(false);
-        }
-    }
-
-    /** Lists every option, with the cursor on the value. */
+    /** Lists every option, focusing the text box. */
     function showAll() {
         input.current?.focus();
-        query.set(undefined);
-        cursor.set(p.options.findIndex(option => Object.is(option, p.value.get())));
-        dropDown.show();
-    }
-
-    function pick(option: T) {
-        editing.store(option);
-        dropDown.open.set(false);
+        list.showAll();
     }
 });

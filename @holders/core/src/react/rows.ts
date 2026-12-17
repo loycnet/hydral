@@ -4,6 +4,9 @@
 // index or by position through sums kept in `SumTree`s, without scanning the list. Creating a
 // `ListRowLayout` takes time proportional to its row count; `planRows` produces a plan for just
 // the rendered rows. `RowTreeNode` (rowTree.ts) lays out the rows of a tree the same way.
+// `useRowPlan` keeps a flat list's layout and plan between renders.
+
+import { useMemo, useReducer, useRef } from 'react';
 
 /** Where the rows of a list are, for virtualization. Positions are in pixels from the top of the
  *  first row. */
@@ -157,4 +160,70 @@ export function planRows(layout: RowLayout, top: number, bottom: number, margin:
             slots.push({ gapBefore: count, height: layout.totalHeight - layout.getRowTop(next) });
     }
     return slots;
+}
+
+/** Rows within this many pixels of the visible part of a list are rendered too, so that rows
+ *  appear at once when the list scrolls a little. */
+const overscan = 300;
+
+/** The height assumed for the visible part of a list that is not laid out (as in jsdom). */
+const unmeasuredHeight = 600;
+
+/** What `useRowPlan` gives a list. */
+export interface RowPlan {
+    /** The rows to render, with gaps for the others; every row, if virtualization is off. */
+    slots: readonly RowSlot[];
+    /** Records the measured height of row number `index`, ignoring 0 (a row that is not laid out
+     *  or is hidden). A virtualized list renders again if a height changes. */
+    setRowHeight(index: number, height: number): void;
+    /** Records the visible part of the list, from `top` to `bottom` pixels below the top of its
+     *  first row; omit `bottom` if the list is not laid out. A virtualized list renders again if
+     *  other rows come near the visible part. */
+    setVisiblePart(top: number, bottom?: number): void;
+    /** The position of the top of a row, measured or estimated, from the top of the first row. */
+    getRowTop(index: number): number;
+    /** Finds where to scroll the list (the position of the top of its visible part) to show row
+     *  number `index`, scrolling as little as possible. Returns undefined if the row is visible
+     *  already, or does not exist. */
+    findScrollToShow(index: number): number | undefined;
+}
+
+/** Keeps the layout of a list of `count` rows, `rowHeight` pixels tall until measured, and plans
+ *  which of them to render: if `isEnabled`, the rows near the visible part and the `pinned` rows,
+ *  and otherwise every row. The head reports the visible part and the heights of the rows it
+ *  renders; rows that scroll away become gaps again, with their measured heights. */
+export function useRowPlan(count: number, rowHeight: number, isEnabled: boolean, pinned: readonly number[])
+    : RowPlan {
+    const layout = useMemo(() => new ListRowLayout(count, rowHeight), [count, rowHeight]);
+    const view = useRef({ top: 0, bottom: unmeasuredHeight });
+    const [, forceUpdate] = useReducer((n: number) => n + 1, 0);
+    return {
+        slots: isEnabled ? planRows(layout, view.current.top, view.current.bottom, overscan, pinned)
+            : Array.from({ length: count }, (_, row) => ({ row })),
+        setRowHeight(index: number, height: number) {
+            if (index < layout.count && height > 0 && layout.setRowHeight(index, height) && isEnabled)
+                forceUpdate();
+        },
+        setVisiblePart(top: number, bottom = top + unmeasuredHeight) {
+            const [oldFirst, oldLast] = findNearRows(view.current), [first, last] = findNearRows({ top, bottom });
+            view.current = { top, bottom };
+            if (isEnabled && (first !== oldFirst || last !== oldLast))
+                forceUpdate();
+        },
+        getRowTop: index => layout.getRowTop(index),
+        findScrollToShow(index: number) {
+            const { top, bottom } = view.current;
+            if (index >= 0 && index < layout.count) {
+                const rowTop = layout.getRowTop(index), rowBottom = rowTop + layout.getRowHeight(index);
+                if (rowTop < top)
+                    return rowTop;
+                else if (rowBottom > bottom)
+                    return Math.min(rowBottom - (bottom - top), rowTop);
+            }
+        },
+    };
+
+    function findNearRows(part: { top: number; bottom: number }): [number, number] {
+        return [layout.findRowAt(part.top - overscan), layout.findRowAt(part.bottom + overscan)];
+    }
 }

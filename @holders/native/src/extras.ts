@@ -26,4 +26,6 @@ declare module '@holders/core/react' {
     interface MenuButtonExtras { nativePressable?: PressableProps & { ref?: Ref<HostInstance> } }
     interface ContextMenuExtras { nativePressable?: PressableProps }
     interface TabsExtras { nativeView?: ViewProps }
+    interface ListBoxExtras { nativeScrollView?: import('react-native').ScrollViewProps }
+    interface ComboBoxExtras { nativeTextInput?: TextInputProps }
 }
