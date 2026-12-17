@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { Children, Fragment, isValidElement, useState, type ReactNode } from 'react';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { getOptionText } from './lists.js';
 import { getNodeText, wrapBareText } from './text.js';
@@ -17,6 +17,8 @@ describe('T21 text in ReactNode props', () => {
         const icon = <Icon/>;
         const wrapped = wrapBareText(['Hi ', 3, <Fragment key="f">!{icon}</Fragment>, ' bye', true], wrapInT);
         expect(describeNodes(wrapped)).toEqual(['T:Hi 3', 'T:!', 'Icon', 'T: bye']);
+        // Unkeyed fragments need no boundaries, so their text joins the text around them
+        expect(describeNodes(wrapBareText(['Hi ', <>{3}!</>, icon], wrapInT))).toEqual(['T:Hi 3!', 'Icon']);
     });
 
     test('wrapBareText returns children without bare text unchanged', () => {
@@ -46,6 +48,24 @@ describe('T21 text in ReactNode props', () => {
 
     test('Regression_2026_12_4: option text preserves an explicitly empty label', () => {
         expect(getOptionText({ optionLabel: () => '' }, 'value')).toBe('');
+    });
+
+    test('Regression_2026_12_14: unkeyed fragments keep separate scopes for keyed components', () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            const b = <><Remember key="same" id="b"/></>;
+            const view = render(wrapBareText([<><Remember key="same" id="a"/></>, b, 'text'], wrapInT));
+            view.rerender(wrapBareText([<></>, b, 'text'], wrapInT));
+            expect(view.getByText('b:b')).toBeTruthy();
+            expect(error).not.toHaveBeenCalled();
+        } finally {
+            error.mockRestore();
+        }
+
+        function Remember(p: { id: string }) {
+            const [initialId] = useState(p.id);
+            return <span>{p.id}:{initialId}</span>;
+        }
     });
 });
 

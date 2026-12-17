@@ -5,11 +5,13 @@
   "type": "module",
   "workspaces": [
     "@holders/core",
-    "@holders/html"
+    "@holders/html",
+    "@holders/native",
+    "@holders/native/demo"
   ],
   "scripts": {
-    "build": "npm run build --workspaces",
-    "typecheck": "npm run typecheck --workspaces",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest --reporter=dot --watch=false",
     "test:watch": "vitest",
     "check-load": "node scripts/check-load.mjs"
@@ -22,8 +24,10 @@
     "jsdom": "^31.3.0",
     "mobx": "^6.16.1",
     "mobx-react-lite": "^4.1.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.89.1",
+    "react-native-web": "^0.22.0",
     "typescript": "^5.9.3",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

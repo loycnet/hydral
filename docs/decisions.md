@@ -142,3 +142,47 @@ Decided without asking (revisit if wrong):
 - `useField`, `useEditorAction`, `getFieldFrameProps` and `getControlAttributes` take
   `UntypedEditorProps`, since they never use the type of the value, so that they accept props
   whose `value` is a union (as ListBox's are).
+
+## 2026-12-17: preparing for React Native, and the React Native head
+
+An audit found that the core used no browser APIs at run time, but its contracts assumed a browser
+(bare text in ReactNode props, `id`-based labels, keyboard and mouse input). Questions are
+condensed; answers are quoted.
+
+> **P8.** Target React Native (New Architecture), or another JSX system such as Lynx?
+>
+> "Yes, let's target new React Native: first the preparatory changes, the actual head afterward"
+>
+> **F2.** Omit the "dom" library from the core's tsconfig, so that it cannot use browser APIs by
+> accident?
+>
+> "accepted"
+>
+> **D1.** `m.Text` for head-neutral text?
+>
+> "not <span>?" (React Native cannot render `<span>`, so the entry is named `m.Span`, which also
+> leaves `m.Text` free for the text shape of the drawing surface proposed in the events thread)
+>
+> **D2/D3.** NumberBox steppers and the mouse wheel?
+>
+> "I think if NumberBox has a step defined we should automatically add up/down buttons at right
+> in HTML, but how could the UI work on iOS/Android and do you think the up/down HTML buttons
+> should translate to synthetic key events? Also I'm skeptical about allowing mouse wheel for this
+> (don't want user scrolling to inadvertently change user's form)"
+>
+> (The buttons call `stepBy` directly; on touch screens they are `−` and `+` side by side, at least
+> 44 pixels each; the wheel no longer steps.)
+>
+> **P4.** Should Android's back button revert a TextBox, as Escape does?
+>
+> "That sounds too weird" (dropped)
+
+Also settled:
+
+- Long-press should open a `ContextMenu` on touch screens, including in the HTML head, and a
+  tooltip should appear on long-press (or on a tap, for widgets whose tap does nothing). This
+  belongs to the work on events, so the React Native head does not have it yet.
+- Decided without asking (revisit if wrong): the package is `@holders/native`; its demo is a
+  workspace (`@holders/native/demo`) so that the repository has one copy of React, which is
+  pinned to the exact version that React Native requires (19.3.0 for React Native 0.89); its tests
+  run with react-native-web in jsdom.

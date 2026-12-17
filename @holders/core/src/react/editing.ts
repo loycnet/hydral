@@ -5,7 +5,8 @@ import { Unit } from '../units.js';
 import { getThrownMessage, Message } from '../validation.js';
 import { LabelPlacementContext, ReadOnlyContext, TooltipModeContext, useFieldMessage } from './contexts.js';
 import type {
-    ChoiceEditorProps, LabelPlacement, NumberEditorProps, StringEditorProps, TooltipMode, UntypedEditorProps,
+    ChoiceEditorProps, FieldFrameProps, LabelPlacement, NumberEditorProps, StringEditorProps, TooltipMode,
+    UntypedEditorProps,
 } from './contracts.js';
 import { runInAction } from './reactivity.js';
 import { getNodeText } from './text.js';
@@ -51,6 +52,16 @@ export function useField(p: UntypedEditorProps, ownError?: Message): FieldState 
         states.push(message.severity === 'Error' ? 'invalid' : 'warning');
     return { controlId: p.id ?? generatedId, readOnly, disabled: !!p.disabled, editable: !readOnly && !p.disabled,
              labelPlacement, labelText: getNodeText(p.label) || undefined, tooltipMode, message, states };
+}
+
+/** Gets the props of `m.Field` for an editor of the given type. */
+export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: FieldState)
+    : Omit<FieldFrameProps, 'children'> {
+    return {
+        type, className: p.className, style: p.style, label: p.label, tooltip: p.tooltip, atStart: p.atStart,
+        atEnd: p.atEnd, labelPlacement: field.labelPlacement, tooltipMode: field.tooltipMode,
+        message: field.message, states: field.states, controlId: field.controlId,
+    };
 }
 
 /** Runs a non-text editor's changes in an action, reports thrown errors, and refreshes the

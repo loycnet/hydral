@@ -1,0 +1,184 @@
+/// <reference lib="dom" />
+import { holdValue } from '@holders/core';
+import { c, e, installHead, m } from '@holders/core/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { Dimensions } from 'react-native';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+
+import { nativeHead } from './head.js';
+import { installTheme } from './styling.js';
+
+// These tests run the React Native head with react-native-web in jsdom (see vitest.config.ts),
+// which renders Views as <div>s and logs an error for text outside a <Text>, as React Native
+// throws one.
+
+describe('T22 the React Native head', () => {
+    beforeAll(() => installHead(nativeHead));
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+    });
+
+    test('TextBox shows its holder, stores what is typed, and is named by its label', () => {
+        const name = holdValue('Ann');
+        render(<e.TextBox label="Name" value={name}/>);
+        const input = screen.getByLabelText<HTMLInputElement>('Name');
+        expect(input.value).toBe('Ann');
+        fireEvent.change(input, { target: { value: 'Bob' } });
+        expect(name.get()).toBe('Bob');
+    });
+
+    test('NumberBox parses typed numbers and steps with its buttons', () => {
+        const count = holdValue(5);
+        render(<e.NumberBox label="Count" value={count} step={2} max={8}/>);
+        fireEvent.change(screen.getByLabelText('Count'), { target: { value: '5.0' } });
+        expect(count.get()).toBe(5);
+        fireEvent.click(screen.getByRole('button', { name: 'Increase' }));
+        expect(count.get()).toBe(7);
+        fireEvent.click(screen.getByRole('button', { name: 'Decrease' }));
+        expect(count.get()).toBe(5);
+    });
+
+    test('CheckBox and Switch toggle their holders, also when the label after them is pressed', () => {
+        const heated = holdValue(false), alarms = holdValue(true);
+        render(<><e.CheckBox label="Heated" value={heated}/><e.Switch label="Alarms" value={alarms} labelAfter/></>);
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Heated' }));
+        fireEvent.click(screen.getByText('Alarms'));
+        expect([heated.get(), alarms.get()]).toEqual([true, false]);
+    });
+
+    test('Select lists its options in a popup and stores the one pressed', () => {
+        const fluid = holdValue('oil');
+        render(<e.Select label="Fluid" value={fluid} options={['oil', 'water']}/>);
+        expect(screen.queryByRole('option')).toBeNull();
+        fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
+        fireEvent.click(screen.getByRole('option', { name: 'water' }));
+        expect(fluid.get()).toBe('water');
+        expect(screen.queryByRole('option')).toBeNull();
+    });
+
+    test('A searchable Select lists the options that match the search', () => {
+        const fluid = holdValue('oil');
+        render(<e.Select label="Fluid" value={fluid} options={['oil', 'water', 'brine']} searchable/>);
+        fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
+        fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'br' } });
+        expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['brine']);
+    });
+
+    test('Popup closes when the user presses outside it', () => {
+        const open = holdValue(true);
+        render(<c.Popup open={open}><m.Span>Inside</m.Span></c.Popup>);
+        fireEvent.click(screen.getByText('Inside'));
+        expect(open.get()).toBe(true);
+        // The backdrop precedes the popup's root, which holds the Span
+        fireEvent.click(screen.getByText('Inside').parentElement!.previousElementSibling!);
+        expect(open.get()).toBe(false);
+    });
+
+    test('Containers wrap bare text, including text in fragments, in a Text', () => {
+        const error = vi.spyOn(console, 'error');
+        render(<c.FlexCol>Hello <>{3} worlds</><m.Span>!</m.Span></c.FlexCol>);
+        expect(screen.getByText('Hello 3 worlds')).toBeTruthy();
+        expect(error).not.toHaveBeenCalled();
+    });
+
+    test('A theme styles widgets through the style engine, inheriting text styles', () => {
+        const remove = installTheme({ FlexCol: { color: 'rgb(255, 0, 0)' }, Button: { padding: 3 } });
+        try {
+            render(<c.FlexCol><m.Span>Red</m.Span><m.Button>Go</m.Button></c.FlexCol>);
+            expect(getComputedStyle(screen.getByText('Red')).color).toBe('rgb(255, 0, 0)');
+            expect(getComputedStyle(screen.getByRole('button')).paddingTop).toBe('3px');
+        } finally {
+            act(remove);
+        }
+    });
+
+    test('Regression_2026_12_5: NumberBox renders the stepper layout around both buttons', () => {
+        const remove = installTheme({ NumberBox: { '& stepper': { paddingLeft: 7 } } });
+        try {
+            render(<e.NumberBox label="Count" value={holdValue(5)} step={1}/>);
+            const up = screen.getByRole('button', { name: 'Increase' });
+            const down = screen.getByRole('button', { name: 'Decrease' });
+            expect(up.parentElement).toBe(down.parentElement);
+            expect(getComputedStyle(up.parentElement!).paddingLeft).toBe('7px');
+            expect(getComputedStyle(up.parentElement!).flexDirection).toBe('row');
+        } finally {
+            act(remove);
+        }
+    });
+
+    test('Regression_2026_12_6: universal theme declarations are not native defaults', () => {
+        const remove = installTheme({ '*': { padding: 13 } });
+        try {
+            render(<m.Button>Go</m.Button>);
+            expect(getComputedStyle(screen.getByRole('button')).paddingTop).toBe('13px');
+        } finally {
+            act(remove);
+        }
+    });
+
+    test('Regression_2026_12_7: cached viewport units follow window resizing', () => {
+        const dimensions = vi.spyOn(Dimensions, 'get');
+        dimensions.mockReturnValue({ width: 400, height: 600, scale: 1, fontScale: 1 });
+        const style = { width: '50vw' };
+        const view = render(<c.FlexCol style={style} nativeView={{ testID: 'sized' }}/>);
+        expect(getComputedStyle(screen.getByTestId('sized')).width).toBe('200px');
+        dimensions.mockReturnValue({ width: 600, height: 400, scale: 1, fontScale: 1 });
+        view.rerender(<c.FlexCol style={style} nativeView={{ testID: 'sized' }}/>);
+        expect(getComputedStyle(screen.getByTestId('sized')).width).toBe('300px');
+    });
+
+    test('Regression_2026_12_8: TextArea has the text editors\' bordered frame', () => {
+        render(<e.TextArea label="Notes" value={holdValue('text')}/>);
+        const input = screen.getByLabelText('Notes');
+        expect(getComputedStyle(input.parentElement!).borderTopWidth).toBe('1px');
+        expect(getComputedStyle(input).paddingLeft).toBe('10px');
+    });
+
+    test('Regression_2026_12_9: Flex gaps accept lengths relative to the font', () => {
+        render(<c.FlexRow gap="2em" style={{ fontSize: 20 }} nativeView={{ testID: 'row' }}>Hi</c.FlexRow>);
+        expect(getComputedStyle(screen.getByTestId('row')).columnGap).toBe('40px');
+    });
+
+    test('Regression_2026_12_10: descendants use the styles of their rendered parent parts', () => {
+        const remove = installTheme({
+            CheckBox: { '& check': { color: 'rgb(255, 0, 0)' } },
+            Select: { '& input > value': { color: 'rgb(0, 128, 0)' } },
+        });
+        try {
+            render(<><e.CheckBox label="Check" labelAfter value={holdValue(false)}/>
+                <e.Select label="Fluid" options={['oil']} value={holdValue('oil')}/></>);
+            expect(getComputedStyle(screen.getByText('Check')).color).toBe('rgb(255, 0, 0)');
+            expect(getComputedStyle(screen.getByText('oil')).color).toBe('rgb(0, 128, 0)');
+        } finally {
+            act(remove);
+        }
+    });
+
+    test('Regression_2026_12_11: popup content is constrained to the window height', () => {
+        vi.spyOn(Dimensions, 'get').mockReturnValue({ width: 400, height: 600, scale: 1, fontScale: 1 });
+        render(<c.Popup open={holdValue(true)}><m.Span>Inside</m.Span></c.Popup>);
+        expect(getComputedStyle(screen.getByText('Inside').parentElement!).maxHeight).toBe('584px');
+    });
+
+    test('Regression_2026_12_12: Select preserves the identity of option labels while searching', () => {
+        render(<e.Select label="Fluid" value={holdValue('oil')} options={['oil', 'water']} searchable
+                         optionKey={option => option} optionLabel={option => <Remember label={option}/>}/>);
+        fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
+        fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'water' } });
+        expect(screen.getByRole('option').textContent).toBe('water:water');
+
+        function Remember(p: { label: string }) {
+            const [initial] = useState(p.label);
+            return <m.Span>{p.label}:{initial}</m.Span>;
+        }
+    });
+
+    test('Regression_2026_12_13: nested text can reset an inherited italic style', () => {
+        render(<m.Span style={{ fontStyle: 'italic' }}>Italic
+            <m.Span style={{ fontStyle: 'normal' }}>Normal</m.Span>
+        </m.Span>);
+        expect(getComputedStyle(screen.getByText('Normal')).fontStyle).toBe('normal');
+    });
+});

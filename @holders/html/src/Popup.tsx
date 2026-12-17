@@ -1,10 +1,12 @@
-import { reactive, useEffectIf, type FullPopupProps, type PopupAnchor } from '@holders/core/react';
+import { getAnchorRect, reactive, useEffectIf, type FullPopupProps, type PopupAnchor } from '@holders/core/react';
 import { useLayoutEffect, useRef } from 'react';
 
 import { useOverlay } from './overlays.js';
-import { placePopover, type AnchorRect } from './placePopover.js';
+import { placePopover } from './placePopover.js';
 import { mergeRefs } from './refs.js';
 import { useWidgetStyle } from './styling.js';
+
+export { getAnchorRect } from '@holders/core/react';
 
 /** Content shown next to its anchor while `open` holds true, in the browser's top layer if the
  *  browser has the Popover API (otherwise as a `position: fixed` element). Its content is
@@ -48,14 +50,6 @@ function OpenPopup(p: FullPopupProps) {
             {isShown && p.children}
         </div>
     );
-}
-
-/** Measures an anchor, in window coordinates. Without an anchor, gives the top left corner. */
-export function getAnchorRect(anchor: PopupAnchor | undefined): AnchorRect {
-    const target = getAnchorTarget(anchor);
-    const area = target && 'getBoundingClientRect' in target ? target.getBoundingClientRect() : target;
-    const x = area?.x ?? 0, y = area?.y ?? 0;
-    return { left: x, top: y, right: x + (area?.width ?? 0), bottom: y + (area?.height ?? 0) };
 }
 
 /** Gets the element that an anchor is or refers to, if any. */

@@ -1,17 +1,10 @@
 import type { Holder } from '@holders/core';
-import { useHeldState, type PopupAnchor } from '@holders/core/react';
+import { getDropDownRoom, useHeldState, type PopupAnchor } from '@holders/core/react';
 import { useEffect, useState, type RefObject } from 'react';
 
 // What a Select's drop-down list and a ComboBox's list of suggestions have in common: a `c.Popup`
 // under the editor's frame (or above it), at least as wide as the frame, and no taller than the
 // room on that side of the frame, so that it does not cover the frame.
-
-/** The gap between a popup and its anchor, and the space it keeps from the window's edges, as in
- *  `placePopover`. */
-const gap = 4, margin = 8;
-
-/** A drop-down goes above its field if the room below is less than this, and less than above. */
-const minDropDownHeight = 150;
 
 /** What `useDropDown` gives an editor with a drop-down list. */
 export interface DropDown {
@@ -54,10 +47,8 @@ export function useDropDown(control: RefObject<HTMLElement | null>): DropDown {
     function measure(): void {
         const frame = getFrame();
         if (frame) {
-            const rect = frame.getBoundingClientRect();
-            const below = window.innerHeight - rect.bottom - gap - margin, above = rect.top - gap - margin;
-            const isBelow = below >= minDropDownHeight || below >= above;
-            const maxHeight = Math.max(0, isBelow ? below : above), minWidth = rect.width;
+            const { maxHeight, minWidth } = getDropDownRoom(frame.getBoundingClientRect(),
+                                                            { height: window.innerHeight });
             setStyle(previous => previous.maxHeight === maxHeight && previous.minWidth === minWidth
                 ? previous : { maxHeight, minWidth });
         }

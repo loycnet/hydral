@@ -1,6 +1,4 @@
-import {
-    m, reactive, type FieldFrameProps, type FieldState, type FullFieldFrameProps, type UntypedEditorProps,
-} from '@holders/core/react';
+import { m, reactive, type FieldState, type FullFieldFrameProps, type UntypedEditorProps } from '@holders/core/react';
 
 import { partClass, useWidgetStyle } from './styling.js';
 
@@ -37,15 +35,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
     );
 });
 
-/** Gets the props of `m.Field` for an editor of the given type. */
-export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: FieldState)
-    : Omit<FieldFrameProps, 'children'> {
-    return {
-        type, className: p.className, style: p.style, label: p.label, tooltip: p.tooltip, atStart: p.atStart,
-        atEnd: p.atEnd, labelPlacement: field.labelPlacement, tooltipMode: field.tooltipMode,
-        message: field.message, states: field.states, controlId: field.controlId,
-    };
-}
+export { getFieldFrameProps } from '@holders/core/react';
 
 /** Gets the attributes that every editor's control needs: its id, and its accessible name when
  *  the label is not shown. */

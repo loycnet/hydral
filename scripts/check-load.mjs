@@ -1,7 +1,8 @@
 // Loads each built package the way a consumer would, through the "exports" map in its
 // package.json: once with `import` (the ES module build) and once with `require` (the CommonJS
 // build). `npm test` cannot catch a broken "exports" map or build, because vitest compiles the
-// sources directly. Run `npm run build` first.
+// sources directly. Run `npm run build` first. @holders/native is not checked: node cannot load
+// React Native, which is written in Flow.
 import { strict as assert } from 'node:assert';
 import { createRequire } from 'node:module';
 
@@ -13,7 +14,7 @@ const expectedExports = {
         'installHead', 'e', 'c', 'm', 'reactive', 'useField', 'MessageBox', 'showQuestion', 'showYesNoQuestion',
         'showYesNoCancelQuestion', 'showOkCancelQuestion', 'getMenuKeyAction', 'getTabKeyAction', 'getRovingIndex',
         'runMenuCommand', 'useDragging', 'useHeldStateIfNotHolder', 'useSplitPane', 'computeOverlapSplit',
-        'ScrollerContext', 'useScrollBar', 'computeScrollThumb', 'layoutAdornments',
+        'ScrollerContext', 'useScrollBar', 'computeScrollThumb', 'layoutAdornments', 'getAnchorRect', 'placePopup',
     ],
     '@holders/core/mobx': ['mobxReactivityAdapter'],
     '@holders/html': [

@@ -14,6 +14,8 @@ export default defineConfig({
             { find: /^@holders\/core\/css$/, replacement: coreSource('css/index.ts') },
             { find: /^@holders\/core\/react$/, replacement: coreSource('react/index.ts') },
             { find: /^@holders\/core\/mobx$/, replacement: coreSource('mobx.ts') },
+            // @holders/native's tests run in jsdom, where react-native-web stands in for React Native
+            { find: /^react-native$/, replacement: 'react-native-web' },
         ],
     },
     test: {

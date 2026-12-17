@@ -15,3 +15,4 @@ export * from './rows.js';
 export * from './rowTree.js';
 export * from './search.js';
 export * from './text.js';
+export * from './placing.js';

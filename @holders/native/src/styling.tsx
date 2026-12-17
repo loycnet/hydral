@@ -1,0 +1,252 @@
+import {
+    StyleEngine, type ComputedStyle, type ComputedValue, type Rgba, type StyledNode, type StyleProperties,
+    type StyleSheet,
+} from '@holders/core/css';
+import { wrapBareText, type WidgetProps } from '@holders/core/react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { Dimensions, Platform, Text, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native';
+
+import { defaultSheet } from './defaults.js';
+
+// How the React Native head styles its widgets. React Native has no CSS, so `StyleEngine` from
+// @holders/core/css computes each node's style from the head's default style sheet and the app's
+// themes, and `toViewStyle` and `toTextStyle` turn the result into React Native styles. Since text
+// styles do not inherit outside <Text> in React Native, the engine does the inheriting: every node
+// knows its ancestors, through `NodeContext` across widgets and through `StyledPart.part()` within
+// one widget.
+
+/** A styled node (a widget's root or a part of it), with its computed style. */
+export interface StyledPart {
+    readonly node: StyledNode;
+    readonly computed: ComputedStyle;
+    /** The computed style as a React Native style for a View. */
+    readonly view: ViewStyle;
+    /** The text properties of the computed style, for a Text. */
+    readonly font: TextStyle;
+    /** `view` and `font` together, for a Text that is this node. */
+    readonly text: TextStyle;
+    /** Styles a part of this node, such as `'label'`, with states of its own if given. */
+    part(name: string, states?: readonly string[]): StyledPart;
+    /** Makes this node the parent of the widgets in `children`, which go in a View: bare text among
+     *  them goes in a <Text> that has this node's text style. */
+    provideToView(children: ReactNode): ReactNode;
+    /** Makes this node the parent of the widgets in `children`, which go in a Text. */
+    provideToText(children: ReactNode): ReactNode;
+}
+
+const NodeContext = createContext<StyledPart | undefined>(undefined);
+const themes: StyleSheet[] = [];
+/** The children styled so far of each styled node (or of `topLevel`). Nodes with
+ *  the same parent, type, classes, states and style object share a StyledPart, so that a form of
+ *  many TextBoxes computes their styles once. */
+let childCache = new WeakMap<object, Map<string, StyledPart>>();
+const topLevel = {};
+const styleIds = new WeakMap<StyleProperties, number>();
+/** Changes whenever the style sheets change, so that widgets that render again restyle. */
+let sheetVersion = 0;
+let nextStyleId = 0;
+let engine: StyleEngine | undefined;
+// Yoga defaults alignContent to flex-start; the engine defaults it to stretch.
+const initialStyle: ComputedStyle = { ...new StyleEngine([]).computeStyle({}), alignContent: 'flex-start' };
+
+/** Adds a theme: a style sheet whose rules beat the head's defaults (and earlier themes)
+ *  regardless of specificity. Returns a function that removes the theme. Widgets restyle when
+ *  they next render. */
+export function installTheme(sheet: StyleSheet): () => void {
+    themes.push(sheet);
+    resetEngine();
+    return () => {
+        const index = themes.indexOf(sheet);
+        if (index >= 0) {
+            themes.splice(index, 1);
+            resetEngine();
+        }
+    };
+}
+
+/** Computes the style of a widget's root, which has the type `type`, the classes in `className`,
+ *  the given states and its own `style`. Its parent is the nearest enclosing styled node. */
+export function useWidgetStyle(type: string, p: WidgetProps, states?: readonly string[]): StyledPart {
+    const parent = useContext(NodeContext);
+    const { width, height } = useWindowDimensions();
+    getEngine();
+    const statesKey = states?.join(' ') ?? '';
+    return useMemo(() => {
+        const key = JSON.stringify([type, p.className, statesKey, p.style && getStyleId(p.style)]);
+        return getChild(parent, key, () => ({
+            type, classes: p.className?.split(/\s+/).filter(Boolean), states: new Set(states), style: p.style,
+            parent: parent?.node,
+        }));
+        // `states` is represented by `statesKey`, and `sheetVersion` makes the widget restyle
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [type, p.className, p.style, statesKey, parent, sheetVersion, width, height]);
+}
+
+/** Styles a part of the nearest enclosing styled node, such as the `input` part of the frame in
+ *  which an editor's Field puts its control. */
+export function usePart(name: string, states?: readonly string[]): StyledPart {
+    const parent = useContext(NodeContext);
+    if (!parent)
+        throw new Error(`@holders/native: the part "${name}" has no styled node around it`);
+    return parent.part(name, states);
+}
+
+/** Gets the style engine, creating it when the style sheets have changed. */
+export function getEngine(): StyleEngine {
+    const viewport = Dimensions.get('window');
+    if (!engine) {
+        engine = new StyleEngine([defaultSheet, ...themes], {
+            viewport,
+            onWarning: message => console.warn(`@holders/native: ${message}`),
+        });
+    } else if (engine.viewport.width !== viewport.width || engine.viewport.height !== viewport.height) {
+        childCache = new WeakMap();
+        sheetVersion++;
+        engine.viewport = viewport;
+    }
+    return engine;
+}
+
+function resetEngine() {
+    engine = undefined;
+    childCache = new WeakMap();
+    sheetVersion++;
+}
+
+/** Gets the StyledPart of a child of `parent` (a root, if undefined) from the cache, or makes it. */
+function getChild(parent: StyledPart | undefined, key: string, makeNode: () => StyledNode): StyledPart {
+    const owner = parent?.computed ?? topLevel;
+    let children = childCache.get(owner);
+    if (!children)
+        childCache.set(owner, children = new Map());
+    let child = children.get(key);
+    if (!child) {
+        // A widget whose `style` is a new object on every render would fill the cache
+        if (children.size >= 500)
+            children.clear();
+        const node = makeNode();
+        child = makeStyledPart(node, getEngine().computeStyle(node, parent?.computed));
+        children.set(key, child);
+    }
+    return child;
+}
+
+function getStyleId(style: StyleProperties): number {
+    let id = styleIds.get(style);
+    if (id === undefined)
+        styleIds.set(style, id = ++nextStyleId);
+    return id;
+}
+
+function makeStyledPart(node: StyledNode, computed: ComputedStyle): StyledPart {
+    const view = toViewStyle(computed), font = toTextStyle(computed);
+    const styled: StyledPart = {
+        node, computed, view, font,
+        text: { ...view, ...font },
+        part(name: string, states?: readonly string[]) {
+            return getChild(styled, `:${name} ${states?.join(' ') ?? ''}`,
+                            () => ({ part: name, states: new Set(states), parent: node }));
+        },
+        provideToView(children: ReactNode) {
+            return styled.provideToText(wrapBareText(children, text => <Text style={font}>{text}</Text>));
+        },
+        provideToText(children: ReactNode) {
+            return <NodeContext.Provider value={styled}>{children}</NodeContext.Provider>;
+        },
+    };
+    return styled;
+}
+
+/** Turns the layout and box properties of a computed style into a React Native View style,
+ *  leaving out values that match React Native's defaults. */
+export function toViewStyle(c: ComputedStyle): ViewStyle {
+    const style: Record<string, unknown> = {};
+    for (const name of viewProperties) {
+        const value = c[name];
+        if (value !== undefined && !isSameValue(value, initialStyle[name]))
+            style[name] = toNativeValue(value);
+    }
+    // A border color matters only where there is a border
+    for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
+        if (!c[`border${side}Width`])
+            delete style[`border${side}Color`];
+    }
+    if (c.display === 'none')
+        style.display = 'none';
+    if (c.overflow !== 'visible')
+        style.overflow = 'hidden';
+    // React Native has one border style for all sides
+    const borderStyle = [c.borderTopStyle, c.borderRightStyle, c.borderBottomStyle, c.borderLeftStyle]
+        .find(s => s !== 'none' && s !== undefined);
+    if (borderStyle !== undefined && borderStyle !== 'solid')
+        style.borderStyle = borderStyle;
+    for (const name of ['maxWidth', 'maxHeight'] as const) {
+        if (style[name] === 'none')
+            delete style[name];
+    }
+    for (const name of ['boxShadow', 'filter', 'transform'] as const) {
+        if (style[name] === 'none')
+            delete style[name];
+    }
+    return style as ViewStyle;
+}
+
+/** Turns supported computed text properties into a React Native Text style. In nested Text,
+ *  omitted properties retain native inheritance: `lineHeight: 'normal'`, for example, cannot
+ *  reset a parent's numeric line height. */
+export function toTextStyle(c: ComputedStyle): TextStyle {
+    const style: { -readonly [K in keyof TextStyle]: TextStyle[K] } = {
+        color: toNativeValue(c.color) as string,
+        fontSize: c.fontSize as number,
+        fontWeight: String(c.fontWeight) as TextStyle['fontWeight'],
+        fontStyle: c.fontStyle === 'normal' ? 'normal' : 'italic',
+    };
+    const family = getFontFamily(String(c.fontFamily));
+    if (family)
+        style.fontFamily = family;
+    if (typeof c.lineHeight === 'number')
+        style.lineHeight = c.lineHeight;
+    if (typeof c.letterSpacing === 'number')
+        style.letterSpacing = c.letterSpacing;
+    if (c.textAlign !== undefined && c.textAlign !== 'start')
+        style.textAlign = c.textAlign as TextStyle['textAlign'];
+    if (c.textDecorationLine !== undefined && c.textDecorationLine !== 'none')
+        style.textDecorationLine = c.textDecorationLine as TextStyle['textDecorationLine'];
+    return style;
+}
+
+const viewProperties = [
+    'flexDirection', 'flexWrap', 'flexGrow', 'flexShrink', 'flexBasis', 'alignItems', 'alignSelf', 'alignContent',
+    'justifyContent', 'rowGap', 'columnGap', 'position', 'top', 'right', 'bottom', 'left', 'width', 'height',
+    'minWidth', 'minHeight', 'maxWidth', 'maxHeight', 'aspectRatio',
+    'marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'paddingTop', 'paddingRight', 'paddingBottom',
+    'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
+    'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+    'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius',
+    'zIndex', 'opacity', 'backgroundColor', 'boxShadow', 'filter', 'transform',
+] as const;
+
+function toNativeValue(value: ComputedValue): unknown {
+    return isRgba(value) ? `rgba(${value.r}, ${value.g}, ${value.b}, ${value.a})` : value;
+}
+
+function isSameValue(a: ComputedValue | undefined, b: ComputedValue | undefined): boolean {
+    return isRgba(a) && isRgba(b) ? a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a : a === b;
+}
+
+function isRgba(value: unknown): value is Rgba {
+    return typeof value === 'object' && value !== null && 'r' in value;
+}
+
+/** Picks the first family of a CSS font stack, mapping generic families to the platform's fonts;
+ *  undefined means the platform's default font. */
+function getFontFamily(stack: string): string | undefined {
+    const first = stack.split(',')[0].trim().replace(/^['"]|['"]$/g, '');
+    if (first === 'sans-serif' || first === 'system-ui' || first === '')
+        return undefined;
+    if (first === 'monospace')
+        return Platform.OS === 'ios' ? 'Menlo' : 'monospace';
+    if (first === 'serif')
+        return Platform.OS === 'ios' ? 'Times New Roman' : 'serif';
+    return first;
+}

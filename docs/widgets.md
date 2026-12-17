@@ -138,6 +138,42 @@ accidental use of these props.
   '14em' }}>`, changes only the fields inside that container.
 - **Apps must set** `* { box-sizing: border-box; }`.
 
+## The React Native head
+
+`@holders/native` renders the widgets with React Native 0.82 or later (the New Architecture, whose
+refs have `getBoundingClientRect()`). So far it has TextBox, TextArea, NumberBox, CheckBox, Switch,
+Select, FlexRow, FlexCol, Popup, Button, Field, InfoTip and Span. `demo/` is a React Native app
+that shows them; run `npm run build` in the repository root, then build it as any React Native
+app (e.g. `npx react-native run-android` in `demo/`).
+
+- **Styles:** React Native has no CSS, so `StyleEngine` computes each node's style from the head's
+  style sheet (`defaults.ts`, in the same style language as the HTML head's) and the app's themes
+  (`installTheme(sheet)`). `toViewStyle` and `toTextStyle` turn the result into React Native
+  styles, leaving out values that equal React Native's defaults. Text styles do not inherit
+  outside `<Text>` in React Native, so the engine does the inheriting: every node knows its
+  ancestors, through a context across widgets and through `StyledPart.part()` within a widget.
+  A widget computes its root's style when its type, classes, states, `style` or parent change,
+  and a part's style once per combination of its owner's style and its states.
+- **Selectors:** types and parts as in the HTML head, but an editor's root counts as both `Field`
+  and its own type, and a Field's label and control are in a part `line`, so `'& control'` works
+  in both heads while `'& > control'` works only in the HTML head. States that the browser tracks
+  are the head's job: `focus` (while a TextInput has focus) and `pressed` (while a Pressable is
+  pressed); there is no `hover`.
+- **Text:** containers wrap bare text among their children in a `<Text>` with their text style
+  (`wrapBareText`). A control is named for screen readers by `aria-label={field.labelText}`, since
+  iOS cannot refer to a label element. A hidden label (`labelPlacement="none"`) is not rendered.
+- **Touch:** controls are at least 44 pixels tall. A NumberBox with a `step` has `−` and `+`
+  buttons side by side, which are easier to hit than stacked arrows.
+- **Popup** is a transparent `Modal` (React Native's way to draw above everything else) with a
+  backdrop that closes it when pressed; Android's back button closes it too. It measures its
+  anchor when it opens and when the window changes size, and places itself with `placePopup`
+  from the core, as the HTML head does.
+- **Head-specific props** start with `native`: `nativeTextInput`, `nativePressable`, `nativeView`
+  and `nativeText`.
+- **Tests** run in jsdom with `react-native-web` standing in for React Native (see
+  vitest.config.ts); it logs an error for text outside a `<Text>`, as React Native throws one.
+  `npm run check-load` skips this head, since node cannot load React Native.
+
 ## Popups, menus, dialogs and tabs
 
 | Registry | Widgets |
