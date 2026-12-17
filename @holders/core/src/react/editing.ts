@@ -247,6 +247,14 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
     }
 }
 
+/** The value at `fraction` (0 to 1) of a slider's track, which runs from `min` to `max`: a whole
+ *  number of `step`s from `min`, but no more than `max`. */
+export function getSliderValue(fraction: number, min: number, max: number, step: number): number {
+    const exact = Math.max(0, Math.min(1, fraction)) * (max - min);
+    const offset = step > 0 ? Math.round(exact / step) * step : exact;
+    return Math.min(max, Number((min + offset).toPrecision(12)));
+}
+
 /** Helpers for editors that choose among options. */
 export interface Choice<T> {
     /** Keys of the options, in order. */

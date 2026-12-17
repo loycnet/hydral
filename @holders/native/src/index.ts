@@ -17,3 +17,6 @@ export * from './Modal.js';
 export * from './Tabs.js';
 export * from './ComboBox.js';
 export * from './ListBox.js';
+export * from './Draggable.js';
+export * from './Scroller.js';
+export * from './SplitPane.js';

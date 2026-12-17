@@ -4,7 +4,7 @@ import {
 } from '@holders/core/react';
 import { nativeHead } from '@holders/native';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StatusBar } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StatusBar, View } from 'react-native';
 
 import { Benchmark } from './Benchmark';
 
@@ -24,6 +24,7 @@ export default function App() {
     const alarmLevels = useHeldState<string[]>(['High']);
     // The app draws behind the system bars (edge to edge), so it must keep its fields clear of the
     // soft keyboard itself
+    const level = useHeldState(40);
     return (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: (StatusBar.currentHeight ?? 40) + 16 }}
@@ -52,6 +53,20 @@ export default function App() {
                 </c.GroupBox>
                 <OverlaysDemo/>
                 <ListsSection/>
+                <m.Span style={{ fontSize: 18, fontWeight: 700 }}>Layout</m.Span>
+                <e.Slider label="Level" value={level} step={5} unit="%"/>
+                <c.FlexCol style={{ height: 240 }}>
+                    <c.SplitPane left={{ size: 200, minSize: 80 }}>
+                        <c.Scroller adornments={[{ at: 'bottom-right', content: <m.HScrollBar/> },
+                                                 { at: 'right-bottom', content: <m.VScrollBar/> }]}>
+                            <Grid/>
+                        </c.Scroller>
+                        <c.SplitPane top={{ size: 100 }} bottom={{ size: 160 }}>
+                            <m.Span>Top pane</m.Span>
+                            <m.Span>Bottom pane: touch it to bring it to the top</m.Span>
+                        </c.SplitPane>
+                    </c.SplitPane>
+                </c.FlexCol>
                 <Benchmark/>
             </c.FlexCol>
         </ScrollView>
@@ -131,4 +146,18 @@ function ListsSection() {
             <e.Select label="Other well" value={otherWell} options={wells} noneLabel="(none)"/>
         </c.FlexCol>
     );
+}
+
+/** Numbered cells in rows too wide and too many for the Scroller that shows them. */
+function Grid() {
+    const rows = Array.from({ length: 12 }, (_, row) => row);
+    const columns = Array.from({ length: 8 }, (_, column) => column);
+    return rows.map(row =>
+        <View key={row} style={{ flexDirection: 'row' }}>
+            {columns.map(column =>
+                <View key={column} style={{ width: 64, height: 40, alignItems: 'center', justifyContent: 'center',
+                                            backgroundColor: (row + column) % 2 ? '#dbe7f5' : '#f4f8fc' }}>
+                    <m.Span>{row * columns.length + column + 1}</m.Span>
+                </View>)}
+        </View>);
 }

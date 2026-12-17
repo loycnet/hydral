@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 
 import type { Holder } from '../holders.js';
-import type { AdornmentPlace, ScrollBarProps } from './layoutContracts.js';
+import type { AdornmentPlace, ScrollBarProps, ScrollerProps } from './layoutContracts.js';
 
 // Head-neutral behavior and geometry of a Scroller, its adornments and its scroll bars.
 
@@ -26,6 +26,24 @@ export interface ScrollerInfo {
 
 /** Connects a Scroller's descendants to its dimensions and scrolling controls. */
 export const ScrollerContext = createContext<ScrollerInfo | undefined>(undefined);
+
+/** Counts the scroll bars of a Scroller that tell it they are present (see
+ *  `ScrollerInfo.addScrollBar`), so that it hides the platform's scroll bars while there are any. */
+export function useScrollBarCount() {
+    const [count, setCount] = useState(0);
+    const [addScrollBar] = useState(() => () => {
+        setCount(n => n + 1);
+        return () => setCount(n => n - 1);
+    });
+    return [count, addScrollBar] as const;
+}
+
+/** Sets a Scroller's `scrollX` or `scrollY` holder to the scroll position, unless it holds it. */
+export function storeScrollPosition(p: ScrollerProps, axis: 'x' | 'y', position: number) {
+    const holder = axis === 'x' ? p.scrollX : p.scrollY;
+    if (holder && holder.get() !== position)
+        holder.set(position);
+}
 
 /** What `useScrollBar` gives a scroll bar. */
 export interface ScrollBarState {

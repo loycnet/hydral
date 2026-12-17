@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { Ref } from 'react';
-import type { HostInstance, PressableProps, TextInputProps, TextProps, ViewProps } from 'react-native';
+import type {
+    HostInstance, PressableProps, ScrollViewProps, TextInputProps, TextProps, ViewProps,
+} from 'react-native';
 
 // Props that only the React Native head supports. Their names start with `native`, so that other
 // heads ignore them and cannot collide with them (see docs/widgets.md). These declarations are
@@ -35,4 +37,6 @@ declare module '@holders/core/react' {
     /** Content under the control, lined up with it (as the message is), such as a ComboBox's list
      *  of suggestions. */
     interface FieldExtras { nativeBelow?: ReactNode }
+    interface DraggableExtras { nativeView?: ViewProps }
+    interface ScrollerExtras { nativeScrollView?: ScrollViewProps }
 }

@@ -16,16 +16,23 @@ import { Modal } from './Modal.js';
 import { TabPanels, Tabs, TabStrip } from './Tabs.js';
 import { ComboBox } from './ComboBox.js';
 import { ListBox } from './ListBox.js';
+import { Draggable } from './Draggable.js';
+import { Slider } from './NumberBox.js';
+import { HScrollBar, Scroller, VScrollBar } from './Scroller.js';
+import { SplitPane } from './SplitPane.js';
 
 /** The widgets of the React Native head, for `installHead(nativeHead)` from `@holders/core/react`. */
 export const nativeHead = {
     e: { TextBox, TextArea, NumberBox, CheckBox, Switch, Select,
          RadioGroup, SegmentedControl, ToggleButtons, CheckBoxGroup,
-         ListBox, ComboBox },
+         ListBox, ComboBox,
+         Slider },
     c: { FlexRow, FlexCol, Popup,
          ButtonBar, GroupBox, Expander,
-         Modal, TabPanels, Tabs },
+         Modal, TabPanels, Tabs,
+         SplitPane, Scroller },
     m: { Button, Field, InfoTip, Span,
          Separator,
-         Menu, MenuButton, ContextMenu, TabStrip },
+         Menu, MenuButton, ContextMenu, TabStrip,
+         Draggable, HScrollBar, VScrollBar },
 } satisfies Head;

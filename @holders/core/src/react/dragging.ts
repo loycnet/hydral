@@ -9,6 +9,9 @@ import type { DraggableProps } from './layoutContracts.js';
 export interface Dragging {
     /** Whether a drag is in progress: the pointer has moved enough, and the drag has not ended. */
     isDragging: boolean;
+    /** States for styling: `'horizontal'` or `'vertical'` if only `xValue` or only `yValue` is
+     *  given, and `'dragging'` during a drag. */
+    states: string[];
     /** Starts following the pointer, at a position in pixels, when its button goes down. */
     start(x: number, y: number): void;
     /** Changes the values as the pointer moves, once it has moved enough. */
@@ -42,6 +45,8 @@ export function useDragging(p: DraggableProps): Dragging {
     const drag = useRef<DragState | undefined>(undefined);
     return {
         isDragging,
+        states: [...p.xValue && !p.yValue ? ['horizontal'] : [], ...p.yValue && !p.xValue ? ['vertical'] : [],
+                 ...isDragging ? ['dragging'] : []],
         start(x: number, y: number) {
             const q = props.current;
             drag.current = { x, y, xValue: q.xValue?.get() ?? 0, yValue: q.yValue?.get() ?? 0, movedEnough: false };

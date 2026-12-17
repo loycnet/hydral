@@ -41,9 +41,7 @@ export interface SplitPaneState {
  *  that the panes share: the size of both panes together if one has settings, or the size of
  *  the container if both do; 0 if unknown. Then the space does not limit the active pane. */
 export function useSplitPane(p: SplitPaneProps, available: number): SplitPaneState {
-    const horizontal = !!(p.left || p.right);
-    const sides: [SplitPaneSide | undefined, SplitPaneSide | undefined] =
-        horizontal ? [p.left, p.right] : [p.top, p.bottom];
+    const { horizontal, sides } = getSplitPaneSides(p);
     const holders = [useHeldStateIfNotHolder(sides[0]?.size ?? 0), useHeldStateIfNotHolder(sides[1]?.size ?? 0)];
     const focusedPane = useHeldState<PaneIndex>(1);
     const [size0, size1] = [sides[0] && holders[0].get(), sides[1] && holders[1].get()];
@@ -67,6 +65,57 @@ export function useSplitPane(p: SplitPaneProps, available: number): SplitPaneSta
                 focusedPane.set(pane);
         },
     };
+}
+
+/** Whether a SplitPane's panes are side by side (`left` or `right` is given), and the settings
+ *  of its left/top pane and its right/bottom pane, for a head that must know them before it
+ *  calls `useSplitPane`, e.g. to measure the space available. */
+export function getSplitPaneSides(p: SplitPaneProps): Pick<SplitPaneState, 'horizontal' | 'sides'> {
+    const horizontal = !!(p.left || p.right);
+    return { horizontal, sides: horizontal ? [p.left, p.right] : [p.top, p.bottom] };
+}
+
+/** An inline style that places a pane or the separator of a SplitPane, in pixels. It is valid as a
+ *  React DOM style and as a React Native style. */
+export interface SplitPaneLayout {
+    position?: 'absolute';
+    zIndex?: number;
+    top?: number;
+    right?: number;
+    bottom?: number;
+    left?: number;
+    width?: number;
+    height?: number;
+    minWidth?: number;
+    minHeight?: number;
+    flexGrow?: number;
+    flexShrink?: number;
+    flexBasis?: number;
+}
+
+/** The inline style that places a pane: in a flex row or column if one pane has settings, or at
+ *  its end of the container if both do. */
+export function getPaneLayout(split: SplitPaneState, i: PaneIndex): SplitPaneLayout {
+    if (split.overlap) {
+        const atStart = i === 0 ? 0 : undefined, atEnd = i === 1 ? 0 : undefined, size = split.overlap.sizes[i];
+        return {
+            position: 'absolute', zIndex: split.focused === i ? 2 : 1,
+            ...split.horizontal ? { top: 0, bottom: 0, left: atStart, right: atEnd, width: size }
+                                : { left: 0, right: 0, top: atStart, bottom: atEnd, height: size },
+        };
+    } else {
+        const size = split.sizes[i], min = split.minSizes[i];
+        return { flexGrow: size === undefined ? 1 : 0, flexShrink: 1, flexBasis: size ?? 0,
+                 ...split.horizontal ? { minWidth: min } : { minHeight: min } };
+    }
+}
+
+/** The inline style that places the separator over the panes, if both have settings. */
+export function getSeparatorPosition(split: SplitPaneState): SplitPaneLayout | undefined {
+    const at = split.overlap?.separatorAt;
+    return at === undefined ? undefined
+        : split.horizontal ? { position: 'absolute', top: 0, bottom: 0, left: at }
+        : { position: 'absolute', left: 0, right: 0, top: at };
 }
 
 /** Wraps a pane's size in a holder that keeps it between `min` and `max`, and applies the pane's

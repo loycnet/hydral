@@ -13,9 +13,7 @@ export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
     const pointer = useRef<{ element: HTMLDivElement; id: number } | undefined>(undefined);
     const removeEscapeListener = useRef<() => void>(undefined);
     useEffect(() => () => removeEscapeListener.current?.(), []);
-    const states = [...p.xValue && !p.yValue ? ['horizontal'] : [], ...p.yValue && !p.xValue ? ['vertical'] : [],
-                    ...dragging.isDragging ? ['dragging'] : []];
-    const root = useWidgetStyle('Draggable', p, states);
+    const root = useWidgetStyle('Draggable', p, dragging.states);
     const html = p.htmlDiv;
     return (
         <div tabIndex={p.keyStep === undefined ? undefined : 0} {...html} {...root} id={p.id}

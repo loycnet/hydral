@@ -1,0 +1,243 @@
+/// <reference lib="dom" />
+import { holdValue, type Holder } from '@holders/core';
+import { c, e, installHead, m } from '@holders/core/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import type { AccessibilityActionEvent, ViewProps } from 'react-native';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+
+import { nativeHead } from './head.js';
+import { installTheme } from './styling.js';
+
+// These tests run the React Native head with react-native-web in jsdom, whose responder system
+// turns mouse and touch events into responder events. jsdom has no layout, so `layOut` reports
+// sizes through react-native-web's `onLayout` handlers. What only a device can show: how native
+// ScrollViews take touches over (here, a `dragstart` event terminates the responder instead),
+// scrolling by swiping, hit slop, and the screen reader's actions (here, `fireAccessibilityAction`
+// calls the handler that a View was given).
+
+describe('T49 React Native layout widgets and Slider', () => {
+    beforeAll(() => installHead(nativeHead));
+    afterEach(cleanup);
+
+    test('Draggable follows the touch that started a drag, ignoring other fingers', () => {
+        const x = holdValue(10), stop = vi.fn();
+        render(<m.Draggable xValue={x} onStopDrag={stop} nativeView={{ testID: 'handle' }}/>);
+        const handle = screen.getByTestId('handle');
+        fireEvent.touchStart(handle, touchesAt([[1, 10]], [1, 10]));
+        fireEvent.touchMove(handle, touchesAt([[1, 30]], [1, 30]));
+        expect(x.get()).toBe(30);
+        fireEvent.touchStart(handle, touchesAt([[1, 30], [2, 200]], [2, 200])); // another finger
+        fireEvent.touchMove(handle, touchesAt([[1, 30], [2, 300]], [2, 300]));
+        expect(x.get()).toBe(30);
+        fireEvent.touchEnd(handle, touchesAt([[1, 30]], [2, 300]));
+        fireEvent.touchEnd(handle, touchesAt([], [1, 30]));
+        expect(stop.mock.calls).toEqual([[false]]);
+    });
+
+    test('Draggable: a terminated responder cancels the drag, restoring the values', () => {
+        const y = holdValue(10), stop = vi.fn();
+        render(<m.Draggable yValue={y} yPerPixel={2} onStopDrag={stop} nativeView={{ testID: 'handle' }}/>);
+        const handle = screen.getByTestId('handle');
+        fireEvent.mouseDown(handle, { button: 0, buttons: 1, clientY: 10 });
+        fireEvent.mouseMove(handle, { buttons: 1, clientY: 30 });
+        expect(y.get()).toBe(50);
+        fireEvent.dragStart(handle);
+        expect([y.get(), stop.mock.calls]).toEqual([10, [[true]]]);
+    });
+
+    test('Draggable with keyStep is a slider whose increment and decrement actions act like arrow keys', () => {
+        const x = holdValue(10), y = holdValue(10);
+        render(<><m.Draggable xValue={x} keyStep={5} nativeView={{ 'aria-label': 'X' }}/>
+            <m.Draggable yValue={y} keyStep={5} nativeView={{ 'aria-label': 'Y' }}/></>);
+        fireAccessibilityAction(screen.getByRole('slider', { name: 'X' }), 'increment');
+        fireAccessibilityAction(screen.getByRole('slider', { name: 'Y' }), 'decrement');
+        expect([x.get(), y.get()]).toEqual([15, 5]);
+    });
+
+    test('SplitPane: dragging the separator resizes the pane with settings, within its limits', () => {
+        const remove = installTheme({ SplitPane: { '& pane.right': { backgroundColor: 'rgb(1, 2, 3)' } } });
+        try {
+            const size = holdValue(200);
+            render(<c.SplitPane right={{ size, minSize: 50 }}><m.Span>Main</m.Span><m.Span>Side</m.Span></c.SplitPane>);
+            const [main, side] = [getPane('Main'), getPane('Side')];
+            layOut(main, 500, 300);
+            layOut(side, 200, 300);
+            const separator = screen.getByRole('slider');
+            expect([separator.getAttribute('aria-valuenow'), separator.getAttribute('aria-valuemax')])
+                .toEqual(['200', '700']);
+            expect([main.style.flexGrow, side.style.flexBasis, side.style.minWidth]).toEqual(['1', '200px', '50px']);
+            expect(getComputedStyle(side).backgroundColor).toBe('rgb(1, 2, 3)');
+            drag(separator, [500, 0], [400, 0]);
+            expect(size.get()).toBe(300);
+            drag(separator, [400, 0], [1000, 0]);
+            expect(size.get()).toBe(50);
+        } finally {
+            act(remove);
+        }
+    });
+
+    test('SplitPane with both sides: panes that do not fit overlap, and a touched pane goes on top', () => {
+        const { container } = render(<c.SplitPane left={{ size: 300 }} right={{ size: 400 }}>
+            <m.Span>Chat</m.Span><m.Span>Sidebar</m.Span>
+        </c.SplitPane>);
+        layOut(container.firstElementChild as HTMLElement, 500, 300);
+        const [chat, sidebar, separator] = [getPane('Chat'), getPane('Sidebar'), screen.getByRole('slider')];
+        expect([chat.style.width, sidebar.style.width, separator.style.left]).toEqual(['300px', '400px', '100px']);
+        expect(Number(sidebar.style.zIndex)).toBeGreaterThan(Number(chat.style.zIndex));
+        fireEvent.mouseDown(screen.getByText('Chat'), { button: 0, buttons: 1 });
+        expect(separator.style.left).toBe('300px');
+        expect(Number(chat.style.zIndex)).toBeGreaterThan(Number(sidebar.style.zIndex));
+    });
+
+    test('Scroller: adornments stack, and their thickness becomes scroll room around the content', () => {
+        render(<c.Scroller adornments={[
+            { at: 'top-left', content: <m.Span>Diagram</m.Span> },
+            { at: 'bottom-right', content: <m.HScrollBar/> },
+            { at: 'right-bottom', content: <m.VScrollBar/> },
+        ]}><m.Span>Content</m.Span></c.Scroller>);
+        const [hBar, vBar] = screen.getAllByRole('scrollbar');
+        layOut(getParent(screen.getByText('Diagram')), 200, 25);
+        layOut(getParent(hBar), 100, 16);
+        layOut(getParent(vBar), 16, 100);
+        const content = getParent(screen.getByText('Content'));
+        expect([content.style.paddingTop, content.style.paddingRight, content.style.paddingBottom,
+                content.style.paddingLeft]).toEqual(['25px', '16px', '16px', '0px']);
+        expect([getParent(vBar).style.right, getParent(vBar).style.bottom]).toEqual(['0px', '20px']);
+    });
+
+    test('HScrollBar: the thumb shows the visible part, dragging it scrolls, and the track pages', () => {
+        const scrollX = holdValue(0);
+        render(<c.Scroller scrollX={scrollX} nativeScrollView={{ testID: 'viewport' }}
+                           adornments={[{ at: 'bottom-left', content: <m.HScrollBar/> }]}>
+            <m.Span>Content</m.Span>
+        </c.Scroller>);
+        layOut(screen.getByTestId('viewport'), 400, 300);
+        layOutContent(screen.getByText('Content'), 1000, 300);
+        const track = screen.getByRole('scrollbar');
+        layOut(track, 100, 16);
+        const thumb = track.firstElementChild as HTMLElement;
+        expect([thumb.style.left, thumb.style.width]).toEqual(['0px', '40px']);
+        drag(thumb, [10, 0], [20, 0]); // 600px of scrolling over 60px of track
+        expect([scrollX.get(), thumb.style.left]).toEqual([100, '10px']);
+        fireEvent.mouseDown(track, { button: 0, buttons: 1, clientX: 90 });
+        fireEvent.mouseUp(track);
+        expect(scrollX.get()).toBe(460);
+    });
+
+    test('Scroller: scrollY follows scrolling and scrolls when changed; scrolling renders only the Scroller', () => {
+        const renders = vi.fn();
+        const view = render(<Scrolling scrollY={holdValue(0)}/>);
+        const viewport = screen.getByTestId('viewport');
+        layOut(viewport, 400, 300);
+        layOutContent(screen.getByText('Content'), 400, 1000);
+        view.rerender(<Scrolling scrollY={holdValue(120)}/>);
+        expect(viewport.scrollTop).toBe(120);
+        const scrollY = holdValue(0);
+        view.rerender(<Scrolling scrollY={scrollY}/>);
+        const rendersBefore = renders.mock.calls.length;
+        viewport.scrollTop = 50;
+        fireEvent.scroll(viewport);
+        expect([scrollY.get(), renders.mock.calls.length]).toEqual([50, rendersBefore]);
+
+        function Scrolling(p: { scrollY: Holder<number> }) {
+            return <c.Scroller scrollY={p.scrollY} nativeScrollView={{ testID: 'viewport' }}>
+                <Counted><m.Span>Content</m.Span></Counted>
+            </c.Scroller>;
+        }
+        function Counted(p: { children: ReactNode }) {
+            renders();
+            return p.children;
+        }
+    });
+
+    test('Slider: a touch sets the value in steps, dragging changes it, and termination restores it', () => {
+        const level = holdValue(50);
+        render(<e.Slider label="Level" value={level} step={5} unit="%"/>);
+        const slider = screen.getByRole('slider', { name: 'Level' });
+        layOut(slider, 200, 44);
+        expect([slider.getAttribute('aria-valuenow'), screen.getByText('50 %').textContent]).toEqual(['50', '50 %']);
+        fireEvent.mouseDown(slider, { button: 0, buttons: 1, clientX: 52 });
+        expect(level.get()).toBe(25);
+        fireEvent.mouseMove(slider, { buttons: 1, clientX: 102 });
+        expect(level.get()).toBe(50);
+        fireEvent.mouseMove(slider, { buttons: 1, clientX: 162 });
+        expect(level.get()).toBe(80);
+        fireEvent.dragStart(slider);
+        expect(level.get()).toBe(50);
+        fireAccessibilityAction(slider, 'increment');
+        expect([level.get(), slider.getAttribute('aria-valuetext')]).toEqual([55, '55 %']);
+    });
+
+    test('Slider: a read-only slider ignores touches and has no step actions', () => {
+        const level = holdValue(50);
+        render(<e.Slider label="Level" value={level} readOnly/>);
+        const slider = screen.getByRole('slider', { name: 'Level' });
+        layOut(slider, 200, 44);
+        drag(slider, [10, 0], [20, 0]);
+        expect([level.get(), findProps(slider, 'onAccessibilityAction')]).toEqual([50, undefined]);
+    });
+});
+
+/** Reports a view's size to its `onLayout` handler, which react-native-web keeps on its element. */
+function layOut(element: HTMLElement, width: number, height: number) {
+    const onLayout: unknown = Reflect.get(element, '__reactLayoutHandler');
+    if (typeof onLayout !== 'function')
+        throw new Error('The element has no onLayout handler');
+    act(() => onLayout({ nativeEvent: { layout: { x: 0, y: 0, width, height } } }));
+}
+
+/** Reports the content's size to a Scroller's ScrollViews, given an element in the content: its
+ *  width to the horizontal one, whose content holds the element, and its height to the vertical
+ *  one, whose content holds the horizontal one. */
+function layOutContent(inContent: HTMLElement, width: number, height: number) {
+    const content = getParent(inContent);
+    layOut(content, width, height);
+    layOut(getParent(getParent(content)), width, height);
+}
+
+/** Drags with the mouse, which react-native-web's responder system treats like a touch. */
+function drag(element: HTMLElement, [fromX, fromY]: [number, number], [toX, toY]: [number, number]) {
+    fireEvent.mouseDown(element, { button: 0, buttons: 1, clientX: fromX, clientY: fromY });
+    fireEvent.mouseMove(element, { buttons: 1, clientX: toX, clientY: toY });
+    fireEvent.mouseUp(element, { clientX: toX, clientY: toY });
+}
+
+/** A touch event's init: the touches that are down, and the touch that changed, each given as
+ *  its identifier and x. */
+function touchesAt(down: Array<[number, number]>, changed: [number, number]) {
+    const toTouch = ([identifier, x]: [number, number]) => ({ identifier, clientX: x, clientY: 0, pageX: x, pageY: 0 });
+    return { touches: down.map(toTouch), changedTouches: [toTouch(changed)] };
+}
+
+/** Calls the `onAccessibilityAction` that the View rendered as `element` was given, since
+ *  react-native-web has no accessibility actions. */
+function fireAccessibilityAction(element: HTMLElement, actionName: string) {
+    const onAction = findProps(element, 'onAccessibilityAction');
+    if (!onAction)
+        throw new Error('The element has no onAccessibilityAction');
+    act(() => onAction({ nativeEvent: { actionName } } as AccessibilityActionEvent));
+}
+
+interface Fiber {
+    memoizedProps?: ViewProps;
+    return: Fiber | null;
+}
+
+/** Finds a prop of the nearest component that rendered `element` and was given that prop. */
+function findProps<K extends keyof ViewProps>(element: HTMLElement, name: K): ViewProps[K] {
+    const key = Object.keys(element).find(k => k.startsWith('__reactFiber$'));
+    let fiber: Fiber | null = key ? Reflect.get(element, key) : null;
+    while (fiber && fiber.memoizedProps?.[name] === undefined)
+        fiber = fiber.return;
+    return fiber?.memoizedProps?.[name];
+}
+
+function getParent(element: HTMLElement): HTMLElement {
+    return element.parentElement!;
+}
+
+/** The pane around a Span with the given text: the Span is in a Text in the pane. */
+function getPane(text: string): HTMLElement {
+    return getParent(screen.getByText(text));
+}

@@ -1,9 +1,8 @@
-import type { Holder } from '@holders/core';
 import {
-    layoutAdornments, m, reactive, ScrollerContext, useScrollBar, type AdornmentPosition, type FullScrollBarProps,
-    type FullScrollerProps, type ScrollAxis, type ScrollerInfo,
+    layoutAdornments, m, reactive, ScrollerContext, storeScrollPosition, useScrollBar, useScrollBarCount,
+    type AdornmentPosition, type FullScrollBarProps, type FullScrollerProps, type ScrollAxis, type ScrollerInfo,
 } from '@holders/core/react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 
 import { assignRef, useMeasurement } from './measuring.js';
 import { joinClasses, partClass, useWidgetStyle } from './styling.js';
@@ -33,11 +32,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     const rootRef = useRef<HTMLDivElement>(null), viewRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null), adornmentRefs = useRef<Array<HTMLDivElement | null>>([]);
     const adornments = p.adornments ?? [];
-    const [scrollBarCount, setScrollBarCount] = useState(0);
-    const [addScrollBar] = useState(() => () => {
-        setScrollBarCount(n => n + 1);
-        return () => setScrollBarCount(n => n - 1);
-    });
+    const [scrollBarCount, addScrollBar] = useScrollBarCount();
     const [measured, measureAgain] = useMeasurement(
         measure, unmeasured, () => [viewRef.current, contentRef.current, ...adornmentRefs.current]);
     const { positions, insets } = layoutAdornments(
@@ -101,8 +96,8 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     function onScroll() {
         const view = viewRef.current;
         if (view) {
-            setIfChanged(p.scrollX, view.scrollLeft);
-            setIfChanged(p.scrollY, view.scrollTop);
+            storeScrollPosition(p, 'x', view.scrollLeft);
+            storeScrollPosition(p, 'y', view.scrollTop);
         }
         measureAgain();
     }
@@ -201,9 +196,4 @@ function getAdornmentStyle(position: AdornmentPosition, measured: ScrollerMeasur
         top: fromY === 'top' ? y : fromY === 'center' ? `calc(50% + ${y - barHeight / 2}px)` : undefined,
         bottom: fromY === 'bottom' ? y + barHeight : undefined,
     };
-}
-
-function setIfChanged(holder: Holder<number> | undefined, value: number) {
-    if (holder && holder.get() !== value)
-        holder.set(value);
 }

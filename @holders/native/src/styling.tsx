@@ -29,8 +29,9 @@ export interface StyledPart {
     readonly font: TextStyle;
     /** `view` and `font` together, for a Text that is this node. */
     readonly text: TextStyle;
-    /** Styles a part of this node, such as `'label'`, with states of its own if given. */
-    part(name: string, states?: readonly string[]): StyledPart;
+    /** Styles a part of this node, such as `'label'`, with states of its own if given, and the
+     *  classes and style in `own`, such as a SplitPane's settings for a pane. */
+    part(name: string, states?: readonly string[], own?: WidgetProps): StyledPart;
     /** Makes this node the parent of the widgets in `children`, which go in a View: bare text among
      *  them goes in a <Text> that has this node's text style. */
     provideToView(children: ReactNode): ReactNode;
@@ -187,9 +188,12 @@ function makeStyledPart(node: StyledNode, computed: ComputedStyle): StyledPart {
     const styled: StyledPart = {
         node, computed, view, font,
         text: { ...view, ...font },
-        part(name: string, states?: readonly string[]) {
-            return getChild(styled, `:${name} ${states?.join(' ') ?? ''}`,
-                            () => ({ part: name, states: new Set(states), parent: node }));
+        part(name: string, states?: readonly string[], own?: WidgetProps) {
+            const ownKey = own ? JSON.stringify([own.className, own.style && getStyleId(own.style)]) : '';
+            return getChild(styled, `:${name} ${states?.join(' ') ?? ''} ${ownKey}`, () => ({
+                part: name, classes: own?.className?.split(/\s+/).filter(Boolean), states: new Set(states),
+                style: own?.style, parent: node,
+            }));
         },
         provideToView(children: ReactNode) {
             return styled.provideToText(wrapBareText(children, text => <Text style={font}>{text}</Text>));

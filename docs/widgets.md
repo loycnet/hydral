@@ -213,6 +213,28 @@ app (e.g. `npx react-native run-android` in `demo/`).
   prop `FieldExtras.nativeBelow`), not in a popup: a popup is a Modal, which takes the focus and
   the soft keyboard from the TextInput on Android, so typing stopped after the first letter.
   `nativeTextInput` passes props to the TextInput.
+- **Touch and layout:** Draggable, SplitPane, Scroller, HScrollBar, VScrollBar and Slider follow
+  touches with React Native's responder system and measure with `onLayout`. A drag follows the
+  touch that started it; JavaScript parents cannot take the touch over, but a native ScrollView
+  can (Android's does when the finger moves along its axis), which cancels the drag and restores
+  the values. A Draggable with `keyStep` is an adjustable control (role `slider`) whose screen
+  reader actions `increment` and `decrement` act as the right and left arrow keys (down and up
+  with only a `yValue`); a scroll bar's actions scroll by a page, and a Slider's step the value.
+  `nativeView` passes props to a Draggable's View.
+- **SplitPane:** the panes are parts `pane` with the class of their side (`'& pane.right'`), and
+  they are parts of the SplitPane even with `noContainer`. The separator (`Draggable.separator`)
+  is 24px thick but overlaps the panes so that it takes 1px of space, and draws a part `line`.
+- **Scroller** is a vertical ScrollView (part `viewport`) holding a horizontal one, whose content
+  (part `content`) is at least as big as the viewport. Text in it does not wrap at the viewport's
+  width, since the horizontal ScrollView lets the content be as wide as it likes. It hides the
+  ScrollViews' scroll indicators while an `m.HScrollBar` or `m.VScrollBar` is present. Scrolling
+  renders the Scroller and its scroll bars again, but not its children. `nativeScrollView` passes
+  props to the vertical ScrollView. Scroll bars look 16px thick, but they and their thumbs respond
+  to touches 44px across (`hitSlop`). Sticky components, planned for later, will need `Animated`,
+  since React Native has no `position: sticky`.
+- **Slider:** a part `input` (44px tall, the adjustable control) holds a `track` with a `fill` up
+  to the value, and a `thumb`. A touch on the input moves the thumb there, and dragging moves it
+  on, in whole `step`s from `min` (`getSliderValue`).
 
 ## Popups, menus, dialogs and tabs
 

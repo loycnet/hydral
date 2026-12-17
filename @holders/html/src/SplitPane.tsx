@@ -1,7 +1,7 @@
 import {
-    m, reactive, useSplitPane, type FullSplitPaneProps, type PaneIndex, type SplitPaneState,
+    getPaneLayout, getSeparatorPosition, m, reactive, useSplitPane, type FullSplitPaneProps, type PaneIndex,
 } from '@holders/core/react';
-import { useRef, type CSSProperties } from 'react';
+import { useRef } from 'react';
 
 import { useMeasurement } from './measuring.js';
 import { joinClasses, useWidgetStyle } from './styling.js';
@@ -64,28 +64,3 @@ export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
             : !container ? 0 : horizontal ? container.clientWidth : container.clientHeight;
     }
 });
-
-/** The inline style that places a pane: in a flex row or column if one pane has settings, or at
- *  its end of the container if both do. */
-function getPaneLayout(split: SplitPaneState, i: PaneIndex): CSSProperties {
-    if (split.overlap) {
-        const atStart = i === 0 ? 0 : undefined, atEnd = i === 1 ? 0 : undefined, size = split.overlap.sizes[i];
-        return {
-            position: 'absolute', zIndex: split.focused === i ? 2 : 1,
-            ...split.horizontal ? { top: 0, bottom: 0, left: atStart, right: atEnd, width: size }
-                                : { left: 0, right: 0, top: atStart, bottom: atEnd, height: size },
-        };
-    } else {
-        const size = split.sizes[i], min = split.minSizes[i];
-        return { flex: size === undefined ? '1 1 0' : `0 1 ${size}px`,
-                 ...split.horizontal ? { minWidth: min } : { minHeight: min } };
-    }
-}
-
-/** The inline style that places the separator over the panes, if both have settings. */
-function getSeparatorPosition(split: SplitPaneState): CSSProperties | undefined {
-    const at = split.overlap?.separatorAt;
-    return at === undefined ? undefined
-        : split.horizontal ? { position: 'absolute', top: 0, bottom: 0, left: at }
-        : { position: 'absolute', left: 0, right: 0, top: at };
-}

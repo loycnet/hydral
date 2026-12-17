@@ -19,7 +19,7 @@ const accent = 'var(--h-accent, #0b63c5)';
 const accentText = 'var(--h-accent-text, #ffffff)';
 const error = 'var(--h-error, #c4221b)';
 const warning = 'var(--h-warning, #9a6700)';
-const touchSize = 44;
+export const touchSize = 44;
 
 /** Defines the native widgets' colors, parts and touch target sizes. Themes override these rules. */
 export const defaultSheet: StyleSheet = {
@@ -255,4 +255,57 @@ export const defaultSheet: StyleSheet = {
         '& none, & unlisted': { fontStyle: 'italic' },
         '& empty': { padding: '10px 12px', color: muted },
     },
+    // ---- Layout widgets and the Slider. Separators, scroll bars and the Slider look thin, but take
+    // touches across at least 24 pixels (separators) or 44 (the others).
+    Slider: {
+        '& input': { flex: '1 1 0', alignSelf: 'stretch', justifyContent: 'center', margin: '0 12px' },
+        '& track': { height: 4, borderRadius: 2, backgroundColor: line, overflow: 'hidden' },
+        '& fill': { height: '100%', backgroundColor: accent },
+        '& thumb': {
+            position: 'absolute', top: '50%', marginTop: -12, width: 24, height: 24, borderRadius: 12,
+            backgroundColor: accent, border: `2px solid ${field}`, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.3)',
+        },
+        '& thumb:dragging': { transform: 'scale(1.2)' },
+        '&:read-only input, &:disabled input': { opacity: 0.5 },
+        '& value': { minWidth: 48, textAlign: 'right', color: muted },
+    },
+    // SplitPane's separator: a strip 24 pixels thick that overlaps the panes' edges, so that it is
+    // easy to grab but takes 1px of space, with a thin line in the middle. Its rules do not mention
+    // the SplitPane, which may omit its container (`noContainer`).
+    'Draggable.separator': {
+        flex: '0 0 auto', alignSelf: 'stretch', zIndex: 3, alignItems: 'center', justifyContent: 'center',
+        '&:horizontal': { width: 24, marginLeft: -11.5, marginRight: -11.5 },
+        '&:vertical': { height: 24, marginTop: -11.5, marginBottom: -11.5 },
+        '& > line': { backgroundColor: line },
+        '&:horizontal > line': { width: 1, alignSelf: 'center', flex: '1 1 0' },
+        '&:vertical > line': { height: 1, alignSelf: 'stretch' },
+        '&:dragging > line': { backgroundColor: accent },
+        '&:horizontal:dragging > line': { width: 3 },
+        '&:vertical:dragging > line': { height: 3 },
+    },
+    SplitPane: {
+        flex: '1 1 0', overflow: 'hidden',
+        '&:horizontal': { flexDirection: 'row' },
+        '&:vertical': { flexDirection: 'column' },
+        '& > pane': { alignSelf: 'stretch', overflow: 'hidden' },
+        '&:overlapping > pane': { backgroundColor: field },
+        '&:overlapping > pane:not(:covered)': { boxShadow: '0 0 12px rgba(0, 0, 0, 0.2)' },
+    },
+    Scroller: {
+        overflow: 'hidden',
+        '&:fill': { flex: '1 1 0' },
+        '&:fit': { flex: '0 1 auto' },
+        '& > viewport': { flex: '1 1 auto' },
+        '& content': { flexDirection: 'column' },
+        // An adornment, such as a scroll bar 100px long, shrinks to fit a smaller Scroller
+        '& > adornment': { position: 'absolute', zIndex: 1, maxWidth: '100%', maxHeight: '100%' },
+    },
+    'HScrollBar, VScrollBar': {
+        backgroundColor: field, border: `1px solid ${line}`, borderRadius: 4,
+        '& > .thumb': { position: 'absolute', backgroundColor: line, borderRadius: 3 },
+        '& > .thumb:dragging': { backgroundColor: muted },
+        '&:disabled > .thumb': { display: 'none' },
+    },
+    HScrollBar: { width: 100, height: 16, '& > .thumb': { top: 1, bottom: 1 } },
+    VScrollBar: { width: 16, height: 100, '& > .thumb': { left: 1, right: 1 } },
 };
