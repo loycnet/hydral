@@ -85,7 +85,11 @@ export interface NumberEditorProps<T extends number | undefined = number> extend
 }
 
 /** Props of editors of booleans. */
-export interface BoolEditorProps extends EditorProps<boolean> {}
+export interface BoolEditorProps extends EditorProps<boolean> {
+    /** Puts the label right after the box or switch, instead of where other editors' labels go
+     *  (e.g. in the label column, when labels are on the left). */
+    labelAfter?: boolean;
+}
 
 /** Props of editors that choose one of several options. */
 export interface ChoiceEditorProps<T> extends EditorProps<T> {

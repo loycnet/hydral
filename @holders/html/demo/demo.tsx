@@ -18,7 +18,8 @@ installHead(htmlHead);
 setReactivityAdapter(mobxReactivityAdapter);
 
 const cubicMeters = new Unit('m³', 1, { decimals: 2 });
-const barrels = new Unit('bbl', 6.28981, { decimals: 1 });
+const liters = new Unit('L', 1000, { decimals: 0 });
+const cubicFeet = new Unit('ft³', 35.3147, { decimals: 1 });
 const celsius = new Unit('°C', 1, { offset: -273.15, decimals: 1 });
 
 class Tank {
@@ -31,7 +32,7 @@ class Tank {
     alarms = true;
     shape: 'cylinder' | 'sphere' | 'box' = 'cylinder';
     fluid = 'water';
-    units: Unit = barrels;
+    units: Unit = liters;
 }
 
 const tank = makeAutoObservable(new Tank());
@@ -55,8 +56,8 @@ const Demo = reactive(function Demo() {
                 <e.SegmentedControl label="Tooltips" labelPlacement="top" value={tooltipMode}
                                     options={['infotip', 'title'] as const}/>
                 <c.FlexCol gap={4}>
-                    <e.Switch label="Read-only" value={readOnly}/>
-                    <e.Switch label="Show validation issues" value={showIssues}/>
+                    <e.Switch label="Read-only" labelAfter value={readOnly}/>
+                    <e.Switch label="Show validation issues" labelAfter value={showIssues}/>
                 </c.FlexCol>
             </c.FlexRow>
             <LabelPlacementContext.Provider value={placement.get()}>
@@ -82,8 +83,8 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
         <c.FlexCol gap={10} style={{ maxWidth: 'min(100%, 560px)' }}>
             <e.TextBox label="Name" value={t.name} tooltip="Shown on the site map" htmlInput={{ autoComplete: 'off' }}/>
             <e.NumberBox label="Volume" value={t.volume} unit={units} min={0}
-                         atEnd={<e.Select value={t.units} options={[barrels, cubicMeters]} optionLabel={u => u.suffix}
-                                          labelPlacement="none" label="Volume unit"/>}/>
+                         atEnd={<e.Select value={t.units} options={[liters, cubicMeters, cubicFeet]}
+                                          optionLabel={u => u.suffix} labelPlacement="none" label="Volume unit"/>}/>
             <e.NumberBox label="Temperature" value={t.temperature} unit={celsius} step={0.5}
                          tooltip="Arrow keys and the mouse wheel change it by 0.5 °C"/>
             <e.Slider label="Fill level" value={t.fillPercent} min={0} max={100} unit="%"/>
@@ -91,7 +92,7 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
                           optionLabel={s => s[0].toUpperCase() + s.slice(1)}/>
             <e.Select label="Fluid" value={t.fluid} options={['water', 'oil', 'brine']}/>
             <e.CheckBox label="Heated" value={t.heated} tooltip="Keeps the fluid above freezing"/>
-            <e.Switch label="Alarms" value={t.alarms}/>
+            <e.Switch label="Alarms" labelAfter value={t.alarms}/>
             <e.TextArea label="Notes" value={t.notes} placeholder="Anything unusual about this tank"/>
             <c.FlexRow>
                 <m.Button primary onClick={() => alert('Saved (not really)')}>Save</m.Button>

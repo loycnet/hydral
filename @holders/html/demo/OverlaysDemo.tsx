@@ -59,7 +59,7 @@ export const OverlaysDemo = reactive(function OverlaysDemo() {
                 </c.FlexRow>
             </m.ContextMenu>
             <div>Last action: {lastAction.get()}</div>
-            <e.Switch label="Vertical tabs" labelPlacement="top" value={verticalTabs}/>
+            <e.Switch label="Vertical tabs" labelAfter value={verticalTabs}/>
             <c.Tabs tabs={tabs.get()} selected={selectedTab} vertical={verticalTabs.get()} keepMounted
                     style={{ minHeight: 140 }} onClose={closeTab}/>
 

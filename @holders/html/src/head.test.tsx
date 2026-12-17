@@ -86,4 +86,21 @@ describe('HTML head', () => {
         fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ann' } });
         expect([ref.current, typed]).toEqual([screen.getByLabelText('Count'), ['Ann']]);
     });
+
+    test.each(['CheckBox', 'Switch'] as const)('%s labels use the label column unless labelAfter', type => {
+        const Editor = e[type];
+        const heated = holdValue(false), alarms = holdValue(false);
+        render(<>
+            <Editor label="Heated" value={heated}/>
+            <Editor label="Alarms" labelAfter value={alarms}/>
+        </>);
+        expect(screen.getByText('Heated').className).toBe('h-label');
+        expect(screen.getByText('Alarms').parentElement!.className).toBe('h-check');
+        const role = type === 'CheckBox' ? 'checkbox' : 'switch';
+        expect(screen.getByRole(role, { name: 'Heated' })).toBe(screen.getByLabelText('Heated'));
+        expect(screen.getByRole(role, { name: 'Alarms' })).toBe(screen.getByLabelText('Alarms'));
+        fireEvent.click(screen.getByText('Heated'));
+        fireEvent.click(screen.getByText('Alarms'));
+        expect([heated.get(), alarms.get()]).toEqual([true, true]);
+    });
 });

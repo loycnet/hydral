@@ -76,7 +76,8 @@ accidental use of these props.
   or if its holder has no `set`. Buttons are not affected.
 - **Labels:** `LabelPlacementContext` (or `labelPlacement`) puts labels on the `left`, on `top`,
   in the frame's top `border`, or nowhere (`none`, which still names the control for screen
-  readers). Each head chooses its default; the HTML head's is `left`.
+  readers). Each head chooses its default; the HTML head's is `left`. A CheckBox's or Switch's
+  label goes there too, unless `labelAfter` puts it right after the box.
 - **Tooltips:** `tooltip` shows as an InfoTip after the widget, or as a plain `title` when
   `TooltipModeContext` (or `tooltipMode`) is `'title'` and the tooltip is a string.
 - **Text editing** (`useTextEditing`): valid text is stored immediately. Text that does not parse
@@ -124,7 +125,9 @@ accidental use of these props.
   it beats the sheets. `style={{ '& > control': { gap: 0 } }}` styles one widget's part.
 - **Colors** come from CSS variables with fallbacks: `--h-text`, `--h-muted`, `--h-line`,
   `--h-field`, `--h-accent`, `--h-accent-text`, `--h-error`, `--h-warning`, and
-  `--h-label-width` sets the width of the label column.
+  `--h-label-width` sets the width of the label column (9em by default). Like any CSS variable,
+  it is inherited, so setting it on a container, e.g. `<c.FlexCol style={{ '--h-label-width':
+  '14em' }}>`, changes only the fields inside that container.
 - **Apps must set** `* { box-sizing: border-box; }`.
 
 ## Popups, menus, dialogs and tabs
