@@ -63,8 +63,10 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
                                 onScrolled('y', e.nativeEvent.contentOffset.y);
                                 native?.onScroll?.(e);
                             }}>
+                    {/* A horizontal ScrollView's content container is a row by default, and the
+                        part's style omits `flexDirection: 'column'`, the default elsewhere */}
                     <ScrollView ref={viewRefs.x} horizontal style={{ minHeight: view.height }}
-                                contentContainerStyle={[contentPart.view, {
+                                contentContainerStyle={[{ flexDirection: 'column' }, contentPart.view, {
                                     minWidth: view.width, paddingTop: insets.top, paddingRight: insets.right,
                                     paddingBottom: insets.bottom, paddingLeft: insets.left,
                                 }]}

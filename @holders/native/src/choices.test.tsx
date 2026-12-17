@@ -11,7 +11,7 @@ import { installTheme } from './styling.js';
 // Tests of the React Native head's choice editors and containers, which run with react-native-web
 // in jsdom, as head.test.tsx does.
 
-describe('T48 the React Native head\'s choices and containers', () => {
+describe('T52 the React Native head\'s choices and containers', () => {
     beforeAll(() => installHead(nativeHead));
     afterEach(() => {
         cleanup();

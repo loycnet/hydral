@@ -132,14 +132,15 @@ describe('T44 HTML layout widgets', () => {
         }
     });
 
-    test('SplitPane: the pane with settings has a flex basis; the other takes the rest', () => {
+    test('SplitPane: the pane with settings has a width; the other takes the rest', () => {
         const { container } = render(<c.SplitPane right={{ size: 200, minSize: 50, className: 'side' }}>
             <span>Main</span><span>Side</span>
         </c.SplitPane>);
         const [main, side] = container.querySelectorAll<HTMLElement>('.h-pane');
-        expect([main.className, main.style.flex, side.className, side.style.flex, side.style.minWidth])
-            .toEqual(['h-pane h-left h-split-pane', '1 1 0px', 'h-pane h-right h-split-pane side',
-                      '0 1 200px', '50px']);
+        expect([main.className, main.style.flex, side.className, side.style.flexGrow, side.style.flexShrink,
+                side.style.width, side.style.minWidth])
+            .toEqual(['h-pane h-left h-split-pane', '1 1 0px', 'h-pane h-right h-split-pane side', '0', '1',
+                      '200px', '50px']);
         expect(container.firstElementChild!.getAttribute('data-state')).toBe('horizontal');
     });
 

@@ -296,7 +296,6 @@ export const defaultSheet: StyleSheet = {
         '&:fill': { flex: '1 1 0' },
         '&:fit': { flex: '0 1 auto' },
         '& > viewport': { flex: '1 1 auto' },
-        '& content': { flexDirection: 'column' },
         // An adornment, such as a scroll bar 100px long, shrinks to fit a smaller Scroller
         '& > adornment': { position: 'absolute', zIndex: 1, maxWidth: '100%', maxHeight: '100%' },
     },

@@ -16,7 +16,7 @@ import { installTheme } from './styling.js';
 // scrolling by swiping, hit slop, and the screen reader's actions (here, `fireAccessibilityAction`
 // calls the handler that a View was given).
 
-describe('T49 React Native layout widgets and Slider', () => {
+describe('T53 React Native layout widgets and Slider', () => {
     beforeAll(() => installHead(nativeHead));
     afterEach(cleanup);
 
@@ -66,7 +66,7 @@ describe('T49 React Native layout widgets and Slider', () => {
             const separator = screen.getByRole('slider');
             expect([separator.getAttribute('aria-valuenow'), separator.getAttribute('aria-valuemax')])
                 .toEqual(['200', '700']);
-            expect([main.style.flexGrow, side.style.flexBasis, side.style.minWidth]).toEqual(['1', '200px', '50px']);
+            expect([main.style.flexGrow, side.style.width, side.style.minWidth]).toEqual(['1', '200px', '50px']);
             expect(getComputedStyle(side).backgroundColor).toBe('rgb(1, 2, 3)');
             drag(separator, [500, 0], [400, 0]);
             expect(size.get()).toBe(300);
@@ -75,6 +75,15 @@ describe('T49 React Native layout widgets and Slider', () => {
         } finally {
             act(remove);
         }
+    });
+
+    test('SplitPane without a holder: dragging the separator resizes the pane', () => {
+        render(<c.SplitPane left={{ size: 200 }}><m.Span>Side</m.Span><m.Span>Main</m.Span></c.SplitPane>);
+        const [side, main] = [getPane('Side'), getPane('Main')];
+        layOut(side, 200, 300);
+        layOut(main, 500, 300);
+        drag(screen.getByRole('slider'), [200, 0], [280, 0]);
+        expect(side.style.width).toBe('280px');
     });
 
     test('SplitPane with both sides: panes that do not fit overlap, and a touched pane goes on top', () => {

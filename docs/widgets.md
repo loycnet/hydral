@@ -141,10 +141,9 @@ accidental use of these props.
 ## The React Native head
 
 `@holders/native` renders the widgets with React Native 0.82 or later (the New Architecture, whose
-refs have `getBoundingClientRect()`). So far it has TextBox, TextArea, NumberBox, CheckBox, Switch,
-Select, FlexRow, FlexCol, Popup, Button, Field, InfoTip and Span. `demo/` is a React Native app
-that shows them; run `npm run build` in the repository root, then build it as any React Native
-app (e.g. `npx react-native run-android` in `demo/`).
+refs have `getBoundingClientRect()`). It has every widget of the registries, and `m.Span`.
+`demo/` is a React Native app that shows them; run `npm run build` in the repository root, then
+build it as any React Native app (e.g. `npx react-native run-android` in `demo/`).
 
 - **Styles:** React Native has no CSS, so `StyleEngine` computes each node's style from the head's
   style sheet (`defaults.ts`, in the same style language as the HTML head's) and the app's themes

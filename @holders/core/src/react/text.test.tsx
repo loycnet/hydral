@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { getOptionText } from './lists.js';
 import { getNodeText, wrapBareText } from './text.js';
 
-describe('T21 text in ReactNode props', () => {
+describe('T51 text in ReactNode props', () => {
     test('getNodeText joins the text of strings, numbers, elements and fragments', () => {
         expect(getNodeText(<>Volume <i>(bbl)</i> {2}</>)).toBe('Volume (bbl) 2');
         expect(getNodeText(['a', null, false, <b key="b">b</b>])).toBe('ab');
