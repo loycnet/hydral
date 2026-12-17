@@ -2,7 +2,12 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     // Typechecks against core's sources, so this works before @holders/core is built.
-    "paths": { "@holders/core": ["../core/src/index.ts"] }
+    "paths": {
+      "@holders/core": ["../core/src/index.ts"],
+      "@holders/core/css": ["../core/src/css/index.ts"],
+      "@holders/core/react": ["../core/src/react/index.ts"],
+      "@holders/core/mobx": ["../core/src/mobx.ts"]
+    }
   },
   "include": ["src", "demo"]
 }

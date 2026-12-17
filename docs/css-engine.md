@@ -25,6 +25,10 @@ A head describes each widget or part of a widget as a `StyledNode`: its `type` (
 `part` name within its widget (`adornment`), its `classes`, its `states` (`hover`, `focus`,
 `invalid`...), its own `style`, and its `parent`.
 
+Heads that render with a browser do not need the engine: `compileStyleSheets()` and
+`compileNodeStyle()`, also in `@holders/core/css`, turn style sheets and node styles into CSS
+whose cascade matches the engine's (see `compile.ts` and widgets.md).
+
 ## The style language
 
 - **Properties** use React's camelCase names. In properties that take lengths, a number means

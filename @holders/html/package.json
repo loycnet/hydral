@@ -1,7 +1,7 @@
 {
   "name": "@holders/html",
   "version": "0.1.0",
-  "description": "HTML form elements (TextBox, CheckBox, Slider...) bound to holders from @holders/core",
+  "description": "The HTML head of @holders: widgets bound to holders (TextBox, NumberBox, Select...), rendered as HTML",
   "license": "ISC",
   "author": "David Piepgrass",
   "repository": {
@@ -46,6 +46,7 @@
     "@holders/core": "^1.0.0"
   },
   "peerDependencies": {
-    "react": ">=16.14"
+    "react": ">=18",
+    "react-dom": ">=18"
   }
 }

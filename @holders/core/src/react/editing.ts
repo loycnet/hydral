@@ -1,0 +1,275 @@
+import { useContext, useId, useState, type ReactNode } from 'react';
+
+import { formatNumber, parseTypedNumber } from '../numbers.js';
+import { Unit } from '../units.js';
+import { getThrownMessage, Message } from '../validation.js';
+import { LabelPlacementContext, ReadOnlyContext, TooltipModeContext, useFieldMessage } from './contexts.js';
+import type {
+    ChoiceEditorProps, EditorProps, LabelPlacement, NumberEditorProps, StringEditorProps, TooltipMode,
+} from './contracts.js';
+import { runInAction } from './reactivity.js';
+
+// Head-neutral behavior of editors. A head's widget calls one of these hooks, forwards the
+// platform's events to the functions it returns, and renders the result.
+
+/** What `useField` works out about an editor from its props and contexts. */
+export interface FieldState {
+    /** An id for the control, so that the label can refer to it. */
+    controlId: string;
+    readOnly: boolean;
+    disabled: boolean;
+    /** Neither read-only nor disabled. */
+    editable: boolean;
+    labelPlacement: LabelPlacement | undefined;
+    tooltipMode: TooltipMode;
+    /** The message to show: the editor's own error, or the most severe validation message. */
+    message: Message | undefined;
+    /** States for styling: `'read-only'`, `'disabled'`, `'invalid'` (an error is shown) or
+     *  `'warning'` (a less severe message is shown). */
+    states: string[];
+}
+
+/** Resolves an editor's read-only status, label and tooltip settings, and validation message. */
+export function useField<T>(p: EditorProps<T>, ownError?: Message): FieldState {
+    const generatedId = useId();
+    const readOnly = useReadOnly(p);
+    const labelPlacementContext = useContext(LabelPlacementContext);
+    const tooltipModeContext = useContext(TooltipModeContext);
+    const message = useFieldMessage(p.value.name, ownError, p.messages);
+    const labelPlacement = p.labelPlacement ?? labelPlacementContext;
+    const tooltipMode = p.tooltipMode ?? tooltipModeContext;
+    const states: string[] = [];
+    if (readOnly)
+        states.push('read-only');
+    if (p.disabled)
+        states.push('disabled');
+    if (message)
+        states.push(message.severity === 'Error' ? 'invalid' : 'warning');
+    return { controlId: p.id ?? generatedId, readOnly, disabled: !!p.disabled, editable: !readOnly && !p.disabled,
+             labelPlacement, tooltipMode, message, states };
+}
+
+/** Runs a non-text editor's changes in an action, reports thrown errors, and refreshes the
+ *  editor even when its holder does not provide observable updates. */
+export function useEditorAction<T>(p: EditorProps<T>) {
+    const [state, setState] = useState<{ error?: Message }>({});
+    const readOnly = useReadOnly(p);
+    return {
+        error: state.error,
+        change(action: () => void): void {
+            if (!readOnly && !p.disabled)
+                setState({ error: tryRunAction(action) });
+        },
+    };
+}
+
+/** What `useTextEditing` gives a text box. */
+export interface TextEditing<T = unknown> {
+    /** The text to show in the box. */
+    text: string;
+    /** An error from parsing the text or from the holder's `set`, if it should be shown now. */
+    error: Message | undefined;
+    onTextChange(text: string): void;
+    onFocus(): void;
+    onBlur(): void;
+    /** Handles a key, named as in `KeyboardEvent.key`. Returns true if the key was used, in
+     *  which case the head should prevent its default action. Escape reverts unsaved text. */
+    onKey(key: string): boolean;
+    /** Discards unsaved text and its error, showing the stored value again. */
+    revert(): void;
+    /** Stores a value that did not come from typed text, such as a stepped number, discarding
+     *  unsaved text. An Error, or an error thrown by the holder's `set`, is shown instead. */
+    store(value: T | Error): void;
+}
+
+interface TextEditingState {
+    /** Text that differs from the stored value: unparseable text, or text being typed. */
+    tempText?: string;
+    error?: Message;
+    hasFocus?: boolean;
+    /** Whether the box had an error when it last lost focus. */
+    hadError?: boolean;
+}
+
+/** Text editing for a holder of any type: valid text is stored immediately; text that does not
+ *  parse stays in the box with an error until the box loses focus (or longer with
+ *  `keepBadText`); an error thrown by the holder's `set` is shown the same way. While the box
+ *  has focus, it shows `stringifyForEditing(value)` if given, e.g. a number without grouping. */
+export function useTextEditing<T>(p: StringEditorProps<T>, stringifyForEditing?: (value: T) => string)
+    : TextEditing<T> {
+    const [state, setState] = useState<TextEditingState>({});
+    const readOnly = useReadOnly(p);
+    const update = (change: TextEditingState) => setState(s => ({ ...s, ...change }));
+    const value = p.value.get();
+    const showError = !p.keepBadText || p.showErrorEarly || state.hadError;
+    const isEditable = !readOnly && !p.disabled;
+    const revert = () => update({ tempText: undefined, error: undefined });
+    return {
+        text: state.tempText ?? (state.hasFocus && stringifyForEditing ? stringifyForEditing(value) : stringify(value)),
+        error: showError ? state.error : undefined,
+        onTextChange(text: string) {
+            if (isEditable) {
+                let parsed: T | Error;
+                try {
+                    parsed = p.parse ? p.parse(text, value) : parseAsString(text);
+                } catch (e) {
+                    parsed = e instanceof Error ? e : new Error(String(e));
+                }
+                const error = trySet(parsed);
+                // Keeping the typed text while focused stops reformatting from moving the caret,
+                // but it would hide changes made elsewhere while the box is not focused.
+                update(error ? { tempText: text, error } : { tempText: state.hasFocus ? text : undefined, error });
+            }
+        },
+        store(result: T | Error) {
+            if (isEditable)
+                update({ tempText: undefined, error: trySet(result) });
+        },
+        onFocus() {
+            update({ hasFocus: true });
+        },
+        onBlur() {
+            update(p.keepBadText ? { hasFocus: false, hadError: !!state.error }
+                   : { hasFocus: false, hadError: !!state.error, tempText: undefined, error: undefined });
+        },
+        onKey(key: string) {
+            const isReverting = key === 'Escape' && (state.tempText !== undefined || !!state.error);
+            if (isReverting)
+                revert();
+            return isReverting;
+        },
+        revert,
+    };
+
+    function stringify(v: T): string {
+        return p.stringify ? p.stringify(v) : v == null ? '' : String(v);
+    }
+    // Without `parse`, T is assumed to be string, as `StringEditorProps` documents
+    function parseAsString(text: string): T {
+        return text as T;
+    }
+    /** Stores a value; returns the error to show if it is an Error or `set` throws. */
+    function trySet(result: T | Error): Message | undefined {
+        return result instanceof Error ? getThrownMessage(result) : tryRunAction(() => p.value.set?.(result));
+    }
+}
+
+/** What `useNumberEditing` gives a number box. */
+export interface NumberEditing<T extends number | undefined = number> extends TextEditing<T> {
+    /** Adds `steps` times the step to the value, within `min` and `max`. Heads call it for
+     *  ArrowUp and ArrowDown (which `onKey` already handles), the mouse wheel, and spin buttons. */
+    stepBy(steps: number): void;
+    /** The step in the holder's units: `step`, or one unit as shown. */
+    step: number;
+    /** Checks a number in the holder's units against `integer`, `min` and `max`, for `store()`. */
+    check(value: number): T | Error;
+    /** The unit's suffix (or the `unit` text), to show after the box. */
+    unitText: string | undefined;
+}
+
+/** Number editing: parses typed numbers in the user's locale (see `parseTypedNumber`),
+ *  converts between the holder's units and a `Unit`, checks `min`, `max` and `integer`, shows
+ *  digit grouping except while editing, and steps the value with arrow keys. */
+export function useNumberEditing<T extends number | undefined>(p: NumberEditorProps<T>, locale?: string)
+    : NumberEditing<T> {
+    const unit = p.unit instanceof Unit ? p.unit : undefined;
+    const decimals = p.decimals ?? unit?.decimals;
+    const step = p.step ?? (unit ? 1 / unit.factor : 1);
+    const editing = useTextEditing<T>({
+        ...p,
+        parse: parseNumberText,
+        stringify: value => formatValue(value, true),
+    }, value => formatValue(value, false));
+    const stepBy = (steps: number) => {
+        const stepped = Number(((p.value.get() ?? p.min ?? 0) + steps * step).toPrecision(12));
+        editing.store(checkNumber(Math.min(p.max ?? Infinity, Math.max(p.min ?? -Infinity, stepped))));
+    };
+    return {
+        ...editing,
+        stepBy,
+        step,
+        check: checkNumber,
+        unitText: unit ? unit.suffix : typeof p.unit === 'string' ? p.unit : undefined,
+        onKey(key: string) {
+            const steps = key === 'ArrowUp' ? 1 : key === 'ArrowDown' ? -1 : 0;
+            if (steps)
+                stepBy(steps);
+            return !!steps || editing.onKey(key);
+        },
+    };
+
+    function formatValue(value: T, grouping: boolean): string {
+        return value === undefined ? ''
+            : formatNumber(unit ? unit.toDisplay(value, true) : value, { decimals, grouping, locale });
+    }
+    function parseNumberText(text: string): T | Error {
+        const shown = parseTypedNumber(stripUnit(text), locale);
+        if (shown === undefined)
+            return 'blank' in p ? p.blank as T : new Error('Please enter a number');
+        if (shown instanceof Error)
+            return shown;
+        return checkNumber(unit ? unit.toBase(shown) : shown);
+    }
+    function checkNumber(value: number): T | Error {
+        // The integer check applies to the number shown; toPrecision removes conversion noise
+        const shown = unit ? Number(unit.toDisplay(value, true).toPrecision(12)) : value;
+        if (p.integer && !Number.isInteger(shown))
+            return new Error('Please enter a whole number');
+        if (p.min !== undefined && value < p.min)
+            return new Error(`The minimum is ${formatLimit(p.min)}`);
+        if (p.max !== undefined && value > p.max)
+            return new Error(`The maximum is ${formatLimit(p.max)}`);
+        return value as T;
+    }
+    // Accepts the unit's prefix and suffix if the user types them
+    function stripUnit(text: string): string {
+        let s = text.trim();
+        if (unit?.prefix && s.startsWith(unit.prefix))
+            s = s.slice(unit.prefix.length);
+        const suffix = unit?.suffix ?? (typeof p.unit === 'string' ? p.unit : '');
+        return suffix && s.endsWith(suffix) ? s.slice(0, -suffix.length) : s;
+    }
+    function formatLimit(limit: number): string {
+        return unit ? unit.format(limit, false, locale) : formatNumber(limit, { decimals, grouping: true, locale });
+    }
+}
+
+/** Helpers for editors that choose among options. */
+export interface Choice<T> {
+    /** Keys of the options, in order. */
+    keys: string[];
+    /** The index of the option equal to the current value, or -1. */
+    selectedIndex: number;
+    getLabel(option: T): ReactNode;
+    /** Stores the option with the given index. */
+    choose(index: number): void;
+}
+
+/** Gets option keys and labels, finds the selected option, and provides a way to choose another. */
+export function getChoice<T>(p: ChoiceEditorProps<T>): Choice<T> {
+    const value = p.value.get();
+    return {
+        keys: p.options.map((option, i) => p.optionKey ? p.optionKey(option, i) : String(i)),
+        selectedIndex: p.options.findIndex(option => Object.is(option, value)),
+        getLabel: option => p.optionLabel ? p.optionLabel(option) : String(option),
+        choose(index: number) {
+            if (index >= 0 && index < p.options.length)
+                p.value.set?.(p.options[index]);
+        },
+    };
+}
+
+/** Runs an action through the reactivity adapter; returns the error it throws, if any. */
+function tryRunAction(action: () => void): Message | undefined {
+    try {
+        runInAction(action);
+        return undefined;
+    } catch (e) {
+        return getThrownMessage(e);
+    }
+}
+
+function useReadOnly<T>(p: EditorProps<T>): boolean {
+    const context = useContext(ReadOnlyContext);
+    return (p.readOnly ?? context) || !p.value.set;
+}

@@ -1,0 +1,128 @@
+# Widgets and heads
+
+`@holders/core` defines what widgets do; a *head* such as `@holders/html` renders them. Code
+that should work with any head (agentic-react-chat, for example) renders widgets through the
+registries in `@holders/core/react`; an app that uses one head can import that head's widgets
+directly.
+
+```tsx
+import { holdProps } from '@holders/core';
+import { e, installHead } from '@holders/core/react';
+import { htmlHead } from '@holders/html';
+
+installHead(htmlHead);
+const t = holdProps(tank, ['name', 'volume']);
+<e.TextBox label="Name" value={t.name}/>
+<e.NumberBox label="Volume" value={t.volume} unit={barrels} min={0}/>
+```
+
+## What goes where
+
+- **`@holders/core`** (no React): `Holder` and the `hold*` functions, `Message` and
+  `ValidationIssues`, `Unit`, and number parsing (`parseTypedNumber`, `formatNumber`).
+- **`@holders/core/react`**: the widget contracts (props types), the registries, the contexts,
+  hooks such as `useHeldState`, the reactivity adapter, and the head-neutral behavior of editors
+  (`useTextEditing`, `useNumberEditing`, `useField`, `getChoice`). React is an optional peer
+  dependency of `@holders/core`, needed only by this subpath.
+- **`@holders/core/mobx`**: `mobxReactivityAdapter`.
+- **`@holders/core/css`**: the style language, `StyleEngine` for heads that do not render with a
+  browser, and `compileStyleSheets` for heads that do (see css-engine.md).
+- **A head** renders: it calls the core's hooks, forwards platform events to them, measures, and
+  styles. Behavior that every head needs belongs in the core.
+
+## Registries
+
+`e` (editors), `c` (containers) and `m` (misc) are objects whose types are the interfaces
+`Editors`, `Containers` and `Misc` in `registry.ts`. Until `installHead()` fills them, their
+entries throw an error that says so. `installHead(htmlHead, { e: { TextBox: MyTextBox } })`
+installs a head and replaces one of its widgets.
+
+- **Library widgets reach other widgets only through the registries**, so that replacing an
+  entry changes every widget that uses it. For example, every editor renders `<m.Field>`.
+- A registry entry *is* the head's component, not a wrapper, so `<e.TextBox/>` costs the same as
+  the head's own `<TextBox/>`. Importing from a head ignores replacements, by design.
+- A package can add a widget by augmenting a registry interface with an *optional* entry and
+  defining its props type. Another head offers a compatible widget by importing that props type
+  (types only) and registering its own implementation. Neutral code checks that the entry exists.
+
+## Contracts
+
+Props are defined by the type of data a widget edits, not by its looks, so that widgets for the
+same type are interchangeable (see `contracts.ts`):
+
+| Props | Widgets |
+|---|---|
+| `StringEditorProps<T>` (with `parse`, `stringify`) | TextBox, TextArea |
+| `NumberEditorProps<T>` (`min`, `max`, `step`, `integer`, `unit`, `decimals`, `blank`) | NumberBox, Slider |
+| `BoolEditorProps` | CheckBox, Switch |
+| `ChoiceEditorProps<T>` (`options`, `optionLabel`, `optionKey`) | RadioGroup, SegmentedControl, Select |
+
+Every editor's props include `EditorProps<T>` (`value: HolderGet<T>`, `readOnly`, `disabled`,
+`autoFocus`), `FieldProps` (`label`, `tooltip`, the adornments `atStart` and `atEnd`,
+`labelPlacement`, `tooltipMode`, `messages`) and `WidgetProps` (`className`, `style`, `id`).
+A `className` adds to the widget's default classes.
+
+**Head-specific props.** Each widget's props type includes an empty `...Extras` interface
+(`TextBoxExtras`...). A head augments it with props whose names start with the head's name, such
+as `htmlInput={{ autoComplete: 'off' }}`, so that other heads ignore them and names cannot
+collide. A prop that other heads may support later can go without the prefix. The augmentations
+are types only, so `import type { HtmlInputProps } from '@holders/html'` enables them without
+bundling the head. Head-neutral libraries should typecheck without any head installed, to catch
+accidental use of these props.
+
+## Behavior shared by all heads
+
+- **Read-only:** an editor is read-only if `ReadOnlyContext` (or its `readOnly` prop) says so,
+  or if its holder has no `set`. Buttons are not affected.
+- **Labels:** `LabelPlacementContext` (or `labelPlacement`) puts labels on the `left`, on `top`,
+  in the frame's top `border`, or nowhere (`none`, which still names the control for screen
+  readers). Each head chooses its default; the HTML head's is `left`.
+- **Tooltips:** `tooltip` shows as an InfoTip after the widget, or as a plain `title` when
+  `TooltipModeContext` (or `tooltipMode`) is `'title'` and the tooltip is a string.
+- **Text editing** (`useTextEditing`): valid text is stored immediately. Text that does not parse
+  stays in the box with an error, and reverts when the box loses focus unless `keepBadText`.
+  Escape reverts. An error thrown by the holder's `set` is shown like a parse error. While the
+  box has focus, it keeps the typed text, so that reformatting does not move the caret.
+- **Numbers** (`useNumberEditing`): typed numbers are parsed in the user's locale, refusing
+  ambiguous ones such as "1,5" in English; digits are grouped except while editing; a `Unit`
+  converts between the holder's units and the units shown, and its suffix may be typed; arrow
+  keys and the mouse wheel step the value (by one displayed unit unless `step` is given).
+- **Validation messages:** `IssuesContext` provides `ValidationIssues`, a map from holder name to
+  messages. Holders made by `holdProp`, `holdProps` and `holdAllProps` are named after their
+  property; `holdProps(model, names, { prefix: 'hydraulics.' })` adds a prefix, and so does
+  `<IssueScope prefix="hydraulics.">` for the editors inside it. An editor shows its own error
+  if it has one, otherwise the most severe message, preferring its `shortMessage`.
+- **Reactivity:** heads wrap widgets in `reactive()`, which applies the installed
+  `ReactivityAdapter` when the widget first renders. With `setReactivityAdapter(
+  mobxReactivityAdapter)`, a widget re-renders when a MobX observable it read changes.
+
+## Writing a widget for a head
+
+1. Declare its props type and an `...Extras` interface in `contracts.ts`, and its entry in the
+   right registry interface in `registry.ts` (with its name in the `makeRegistry` call).
+2. Wrap the component in `reactive()`. For an editor, call `useField(p, ownError)` and render
+   `<m.Field {...getFieldFrameProps(type, p, field)}>` around the control, with
+   `getControlAttributes(p, field)` on the control.
+3. Call a holder's `set` as a method (`p.value.set(x)`), never detached, since holders such as
+   `holdValue`'s rely on `this`. Store nothing unless `field.editable`.
+4. Add the head-specific props to the head's `extras.ts`, and the widget to the head's `head.ts`.
+5. Test it in `test-kit/headConformance.tsx` if every head must behave that way, and in the
+   head's own tests otherwise.
+
+## The HTML head
+
+- **Classes:** a widget's root has `h-<Type>` (an editor's root is its Field: `h-Field
+  h-TextBox`), and each part has `h-<part>`, e.g. `h-label`, `h-control`, `h-frame`,
+  `h-adornment`, `h-message`, `h-input`. A root's `data-state` lists its states, such as
+  `read-only`, `disabled`, `invalid`, `warning`, `checked`, `primary` and `label-left`.
+- **Styles:** the head's look is a style sheet in the core's style language (`defaults.ts`),
+  compiled to CSS in the layer `holders-head` the first time a widget renders. `installTheme(
+  sheet)` adds a later layer. In a theme, `TextBox` means `.h-TextBox`, `label` means `.h-label`,
+  and `:invalid` means `[data-state~="invalid"]` (see `compile.ts` for the full mapping).
+- **A widget's own `style`** becomes an inline style if it is flat. With nested rules or
+  `extends`, it is compiled once into a generated class (`h_<hash>`) that is not in a layer, so
+  it beats the sheets. `style={{ '& > control': { gap: 0 } }}` styles one widget's part.
+- **Colors** come from CSS variables with fallbacks: `--h-text`, `--h-muted`, `--h-line`,
+  `--h-field`, `--h-accent`, `--h-accent-text`, `--h-error`, `--h-warning`, and
+  `--h-label-width` sets the width of the label column.
+- **Apps must set** `* { box-sizing: border-box; }`.

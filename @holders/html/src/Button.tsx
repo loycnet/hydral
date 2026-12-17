@@ -1,0 +1,45 @@
+import { m, reactive, TooltipModeContext, type FullButtonProps, type FullFlexProps } from '@holders/core/react';
+import { useContext } from 'react';
+
+import { useWidgetStyle } from './styling.js';
+
+/** A push button. A `primary` button has the state `primary`. Its tooltip is an InfoTip after
+ *  the button, or its `title`. */
+export const Button = reactive(function Button(p: FullButtonProps) {
+    const tooltipModeContext = useContext(TooltipModeContext);
+    const tooltipMode = p.tooltipMode ?? tooltipModeContext;
+    const states = [...p.primary ? ['primary'] : [], ...p.disabled ? ['disabled'] : []];
+    const root = useWidgetStyle('Button', p, states);
+    const tooltipIsTitle = tooltipMode === 'title' && typeof p.tooltip === 'string';
+    const button =
+        <button type="button" {...p.htmlButton} {...root} id={p.id} disabled={p.disabled}
+                title={tooltipIsTitle ? String(p.tooltip) : p.htmlButton?.title}
+                onClick={e => {
+                    p.htmlButton?.onClick?.(e);
+                    p.onClick?.();
+                }}>
+            {p.children}
+        </button>;
+    return p.tooltip === undefined || tooltipIsTitle ? button : <>{button}<m.InfoTip>{p.tooltip}</m.InfoTip></>;
+});
+
+/** Arranges its children in a row. */
+export const FlexRow = reactive(function FlexRow(p: FullFlexProps) {
+    return renderFlex('FlexRow', p);
+});
+
+/** Arranges its children in a column. */
+export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
+    return renderFlex('FlexCol', p);
+});
+
+// Called unconditionally by FlexRow and FlexCol, so it may use hooks
+function renderFlex(type: string, p: FullFlexProps) {
+    const root = useWidgetStyle(type, p);
+    const gap = typeof p.gap === 'number' ? `${p.gap}px` : p.gap;
+    return (
+        <div {...p.htmlDiv} {...root} id={p.id} style={gap === undefined ? root.style : { ...root.style, gap }}>
+            {p.children}
+        </div>
+    );
+}

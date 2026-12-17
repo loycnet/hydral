@@ -12,6 +12,8 @@ export default defineConfig({
         alias: [
             { find: /^@holders\/core$/, replacement: coreSource('index.ts') },
             { find: /^@holders\/core\/css$/, replacement: coreSource('css/index.ts') },
+            { find: /^@holders\/core\/react$/, replacement: coreSource('react/index.ts') },
+            { find: /^@holders\/core\/mobx$/, replacement: coreSource('mobx.ts') },
         ],
     },
     test: {

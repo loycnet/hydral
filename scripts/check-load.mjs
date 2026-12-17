@@ -6,20 +6,25 @@ import { strict as assert } from 'node:assert';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const expectedFunctions = {
-    '@holders/core': ['hold', 'holdValue', 'holdProp'],
-    '@holders/core/css': ['StyleEngine', 'parseSelector'],
-    '@holders/html': ['TextBox', 'CheckBox', 'Slider'],
+const expectedExports = {
+    '@holders/core': ['hold', 'holdValue', 'holdProp', 'Unit', 'Message'],
+    '@holders/core/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets'],
+    '@holders/core/react': ['installHead', 'e', 'reactive', 'useField'],
+    '@holders/core/mobx': ['mobxReactivityAdapter'],
+    '@holders/html': ['TextBox', 'CheckBox', 'htmlHead', 'installTheme'],
 };
 
-for (const [packageName, functionNames] of Object.entries(expectedFunctions)) {
+for (const [packageName, names] of Object.entries(expectedExports)) {
     const loaded = { import: await import(packageName), require: require(packageName) };
     for (const [how, module] of Object.entries(loaded)) {
-        for (const name of functionNames) {
-            assert.equal(typeof module[name], 'function', `${how} '${packageName}' should give ${name}`);
+        for (const name of names) {
+            assert.notEqual(module[name], undefined, `${how} '${packageName}' should give ${name}`);
         }
     }
 }
 assert.equal(require('@holders/core').hold(7).get(), 7, 'the CommonJS build should work, too');
+const { e, installHead } = require('@holders/core/react');
+installHead(require('@holders/html').htmlHead);
+assert.equal(e.TextBox, require('@holders/html').TextBox, 'the CommonJS head should install');
 
-console.log(`check-load: ${Object.keys(expectedFunctions).join(', ')} load with import and require`);
+console.log(`check-load: ${Object.keys(expectedExports).join(', ')} load with import and require`);

@@ -4,6 +4,9 @@
 export type Holder<T, TSet = T> = {
   get: () => T;
   set: (newValue: TSet) => void;
+  /** The name of the held value, e.g. the property name for holders made by `holdProps`.
+   *  Widgets use it to find their validation messages (see `ValidationIssues`). */
+  readonly name?: string;
 }
 
 /** A wrapper around a value. It's like Holder<T, TSet> except that the `set` 
@@ -11,6 +14,8 @@ export type Holder<T, TSet = T> = {
 export type HolderGet<T, TSet = T> = {
   get: () => T;
   set?: (newValue: TSet) => void;
+  /** The name of the held value; see `Holder.name`. */
+  readonly name?: string;
 }
 
 /** Maps an interface to a collection of Holders. For example,
@@ -34,6 +39,20 @@ export type Holders<Model> = {
  */
 export type OnChanging<This, T, Name> = 
   (this: This, newValue: T, oldValue: T, attr: Name) => T|void;
+
+/** Options of `holdProp`, `holdProps` and `holdAllProps`. */
+export interface HoldOptions<This, T, Name> {
+  /** Text placed before each property name to form the holder's `name`, such as
+   *  `'hydraulics.'`, so that widgets find validation messages about a nested object. */
+  prefix?: string;
+  /** Called when `set()` is called; see the documentation of `OnChanging`. */
+  onChanging?: OnChanging<This, T, Name>;
+  /** If true, changes are not written immediately but only after `onChanging` is called,
+   *  and only if the new value is !== the current value. */
+  delayedWrite?: boolean;
+  /** The value of `this` inside `onChanging` (the model by default). */
+  onChangingThis?: This;
+}
 
 // Save memory by storing the `delayedWrite` bit on the prototype, not each instance
 let EagerValueHolder = NewValueHolderClass(false);
@@ -108,7 +127,8 @@ function NewPropHolderClass<M, Props extends keyof M, This>(
   model: M,
   onChange: OnChanging<This, M[Props], Props>|undefined,
   delayedWrite: boolean|undefined,
-  onChangeThis: This)
+  onChangeThis: This,
+  prefix = '')
   : PropHolder_<M, Props>
 {
   class PropHolder implements Holder<M[Props]>
@@ -116,6 +136,11 @@ function NewPropHolderClass<M, Props extends keyof M, This>(
     model() { return model; } // to help users debug
     
     constructor(public attr: Props) { }
+
+    // A getter, so that the prefix is concatenated only when a widget asks for the name
+    get name() {
+      return prefix + String(this.attr);
+    }
     
     get() {
       return this.model()[this.attr];
@@ -168,13 +193,15 @@ function NewPropHolderClass<M, Props extends keyof M, This>(
  */
 export function holdProp<M, Attr extends keyof M>      (model: M, attr: Attr, onChanging?: OnChanging<M, M[Attr], Attr> | undefined, delayedWrite?: boolean): Holder<M[Attr]>;
 export function holdProp<M, Attr extends keyof M, This>(model: M, attr: Attr, onChanging?: OnChanging<This, M[Attr], Attr> | undefined, delayedWrite?: boolean, onChangingThis?: This): Holder<M[Attr]>;
+export function holdProp<M, Attr extends keyof M, This = M>(model: M, attr: Attr, options: HoldOptions<This, M[Attr], Attr>): Holder<M[Attr]>;
 export function holdProp<M, Attr extends keyof M, This>(model: M, attr: Attr, 
-  onChanging?: OnChanging<This, M[Attr], Attr> | undefined,
+  onChanging?: OnChanging<This, M[Attr], Attr> | HoldOptions<This, M[Attr], Attr> | undefined,
   delayedWrite?: boolean,
   onChangingThis?: This
   ): Holder<M[Attr]>
 {
-  return new (NewPropHolderClass(model, onChanging, delayedWrite, onChangingThis || model as any))(attr);
+  const o = getHoldOptions(onChanging, delayedWrite, onChangingThis);
+  return new (NewPropHolderClass(model, o.onChanging, o.delayedWrite, o.onChangingThis || model as any, o.prefix))(attr);
 }
 
 type SetStateAction<S> = S | ((prevState: S) => S);
@@ -207,6 +234,10 @@ function NewStateHolderClass<C extends Component<State>, Attrs extends keyof Sta
     component() { return component; } // debugging helper
     
     constructor(public readonly attr: Attrs) { }
+
+    get name() {
+      return String(this.attr);
+    }
     
     get() {
       return this.component().state[this.attr];
@@ -274,15 +305,17 @@ export function holdStates<C extends Component<State>, Attr extends keyof State,
  **/
 export function holdProps<M, Props extends keyof M>      (model: M, propNames: Props[], onChange?: OnChanging<M, M[Props], Props>, delayedWrite?: boolean) : { [P in Props]-?: Holder<M[P]> };
 export function holdProps<M, Props extends keyof M, This>(model: M, propNames: Props[], onChange?: OnChanging<This, M[Props], Props>, delayedWrite?: boolean, onChangeThis?: This) : { [P in Props]-?: Holder<M[P]> };
+export function holdProps<M, Props extends keyof M, This = M>(model: M, propNames: Props[], options: HoldOptions<This, M[Props], Props>) : { [P in Props]-?: Holder<M[P]> };
 export function holdProps<M, Props extends keyof M, This>
   (model: M,
    propNames: Props[],
-   onChange?: OnChanging<M, M[Props], Props>,
+   onChange?: OnChanging<This, M[Props], Props> | HoldOptions<This, M[Props], Props>,
    delayedWrite?: boolean,
    onChangeThis?: This):
   { [P in Props]-?: Holder<M[P]> }
 {
-  let HolderClass = NewPropHolderClass(model, onChange, delayedWrite, onChangeThis || model as any);
+  const o = getHoldOptions(onChange, delayedWrite, onChangeThis);
+  let HolderClass = NewPropHolderClass(model, o.onChanging, o.delayedWrite, o.onChangingThis || model as any, o.prefix);
   return propNames.reduce((out, k) => (out[k] = new HolderClass(k), out), {} as { [P in Props]-?: Holder<M[P]> });
 }
 
@@ -291,12 +324,24 @@ export function holdProps<M, Props extends keyof M, This>
  *  as `holdProps` except that the `propNames` parameter is left out. */
 export function holdAllProps<M extends {}, This>(model: M, onChange?: (<A extends keyof M> (this: M, newValue: M[A], oldValue: M[A], attr: A) => M[A]|void), delayedWrite?: boolean): Holders<M>;
 export function holdAllProps<M extends {}, This>(model: M, onChange?: (<A extends keyof M> (this: This, newValue: M[A], oldValue: M[A], attr: A) => M[A]|void), delayedWrite?: boolean, onChangeThis?: This): Holders<M>;
+export function holdAllProps<M extends {}, This = M>(model: M, options: HoldOptions<This, M[keyof M], keyof M>): Holders<M>;
 export function holdAllProps<M extends {}, This>
   (model: M,
-   onChange?: (<A extends keyof M> (this: This, newValue: M[A], oldValue: M[A], attr: A) => M[A]|void),
+   onChange?: (<A extends keyof M> (this: This, newValue: M[A], oldValue: M[A], attr: A) => M[A]|void)
+              | HoldOptions<This, M[keyof M], keyof M>,
    delayedWrite?: boolean,
    onChangeThis?: This
   ): Holders<M>
 {
-  return holdProps(model, Object.keys(model) as (keyof M)[], onChange, delayedWrite, onChangeThis || model as any);
+  const o = getHoldOptions(onChange, delayedWrite, onChangeThis);
+  return holdProps(model, Object.keys(model) as (keyof M)[], { ...o, onChangingThis: o.onChangingThis || model as any });
+}
+
+/** Accepts either the old positional arguments or a `HoldOptions` object. */
+function getHoldOptions<This, T, Name>(
+  onChangingOrOptions: OnChanging<This, T, Name> | HoldOptions<This, T, Name> | undefined,
+  delayedWrite: boolean | undefined, onChangingThis: This | undefined): HoldOptions<This, T, Name>
+{
+  return typeof onChangingOrOptions === 'object' && onChangingOrOptions !== null ? onChangingOrOptions
+    : { onChanging: onChangingOrOptions, delayedWrite, onChangingThis };
 }

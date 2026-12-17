@@ -1,0 +1,89 @@
+import { holdValue } from '@holders/core';
+import { e, installHead, m, type FullFieldFrameProps } from '@holders/core/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
+import { afterEach, describe, expect, test } from 'vitest';
+
+import { describeHeadConformance } from '../../../test-kit/headConformance.js';
+import { htmlHead } from './head.js';
+import { installTheme } from './styling.js';
+
+describeHeadConformance('HTML head', htmlHead);
+
+describe('HTML head', () => {
+    afterEach(() => {
+        cleanup();
+        installHead(htmlHead);
+    });
+
+    test('T16: replacing m.Field changes the frame of every editor', () => {
+        const MyField = (p: FullFieldFrameProps) => <div data-testid="my-field">{p.children}</div>;
+        installHead(htmlHead, { m: { Field: MyField } });
+        render(<><e.TextBox value={holdValue('a')}/><e.CheckBox value={holdValue(true)}/></>);
+        expect(screen.getAllByTestId('my-field')).toHaveLength(2);
+    });
+
+    test('widget roots get type classes, states and the user class', () => {
+        const { container } = render(<e.TextBox className="wide" value={{ get: () => 'a' }}/>);
+        const root = container.firstElementChild!;
+        expect(root.className).toBe('h-Field h-TextBox wide');
+        expect(root.getAttribute('data-state')).toBe('read-only label-left');
+    });
+
+    test('a flat style is inline; a style with nested rules becomes a generated class', () => {
+        const { container } = render(<>
+            <m.Button style={{ color: 'red' }}>Flat</m.Button>
+            <m.Button style={{ color: 'red', '&:hover': { color: 'blue' } }}>Nested</m.Button>
+        </>);
+        const [flat, nested] = [...container.querySelectorAll('button')];
+        expect([flat.style.color, flat.className]).toEqual(['red', 'h-Button']);
+        const generated = nested.className.split(' ')[1];
+        expect(generated).toMatch(/^h_/);
+        expect(document.getElementById('holders-node-styles')!.textContent)
+            .toContain(`.${generated}:hover {\n  color: blue;\n}`);
+    });
+
+    test('the default sheet and themes are compiled into layers', () => {
+        render(<m.Button>Go</m.Button>);
+        const uninstall = installTheme({ Button: { color: 'green' } });
+        const css = document.getElementById('holders-sheets')!.textContent!;
+        const layer = css.match(/^@layer holders-head, (holders-theme-\d+);/)?.[1];
+        expect(layer).toBeTruthy();
+        expect(css).toContain(`@layer ${layer} {\n.h-Button {\n  color: green;`);
+        uninstall();
+        expect(document.getElementById('holders-sheets')!.textContent).not.toContain(layer);
+    });
+
+    test('Regression_2026_12_ThemeRemovalPreservesIndependentLayers', () => {
+        const removeFirst = installTheme({ Button: { color: 'red' } });
+        const removeSecond = installTheme({ Button: { color: 'blue' } });
+        removeFirst();
+        const removeThird = installTheme({ Button: { color: 'green' } });
+        const css = document.getElementById('holders-sheets')!.textContent!;
+        const layers = [...css.matchAll(/@layer (holders-theme-\d+) \{/g)].map(match => match[1]);
+        expect(new Set(layers).size).toBe(2);
+        removeFirst();
+        expect(document.getElementById('holders-sheets')!.textContent).toContain('color: green;');
+        removeSecond();
+        removeThird();
+    });
+
+    test('Regression_2026_12_R1: Slider refuses fractions when `integer`', () => {
+        const level = holdValue(1);
+        render(<e.Slider label="Level" value={level} step={0.5} integer/>);
+        fireEvent.change(screen.getByLabelText('Level'), { target: { value: '1.5' } });
+        expect(screen.getByText('Please enter a whole number')).toBeTruthy();
+        expect(level.get()).toBe(1);
+    });
+
+    test("Regression_2026_12_R3: the app's htmlInput ref and onChange still work", () => {
+        const ref = createRef<HTMLInputElement>();
+        const typed: string[] = [];
+        render(<>
+            <e.NumberBox label="Count" value={holdValue(1)} htmlInput={{ ref }}/>
+            <e.TextBox label="Name" value={holdValue('')} htmlInput={{ onChange: ev => typed.push(ev.target.value) }}/>
+        </>);
+        fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ann' } });
+        expect([ref.current, typed]).toEqual([screen.getByLabelText('Count'), ['Ann']]);
+    });
+});

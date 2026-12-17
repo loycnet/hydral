@@ -2,8 +2,8 @@
 
 This repo is an npm workspace holding the `@holders/*` packages; each folder is named after its package:
 
-- `@holders/core`: `src/holders.ts` defines `Holder<T>` (a wrapper around a value with `get()` and `set()`) and functions that create holders (`holdValue`, `holdProp`, `holdProps`, `holdStates`, `holdState`). `src/css/` is a CSS engine for heads that do not render with a browser's CSS; it is imported separately, as `@holders/core/css`, and docs/css-engine.md describes what it supports.
-- `@holders/html`: `src/basic-forms.tsx` defines HTML form elements bound to holders (`TextBox`, `TextArea`, `CheckBox`, `Radio`, `Slider`, ...). `demo/` is a demo page: run `npm run build`, then `npm run demo -w @holders/html`.
+- `@holders/core`: `src/holders.ts` defines `Holder<T>` (a wrapper around a value with `get()` and `set()`) and functions that create holders (`holdValue`, `holdProp`, `holdProps`, `holdStates`, `holdState`); it also has validation messages, units and number parsing. Subpaths: `@holders/core/react` (widget contracts, the `e`/`c`/`m` widget registries, contexts, hooks and the head-neutral behavior of editors; see docs/widgets.md), `@holders/core/mobx` (a MobX reactivity adapter) and `@holders/core/css` (a CSS engine for heads that do not render with a browser's CSS, and a compiler to CSS for those that do; see docs/css-engine.md).
+- `@holders/html`: the HTML head, which renders the widgets as HTML elements (`TextBox`, `NumberBox`, `CheckBox`, `Select`, ...), styled by `src/defaults.ts`. `demo/` is a demo page: run `npm run build`, then `npm run demo -w @holders/html`. `test-kit/headConformance.tsx` holds tests that every head must pass.
 
 The root package.json is a private workspace root that is never published. In the root, `npm run build`, `npm run typecheck`, `npm test` and `npm run check-load` (which loads the built packages with both `import` and `require`) cover every package. Each package builds to `dist/esm` and `dist/cjs` via `scripts/build-package.mjs`.
 

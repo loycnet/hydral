@@ -39,3 +39,83 @@ As a result:
   TypeScript 5.9 rejects bundler resolution with CommonJS output. TypeScript 7.0 is out, but it
   has removed node10 and accepts bundler instead (tested with 7.0.2), so upgrading means changing
   one flag in `scripts/build-package.mjs`.
+
+## 2026-12-17: widget contracts, registries and the HTML head
+
+These settled the design in widgets.md. Questions are condensed; answers are quoted.
+
+> **D7.** Build the milestones (M1 core and form controls, M2 popups and dialogs, M3 layout, M4
+> lists) for both heads in turn, or all for one head first?
+>
+> "Better to do M1..M4 all for one head, I think, rather than say interleaving between html and
+> mui work. Do html first."
+>
+> **D8.** Replace basic-forms.tsx, or keep it as a legacy module?
+>
+> "replace entirely, but use for inspiration/ideas/guidance"
+>
+> **D9.** Should the HTML head compile style objects to CSS (P5), or ship a plain CSS file (P6)?
+>
+> "OK do P5: compile even in HTML"
+>
+> **D10.** Put the core's React code in its main entry, or in a subpath?
+>
+> "yes have a peer dependency. I didn't even realize separating out the react code was an
+> option―it would be a good idea though, insofar as it doesn't bloat up code size."
+>
+> **D11.** Build the MUI head's NumberBox on MUI's `NumberField` or on `TextField`?
+>
+> "build on MUI `TextField` if needed for consistent behavior across heads (otherwise
+> NumberField is better)"
+>
+> **D12.** Does each head choose its own default label placement?
+>
+> "each head chooses its own default label placement"
+>
+> **D13.** Include a MobX reactivity adapter now?
+>
+> "yes include it"
+>
+> **D14.** Names of the flat and the nested style types?
+>
+> "I still prefer `StyleProps`/`StyleProperties`"
+>
+> **D15.** Registry names?
+>
+> "yes `e`, `c`, `m`"
+>
+> **P8.** Separate contexts for read-only, tooltip mode and label placement, instead of one
+> options context?
+>
+> "Re UIOptions: I'm skeptical. Often one just wants to make things readonly in a region, or just
+> change the tooltip mode in one place." Then: "P8: yes"
+>
+> **P11.** How do editors find their validation messages?
+>
+> "perhaps it's best if Holder<T> has only get, set and name; user can use IssueScope where
+> applicable and `name: prefix + propName` where not applicable (via optional argument to
+> holdProps) ― here I'm inclined to keep the old `prefix` rather than `outerName`"
+>
+> **P14.** How are head-specific props named?
+>
+> "`htmlInput: { autoComplete }` is more compact for end-user and probably more performant so I
+> think I prefer that. I think that the `html`/`head` prefix (or suffix?) should be the default
+> naming scheme but if it is anticipated that other heads might support it then removing the
+> prefix could be justified... one more thing: user should be able to get extra props using
+> `import type` so bundling is unaffected."
+>
+> **Q4.** Should a user's `className` add to or replace the default class?
+>
+> "Add is OK"
+
+Also settled in the same discussion:
+
+- Validation messages have the fields of Barreleye's TS `Message` (`message`, `severity`,
+  `shortMessage`, `context`).
+- `TextEditorProps` became `StringEditorProps`, because a "text editor" might be a fancier
+  widget; the adornment props are `atStart` and `atEnd`.
+- `decimals` on a `Unit` means what Barreleye's `roundToDisplay` means, including fractional
+  values.
+- Decided without asking (revisit if wrong): push buttons of which one is pressed are a
+  `SegmentedControl`, distinct from `RadioGroup`; `@holders/core/react` and the heads require
+  React 18 or later, for `useId`.

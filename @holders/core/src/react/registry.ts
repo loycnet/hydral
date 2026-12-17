@@ -1,0 +1,72 @@
+import type { ReactNode } from 'react';
+
+import type {
+    CheckBoxProps, FullButtonProps, FullFieldFrameProps, FullFlexProps, FullInfoTipProps, NumberBoxProps,
+    RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
+} from './contracts.js';
+
+// The widget registries. Head-neutral code renders `<e.TextBox .../>`, and the widgets of the head
+// that `installHead()` installed appear. Library widgets also reach each other through these
+// registries, so that replacing an entry (`e.TextBox = MyTextBox`) affects every widget that
+// uses it. Each registry's type is an interface, so packages can add entries by augmenting it;
+// added entries should be optional, since not every head provides them.
+
+/** Widgets that edit a value in a holder. */
+export interface Editors {
+    TextBox<T = string>(props: TextBoxProps<T>): ReactNode;
+    TextArea<T = string>(props: TextAreaProps<T>): ReactNode;
+    NumberBox<T extends number | undefined = number>(props: NumberBoxProps<T>): ReactNode;
+    Slider<T extends number | undefined = number>(props: SliderProps<T>): ReactNode;
+    CheckBox(props: CheckBoxProps): ReactNode;
+    Switch(props: SwitchProps): ReactNode;
+    RadioGroup<T>(props: RadioGroupProps<T>): ReactNode;
+    SegmentedControl<T>(props: SegmentedControlProps<T>): ReactNode;
+    Select<T>(props: SelectProps<T>): ReactNode;
+}
+
+/** Widgets that contain and arrange other widgets. */
+export interface Containers {
+    FlexRow(props: FullFlexProps): ReactNode;
+    FlexCol(props: FullFlexProps): ReactNode;
+}
+
+/** Other widgets. */
+export interface Misc {
+    Button(props: FullButtonProps): ReactNode;
+    /** The frame around an editor's control: its label, adornments, InfoTip and message. */
+    Field(props: FullFieldFrameProps): ReactNode;
+    InfoTip(props: FullInfoTipProps): ReactNode;
+}
+
+/** The widgets of a head, for `installHead()`. */
+export interface Head {
+    e?: Partial<Editors>;
+    c?: Partial<Containers>;
+    m?: Partial<Misc>;
+}
+
+export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox', 'Slider', 'CheckBox', 'Switch',
+                                             'RadioGroup', 'SegmentedControl', 'Select']);
+export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol']);
+export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip']);
+
+/** Puts a head's widgets in the registries. When several heads are given, later ones replace
+ *  entries of earlier ones, so `installHead(htmlHead, { e: { TextBox: MyTextBox } })` works. */
+export function installHead(...heads: Head[]): void {
+    for (const head of heads) {
+        Object.assign(e, head.e);
+        Object.assign(c, head.c);
+        Object.assign(m, head.m);
+    }
+}
+
+/** Makes a registry whose entries throw until a head is installed. */
+function makeRegistry<R>(registryName: string, names: ReadonlyArray<keyof R & string>): R {
+    const entries: Partial<Record<string, () => never>> = {};
+    for (const name of names) {
+        entries[name] = () => {
+            throw new Error(`${registryName}.${name} is missing: call installHead() with a head such as htmlHead`);
+        };
+    }
+    return entries as R;
+}

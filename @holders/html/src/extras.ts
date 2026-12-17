@@ -1,0 +1,30 @@
+import type { ComponentPropsWithRef, CSSProperties } from 'react';
+
+// Props that only the HTML head supports. Their names start with `html`, so that other heads
+// ignore them and cannot collide with them (see docs/widgets.md). These declarations are types
+// only: `import type { HtmlInputProps } from '@holders/html'` makes them available to code that
+// does not otherwise depend on this head, without bundling it.
+
+/** Attributes for an `<input>`, such as `autoComplete`, and a `ref` to it. */
+export type HtmlInputProps = ComponentPropsWithRef<'input'>;
+export type HtmlTextAreaProps = ComponentPropsWithRef<'textarea'>;
+export type HtmlSelectProps = ComponentPropsWithRef<'select'>;
+export type HtmlButtonProps = ComponentPropsWithRef<'button'>;
+export type HtmlDivProps = ComponentPropsWithRef<'div'>;
+
+declare module '@holders/core/css' {
+    /** In the HTML head, style objects accept every CSS property that React knows. */
+    interface ExtraStyleProps extends CSSProperties {}
+}
+
+declare module '@holders/core/react' {
+    interface TextBoxExtras { htmlInput?: HtmlInputProps }
+    interface TextAreaExtras { htmlTextArea?: HtmlTextAreaProps }
+    interface NumberBoxExtras { htmlInput?: HtmlInputProps }
+    interface SliderExtras { htmlInput?: HtmlInputProps }
+    interface CheckBoxExtras { htmlInput?: HtmlInputProps }
+    interface SwitchExtras { htmlButton?: HtmlButtonProps }
+    interface SelectExtras { htmlSelect?: HtmlSelectProps }
+    interface ButtonExtras { htmlButton?: HtmlButtonProps }
+    interface FlexExtras { htmlDiv?: HtmlDivProps }
+}
