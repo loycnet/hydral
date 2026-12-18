@@ -1,6 +1,7 @@
 import type { JSXElementConstructor, ReactElement, ReactNode } from 'react';
 
 import type { WidgetProps } from './contracts.js';
+import type { SvgGradient } from './svgGradients.js';
 
 /** SVG lengths can be numbers in user units or strings such as "50%". */
 export type SvgLength = number | string;
@@ -15,12 +16,23 @@ type Center = { cx?: SvgLength; cy?: SvgLength };
 type Radii = { rx?: SvgLength; ry?: SvgLength };
 type Endpoints = { x1?: SvgLength; y1?: SvgLength; x2?: SvgLength; y2?: SvgLength };
 
+/** A color, a reference such as `url(#water)`, or an inline gradient. */
+export type SvgPaint = string | SvgGradient;
+
+/** A click or tap. Coordinates are relative to the document or native root, in layout pixels. */
+export interface SvgClickEvent {
+    readonly pageX: number;
+    readonly pageY: number;
+    /** Skip the remaining handlers on enclosing groups and the surface. */
+    stopPropagation(): void;
+}
+
 interface Paint {
     color?: string;
-    fill?: string;
+    fill?: SvgPaint;
     fillOpacity?: SvgLength;
     fillRule?: Rule;
-    stroke?: string;
+    stroke?: SvgPaint;
     strokeWidth?: SvgLength;
     strokeOpacity?: SvgLength;
     strokeLinecap?: 'butt' | 'round' | 'square';
@@ -30,8 +42,8 @@ interface Paint {
     strokeDashoffset?: SvgLength;
     opacity?: SvgLength;
     pointerEvents?: 'auto' | 'none';
-    /** Called on click or tap. */
-    onClick?(): void;
+    /** Called on click or tap, starting at the hit element and bubbling up to the surface. */
+    onClick?(event: SvgClickEvent): void;
 }
 
 /** The drawing surface participates in widget layout and styling. Inside it, use SVG attributes. */

@@ -1,6 +1,6 @@
-import { reactive, type SvgElements, type SvgProps, type SvgShapeProps } from '@holders/core/react';
-import type { JSXElementConstructor } from 'react';
-import { Platform, type ViewProps } from 'react-native';
+import { reactive, useSvgPaint, type SvgElements, type SvgProps, type SvgShapeProps } from '@holders/core/react';
+import { createContext, useContext, type JSXElementConstructor, type ReactElement } from 'react';
+import { Platform, type GestureResponderEvent, type ViewProps } from 'react-native';
 import * as S from 'react-native-svg';
 
 import { useWidgetStyle } from './styling.js';
@@ -14,7 +14,9 @@ export const Svg = reactive(function Svg(p: SvgProps) {
         nativeID: id, accessibilityLabel: label, accessible: !!label && !hidden,
         accessibilityElementsHidden: hidden, importantForAccessibility: hidden ? 'no-hide-descendants' : undefined,
     };
-    return <S.Svg color={root.font.color} {...attrs} {...accessibility} style={root.view} onPress={onClick}/>;
+    const paint = useSvgPaint(p);
+    return usePress(p, onPress =>
+        <S.Svg color={root.font.color} {...attrs} {...paint} {...accessibility} style={root.view} onPress={onPress}/>);
 });
 
 /** The SVG children installed by nativeHead. */
@@ -27,9 +29,36 @@ export const nativeSvg: SvgElements = {
     LinearGradient: S.LinearGradient, RadialGradient: S.RadialGradient, Stop: S.Stop,
 };
 
-/** Adapts `onClick` to `onPress` so react-native-svg handles hit testing for each shape. */
-function makeShape<P extends SvgShapeProps>(Shape: JSXElementConstructor<Omit<P, 'onClick'> & { onPress?(): void }>) {
-    return function ShapeWithClick({ onClick, ...attrs }: P) {
-        return <Shape {...attrs} onPress={onClick}/>;
+type Press = (event: GestureResponderEvent) => void;
+/** The nearest SVG ancestor with a click handler. */
+const ParentPress = createContext<Press | undefined>(undefined);
+
+type NativeShapeProps<P> = Omit<P, 'onClick' | 'fill' | 'stroke'> & {
+    fill?: string;
+    stroke?: string;
+    onPress?: Press;
+};
+
+/** Adapts a react-native-svg shape to the shared paints and click handlers. */
+function makeShape<P extends SvgShapeProps>(Shape: JSXElementConstructor<NativeShapeProps<P>>) {
+    return function ShapeWithClick(p: P) {
+        const { onClick, fill, stroke, ...attrs } = p;
+        return usePress(p, onPress =>
+            <Shape {...attrs} fill={fill?.toString()} stroke={stroke?.toString()} onPress={onPress}/>);
     };
+}
+
+/** Forwards a native responder's press to enclosing handlers. Browsers already bubble clicks. */
+function usePress(p: SvgProps | SvgShapeProps, render: (onPress?: Press) => ReactElement) {
+    const { onClick } = p;
+    const parent = useContext(ParentPress);
+    const press: Press | undefined = onClick && (event => {
+        const { pageX, pageY } = event.nativeEvent;
+        onClick({ pageX, pageY, stopPropagation: () => event.stopPropagation() });
+        if (!event.isPropagationStopped())
+            parent?.(event);
+    });
+    // Keep the provider mounted when a handler changes so descendants retain their state.
+    return Platform.OS === 'web' || !('children' in p) ? render(press) :
+        <ParentPress.Provider value={press ?? parent}>{render(press)}</ParentPress.Provider>;
 }

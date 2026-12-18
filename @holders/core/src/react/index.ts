@@ -5,6 +5,7 @@ export * from './hooks.js';
 export * from './reactivity.js';
 export * from './registry.js';
 export type * from './svg.js';
+export * from './svgGradients.js';
 export * from './messageBox.js';
 export * from './navigation.js';
 export * from './dragging.js';

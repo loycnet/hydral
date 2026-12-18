@@ -1,4 +1,4 @@
-import { installHead, m, s, type Head } from '@holders/core/react';
+import { installHead, linearGradient, m, radialGradient, s, SvgGradients, type Head } from '@holders/core/react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
@@ -48,6 +48,76 @@ export function describeSvgConformance(head: Head) {
             const use = container.querySelector('use')!;
             expect(['href', 'clip-path', 'mask', 'fill'].map(name => use.getAttribute(name)))
                 .toEqual(['#wave', 'url(#tank)', 'url(#spot)', 'url(#water)']);
+        });
+
+        test('a drawing shares inline gradients across paints, through groups, fragments and arrays', () => {
+            const water = linearGradient('blue', 'cyan', 'white');
+            const draw = () => <m.Svg stroke={water}>
+                <><s.G fill={water}>
+                    {[1, 2].map(r => <s.Circle key={r} r={r} fill={water}/>)}
+                </s.G></>
+                <s.Rect stroke={radialGradient('lime', 'green')}/>
+            </m.Svg>;
+            const { container } = render(<>{draw()}{draw()}</>);
+            const ids = new Set<string>();
+            for (const svg of container.querySelectorAll('svg')) {
+                const linear = svg.querySelector('defs linearGradient')!;
+                const radial = svg.querySelector('defs radialGradient')!;
+                ids.add(linear.id);
+                ids.add(radial.id);
+                expect(svg.querySelectorAll('linearGradient')).toHaveLength(1);
+                expect([...linear.querySelectorAll('stop')].map(stop =>
+                    [stop.getAttribute('offset'), stop.getAttribute('stop-color')]))
+                    .toEqual([['0', 'blue'], ['0.5', 'cyan'], ['1', 'white']]);
+                expect(svg.getAttribute('stroke')).toBe(`url(#${linear.id})`);
+                for (const shape of svg.querySelectorAll('g, circle'))
+                    expect(shape.getAttribute('fill')).toBe(`url(#${linear.id})`);
+                expect(svg.querySelector('rect')!.getAttribute('stroke')).toBe(`url(#${radial.id})`);
+            }
+            expect(ids.size).toBe(4);
+        });
+
+        test('custom components can define gradients inside their own JSX', () => {
+            const { container } = render(<m.Svg><Lamp/></m.Svg>);
+            const id = container.querySelector('radialGradient')!.id;
+            expect(container.querySelector('circle')!.getAttribute('fill')).toBe(`url(#${id})`);
+
+            function Lamp() {
+                return <SvgGradients><s.Circle r={5} fill={radialGradient('white', 'gold')}/></SvgGradients>;
+            }
+        });
+
+        test('switching between solid and gradient paints keeps the shape and removes unused definitions', () => {
+            const draw = (color?: string) => <m.Svg>
+                <s.Circle r={5}/>
+                <s.Path d="M0 0L20 10" stroke={color ? linearGradient('red', color) : 'black'}/>
+            </m.Svg>;
+            const { container, rerender } = render(draw());
+            const path = container.querySelector('path')!;
+            rerender(draw('blue'));
+            expect(container.querySelector('path')).toBe(path);
+            expect(container.querySelector('stop:last-child')!.getAttribute('stop-color')).toBe('blue');
+            rerender(draw('green'));
+            expect(container.querySelector('stop:last-child')!.getAttribute('stop-color')).toBe('green');
+            rerender(draw());
+            expect(container.querySelector('defs')).toBeNull();
+            expect(container.querySelector('path')).toBe(path);
+            expect(path.getAttribute('stroke')).toBe('black');
+        });
+
+        test('clicks carry page coordinates and bubble until stopped', () => {
+            const clicks: string[] = [];
+            const { container } = render(
+                <m.Svg onClick={() => clicks.push('surface')}>
+                    <s.G onClick={event => {
+                        clicks.push('group');
+                        event.stopPropagation();
+                    }}>
+                        <s.Path d="M0 0L20 10" onClick={e => clicks.push(`${e.pageX},${e.pageY}`)}/>
+                    </s.G>
+                </m.Svg>);
+            fireEvent.click(container.querySelector('path')!, { clientX: 12, clientY: 34 });
+            expect(clicks).toEqual(['12,34', 'group']);
         });
 
         test('each shape responds to its own click and updates when its props change', () => {

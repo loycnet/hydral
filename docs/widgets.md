@@ -52,7 +52,9 @@ use the `s` registry and the same attributes you would write in React's inline S
 this tank toggles between two levels when you tap the water or the empty space above it.
 
 ```tsx
-import { m, s, useHeldState } from '@holders/core/react';
+import { linearGradient, m, s, useHeldState } from '@holders/core/react';
+
+const water = linearGradient('#0369a1', '#38bdf8', '#0369a1');
 
 function Tank() {
     const level = useHeldState(30);
@@ -61,7 +63,7 @@ function Tank() {
         <m.Svg width={120} height={100} viewBox="0 0 120 100" aria-label={`Tank ${height}% full`}>
             <s.G onClick={() => level.set(100 - height)}>
                 <s.Rect width={120} height={100} fill="#e2e8f0"/>
-                <s.Rect y={100 - height} width={120} height={height} fill="#0284c7"/>
+                <s.Rect y={100 - height} width={120} height={height} fill={water}/>
             </s.G>
         </m.Svg>
     );
@@ -71,8 +73,7 @@ function Tank() {
 The HTML head installs tag names directly, so React renders `<s.Rect/>` as `<rect/>` without a
 component per shape. The Native head uses `react-native-svg`. Install `react-native-svg@^15.16.2`
 in the app and rebuild the native app after linking it. Both heads install the drawing elements
-with the rest of the head. In Native, `onClick` maps to `onPress`. Each renderer does its own hit
-testing. Use explicit dimensions on the surface for consistent sizing.
+with the rest of the head. Use explicit dimensions on the surface for consistent sizing.
 
 The shared subset in `SvgElementProps` includes
 
@@ -81,9 +82,43 @@ The shared subset in `SvgElementProps` includes
 - `Defs`, `Symbol`, `Use`, `ClipPath`, `Mask` and `Pattern`
 - `LinearGradient`, `RadialGradient` and `Stop`
 
-Use `fill="url(#water)"` for a paint defined with `id="water"` and `href="#wave"` to reuse a
-path with `id="wave"`. Keep IDs unique across the page, including repeated instances of a
-drawing. Put stops directly inside gradients so `react-native-svg` can read their props.
+### Gradients
+
+Pass two or more colors to `linearGradient` (left to right) or `radialGradient` (center out).
+Both space the colors evenly. Use the result as `fill` or `stroke`. Reusing the same value
+shares one definition within a drawing. Each instance of the drawing gets its own IDs.
+
+To keep the HTML tags lightweight, `m.Svg` looks for gradients in the JSX you pass it, including
+arrays, fragments and nested groups. It can only see gradients passed as `fill` or `stroke`.
+If a component creates a gradient or receives it through another prop, wrap the shapes it
+returns in `SvgGradients` from `@holders/core/react` so they get their own definitions.
+
+```tsx
+function Lamp() {
+    return (
+        <SvgGradients>
+            <s.Circle r={10} fill={radialGradient('white', 'gold')}/>
+        </SvgGradients>
+    );
+}
+```
+
+For custom directions, offsets or stop opacities, define a gradient in `s.Defs` and use
+`fill="url(#water)"` for a paint with `id="water"`. Put stops directly inside gradients so
+`react-native-svg` can read their props. Use `href="#wave"` to reuse a path with `id="wave"`.
+Keep explicit IDs unique across the page, including repeated instances of a drawing.
+
+### Clicks and taps
+
+The browser or `react-native-svg` decides which shape was hit. Its `onClick(event: SvgClickEvent)`
+handler runs first, followed by handlers on enclosing groups and the surface. Call
+`event.stopPropagation()` to skip the remaining handlers. Native forwards a single `onPress`
+to the enclosing handlers because React Native selects one responder for the press.
+
+`event.pageX` and `event.pageY` are layout coordinates measured from the top left of the
+document on the web or the root view on Native. They stay in that coordinate system even
+when you scale the drawing with a `viewBox` or transform a group. A handler can still take
+no arguments, as in the tank example.
 
 ## Contracts
 

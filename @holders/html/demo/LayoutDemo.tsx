@@ -1,4 +1,4 @@
-import { c, e, m, reactive, s, useHeldState, type ScrollerAdornment } from '@holders/core/react';
+import { c, e, linearGradient, m, reactive, s, useHeldState, type ScrollerAdornment } from '@holders/core/react';
 import type { ReactNode } from 'react';
 
 // The layout widgets: SplitPane, Scroller with adornments, GroupBox, Expander and Separator.
@@ -71,6 +71,7 @@ function TitleBar() {
 
 /** A grid of units joined by pipes, 1150 × 650 pixels at a zoom of 1, with a 40px margin. */
 function Diagram({ zoom }: { zoom: number }) {
+    const unitFill = linearGradient('#dbeafe', '#ffffff', '#dbeafe');
     const units = [...Array(24).keys()].map(i => ({ i, x: 40 + i % 6 * 190, y: 40 + Math.floor(i / 6) * 170 }));
     return (
         <m.Svg width={1150 * zoom} height={650 * zoom} viewBox="0 0 1150 650"
@@ -82,7 +83,7 @@ function Diagram({ zoom }: { zoom: number }) {
                 </s.G>)}
             {units.map(({ i, x, y }) =>
                 <s.G key={i}>
-                    <s.Rect x={x} y={y} width={120} height={60} rx={4} fill="#f6f8fa" stroke="#0b63c5"/>
+                    <s.Rect x={x} y={y} width={120} height={60} rx={4} fill={unitFill} stroke="#0b63c5"/>
                     <s.Text x={x + 60} y={y + 35} textAnchor="middle" fontSize={14}>Unit {i + 1}</s.Text>
                 </s.G>)}
         </m.Svg>

@@ -1,11 +1,11 @@
-import { reactive, type SvgImplementations, type SvgProps } from '@holders/core/react';
+import { reactive, useSvgPaint, type SvgImplementations, type SvgProps } from '@holders/core/react';
 
 import { useWidgetStyle } from './styling.js';
 
 /** Only the surface needs widget styling. Shapes are ordinary SVG elements, even in large drawings. */
 export const Svg = reactive(function Svg(p: SvgProps) {
     const { class: _, ...attrs } = p;
-    return <svg {...attrs} {...useWidgetStyle('Svg', p)}/>;
+    return <svg {...attrs} {...useSvgPaint(p)} {...useWidgetStyle('Svg', p)}/>;
 });
 
 /** The SVG children installed by htmlHead. */

@@ -1,10 +1,10 @@
 /// <reference lib="dom" />
 import { holdValue } from '@holders/core';
-import { c, e, installHead, m } from '@holders/core/react';
+import { c, e, installHead, m, s } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { Dimensions, Platform } from 'react-native';
-import { Svg } from 'react-native-svg';
+import { Dimensions, Platform, type GestureResponderEvent } from 'react-native';
+import { G, Path, Svg } from 'react-native-svg';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
@@ -37,6 +37,49 @@ describe('T22 the React Native head', () => {
             expect(surface.mock.contexts[0]).toMatchObject({
                 props: { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' },
             });
+        } finally {
+            Platform.OS = os;
+        }
+    });
+
+    test('one native press dispatches clicks from the hit path through its ancestors', () => {
+        const os = Platform.OS;
+        vi.spyOn(Svg.prototype, 'render').mockImplementation(function(this: Svg) {
+            return <svg>{this.props.children}</svg>;
+        });
+        vi.spyOn(G.prototype, 'render').mockImplementation(function(this: G<unknown>) {
+            return <g>{this.props.children}</g>;
+        });
+        const path = vi.spyOn(Path.prototype, 'render').mockReturnValue(<path/>);
+        const clicks: string[] = [];
+        try {
+            Platform.OS = 'android';
+            const draw = (groupClick?: () => void) => <m.Svg onClick={() => clicks.push('surface')}>
+                <s.G onClick={groupClick}>
+                    <s.Path d="M0 0L20 10" onClick={e => {
+                        clicks.push(`${e.pageX},${e.pageY}`);
+                        if (e.pageX < 10)
+                            e.stopPropagation();
+                    }}/>
+                </s.G>
+            </m.Svg>;
+            const { container, rerender } = render(draw(() => clicks.push('group')));
+            const element = container.querySelector('path')!;
+            press(12);
+            press(5);
+            rerender(draw());
+            expect(container.querySelector('path')).toBe(element);
+            press(15);
+            expect(clicks).toEqual(['12,34', 'group', 'surface', '5,34', '15,34', 'surface']);
+
+            function press(pageX: number) {
+                let stopped = false;
+                (path.mock.contexts[0] as Path).props.onPress!({
+                    nativeEvent: { pageX, pageY: 34 },
+                    stopPropagation: () => { stopped = true; },
+                    isPropagationStopped: () => stopped,
+                } as GestureResponderEvent);
+            }
         } finally {
             Platform.OS = os;
         }
