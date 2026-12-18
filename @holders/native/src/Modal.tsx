@@ -37,7 +37,7 @@ function OpenModal(p: FullModalProps) {
             {/* iOS cannot refer to the title, so the title's text names the dialog */}
             <View {...p.nativeView} nativeID={p.id} role="dialog" aria-modal
                   aria-label={p.title != null ? getNodeText(p.title) : undefined} style={root.view}>
-                {p.title != null && <Text style={title.text}>{title.provideToText(p.title)}</Text>}
+                {p.title != null && <Text style={title.text} {...title.lines}>{title.provideToText(p.title)}</Text>}
                 <ScrollView contentContainerStyle={content.view} keyboardShouldPersistTaps="handled">
                     {content.provideToView(p.children)}
                 </ScrollView>

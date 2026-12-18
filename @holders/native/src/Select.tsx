@@ -26,7 +26,7 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
             <InputPart ref={anchor} nativeID={field.controlId} role="combobox" aria-label={field.labelText}
                        aria-expanded={dropDown.open.get()} aria-disabled={!field.editable} disabled={!field.editable}
                        onPress={dropDown.show}>
-                <PartText part="value" numberOfLines={1}>{getRowLabel(p, findChosenRow(p, value))}</PartText>
+                <PartText part="value">{getRowLabel(p, findChosenRow(p, value))}</PartText>
                 <PartText part="arrow" aria-hidden>▾</PartText>
             </InputPart>
             <c.Popup open={dropDown.open} anchor={anchor} style={dropDown.style}>

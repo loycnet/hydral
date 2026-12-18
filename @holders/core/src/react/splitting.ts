@@ -103,8 +103,8 @@ export function getPaneLayout(split: SplitPaneState, i: PaneIndex): SplitPaneLay
                                 : { left: 0, right: 0, top: atStart, bottom: atEnd, height: size },
         };
     } else {
-        // The pane with settings gets a width or height, not a flex basis, because React Native's
-        // Yoga keeps the flex basis that it computed first when the flexBasis style changes
+        // The pane with settings gets a width or height, not a flex basis: on Android, React
+        // Native 0.89 kept a pane's first width when its flexBasis changed
         const size = split.sizes[i], min = split.minSizes[i];
         return { flexGrow: size === undefined ? 1 : 0, flexShrink: 1, ...size === undefined ? { flexBasis: 0 } : {},
                  ...split.horizontal ? { width: size, minWidth: min } : { height: size, minHeight: min } };

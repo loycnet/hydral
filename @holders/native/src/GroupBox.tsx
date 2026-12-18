@@ -18,7 +18,7 @@ export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
     return (
         <View role="group" aria-label={getNodeText(p.title) || undefined} {...p.nativeView} nativeID={p.id}
               style={root.view}>
-            {p.title !== undefined && <Text style={title.text}>{title.provideToText(p.title)}</Text>}
+            {p.title !== undefined && <Text style={title.text} {...title.lines}>{title.provideToText(p.title)}</Text>}
             {root.provideToView(p.children)}
         </View>
     );
@@ -40,7 +40,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
             <Pressable {...pressEvents} role="button" aria-label={getNodeText(p.title) || undefined}
                        aria-expanded={isOpen} style={header.view} onPress={() => open.set(!isOpen)}>
                 <View style={icon.view} aria-hidden><Text style={icon.font}>›</Text></View>
-                <Text style={title.text}>{title.provideToText(p.title)}</Text>
+                <Text style={title.text} {...title.lines}>{title.provideToText(p.title)}</Text>
             </Pressable>
             {isOpen && <View style={content.view}>{content.provideToView(p.children)}</View>}
         </View>

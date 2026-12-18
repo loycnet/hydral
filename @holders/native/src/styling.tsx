@@ -31,6 +31,9 @@ export interface StyledPart {
     readonly font: TextStyle;
     /** `view` and `font` together, for a Text that is this node. */
     readonly text: TextStyle;
+    /** Limits this node's text to one line when `whiteSpace` is `nowrap` (see `toTextLines`).
+     *  React Native applies these props only to a Text with no Text ancestor. */
+    readonly lines: TextLines;
     /** Styles a part of this node, such as `'label'`, with states of its own if given, and the
      *  classes and style in `own`, such as a SplitPane's settings for a pane. */
     part(name: string, states?: readonly string[], own?: WidgetProps): StyledPart;
@@ -40,6 +43,10 @@ export interface StyledPart {
     /** Makes this node the parent of the widgets in `children`, which go in a Text. */
     provideToText(children: ReactNode): ReactNode;
 }
+
+/** The props of a Text that limit its lines, which React Native has instead of the
+ *  `whiteSpace` and `textOverflow` styles. */
+export type TextLines = Pick<TextProps, 'numberOfLines' | 'ellipsizeMode'>;
 
 const NodeContext = createContext<StyledPart | undefined>(undefined);
 /** The position states that `givePositionStates` gives a widget whose parent is `parent`. */
@@ -193,9 +200,9 @@ function getStyleId(style: StyleProperties): number {
 }
 
 function makeStyledPart(node: StyledNode, computed: ComputedStyle): StyledPart {
-    const view = toViewStyle(computed), font = toTextStyle(computed);
+    const view = toViewStyle(computed), font = toTextStyle(computed), lines = toTextLines(computed);
     const styled: StyledPart = {
-        node, computed, view, font,
+        node, computed, view, font, lines,
         text: { ...view, ...font },
         part(name: string, states?: readonly string[], own?: WidgetProps) {
             const classNames = own && getClassNames(own);
@@ -206,7 +213,7 @@ function makeStyledPart(node: StyledNode, computed: ComputedStyle): StyledPart {
             }));
         },
         provideToView(children: ReactNode) {
-            return styled.provideToText(wrapBareText(children, run => <Text style={font}>{run}</Text>,
+            return styled.provideToText(wrapBareText(children, run => <Text style={font} {...lines}>{run}</Text>,
                                                      computed.display === 'block' ? isInlineElement : undefined));
         },
         provideToText(children: ReactNode) {
@@ -276,6 +283,13 @@ export function toTextStyle(c: ComputedStyle): TextStyle {
     return style;
 }
 
+/** Turns `whiteSpace: 'nowrap'` into props that keep an outermost Text on one line, ending with an
+ *  ellipsis if `textOverflow` is `ellipsis`. Returns no line limit otherwise. */
+export function toTextLines(c: ComputedStyle): TextLines {
+    return c.whiteSpace !== 'nowrap' ? {}
+        : { numberOfLines: 1, ellipsizeMode: c.textOverflow === 'ellipsis' ? 'tail' : 'clip' };
+}
+
 const viewProperties = [
     'flexDirection', 'flexWrap', 'flexGrow', 'flexShrink', 'flexBasis', 'alignItems', 'alignSelf', 'alignContent',
     'justifyContent', 'rowGap', 'columnGap', 'position', 'top', 'right', 'bottom', 'left', 'width', 'height',
@@ -336,7 +350,7 @@ export function getStyleExtending(type: string, style: StyleProperties | undefin
 /** Renders a Text as the part `part` of the nearest styled node. */
 export function PartText({ part, children, ...p }: TextProps & { part: string }) {
     const styled = usePart(part);
-    return <Text {...p} style={[styled.text, p.style]}>{styled.provideToText(children)}</Text>;
+    return <Text {...styled.lines} {...p} style={[styled.text, p.style]}>{styled.provideToText(children)}</Text>;
 }
 
 /** Renders a View as the part `part` of the nearest styled node. */

@@ -249,6 +249,39 @@ no-op, so plain React state and `useHeldState` work with zero extra dependencies
 `setReactivityAdapter(mobxReactivityAdapter)` from `@holders/core/mobx` makes every widget observe
 MobX state automatically and runs widget updates inside MobX actions.
 
+## Pitfalls
+
+Most of these come from React Native, which has no browser underneath.
+
+- **HTML elements crash `@holders/native`.** React Native renders only its own components, so a
+  `<span>`, `<div>` or `<b>` anywhere in the tree throws "View config getter callback for
+  component `span` must be a function". That includes elements rendered by third-party npm
+  packages. In head-neutral code, write `<m.Span>` (`<m.Span class="b">` looks like `<b>`), and
+  use containers such as `c.FlexCol` in place of `<div>`.
+- **A component that returns a bare string needs a text ancestor in `@holders/native`.**
+  Containers wrap strings supplied directly as children, but cannot reach strings returned by
+  child components. Return `<m.Span>Hi</m.Span>`, or put the component inside `m.Span` (or a
+  text-valued prop such as `label`).
+- **Text among a container's children needs a block to flow as a paragraph.** In a `FlexRow` or
+  `FlexCol`, `a <m.Span>b</m.Span> c` is three flex items, in every head, as in CSS. Give the
+  container `display: 'block'` to make it one paragraph. The native head recognizes direct
+  `m.Span` and native `<Text>` children, including those in fragments and arrays; it cannot join
+  text across a custom component, even one that returns `m.Span`.
+- **Not supported in `@holders/native`:** floats, margin collapsing, `display: inline` (`m.Span`
+  is the inline element), line clamping and `@media`. Native ellipses need both
+  `whiteSpace: 'nowrap'` and `textOverflow: 'ellipsis'` on the outermost text or the block
+  container that supplies its text style. A nested `m.Span` cannot truncate independently of its
+  paragraph.
+- **A changed `flexBasis` may not move anything in React Native:** in React Native 0.89 on
+  Android, a SplitPane pane kept its first width when its `flexBasis` changed (its style said 278,
+  its layout stayed at 200). To resize something after it appears, change its `width` or `height`
+  instead, as SplitPane now does.
+- **Hardware keys on Android:** Menu, Tabs and other widgets handle keys with `onKeyDown`, which
+  React Native sends on Android only if the app turns on its experimental feature flag
+  `enableKeyEvents`; a ComboBox gets only the soft keyboard's keys.
+- **React's version must match React Native's renderer exactly** (React 19.3.0 for React Native
+  0.89), or the app fails at startup.
+
 ## Running the demos and tests
 
 In the repo root:

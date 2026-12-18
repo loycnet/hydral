@@ -30,7 +30,9 @@ export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
 /** A run of text, as a <Text>. */
 export const Span = reactive(function Span(p: FullSpanProps) {
     const root = useWidgetStyle('Span', p);
-    return <Text {...p.nativeText} nativeID={p.id} style={root.text}>{root.provideToText(p.children)}</Text>;
+    return <Text {...root.lines} {...p.nativeText} nativeID={p.id} style={root.text}>
+        {root.provideToText(p.children)}
+    </Text>;
 });
 
 /** Tracks whether a Pressable is pressed, for the `pressed` state. */

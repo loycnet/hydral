@@ -70,7 +70,7 @@ export const defaultSheet: StyleSheet = {
     },
     Select: {
         '& input': { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
-        '& value': { flex: '1 1 0' },
+        '& value': { flex: '1 1 0', whiteSpace: 'nowrap', textOverflow: 'ellipsis' },
         '& arrow': { paddingLeft: 6, color: muted },
         '& .search': { margin: 4 },
     },

@@ -82,9 +82,11 @@ accidental use of these props.
 - **Text:** head-neutral code puts text in `m.Span` (or in props such as `label`), never in HTML
   elements such as `<span>` or `<b>`, which heads such as React Native's cannot render. Bare
   strings may appear among a container's children: heads that cannot render them there wrap them
-  with `wrapBareText`. A component that renders a bare string or an HTML element breaks those
-  heads. `getNodeText` gets the text in a ReactNode, e.g. `FieldState.labelText`, which names the
-  control where the head cannot refer to the label element (`aria-label`, `accessibilityLabel`).
+  with `wrapBareText`. A component that renders a bare string needs a text ancestor such as
+  `m.Span`; containers cannot reach strings that child components render. HTML elements break
+  heads that cannot render HTML. `getNodeText` gets the text in a ReactNode, e.g.
+  `FieldState.labelText`, which names the control where the head cannot refer to the label element
+  (`aria-label`, `accessibilityLabel`).
   An `m.Span` with the class of an HTML text element (`b`, `strong`, `i`, `em`, `u`, `s`, `code`,
   `small` or `mark`) looks like that element, through rules (`spanTagSheet`) in every head's
   default style sheet: `<m.Span class="b">` is bold.
@@ -169,8 +171,13 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
 - **Text:** containers wrap bare text among their children in a `<Text>` with their text style
   (`wrapBareText`); a block (`display: 'block'`) wraps each run of text, `m.Span`s and `<Text>`s
   in one `<Text>`, since text flows only inside a `<Text>` in React Native. Floats and margin
-  collapsing are not supported. A control is named for screen readers by `aria-label={field.labelText}`, since
-  iOS cannot refer to a label element. A hidden label (`labelPlacement="none"`) is not rendered.
+  collapsing are not supported. `whiteSpace: 'nowrap'` becomes `numberOfLines={1}` (with
+  `ellipsizeMode="tail"` if `textOverflow` is `ellipsis`, else `clip`), through `StyledPart.lines`,
+  since React Native has no such styles. These props affect only the outermost `<Text>`: apply
+  the styles to that text's widget or, for a block's paragraph, to the block container. Nested Spans
+  cannot truncate independently of their paragraph. A control is named for screen readers by
+  `aria-label={field.labelText}`, since iOS cannot refer to a label element. A hidden label
+  (`labelPlacement="none"`) is not rendered.
 - **Touch:** controls are at least 44 pixels tall. A NumberBox with a `step` has `−` and `+`
   buttons side by side, which are easier to hit than stacked arrows.
 - **Hardware keys:** the keyboard handling of Menu, Tabs and the like uses `onKeyDown`, which React

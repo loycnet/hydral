@@ -18,7 +18,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
     const label = line.part('label'), adornment = frame.part('adornment'), message = root.part('message');
     const below = root.part('below');
     const labelText = p.label !== undefined && placement !== 'none' &&
-        <Text style={label.text} nativeID={p.controlId && p.controlId + '-label'}>
+        <Text style={label.text} {...label.lines} nativeID={p.controlId && p.controlId + '-label'}>
             {label.provideToText(p.label)}
         </Text>;
     // With labels on the left, the message (and the control, if there is no label) line up with
@@ -41,7 +41,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
                 </View>
             </View>
             {p.message &&
-                <Text style={[message.text, indent]}
+                <Text style={[message.text, indent]} {...message.lines}
                       role={p.message.severity === 'Error' ? 'alert' : undefined}>
                     {p.message.shortMessage || p.message.message}
                 </Text>}

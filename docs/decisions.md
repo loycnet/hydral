@@ -186,3 +186,37 @@ Also settled:
   workspace (`@holders/native/demo`) so that the repository has one copy of React, which is
   pinned to the exact version that React Native requires (19.3.0 for React Native 0.89); its tests
   run with react-native-web in jsdom.
+
+## 2026-12-17: HTML-like code for the React Native head
+
+React Native renders no HTML elements, so head-neutral code writes `m.Span` and containers.
+These decisions make code written as HTML easier to bring over. Questions are condensed; answers
+are quoted.
+
+> **D1.** Name the head-neutral text widget `m.Span`?
+>
+> "I like that name more than m.Text."
+>
+> **P10–P12.** Give `m.Span` the classes of HTML text elements (`<m.Span class="b">` is bold),
+> add `display: block` to the style language (on native, a column whose text and Spans flow as
+> one paragraph), and add a `class` prop beside `className`?
+>
+> "Okay do P10, P11, and P12." (The user asked for `class`: "I'd like to support a `class` prop
+> directly, could we?")
+>
+> **P13/P15.** Turn `whiteSpace: 'nowrap'` and `textOverflow` into React Native's
+> `numberOfLines` and `ellipsizeMode`, and list the pitfalls of the React Native head in the
+> readme?
+>
+> "We'll have to document it in a list of footguns somewhere (and I the readme is the only manual
+> I know of for now)", then "ok do P13 and P15"
+
+Also settled:
+
+- Floats matter: agentic-react-chat floats its margin notes. React Native cannot wrap text around
+  a box, so its native version should put each note after its paragraph, or beside it on tablets
+  (P14), while the HTML head keeps real floats.
+- Decided without asking (revisit if wrong): `display` gained only `block`, not `inline`, since
+  `m.Span` is the inline element and a native View cannot flow inside text.
+- Pending: P9, a JSX runtime (`jsxImportSource: '@holders/native'`) that turns `<span>`, `<b>`,
+  `<div>` and the like into `m.Span` and containers, so that code written as HTML runs on native.

@@ -210,6 +210,39 @@ describe('T22 the React Native head', () => {
         expect(error).not.toHaveBeenCalled();
     });
 
+    test('whiteSpace nowrap keeps text on one line, ending with an ellipsis if textOverflow says so', () => {
+        render(<c.FlexCol>
+            <m.Span style={{ whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>Ellipsis</m.Span>
+            <m.Span style={{ whiteSpace: 'nowrap' }}>Clipped</m.Span>
+            <m.Span>Wrapped</m.Span>
+        </c.FlexCol>);
+        const [ellipsis, clipped, wrapped] = ['Ellipsis', 'Clipped', 'Wrapped'].map(getStyleOf);
+        expect([ellipsis.whiteSpace, ellipsis.textOverflow]).toEqual(['nowrap', 'ellipsis']);
+        expect([clipped.whiteSpace, clipped.textOverflow]).toEqual(['nowrap', 'clip']);
+        expect(wrapped.whiteSpace).not.toBe('nowrap');
+    });
+
+    test('Containers and text parts apply line limits, and nativeText can override them', () => {
+        render(<>
+            <c.FlexCol style={{ display: 'block', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+                before <m.Span>inside</m.Span> after
+            </c.FlexCol>
+            <c.GroupBox title="Title" style={{ '& title': { whiteSpace: 'nowrap' } }}/>
+            <e.Select label="Fluid" value={holdValue('oil')} options={['oil']}/>
+            <m.Span style={{ whiteSpace: 'nowrap', textOverflow: 'ellipsis' }} nativeText={{ numberOfLines: 0 }}>
+                Native override
+            </m.Span>
+        </>);
+        const paragraph = screen.getByText('inside').parentElement!;
+        expect(paragraph.textContent).toBe('before inside after');
+        const [title, value, overridden] = ['Title', 'oil', 'Native override'].map(getStyleOf);
+        const paragraphStyle = getComputedStyle(paragraph);
+        expect([paragraphStyle.whiteSpace, paragraphStyle.textOverflow]).toEqual(['nowrap', 'ellipsis']);
+        expect([title.whiteSpace, title.textOverflow]).toEqual(['nowrap', 'clip']);
+        expect([value.whiteSpace, value.textOverflow]).toEqual(['nowrap', 'ellipsis']);
+        expect(overridden.whiteSpace).not.toBe('nowrap');
+    });
+
     test('Regression_2026_12_13: nested text can reset an inherited italic style', () => {
         render(<m.Span style={{ fontStyle: 'italic' }}>Italic
             <m.Span style={{ fontStyle: 'normal' }}>Normal</m.Span>
