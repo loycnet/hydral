@@ -51,15 +51,29 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(volume.get()).toBeCloseTo(1.501);
         });
 
-        test('NumberBox with a step has buttons that step it, and none without a step', () => {
+        test('NumberBox with a step has a stepper, hidden from screen readers, and none without a step', () => {
             const count = holdValue(5);
-            render(<><e.NumberBox label="Count" value={count} step={2} max={8}/><e.NumberBox label="Plain" value={count}/></>);
-            fireEvent.click(screen.getByRole('button', { name: 'Increase' }));
-            expect(count.get()).toBe(7);
-            fireEvent.click(screen.getByRole('button', { name: 'Decrease' }));
-            fireEvent.click(screen.getByRole('button', { name: 'Decrease' }));
-            expect(count.get()).toBe(3);
-            expect(screen.getAllByRole('button')).toHaveLength(2);
+            const { container } = render(<>
+                <e.NumberBox label="Count" value={count} step={2}/><e.NumberBox label="Plain" value={count}/>
+            </>);
+            expect(container.querySelectorAll('svg')).toHaveLength(1);
+            expect(screen.queryByRole('spinbutton')).toBeNull();
+        });
+
+        test('Stepper is a spin button named by its label, which arrow keys step, and shows its value unless '
+             + 'hideValue', () => {
+            const count = holdValue(5);
+            render(<>
+                <e.Stepper label="Count" value={count} step={2} max={8} unit="pumps"/>
+                <e.Stepper label="Hidden" value={count} hideValue/>
+            </>);
+            const spinButton = screen.getByRole('spinbutton', { name: 'Count' });
+            fireEvent.keyDown(spinButton, { key: 'ArrowUp' });
+            fireEvent.keyDown(spinButton, { key: 'ArrowUp' });
+            expect(count.get()).toBe(8);
+            expect(spinButton.getAttribute('aria-valuetext')).toBe('8 pumps');
+            expect(screen.getAllByText('8 pumps')).toHaveLength(1);
+            expect(screen.getByRole('spinbutton', { name: 'Hidden' })).toBeTruthy();
         });
 
         test('An editor whose label is hidden is named by the text of its label', () => {

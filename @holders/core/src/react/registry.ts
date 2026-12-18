@@ -6,7 +6,7 @@ import { installReactivityAdapter, type ReactivityAdapter } from './reactivity.j
 import type {
     CheckBoxProps, FullButtonBarProps, FullButtonProps, FullContextMenuProps, FullFieldFrameProps, FullFlexProps,
     FullInfoTipProps, FullMenuButtonProps, FullSpanProps, FullMenuProps, FullModalProps, FullPopupProps,
-    FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps,
+    FullStepperButtonsProps, FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps, StepperProps,
     RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
     CheckBoxGroupProps, ComboBoxProps, ListBoxProps, MultiListBoxProps, ToggleButtonsProps,
 } from './contracts.js';
@@ -28,6 +28,9 @@ export interface Editors {
     TextArea<T = string>(props: TextAreaProps<T>): ReactNode;
     NumberBox<T extends number | undefined = number>(props: NumberBoxProps<T>): ReactNode;
     Slider<T extends number | undefined = number>(props: SliderProps<T>): ReactNode;
+    /** The value of a number holder, after buttons that step it (see `Stepper` in this package,
+     *  which heads install). */
+    Stepper<T extends number | undefined = number>(props: StepperProps<T>): ReactNode;
     CheckBox(props: CheckBoxProps): ReactNode;
     Switch(props: SwitchProps): ReactNode;
     RadioGroup<T>(props: RadioGroupProps<T>): ReactNode;
@@ -74,6 +77,8 @@ export interface Misc {
     Span(props: FullSpanProps): ReactNode;
     /** An SVG surface whose children come from the `s` registry. */
     Svg(props: SvgProps): ReactNode;
+    /** A stepper split diagonally into an increase and a decrease button (see `StepperDrawing`). */
+    StepperButtons(props: FullStepperButtonsProps): ReactNode;
 
     Menu(props: FullMenuProps): ReactNode;
     MenuButton(props: FullMenuButtonProps): ReactNode;
@@ -94,13 +99,13 @@ export interface Head {
     s?: Partial<SvgImplementations>;
 }
 
-export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox', 'Slider', 'CheckBox', 'Switch',
-                                             'RadioGroup', 'SegmentedControl', 'Select',
+export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox', 'Slider', 'Stepper', 'CheckBox',
+                                             'Switch', 'RadioGroup', 'SegmentedControl', 'Select',
                                              'ListBox', 'ComboBox', 'ToggleButtons', 'CheckBoxGroup']);
 export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander']);
-export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span', 'Svg',
+export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span', 'Svg', 'StepperButtons',
                                          'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
                                          'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']);
 

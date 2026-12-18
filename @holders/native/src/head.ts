@@ -1,9 +1,9 @@
-import type { Head } from '@holders/core/react';
+import { Stepper, type Head } from '@holders/core/react';
 
 import { Button, FlexCol, FlexRow, Span } from './Button.js';
 import { CheckBox, Switch } from './CheckBox.js';
 import { Field } from './Field.js';
-import { NumberBox } from './NumberBox.js';
+import { NumberBox, StepperButtons } from './NumberBox.js';
 import { InfoTip, Popup } from './Popup.js';
 import { Select } from './Select.js';
 import { TextArea, TextBox } from './TextBox.js';
@@ -25,7 +25,7 @@ import { nativeSvg, Svg } from './Svg.js';
 /** The widgets of the React Native head, for `installHead(nativeHead)` from `@holders/core/react`. */
 export const nativeHead = {
     s: nativeSvg,
-    e: { TextBox, TextArea, NumberBox, CheckBox, Switch, Select,
+    e: { TextBox, TextArea, NumberBox, Stepper, CheckBox, Switch, Select,
          RadioGroup, SegmentedControl, ToggleButtons, CheckBoxGroup,
          ListBox, ComboBox,
          Slider },
@@ -33,7 +33,7 @@ export const nativeHead = {
          ButtonBar, GroupBox, Expander,
          Modal, TabPanels, Tabs,
          SplitPane, Scroller },
-    m: { Button, Field, InfoTip, Span, Svg,
+    m: { Button, Field, InfoTip, Span, Svg, StepperButtons,
          Separator,
          Menu, MenuButton, ContextMenu, TabStrip,
          Draggable, HScrollBar, VScrollBar },

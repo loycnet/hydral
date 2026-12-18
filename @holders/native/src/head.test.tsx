@@ -224,32 +224,22 @@ describe('T22 the React Native head', () => {
         expect(name.get()).toBe('Bob');
     });
 
-    test('NumberBox parses typed numbers and steps with its buttons', () => {
+    test('NumberBox parses typed numbers', () => {
         const count = holdValue(5);
         render(<e.NumberBox label="Count" value={count} step={2} max={8}/>);
-        fireEvent.change(screen.getByLabelText('Count'), { target: { value: '5.0' } });
-        expect(count.get()).toBe(5);
-        fireEvent.click(screen.getByRole('button', { name: 'Increase' }));
+        fireEvent.change(screen.getByLabelText('Count'), { target: { value: '7.0' } });
         expect(count.get()).toBe(7);
-        fireEvent.click(screen.getByRole('button', { name: 'Decrease' }));
-        expect(count.get()).toBe(5);
     });
 
-    test('Regression_2026_12_20: step and tab close labels observe language changes', () => {
+    test('Regression_2026_12_20: tab close labels observe language changes', () => {
         const language = observable.box('en');
         installHead(mobxReactivityAdapter, (untranslated, values, key) =>
             makeTranslator(widgetTranslations, language.get())(untranslated, values, key));
         try {
-            render(<>
-                <e.NumberBox label="Count" value={holdValue(5)} step={1}/>
-                <c.Tabs selected={holdValue('one')}
-                        tabs={[{ id: 'one', label: 'One', content: 'Panel', closable: true }]}/>
-            </>);
-            expect(screen.getByRole('button', { name: 'Increase' })).toBeTruthy();
+            render(<c.Tabs selected={holdValue('one')}
+                           tabs={[{ id: 'one', label: 'One', content: 'Panel', closable: true }]}/>);
             expect(screen.getByLabelText('Close')).toBeTruthy();
             act(() => runInAction(() => language.set('de')));
-            expect(screen.getByRole('button', { name: 'Erhöhen' })).toBeTruthy();
-            expect(screen.getByRole('button', { name: 'Verringern' })).toBeTruthy();
             expect(screen.getByLabelText('Schließen')).toBeTruthy();
         } finally {
             cleanup();
@@ -312,15 +302,11 @@ describe('T22 the React Native head', () => {
         }
     });
 
-    test('Regression_2026_12_5: NumberBox renders the stepper layout around both buttons', () => {
-        const remove = installTheme({ NumberBox: { '& stepper': { paddingLeft: 7 } } });
+    test('Regression_2026_12_5: a theme styles the stepper of a NumberBox', () => {
+        const remove = installTheme({ NumberBox: { '& StepperButtons': { paddingLeft: 7 } } });
         try {
-            render(<e.NumberBox label="Count" value={holdValue(5)} step={1}/>);
-            const up = screen.getByRole('button', { name: 'Increase' });
-            const down = screen.getByRole('button', { name: 'Decrease' });
-            expect(up.parentElement).toBe(down.parentElement);
-            expect(getComputedStyle(up.parentElement!).paddingLeft).toBe('7px');
-            expect(getComputedStyle(up.parentElement!).flexDirection).toBe('row');
+            const { container } = render(<e.NumberBox label="Count" value={holdValue(5)} step={1}/>);
+            expect(getComputedStyle(container.querySelector('svg')!.parentElement!).paddingLeft).toBe('7px');
         } finally {
             act(remove);
         }

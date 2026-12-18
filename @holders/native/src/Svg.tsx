@@ -5,7 +5,7 @@ import type { JSXElementConstructor, Ref } from 'react';
 import { Platform, type ViewProps } from 'react-native';
 import * as S from 'react-native-svg';
 
-import { useWidgetStyle } from './styling.js';
+import { usePartIfNamed, useWidgetStyle } from './styling.js';
 import { useSvgEvents } from './svgEvents.js';
 import { useDrawing, useShapeRef, type Geometry, type ShapeName } from './svgHitTesting.js';
 
@@ -24,7 +24,7 @@ export const Svg = reactive(function Svg(p: SvgProps) {
     return events.provide(
         <S.Svg color={root.font.color} {...attrs} {...paint} {...accessibility} style={root.view}
                {...events.handlers} ref={drawing.ref}>
-            {drawing.provide(paint.children)}
+            {drawing.provide(root.provideToText(paint.children))}
         </S.Svg>);
 });
 
@@ -39,19 +39,23 @@ export const nativeSvg: SvgElements = {
     LinearGradient: S.LinearGradient, RadialGradient: S.RadialGradient, Stop: S.Stop,
 };
 
-type NativeShapeProps<P> = Omit<Omit<P, keyof DrawingEvents>, 'fill' | 'stroke'> & {
+type NativeShapeProps<P> = Omit<Omit<P, keyof DrawingEvents>, 'fill' | 'stroke' | 'part' | 'partStates'> & {
     ref?: Ref<Geometry>;
+    color?: string;
     fill?: string;
     stroke?: string;
 };
 
-/** Adapts a react-native-svg shape to the shared paints and interaction handlers. */
+/** Adapts a react-native-svg shape to the shared paints, parts and interaction handlers. A part's
+ *  color becomes the shape's `currentColor`, and a group provides its part to its children. */
 function makeShape<P extends SvgShapeProps>(Shape: JSXElementConstructor<NativeShapeProps<P>>, type?: ShapeName) {
     return function SvgShape(p: P) {
         const events = useSvgEvents(p);
-        const { fill, stroke, ...attrs } = events.attrs;
+        const { fill, stroke, part, partStates, ...attrs } = events.attrs;
+        const styled = usePartIfNamed(part, partStates);
         const ref = useShapeRef(type, p);
-        return events.provide(
-            <Shape {...attrs} ref={ref} fill={fill?.toString()} stroke={stroke?.toString()} {...events.handlers}/>);
+        const shape = <Shape {...attrs} color={styled ? String(styled.font.color) : attrs.color} ref={ref}
+                             fill={fill?.toString()} stroke={stroke?.toString()} {...events.handlers}/>;
+        return styled ? styled.provideToText(events.provide(shape)) : events.provide(shape);
     };
 }

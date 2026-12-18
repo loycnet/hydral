@@ -172,11 +172,15 @@ export interface FlexExtras {}
 export interface InfoTipExtras {}
 export interface FieldExtras {}
 export interface SpanExtras {}
+export interface StepperExtras {}
+export interface StepperButtonsExtras {}
 
 export type TextBoxProps<T = string> = StringEditorProps<T> & TextBoxExtras;
 export type TextAreaProps<T = string> = StringEditorProps<T> & TextAreaExtras;
 export type NumberBoxProps<T extends number | undefined = number> = NumberEditorProps<T> & NumberBoxExtras;
 export type SliderProps<T extends number | undefined = number> = NumberEditorProps<T> & SliderExtras;
+export type StepperProps<T extends number | undefined = number> = NumberEditorProps<T> & StepperOwnProps
+    & StepperExtras;
 export type CheckBoxProps = BoolEditorProps & CheckBoxExtras;
 export type SwitchProps = BoolEditorProps & SwitchExtras;
 export type RadioGroupProps<T> = ChoiceEditorProps<T> & RadioGroupExtras;
@@ -187,6 +191,40 @@ export type FullFlexProps = FlexProps & FlexExtras;
 export type FullInfoTipProps = InfoTipProps & InfoTipExtras;
 export type FullFieldFrameProps = FieldFrameProps & FieldExtras;
 export type FullSpanProps = SpanProps & SpanExtras;
+export type FullStepperButtonsProps = StepperButtonsProps & StepperButtonsExtras;
+
+/** Props of a Stepper besides those of every number editor. */
+export interface StepperOwnProps {
+    /** Hides the value, which otherwise follows the buttons. */
+    hideValue?: boolean;
+}
+
+/** Props of `m.StepperButtons`: a stepper split diagonally into an increase and a decrease
+ *  button, which repeat faster and faster while held (see `StepperDrawing`). */
+export interface StepperButtonsProps extends WidgetProps {
+    /** Steps the value: up for a positive count, down for a negative one. */
+    stepBy(steps: number): void;
+    disabled?: boolean;
+    /** Makes the buttons a control of their own: they take the focus, step with ArrowUp and
+     *  ArrowDown, and are a spin button for screen readers (whose actions `increment` and
+     *  `decrement` step it in React Native). Without it, they are hidden from screen readers, for
+     *  an editor whose own control
+     *  does all that, such as NumberBox's text box. */
+    control?: StepperControl;
+}
+
+/** The name and value that `StepperButtons` tell screen readers, as a control of its own. */
+export interface StepperControl {
+    id?: string;
+    label?: string;
+    value?: number;
+    min?: number;
+    max?: number;
+    /** The value as text, e.g. with its unit */
+    valueText?: string;
+    /** Focuses the control when it is first shown */
+    autoFocus?: boolean;
+}
 
 // ---- Popups, menus, dialogs and tabs ----
 

@@ -10,10 +10,10 @@ export interface HeldRepeater {
 
 /** Repeats an action while a button is held down, as a scroll bar's arrows and a stepper's
  *  buttons do, faster and faster: after `t` ms it has taken `max(1, round((t / unitMs)²))` steps,
- *  so with the default unit, 1 step at once, 4 after 1.6 s and 100 after 8 s. The action gets the
+ *  so with the default unit, 1 step at once, 4 after 1 s and 100 after 5 s. The action gets the
  *  number of steps due, which is more than 1 when a timer fires late. Each call runs the latest
  *  action, and starting uses the latest unit. Unmounting stops it. */
-export function useRepeatWhileHeld(action: (count: number) => void, unitMs = 800): HeldRepeater {
+export function useRepeatWhileHeld(action: (count: number) => void, unitMs = 500): HeldRepeater {
     const latest = useRef({ action, unitMs });
     latest.current = { action, unitMs };
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

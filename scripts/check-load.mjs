@@ -40,7 +40,8 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
             const { e, c, m, s, installHead } = how === 'import'
                 ? await import('@holders/core/react') : require('@holders/core/react');
             installHead(module.htmlHead);
-            assert.equal(s.Path, 'path', `${how} head should install the SVG path tag`);
+            assert.equal(s.Defs, 'defs', `${how} head should install the SVG defs tag`);
+            assert.equal(typeof s.Path, 'function', `${how} head should install its SVG path`);
             for (const [registry, names] of [
                 [e, ['TextBox']],
                 [c, ['Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar', 'SplitPane', 'Scroller', 'GroupBox', 'Expander']],

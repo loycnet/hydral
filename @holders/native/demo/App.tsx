@@ -24,6 +24,7 @@ export default function App() {
     const shape = useHeldState('box'), size = useHeldState('M'), days = useHeldState<string[]>(['Mon']);
     const alarmLevels = useHeldState<string[]>(['High']);
     const placement = useHeldState<LabelPlacement>('left'), readOnly = useHeldState(false);
+    const inlets = useHeldState(2);
     // The app draws behind the system bars (edge to edge), so it must keep its fields clear of the
     // soft keyboard itself
     const level = useHeldState(40);
@@ -41,6 +42,7 @@ export default function App() {
                 <ReadOnlyContext.Provider value={readOnly.get()}>
                 <e.TextBox label="Name" value={name}/>
                 <e.NumberBox label="Volume" value={volume} unit={liters} step={0.1} min={0}/>
+                <e.Stepper label="Inlets" value={inlets} min={0} max={8}/>
                 <e.CheckBox label="Heated" value={heated}/>
                 <e.Switch label="Alarms" value={alarms} labelAfter/>
                 <e.Select label="Fluid" value={fluid} options={['oil', 'water', 'brine']}/>

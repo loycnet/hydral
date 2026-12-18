@@ -7,20 +7,20 @@ describe('T48 useRepeatWhileHeld', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
-    test('steps at once, then accelerates so that it has taken (time / 800 ms)² steps, and stops when released',
+    test('steps at once, then accelerates so that it has taken (time / 500 ms)² steps, and stops when released',
          () => {
         const action = vi.fn<(count: number) => void>();
         const { result } = renderHook(() => useRepeatWhileHeld(action));
         result.current.start();
         expect(getTotal(action)).toBe(1);
-        // The second step is due when round((t / 800)²) reaches 2, at 800·√1.5 ≈ 979.8 ms
-        vi.advanceTimersByTime(979);
+        // The second step is due when round((t / 500)²) reaches 2, at 500·√1.5 ≈ 612.4 ms
+        vi.advanceTimersByTime(612);
         expect(getTotal(action)).toBe(1);
         vi.advanceTimersByTime(1);
         expect(getTotal(action)).toBe(2);
-        vi.advanceTimersByTime(1600 - 980);
+        vi.advanceTimersByTime(1000 - 613);
         expect(getTotal(action)).toBe(4);
-        vi.advanceTimersByTime(8000 - 1600);
+        vi.advanceTimersByTime(5000 - 1000);
         expect(getTotal(action)).toBe(100);
         result.current.stop();
         vi.advanceTimersByTime(1000);
@@ -33,7 +33,7 @@ describe('T48 useRepeatWhileHeld', () => {
                                                          { initialProps: first });
         result.current.start();
         rerender(second);
-        vi.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(700); // one repetition, at 612 ms
         expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 1]);
         unmount();
         vi.advanceTimersByTime(1000);
@@ -43,10 +43,10 @@ describe('T48 useRepeatWhileHeld', () => {
     test('starting uses the latest time unit', () => {
         const action = vi.fn<(count: number) => void>();
         const { result, rerender } = renderHook(({ unitMs }) => useRepeatWhileHeld(action, unitMs),
-                                                { initialProps: { unitMs: 800 } });
-        rerender({ unitMs: 400 });
+                                                { initialProps: { unitMs: 500 } });
+        rerender({ unitMs: 250 });
         result.current.start();
-        vi.advanceTimersByTime(800);
+        vi.advanceTimersByTime(500);
         expect(getTotal(action)).toBe(4);
         result.current.stop();
     });

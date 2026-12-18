@@ -109,6 +109,12 @@ export function usePart(name: string, states?: readonly string[]): StyledPart {
     return parent.part(name, states);
 }
 
+/** Like `usePart`, but for an optional part: gets undefined when `name` is. */
+export function usePartIfNamed(name: string | undefined, states?: readonly string[]): StyledPart | undefined {
+    const parent = useContext(NodeContext);
+    return name === undefined ? undefined : parent?.part(name, states);
+}
+
 /** Gives the widgets among `children` the states `first-child`, `last-child` and `only-child`
  *  (see `getPositionStates`), which browsers track but React Native cannot, so that a container
  *  such as ButtonBar can style its first and last children as the HTML head does

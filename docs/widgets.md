@@ -85,6 +85,22 @@ The shared subset in `SvgElementProps` includes
 - `Defs`, `Symbol`, `Use`, `ClipPath`, `Mask` and `Pattern`
 - `LinearGradient`, `RadialGradient` and `Stop`
 
+### Colors from the style sheet
+
+A shape or group can name itself as a part of the drawing (`part`, with `partStates` such as
+`['pressed']`), which the style sheet then styles like a part of a widget: its `color` becomes
+the element's `currentColor`. The HTML head gives it the class `h-<part>`, and the React Native
+head looks the part up in the style engine. `StepperDrawing` paints its triangles this way, so
+that themes can recolor them:
+
+```tsx
+<m.Svg style={{ '& face': { color: 'gold' }, '& up:pressed face': { color: 'orange' } }}>
+    <s.G part="up" partStates={pressed ? ['pressed'] : undefined}>
+        <s.Polygon part="face" points="0,0 40,0 0,30" fill="currentColor"/>
+    </s.G>
+</m.Svg>
+```
+
 ### Gradients
 
 Pass two or more colors to `linearGradient` (left to right) or `radialGradient` (center out).
@@ -217,7 +233,7 @@ same type are interchangeable (see `contracts.ts`):
 | Props | Widgets |
 |---|---|
 | `StringEditorProps<T>` (with `parse`, `stringify`) | TextBox, TextArea |
-| `NumberEditorProps<T>` (`min`, `max`, `step`, `displayRange`, `integer`, `unit`, `decimals`, `blank`) | NumberBox, Slider |
+| `NumberEditorProps<T>` (`min`, `max`, `step`, `displayRange`, `integer`, `unit`, `decimals`, `blank`) | NumberBox, Slider, Stepper |
 | `BoolEditorProps` | CheckBox, Switch |
 | `ChoiceEditorProps<T>` (`options`, `optionLabel`, `optionKey`, `equals`) | RadioGroup, SegmentedControl, Select |
 
@@ -237,6 +253,12 @@ accidental use of these props.
 
 ## Behavior shared by all heads
 
+- **Steppers:** a NumberBox with a `step` has an `m.StepperButtons` after its box: a 4:3
+  rectangle split diagonally into a + and a − triangle (`StepperDrawing`, drawn once in core),
+  which step when pressed and faster and faster while held. Inside a NumberBox it is hidden from
+  screen readers, since the box steps with arrow keys and, in React Native, the screen reader's
+  `increment` and `decrement` actions. `e.Stepper` takes a NumberBox's props but shows only the
+  buttons and the value (unless `hideValue`); its buttons are a focusable spin button.
 - **Read-only:** an editor is read-only if `ReadOnlyContext` (or its `readOnly` prop) says so,
   or if its holder has no `set`. Buttons are not affected.
 - **Labels:** `LabelPlacementContext` (or `labelPlacement`) puts labels on the `left`, on `top`,
@@ -349,8 +371,8 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
   cannot truncate independently of their paragraph. A control is named for screen readers by
   `aria-label={field.labelText}`, since iOS cannot refer to a label element. A hidden label
   (`labelPlacement="none"`) is not rendered.
-- **Touch:** controls are at least 44 pixels tall. A NumberBox with a `step` has `−` and `+`
-  buttons side by side, which are easier to hit than stacked arrows.
+- **Touch:** controls are at least 44 pixels tall, and so is a NumberBox's stepper, 4:3 like the
+  HTML head's, so that a layout made with the HTML head has room for it.
 - **Hardware keys:** the keyboard handling of Menu, Tabs and the like uses `onKeyDown`, which React
   Native 0.89 sends on Android only if the app turns on the experimental feature flag
   `enableKeyEvents`, and even then Android's focus navigation also handles the arrow keys. A
@@ -515,7 +537,7 @@ Their contracts are in `layoutContracts.ts`; their head-neutral behavior and geo
   shrinks to fit, the track shrinks and its thumb shrinks in proportion, even below 16px, while
   the arrows keep their size. Each adornment is limited to that room. Pressing an arrow scrolls
   40px (`scrollByLines`), and repeats faster and faster while it is held (`useRepeatWhileHeld`:
-  max(1, round((t / 800 ms)²)) steps in t ms, so 4 after 1.6 s and 100 after 8 s), as NumberBox's
+  max(1, round((t / 500 ms)²)) steps in t ms, so 4 after 1 s and 100 after 5 s), as NumberBox's
   split stepper does. The arrows are squares as thick as the bar, raised (lit on the upper left,
   shaded on the lower right, from --h-face, --h-highlight and --h-shadow) with rounded outer
   corners, holding a triangle (`getTriangleStyle` in `@holders/core/css`); screen readers do not

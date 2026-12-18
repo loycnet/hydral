@@ -1,6 +1,16 @@
 {
   "extends": "@react-native/typescript-config",
-  "compilerOptions": { "types": [] },
-  "include": ["**/*.ts", "**/*.tsx"],
+  "compilerOptions": {
+    "types": [],
+    // Typechecks against the packages' sources, as Metro runs them (see metro.config.js)
+    "paths": {
+      "@holders/core": ["../../core/src/index.ts"],
+      "@holders/core/css": ["../../core/src/css/index.ts"],
+      "@holders/core/react": ["../../core/src/react/index.ts"],
+      "@holders/core/mobx": ["../../core/src/mobx.ts"],
+      "@holders/native": ["../src/index.ts"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", "../../core/src/timers.d.ts"],
   "exclude": ["**/node_modules", "**/Pods"]
 }

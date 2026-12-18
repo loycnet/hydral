@@ -12,7 +12,7 @@ export * from './navigation.js';
 export * from './dragging.js';
 export type * from './layoutContracts.js';
 export * from './repeating.js';
-export * from './splitStepper.js';
+export * from './stepper.js';
 export * from './scrolling.js';
 export * from './splitting.js';
 export * from './lists.js';

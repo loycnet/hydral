@@ -20,26 +20,40 @@ describe('T53 React Native layout widgets and Slider', () => {
     beforeAll(() => installHead(nativeHead));
     afterEach(cleanup);
 
-    test('The split stepper steps by the triangle under the finger, faster and faster while held', () => {
-        vi.useFakeTimers();
-        try {
-            const count = holdValue(5);
-            render(<e.NumberBox label="Count" value={count} step={1}/>);
-            const down = screen.getByRole('button', { name: 'Decrease' });
-            layOut(down.parentElement!, 66, 44);
-            // Both buttons cover the stepper; these touches are in the upper left triangle, then
-            // in the lower right one
-            fireEvent.mouseDown(down, { button: 0, buttons: 1, clientX: 10, clientY: 10 });
-            act(() => vi.advanceTimersByTime(1600)); // (1.6 s / 0.8 s)² = 4 steps in all
-            fireEvent.mouseUp(down, { clientX: 10, clientY: 10 });
-            expect(count.get()).toBe(9);
-            fireEvent.mouseDown(down, { button: 0, buttons: 1, clientX: 60, clientY: 40 });
-            fireEvent.mouseUp(down, { clientX: 60, clientY: 40 });
-            act(() => vi.advanceTimersByTime(1000));
-            expect(count.get()).toBe(8);
-        } finally {
-            vi.useRealTimers();
-        }
+    test('NumberBox and Stepper step with the screen reader\'s actions; Stepper is a spin button named by its '
+         + 'label that shows its value, and NumberBox\'s stepper is hidden from screen readers', () => {
+        const count = holdValue(5);
+        render(<>
+            <e.NumberBox label="Count" value={count} step={2}/>
+            <e.Stepper label="Pumps" value={count} max={8} unit="pumps"/>
+        </>);
+        fireAccessibilityAction(screen.getByLabelText('Count'), 'increment');
+        expect(count.get()).toBe(7);
+        const spinButton = screen.getByRole('spinbutton', { name: 'Pumps' });
+        fireAccessibilityAction(spinButton, 'increment');
+        fireAccessibilityAction(spinButton, 'increment');
+        expect(count.get()).toBe(8);
+        expect(screen.getAllByText('8 pumps')).toHaveLength(1);
+        expect(screen.getAllByRole('spinbutton')).toHaveLength(1);
+    });
+
+    test('Regression_2026_12_StepperKeys: standalone controls focus and step with arrow keys', () => {
+        const count = holdValue(5);
+        const { rerender } = render(<e.Stepper label="Count" value={count} step={2}/>);
+        const control = screen.getByRole('spinbutton', { name: 'Count' });
+        expect(control.tabIndex).toBe(0);
+        fireEvent.keyDown(control, { key: 'ArrowUp' });
+        expect(count.get()).toBe(7);
+        fireEvent.keyDown(control, { key: 'ArrowDown' });
+        expect(count.get()).toBe(5);
+        rerender(<e.Stepper label="Count" value={count} step={2} disabled/>);
+        fireEvent.keyDown(control, { key: 'ArrowUp' });
+        expect(count.get()).toBe(5);
+    });
+
+    test('Regression_2026_12_StepperAutoFocus: a Stepper with `autoFocus` focuses its buttons', () => {
+        render(<e.Stepper label="Count" value={holdValue(5)} autoFocus/>);
+        expect(document.activeElement).toBe(screen.getByRole('spinbutton', { name: 'Count' }));
     });
 
     test('An editor whose label is on its border is named by its label, which comes first', () => {
@@ -192,7 +206,7 @@ describe('T53 React Native layout widgets and Slider', () => {
             fireEvent.mouseUp(up);
             expect(value.get()).toBe(60);
             fireEvent.mouseDown(down, { button: 0, buttons: 1 });
-            act(() => vi.advanceTimersByTime(1600)); // (1.6 s / 0.8 s)² = 4 steps in all
+            act(() => vi.advanceTimersByTime(1000)); // (1 s / 0.5 s)² = 4 steps in all
             fireEvent.mouseUp(down);
             act(() => vi.advanceTimersByTime(500));
             expect(value.get()).toBe(60 + 4 * 40);

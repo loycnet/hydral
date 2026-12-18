@@ -78,6 +78,7 @@ const Demo = reactive(function Demo() {
 
 const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdProps<Tank, keyof Tank>> }) {
     const units = t.units.get();
+    const inlets = useHeldState(2);
     return (
         <c.FlexCol gap={10} style={{ maxWidth: 'min(100%, 560px)' }}>
             <e.TextBox label="Name" value={t.name} tooltip="Shown on the site map" htmlInput={{ autoComplete: 'off' }}/>
@@ -87,6 +88,7 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
                                           style={{ '& > control > frame': { borderColor: 'transparent' } }}/>}/>
             <e.NumberBox label="Temperature" value={t.temperature} unit={celsius} step={0.5}
                          tooltip="Arrow keys and the mouse wheel change it by 0.5 °C"/>
+            <e.Stepper label="Inlets" value={inlets} min={0} max={8}/>
             <e.Slider label="Fill level" value={t.fillPercent} min={0} max={100} unit="%"/>
             <e.RadioGroup label="Shape" value={t.shape} options={['cylinder', 'sphere', 'box'] as const}
                           optionLabel={s => s[0].toUpperCase() + s.slice(1)}/>

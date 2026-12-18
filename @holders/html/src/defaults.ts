@@ -1,5 +1,5 @@
 import { getTriangleStyle, type StyleSheet } from '@holders/core/css';
-import { spanTagSheet, splitStepperShapes } from '@holders/core/react';
+import { spanTagSheet } from '@holders/core/react';
 
 // The look of the HTML head: plain and compact, with labels on the left, thin borders, little
 // rounding and no animation. Colors come from CSS variables, so a theme can change them all:
@@ -108,27 +108,31 @@ export const defaultSheet: StyleSheet = {
     TextArea: { '&:label-left': { alignItems: 'start' }, '& input': { resize: 'vertical' } },
     NumberBox: {
         '& input': { textAlign: 'right' }, '& unit': { paddingRight: 6, color: muted },
-        '& > control > frame': { overflow: 'hidden' }, // so that the stepper follows its rounded corners
-        // The stepper is about 1.5 times as wide as the frame is tall (`aspectRatio` would not
-        // turn the stretched height into a width)
-        '& stepper': {
-            position: 'relative', flex: 'none', alignSelf: 'stretch', width: '2.6em', borderLeft: `1px solid ${line}`,
+        // The stepper stretches to the frame's height, and follows its rounded corners
+        '& > control > frame': { overflow: 'hidden' },
+        '& > control > frame > StepperButtons': {
+            alignSelf: 'stretch', height: 'auto', borderLeft: `1px solid ${line}`,
         },
-        // Each button covers the stepper, clipped to its triangle, which the browser then hit-tests
-        '& stepper > up, & stepper > down': {
-            position: 'absolute', inset: 0, padding: 0, border: 'none', background: 'none', cursor: 'pointer',
-        },
-        '& stepper > up': { clipPath: splitStepperShapes.up.clipPath },
-        '& stepper > down': { clipPath: splitStepperShapes.down.clipPath },
-        '& stepper face': { color: face },
-        '& stepper highlight, & stepper up:active shadow, & stepper down:active shadow': { color: highlight },
-        '& stepper shadow, & stepper up:active highlight, & stepper down:active highlight': { color: shadow },
-        '& stepper glyph': { color: text },
-        '& stepper up:hover glyph, & stepper down:hover glyph': { color: accent },
+    },
+    // 4:3, as tall as a text box (`aspectRatio` would not turn a stretched height into a width)
+    StepperButtons: {
+        extends: [focusRing], display: 'block', position: 'relative', flex: 'none', width: '2.65em', height: '2em',
+        cursor: 'pointer',
+        '&:disabled': { cursor: 'default' },
+        '& > Svg': { position: 'absolute', inset: 0 },
+        '& face': { color: face },
+        '& highlight, & up:pressed shadow, & down:pressed shadow': { color: highlight },
+        '& shadow, & up:pressed highlight, & down:pressed highlight': { color: shadow },
+        '& glyph': { color: text },
+        '& up:hover glyph, & down:hover glyph': { color: accent },
         // Not editable: flat, with a faint glyph
-        '&:read-only stepper, &:disabled stepper': {
+        '& up:disabled, & down:disabled': {
             '& face, & highlight, & shadow': { color: 'transparent' }, '& glyph': { color: line },
         },
+    },
+    Stepper: {
+        '& StepperButtons': { border: `1px solid ${line}`, borderRadius: 3, overflow: 'hidden' },
+        '& .value': { paddingLeft: 4 },
     },
     Select: { '& input': { padding: '3px 2px', appearance: 'auto' } },
 

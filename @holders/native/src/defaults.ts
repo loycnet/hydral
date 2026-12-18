@@ -104,12 +104,14 @@ export const defaultSheet: StyleSheet = {
     NumberBox: {
         '& input': { textAlign: 'right' },
         '& unit': { paddingRight: 8, color: muted },
-        '& frame': { overflow: 'hidden' }, // so that the stepper follows its rounded corners
-        // The split stepper is 1.5 times as wide as a field is tall, and both buttons cover it
-        '& stepper': {
-            flexDirection: 'row', alignSelf: 'stretch', width: touchSize * 1.5, borderLeft: `1px solid ${line}`,
-        },
-        '& up, & down': { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+        // The stepper stretches to the frame's height, and follows its rounded corners
+        '& frame': { overflow: 'hidden' },
+        '& frame StepperButtons': { alignSelf: 'stretch', height: 'auto', borderLeft: `1px solid ${line}` },
+    },
+    // 4:3, as tall as a touch target
+    StepperButtons: {
+        width: touchSize * 4 / 3, height: touchSize,
+        '& > Svg': { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
         '& face': { color: face },
         '& highlight, & up:pressed shadow, & down:pressed shadow': { color: highlight },
         '& shadow, & up:pressed highlight, & down:pressed highlight': { color: shadow },
@@ -119,6 +121,10 @@ export const defaultSheet: StyleSheet = {
         '& up:disabled, & down:disabled': {
             '& face, & highlight, & shadow': { color: 'transparent' }, '& glyph': { color: line },
         },
+    },
+    Stepper: {
+        '& StepperButtons': { border: `1px solid ${line}`, borderRadius: 6, overflow: 'hidden' },
+        '& .value': { paddingLeft: 8 },
     },
     Select: {
         '& input': { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },

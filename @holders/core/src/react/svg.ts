@@ -39,6 +39,8 @@ export interface DrawingPointerTarget {
 export interface DrawingPointerEvent extends SvgClickEvent {
     readonly pointerId: number;
     readonly pointerType: string;
+    /** The browser's button index (0 for the primary button); native touch events omit it. */
+    readonly button?: number;
     readonly currentTarget: DrawingPointerTarget;
 }
 
@@ -85,6 +87,13 @@ export interface SvgShapeProps extends Paint {
     clipRule?: Rule;
     mask?: string;
     vectorEffect?: 'none' | 'non-scaling-stroke';
+    /** Names the element as a part of the drawing, so that the style sheet can style it like a
+     *  part of a widget, e.g. `'Svg face'` or `'& face'` in the surface's `style`. Its `color`
+     *  becomes the element's `currentColor`, so paint it with `fill="currentColor"`. A group's
+     *  part is the parent of the parts inside it. */
+    part?: string;
+    /** States of the part, e.g. `['pressed']`, for selectors such as `'& up:pressed face'`. */
+    partStates?: readonly string[];
 }
 
 interface Font {

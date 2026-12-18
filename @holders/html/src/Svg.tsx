@@ -1,11 +1,14 @@
 import {
-    createWebSvgDrawing, reactive, useSvgPaint, type DrawingHandle, type SvgImplementations, type SvgProps,
+    createWebSvgDrawing, reactive, useSvgPaint, type DrawingHandle, type SvgImplementations,
+    type SvgProps, type SvgShapeProps,
 } from '@holders/core/react';
-import { forwardRef, useImperativeHandle, useRef } from 'react';
+import { createElement, forwardRef, useImperativeHandle, useRef, type JSXElementConstructor } from 'react';
 
-import { useWidgetStyle } from './styling.js';
+import { partClass, useWidgetStyle } from './styling.js';
 
-/** Only the surface needs widget styling. Shapes are ordinary SVG elements, even in large drawings. */
+/** Only the surface needs widget styling. Shapes are ordinary SVG elements, even in large drawings;
+ *  a shape that names a part gets the part's class (`h-<part>`) and `data-state`, so that the
+ *  style sheet colors it. */
 export const Svg = forwardRef<DrawingHandle, SvgProps>(function Svg(props, ref) {
     return <Surface {...props} drawingRef={ref}/>;
 });
@@ -19,9 +22,18 @@ const Surface = reactive(function Surface(p: SvgProps & { drawingRef: SvgProps['
 });
 
 /** The SVG children installed by htmlHead. */
-export const htmlSvg = {
-    G: 'g', Path: 'path', Circle: 'circle', Rect: 'rect', Ellipse: 'ellipse', Line: 'line',
-    Polyline: 'polyline', Polygon: 'polygon', Text: 'text', TSpan: 'tspan', TextPath: 'textPath', Image: 'image',
-    Defs: 'defs', Symbol: 'symbol', Use: 'use', ClipPath: 'clipPath', Mask: 'mask', Pattern: 'pattern',
+export const htmlSvg: SvgImplementations = {
+    G: makeShape('g'), Path: makeShape('path'), Circle: makeShape('circle'), Rect: makeShape('rect'),
+    Ellipse: makeShape('ellipse'), Line: makeShape('line'), Polyline: makeShape('polyline'),
+    Polygon: makeShape('polygon'), Text: makeShape('text'), TSpan: makeShape('tspan'),
+    TextPath: makeShape('textPath'), Image: makeShape('image'), Use: makeShape('use'),
+    Defs: 'defs', Symbol: 'symbol', ClipPath: 'clipPath', Mask: 'mask', Pattern: 'pattern',
     LinearGradient: 'linearGradient', RadialGradient: 'radialGradient', Stop: 'stop',
-} satisfies SvgImplementations;
+};
+
+function makeShape<P extends SvgShapeProps>(tag: string): JSXElementConstructor<P> {
+    return function SvgShape({ part, partStates, ...attrs }: P) {
+        return createElement(tag, part === undefined ? attrs
+            : { ...attrs, className: partClass(part), 'data-state': partStates?.join(' ') || undefined });
+    };
+}

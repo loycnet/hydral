@@ -1,4 +1,4 @@
-import type { Head } from '@holders/core/react';
+import { Stepper, type Head } from '@holders/core/react';
 
 import { Button, FlexCol, FlexRow, Span } from './Button.js';
 import { ButtonBar } from './ButtonBar.js';
@@ -13,7 +13,7 @@ import { ListBox } from './ListBox.js';
 import { ContextMenu, Menu, MenuButton } from './Menu.js';
 import { Modal } from './Modal.js';
 import { CheckBoxGroup, ToggleButtons } from './MultiChoices.js';
-import { NumberBox, Slider } from './NumberBox.js';
+import { NumberBox, Slider, StepperButtons } from './NumberBox.js';
 import { Popup } from './Popup.js';
 import { HScrollBar, Scroller, VScrollBar } from './Scroller.js';
 import { SplitPane } from './SplitPane.js';
@@ -24,12 +24,12 @@ import { TextArea, TextBox } from './TextBox.js';
 /** The widgets of the HTML head, for `installHead(htmlHead)` from `@holders/core/react`. */
 export const htmlHead = {
     s: htmlSvg,
-    e: { TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl, Select,
+    e: { TextBox, TextArea, NumberBox, Slider, Stepper, CheckBox, Switch, RadioGroup, SegmentedControl, Select,
          ListBox, ComboBox, ToggleButtons, CheckBoxGroup },
     c: { FlexRow, FlexCol,
          Popup, Modal, Tabs, TabPanels, ButtonBar,
          SplitPane, Scroller, GroupBox, Expander },
-    m: { Button, Field, InfoTip, Span, Svg,
+    m: { Button, Field, InfoTip, Span, Svg, StepperButtons,
          Menu, MenuButton, ContextMenu, TabStrip,
          Draggable, Separator, HScrollBar, VScrollBar },
 } satisfies Head;

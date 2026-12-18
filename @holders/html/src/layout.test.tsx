@@ -1,5 +1,5 @@
 import { holdValue } from '@holders/core';
-import { c, installHead, m } from '@holders/core/react';
+import { c, e, installHead, m } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
@@ -102,7 +102,7 @@ describe('T44 HTML layout widgets', () => {
             fireEvent.pointerUp(up);
             expect(value.get()).toBe(60);
             fireEvent.pointerDown(down, { button: 0 });
-            act(() => vi.advanceTimersByTime(1600)); // (1.6 s / 0.8 s)² = 4 steps in all
+            act(() => vi.advanceTimersByTime(1000)); // (1 s / 0.5 s)² = 4 steps in all
             fireEvent.pointerUp(down);
             act(() => vi.advanceTimersByTime(500));
             expect(value.get()).toBe(60 + 4 * 40);
@@ -110,6 +110,65 @@ describe('T44 HTML layout widgets', () => {
             capture.mockRestore();
             vi.useRealTimers();
         }
+    });
+
+    test('a stepper\'s triangles step when pressed, faster and faster while held, and show which is held', () => {
+        vi.useFakeTimers();
+        const capture = vi.fn();
+        Object.assign(SVGElement.prototype, { setPointerCapture: capture });
+        try {
+            const count = holdValue(5);
+            const { container } = render(<e.NumberBox label="Count" value={count} step={1}/>);
+            const [up, down] = ['.h-up', '.h-down'].map(name => container.querySelector(name)!);
+            fireEvent.pointerDown(down, { pointerId: 1 });
+            expect(down.getAttribute('data-state')).toBe('pressed');
+            act(() => vi.advanceTimersByTime(1000)); // (1 s / 0.5 s)² = 4 steps in all
+            fireEvent.pointerUp(down, { pointerId: 1 });
+            fireEvent.pointerDown(up, { pointerId: 1 });
+            fireEvent.pointerUp(up, { pointerId: 1 });
+            expect([count.get(), capture.mock.calls.length, down.getAttribute('data-state')]).toEqual([2, 2, null]);
+        } finally {
+            Reflect.deleteProperty(SVGElement.prototype, 'setPointerCapture');
+            vi.useRealTimers();
+        }
+    });
+
+    test('Regression_2026_12_DisabledStepper: disabling a held control stops repeating', () => {
+        vi.useFakeTimers();
+        Object.assign(SVGElement.prototype, { setPointerCapture: vi.fn() });
+        try {
+            const stepBy = vi.fn();
+            const { container, rerender } = render(<m.StepperButtons stepBy={stepBy}/>);
+            fireEvent.pointerDown(container.querySelector('.h-up')!, { pointerId: 1 });
+            expect(stepBy).toHaveBeenCalledTimes(1);
+            rerender(<m.StepperButtons stepBy={stepBy} disabled/>);
+            act(() => vi.advanceTimersByTime(1000));
+            expect(stepBy).toHaveBeenCalledTimes(1);
+            expect(container.querySelector('.h-up')!.getAttribute('data-state')).toBe('disabled');
+        } finally {
+            Reflect.deleteProperty(SVGElement.prototype, 'setPointerCapture');
+            vi.useRealTimers();
+        }
+    });
+
+    test('Regression_2026_12_StepperPointerButton: secondary mouse buttons do not step', () => {
+        vi.useFakeTimers();
+        Object.assign(SVGElement.prototype, { setPointerCapture: vi.fn() });
+        try {
+            const stepBy = vi.fn();
+            const { container } = render(<m.StepperButtons stepBy={stepBy}/>);
+            fireEvent.pointerDown(container.querySelector('.h-up')!, { pointerId: 1, button: 2 });
+            act(() => vi.advanceTimersByTime(1000));
+            expect(stepBy).not.toHaveBeenCalled();
+        } finally {
+            Reflect.deleteProperty(SVGElement.prototype, 'setPointerCapture');
+            vi.useRealTimers();
+        }
+    });
+
+    test('Regression_2026_12_StepperAutoFocus: a Stepper with `autoFocus` focuses its buttons', () => {
+        render(<e.Stepper label="Count" value={holdValue(5)} autoFocus/>);
+        expect(document.activeElement).toBe(screen.getByRole('spinbutton', { name: 'Count' }));
     });
 
     test('Draggable captures the pointer, and has the states of its axis and of dragging', () => {

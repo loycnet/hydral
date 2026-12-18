@@ -169,6 +169,11 @@ export function useTextEditing<T>(p: StringEditorProps<T>, stringifyForEditing?:
     }
 }
 
+/** Gets the steps that a key takes in a number editor: 1 for ArrowUp, -1 for ArrowDown, else 0. */
+export function getStepsForKey(key: string): number {
+    return key === 'ArrowUp' ? 1 : key === 'ArrowDown' ? -1 : 0;
+}
+
 /** What `useNumberEditing` gives a number box. */
 export interface NumberEditing<T extends number | undefined = number> extends TextEditing<T> {
     /** Adds `steps` times the step to the value, within `min` and `max`. Heads call it for
@@ -222,7 +227,7 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
         check: checkNumber,
         unitText: unit ? unit.suffix : typeof p.unit === 'string' ? p.unit : undefined,
         onKey(key: string) {
-            const steps = key === 'ArrowUp' ? 1 : key === 'ArrowDown' ? -1 : 0;
+            const steps = getStepsForKey(key);
             if (steps)
                 stepBy(steps);
             return !!steps || editing.onKey(key);

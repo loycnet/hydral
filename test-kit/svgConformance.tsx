@@ -90,6 +90,24 @@ export function describeSvgConformance(head: Head) {
             }
         });
 
+        test('a shape that names a part takes its currentColor from the style sheet, as do parts in groups', () => {
+            const { container } = render(<m.Svg style={{
+                '& face': { color: 'rgb(255, 0, 0)' }, '& up:pressed face': { color: 'rgb(0, 0, 255)' },
+            }}>
+                <s.Polygon part="face" points="0,0 10,0 0,10" fill="currentColor"/>
+                <s.G part="up" partStates={['pressed']}>
+                    <s.Polygon part="face" points="0,0 10,0 0,10" fill="currentColor"/>
+                </s.G>
+            </m.Svg>);
+            expect([...container.querySelectorAll('polygon')].map(getColor)).toEqual(['255,0,0', '0,0,255']);
+
+            // The HTML head's CSS sets the color, and the Native head's `color` attribute
+            function getColor(shape: Element) {
+                const color = shape.getAttribute('color') ?? getComputedStyle(shape).color;
+                return color.match(/\d+/g)?.slice(0, 3).join(',');
+            }
+        });
+
         test('switching between solid and gradient paints keeps the shape and removes unused definitions', () => {
             const draw = (color?: string) => <m.Svg>
                 <s.Circle r={5}/>
