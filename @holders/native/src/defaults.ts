@@ -113,6 +113,7 @@ export const defaultSheet: StyleSheet = {
     'CheckBox, Switch': {
         '& check': { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: touchSize },
         '& track': { backgroundColor: accent },
+        '& track > thumb': { backgroundColor: field },
     },
     CheckBox: {
         '& box': {

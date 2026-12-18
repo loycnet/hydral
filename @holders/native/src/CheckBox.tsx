@@ -17,7 +17,8 @@ export const CheckBox = reactive(function CheckBox(p: CheckBoxProps) {
 });
 
 /** An on/off switch: React Native's Switch, whose track takes the color of the part `track`
- *  while on. Its label goes where a CheckBox's goes. */
+ *  while on, and whose thumb takes the color of `thumb` (in `track`; otherwise Android paints it
+ *  in the app theme's accent color). Its label goes where a CheckBox's goes. */
 export const Switch = reactive(function Switch(p: SwitchProps) {
     const { editing, field, checked } = useBoolEditor(p);
     const toggle = () => editing.change(() => p.value.set?.(!checked));
@@ -64,5 +65,6 @@ export function Box(p: { checked: boolean }) {
 function Track(p: { checked: boolean }) {
     const track = usePart('track');
     return <NativeSwitch value={p.checked} style={{ pointerEvents: 'none' }} importantForAccessibility="no"
-                         trackColor={{ false: undefined, true: track.view.backgroundColor as string }}/>;
+                         trackColor={{ false: undefined, true: track.view.backgroundColor as string }}
+                         thumbColor={track.part('thumb').view.backgroundColor as string | undefined}/>;
 }
