@@ -6,6 +6,7 @@ import {
 } from '@holders/core/react';
 import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 
+import { getHoldEvents } from './holding.js';
 import { assignRef, useMeasurement } from './measuring.js';
 import { joinClasses, partClass, useWidgetStyle } from './styling.js';
 
@@ -141,8 +142,8 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
         return !track ? 0 : horizontal ? track.clientWidth : track.clientHeight;
     }, 0, () => [trackRef.current]);
     const thumb = bar.getThumb(trackLength);
-    const back = useRepeatWhileHeld(() => bar.scrollByLines(-1));
-    const forward = useRepeatWhileHeld(() => bar.scrollByLines(1));
+    const back = useRepeatWhileHeld(count => bar.scrollByLines(-count));
+    const forward = useRepeatWhileHeld(count => bar.scrollByLines(count));
     const root = useWidgetStyle(type, p, bar.canScroll ? undefined : ['disabled']);
     const style = { '--h-scrollbar-length': `${bar.length}px`, ...root.style };
     return (
@@ -174,19 +175,10 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
         </div>
     );
 
-    // The arrows are hidden from screen readers, which use the scroll bar's keys instead. An arrow
-    // keeps the pointer while held, so that releasing it anywhere stops the repetition.
+    // The arrows are hidden from screen readers, which use the scroll bar's keys instead
     function renderArrow(part: string, repeater: HeldRepeater) {
         return (
-            <div className={partClass(part)} aria-hidden
-                 onPointerDown={e => {
-                     if (e.button === 0 && bar.canScroll) {
-                         e.preventDefault(); // keeps the focus where it was
-                         e.currentTarget.setPointerCapture(e.pointerId);
-                         repeater.start();
-                     }
-                 }}
-                 onPointerUp={repeater.stop} onPointerCancel={repeater.stop} onLostPointerCapture={repeater.stop}>
+            <div className={partClass(part)} aria-hidden {...getHoldEvents(repeater, bar.canScroll)}>
                 <div className={partClass('glyph')}/>
             </div>
         );

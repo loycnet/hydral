@@ -132,8 +132,9 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     const bar = useScrollBar(axisName, p);
     const [sizes, onLayoutOf] = useLayoutSizes(); // of the track
     const thumb = bar.getThumb(getLength(sizes[0], horizontal));
-    const back = useRepeatWhileHeld(() => bar.scrollByLines(-1));
-    const forward = useRepeatWhileHeld(() => bar.scrollByLines(1));
+    const back = useRepeatWhileHeld(count => bar.scrollByLines(-count));
+    const forward = useRepeatWhileHeld(count => bar.scrollByLines(count));
+    const [pressedArrow, setPressedArrow] = useState<string>();
     const root = useWidgetStyle(type, p, bar.canScroll ? undefined : ['disabled']), track = root.part('track');
     const length = bar.length + 2 * scrollBarThickness;
     return (
@@ -162,13 +163,21 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
         </View>
     );
 
-    // The arrows are hidden from screen readers, which use the scroll bar's actions instead
+    // The arrows are hidden from screen readers, which use the scroll bar's actions instead. The one
+    // held has the state `pressed`.
     function renderArrow(name: string, repeater: HeldRepeater) {
-        const arrow = root.part(name);
+        const arrow = root.part(name, pressedArrow === name ? ['pressed'] : undefined);
+        const release = () => {
+            repeater.stop();
+            setPressedArrow(undefined);
+        };
         return (
-            <View style={arrow.view} hitSlop={6} aria-hidden
-                  onStartShouldSetResponder={() => bar.canScroll} onResponderGrant={repeater.start}
-                  onResponderRelease={repeater.stop} onResponderTerminate={repeater.stop}>
+            <View style={arrow.view} hitSlop={4} aria-hidden onStartShouldSetResponder={() => bar.canScroll}
+                  onResponderGrant={() => {
+                      setPressedArrow(name);
+                      repeater.start();
+                  }}
+                  onResponderRelease={release} onResponderTerminate={release}>
                 <View style={arrow.part('glyph').view}/>
             </View>
         );

@@ -20,6 +20,28 @@ describe('T53 React Native layout widgets and Slider', () => {
     beforeAll(() => installHead(nativeHead));
     afterEach(cleanup);
 
+    test('The split stepper steps by the triangle under the finger, faster and faster while held', () => {
+        vi.useFakeTimers();
+        try {
+            const count = holdValue(5);
+            render(<e.NumberBox label="Count" value={count} step={1}/>);
+            const down = screen.getByRole('button', { name: 'Decrease' });
+            layOut(down.parentElement!, 66, 44);
+            // Both buttons cover the stepper; these touches are in the upper left triangle, then
+            // in the lower right one
+            fireEvent.mouseDown(down, { button: 0, buttons: 1, clientX: 10, clientY: 10 });
+            act(() => vi.advanceTimersByTime(1600)); // (1.6 s / 0.8 s)² = 4 steps in all
+            fireEvent.mouseUp(down, { clientX: 10, clientY: 10 });
+            expect(count.get()).toBe(9);
+            fireEvent.mouseDown(down, { button: 0, buttons: 1, clientX: 60, clientY: 40 });
+            fireEvent.mouseUp(down, { clientX: 60, clientY: 40 });
+            act(() => vi.advanceTimersByTime(1000));
+            expect(count.get()).toBe(8);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     test('An editor whose label is on its border is named by its label, which comes first', () => {
         render(<>
             <e.TextBox label="Name" labelPlacement="border" value={holdValue('Ann')}/>
@@ -160,7 +182,7 @@ describe('T53 React Native layout widgets and Slider', () => {
         expect(scrollX.get()).toBe(460);
     });
 
-    test('T49 a scroll bar\'s arrows scroll 40px when pressed, and repeat while held', () => {
+    test('T49 a scroll bar\'s arrows scroll 40px when pressed, and repeat faster and faster while held', () => {
         vi.useFakeTimers();
         try {
             const value = holdValue(100);
@@ -170,7 +192,7 @@ describe('T53 React Native layout widgets and Slider', () => {
             fireEvent.mouseUp(up);
             expect(value.get()).toBe(60);
             fireEvent.mouseDown(down, { button: 0, buttons: 1 });
-            act(() => vi.advanceTimersByTime(400 + 2 * 50)); // a delay, then two repetitions
+            act(() => vi.advanceTimersByTime(1600)); // (1.6 s / 0.8 s)² = 4 steps in all
             fireEvent.mouseUp(down);
             act(() => vi.advanceTimersByTime(500));
             expect(value.get()).toBe(60 + 4 * 40);

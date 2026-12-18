@@ -7,18 +7,24 @@ describe('T48 useRepeatWhileHeld', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
-    test('runs at once, repeats after a delay and then at intervals, and stops when released', () => {
-        const action = vi.fn();
+    test('steps at once, then accelerates so that it has taken (time / 800 ms)² steps, and stops when released',
+         () => {
+        const action = vi.fn<(count: number) => void>();
         const { result } = renderHook(() => useRepeatWhileHeld(action));
         result.current.start();
-        expect(action).toHaveBeenCalledTimes(1);
-        vi.advanceTimersByTime(399);
-        expect(action).toHaveBeenCalledTimes(1);
-        vi.advanceTimersByTime(1 + 50);
-        expect(action).toHaveBeenCalledTimes(3);
+        expect(getTotal(action)).toBe(1);
+        // The second step is due when round((t / 800)²) reaches 2, at 800·√1.5 ≈ 979.8 ms
+        vi.advanceTimersByTime(979);
+        expect(getTotal(action)).toBe(1);
+        vi.advanceTimersByTime(1);
+        expect(getTotal(action)).toBe(2);
+        vi.advanceTimersByTime(1600 - 980);
+        expect(getTotal(action)).toBe(4);
+        vi.advanceTimersByTime(8000 - 1600);
+        expect(getTotal(action)).toBe(100);
         result.current.stop();
         vi.advanceTimersByTime(1000);
-        expect(action).toHaveBeenCalledTimes(3);
+        expect(getTotal(action)).toBe(100);
     });
 
     test('unmounting stops it, and each repetition runs the latest action', () => {
@@ -27,23 +33,21 @@ describe('T48 useRepeatWhileHeld', () => {
                                                          { initialProps: first });
         result.current.start();
         rerender(second);
-        vi.advanceTimersByTime(400);
+        vi.advanceTimersByTime(1000);
         expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 1]);
         unmount();
         vi.advanceTimersByTime(1000);
         expect(second).toHaveBeenCalledTimes(1);
     });
 
-    test('Regression_2026_12_RepeaterTiming: starting uses the latest delay and interval', () => {
-        const action = vi.fn();
-        const { result, rerender } = renderHook(({ delay, interval }) =>
-            useRepeatWhileHeld(action, delay, interval), { initialProps: { delay: 400, interval: 50 } });
-        rerender({ delay: 200, interval: 25 });
+    test('starting uses the latest time unit', () => {
+        const action = vi.fn<(count: number) => void>();
+        const { result, rerender } = renderHook(({ unitMs }) => useRepeatWhileHeld(action, unitMs),
+                                                { initialProps: { unitMs: 800 } });
+        rerender({ unitMs: 400 });
         result.current.start();
-        vi.advanceTimersByTime(199);
-        expect(action).toHaveBeenCalledTimes(1);
-        vi.advanceTimersByTime(1 + 25);
-        expect(action).toHaveBeenCalledTimes(3);
+        vi.advanceTimersByTime(800);
+        expect(getTotal(action)).toBe(4);
         result.current.stop();
     });
 
@@ -54,8 +58,13 @@ describe('T48 useRepeatWhileHeld', () => {
         });
         const { result } = renderHook(() => useRepeatWhileHeld(action));
         result.current.start();
-        vi.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(3000);
         expect(action).toHaveBeenCalledTimes(stopAt);
         expect(vi.getTimerCount()).toBe(0);
     });
 });
+
+/** Gets the number of steps that the action was asked to take, over all of its calls. */
+function getTotal(action: { mock: { calls: number[][] } }) {
+    return action.mock.calls.reduce((total, [count]) => total + count, 0);
+}

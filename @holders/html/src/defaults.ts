@@ -1,10 +1,11 @@
 import { getTriangleStyle, type StyleSheet } from '@holders/core/css';
-import { spanTagSheet } from '@holders/core/react';
+import { spanTagSheet, splitStepperShapes } from '@holders/core/react';
 
 // The look of the HTML head: plain and compact, with labels on the left, thin borders, little
 // rounding and no animation. Colors come from CSS variables, so a theme can change them all:
 // --h-text, --h-muted, --h-line, --h-field, --h-accent, --h-accent-text, --h-error, --h-warning,
-// --h-label-width (the width of the label column).
+// --h-label-width (the width of the label column), and --h-face, --h-highlight and --h-shadow,
+// which give the stepper and the scroll bar arrows an understated raised look.
 
 const text = 'var(--h-text, #1f2328)';
 const muted = 'var(--h-muted, #656d76)';
@@ -14,6 +15,14 @@ const accent = 'var(--h-accent, #0b63c5)';
 const accentText = 'var(--h-accent-text, #ffffff)';
 const error = 'var(--h-error, #c4221b)';
 const warning = 'var(--h-warning, #9a6700)';
+const face = 'var(--h-face, #e8ebef)';
+const highlight = 'var(--h-highlight, #ffffff)';
+const shadow = 'var(--h-shadow, #8c959f)';
+/** A raised box: lit from the upper left, and sunken while pressed */
+const raised = {
+    backgroundColor: face, border: '1px solid', borderColor: `${highlight} ${shadow} ${shadow} ${highlight}`,
+    '&:active': { borderColor: `${shadow} ${highlight} ${highlight} ${shadow}` },
+};
 const focusRing = { '&:focus-visible': { outline: `2px solid ${accent}`, outlineOffset: 1 } };
 const box = { display: 'flex', minWidth: 0, minHeight: 0, position: 'relative', boxSizing: 'border-box' } as const;
 const barThickness = 20; // of HScrollBar and VScrollBar
@@ -99,15 +108,27 @@ export const defaultSheet: StyleSheet = {
     TextArea: { '&:label-left': { alignItems: 'start' }, '& input': { resize: 'vertical' } },
     NumberBox: {
         '& input': { textAlign: 'right' }, '& unit': { paddingRight: 6, color: muted },
+        '& > control > frame': { overflow: 'hidden' }, // so that the stepper follows its rounded corners
+        // The stepper is about 1.5 times as wide as the frame is tall (`aspectRatio` would not
+        // turn the stretched height into a width)
         '& stepper': {
-            display: 'flex', flexDirection: 'column', alignSelf: 'stretch', borderLeft: `1px solid ${line}`,
+            position: 'relative', flex: 'none', alignSelf: 'stretch', width: '2.6em', borderLeft: `1px solid ${line}`,
         },
+        // Each button covers the stepper, clipped to its triangle, which the browser then hit-tests
         '& stepper > up, & stepper > down': {
-            flex: '1 1 0', width: 16, padding: 0, border: 'none', backgroundColor: 'transparent', color: muted,
-            fontSize: 7, lineHeight: 1,
-            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            position: 'absolute', inset: 0, padding: 0, border: 'none', background: 'none', cursor: 'pointer',
         },
-        '& stepper > up:hover, & stepper > down:hover': { backgroundColor: line, color: text },
+        '& stepper > up': { clipPath: splitStepperShapes.up.clipPath },
+        '& stepper > down': { clipPath: splitStepperShapes.down.clipPath },
+        '& stepper face': { color: face },
+        '& stepper highlight, & stepper up:active shadow, & stepper down:active shadow': { color: highlight },
+        '& stepper shadow, & stepper up:active highlight, & stepper down:active highlight': { color: shadow },
+        '& stepper glyph': { color: text },
+        '& stepper up:hover glyph, & stepper down:hover glyph': { color: accent },
+        // Not editable: flat, with a faint glyph
+        '&:read-only stepper, &:disabled stepper': {
+            '& face, & highlight, & shadow': { color: 'transparent' }, '& glyph': { color: line },
+        },
     },
     Select: { '& input': { padding: '3px 2px', appearance: 'auto' } },
 
@@ -281,7 +302,7 @@ export const defaultSheet: StyleSheet = {
         '& > track > thumb:hover, & > track > thumb:dragging': { backgroundColor: muted },
         '&:disabled > track > thumb': { visibility: 'hidden' },
         '& > start-arrow, & > end-arrow': {
-            extends: [box], flex: 'none', width: barThickness, height: barThickness, alignItems: 'center',
+            extends: [box, raised], flex: 'none', width: barThickness, height: barThickness, alignItems: 'center',
             justifyContent: 'center', color: muted,
         },
         '& > start-arrow:hover, & > end-arrow:hover': { color: text },
@@ -290,12 +311,14 @@ export const defaultSheet: StyleSheet = {
     HScrollBar: {
         flexDirection: 'row', width: `calc(var(--h-scrollbar-length) + ${2 * barThickness}px)`, height: barThickness,
         '& > track > thumb': { top: 1, bottom: 1 },
+        '& > start-arrow': { borderRadius: '3px 0 0 3px' }, '& > end-arrow': { borderRadius: '0 3px 3px 0' },
         '& > start-arrow > glyph': getTriangleStyle('left', 'currentColor'),
         '& > end-arrow > glyph': getTriangleStyle('right', 'currentColor'),
     },
     VScrollBar: {
         flexDirection: 'column', width: barThickness, height: `calc(var(--h-scrollbar-length) + ${2 * barThickness}px)`,
         '& > track > thumb': { left: 1, right: 1 },
+        '& > start-arrow': { borderRadius: '3px 3px 0 0' }, '& > end-arrow': { borderRadius: '0 0 3px 3px' },
         '& > start-arrow > glyph': getTriangleStyle('up', 'currentColor'),
         '& > end-arrow > glyph': getTriangleStyle('down', 'currentColor'),
     },

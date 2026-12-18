@@ -1,20 +1,22 @@
 import { t, Unit, type Holder } from '@holders/core';
 import {
-    getFieldFrameProps, getSliderValue, m, reactive, useDragging, useField, useNumberEditing, type NumberBoxProps,
-    type SliderProps,
+    getFieldFrameProps, getSliderValue, getStepAt, m, reactive, splitStepperShapes, useDragging, useField,
+    useNumberEditing, useRepeatWhileHeld, type NumberBoxProps, type SliderProps,
 } from '@holders/core/react';
-import { Pressable, Text, View, type ViewProps } from 'react-native';
+import { useId, useRef, useState } from 'react';
+import { Pressable, View, type PressableProps, type ViewProps } from 'react-native';
+import { ClipPath, Defs, G, Path, Polygon, Polyline, Svg } from 'react-native-svg';
 
-import { getStates, usePressed } from './Button.js';
+import { getStates } from './Button.js';
 import { useLayoutSizes } from './measuring.js';
 import { PartText, usePart } from './styling.js';
 import { renderTextField } from './TextBox.js';
 import { getStepActions, useDragResponder } from './touch.js';
 
-/** A text box for numbers. When `step` or `displayRange.step` is given, buttons (in a part named
- *  `stepper`, with parts `down` and `up`) step the value down and up; on touch screens, they are
- *  easier to hit side by side than stacked. The unit, if any, follows the TextInput in a part
- *  named `unit`. */
+/** A text box for numbers. When `step` or `displayRange.step` is given, a split stepper (see
+ *  `Stepper`) steps the value: a part named `stepper` holding two buttons, `up` and `down`, which
+ *  draw their triangles with the parts `face`, `highlight`, `shadow` and `glyph`, whose `color`
+ *  paints them. The unit, if any, follows the TextInput in a part named `unit`. */
 export const NumberBox = reactive(function NumberBox<T extends number | undefined = number>(p: NumberBoxProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
@@ -87,24 +89,67 @@ function SliderInput({ thumbAt, thumbStates, ...p }: ViewProps & { thumbAt: numb
 
 const untouchable = { pointerEvents: 'none' } as const;
 
+/** The split stepper (see `splitStepperShapes`). React Native cannot clip a touch target to a
+ *  triangle, so both buttons cover the stepper, and the one touched steps by the triangle under the
+ *  finger, repeating faster and faster while held; that triangle has the state `pressed`. A press
+ *  without a touch (a screen reader's, or a test's) steps by the button's own triangle. */
 function Stepper(p: { stepBy(steps: number): void; disabled: boolean }) {
     const stepper = usePart('stepper');
-    return <View style={stepper.view}>{stepper.provideToView(<>
-        <StepButton part="down" steps={-1} {...p}/>
-        <StepButton part="up" steps={1} {...p}/>
+    const [sizes, onLayoutOf] = useLayoutSizes();
+    const [pressedStep, setPressedStep] = useState<1 | -1>();
+    const held = useRef<{ step: 1 | -1; isTouch: boolean }>({ step: 1, isTouch: false });
+    const repeater = useRepeatWhileHeld(count => p.stepBy(count * held.current.step));
+    return <View style={stepper.view} onLayout={onLayoutOf(0)}>{stepper.provideToView(<>
+        {renderStepButton('up', 1)}
+        {renderStepButton('down', -1)}
     </>)}</View>;
+
+    function renderStepButton(part: 'up' | 'down', step: 1 | -1) {
+        return (
+            <StepButton part={part} pressed={pressedStep === step} disabled={p.disabled}
+                        onPressIn={e => {
+                            const size = sizes[0], { locationX, locationY } = e.nativeEvent;
+                            held.current = {
+                                step: size ? getStepAt(locationX, locationY, size.width, size.height) : step,
+                                isTouch: true,
+                            };
+                            setPressedStep(held.current.step);
+                            repeater.start();
+                        }}
+                        onPressOut={() => {
+                            repeater.stop();
+                            setPressedStep(undefined);
+                            // onPress follows at once, and must not step again
+                            setTimeout(() => { held.current.isTouch = false; });
+                        }}
+                        onPress={() => {
+                            if (!held.current.isTouch)
+                                p.stepBy(step);
+                        }}/>
+        );
+    }
 }
 
-const StepButton = reactive(function StepButton(p: {
-    part: string; steps: number; stepBy(steps: number): void; disabled: boolean;
-}) {
-    const [pressed, pressEvents] = usePressed();
-    const button = usePart(p.part, getStates({ pressed, disabled: p.disabled }));
+const StepButton = reactive(function StepButton({ part, pressed, disabled, ...events }: Pick<PressableProps,
+    'onPressIn' | 'onPressOut' | 'onPress'> & { part: 'up' | 'down'; pressed: boolean; disabled: boolean }) {
+    const button = usePart(part, getStates({ pressed, disabled }));
+    const shapes = splitStepperShapes[part], clipId = useId();
+    const getColor = (name: string) => button.part(name).font.color;
+    const stroke = (name: string, strokeWidth: number) =>
+        ({ stroke: getColor(name), strokeWidth, fill: 'none', vectorEffect: 'non-scaling-stroke' } as const);
     return (
-        <Pressable {...pressEvents} role="button" aria-label={p.steps > 0 ? t('Increase') : t('Decrease')}
-                   disabled={p.disabled} aria-disabled={p.disabled} style={button.view}
-                   onPress={() => p.stepBy(p.steps)}>
-            <Text style={button.font}>{p.steps > 0 ? '+' : '−'}</Text>
+        <Pressable {...events} role="button" aria-label={part === 'up' ? t('Increase') : t('Decrease')}
+                   disabled={disabled} aria-disabled={disabled} style={button.view}>
+            <Svg width="100%" height="100%" viewBox={splitStepperShapes.viewBox} preserveAspectRatio="none"
+                 pointerEvents="none">
+                <Defs><ClipPath id={clipId}><Polygon points={shapes.points}/></ClipPath></Defs>
+                <Polygon points={shapes.points} fill={getColor('face')}/>
+                <G clipPath={`url(#${clipId})`}>
+                    <Polyline points={shapes.highlightEdges} {...stroke('highlight', 2)}/>
+                    <Polyline points={shapes.shadowEdges} {...stroke('shadow', 2)}/>
+                </G>
+                <Path d={shapes.glyph} {...stroke('glyph', 1.5)}/>
+            </Svg>
         </Pressable>
     );
 });

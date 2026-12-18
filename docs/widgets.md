@@ -425,7 +425,7 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
   adornment's content runs along its edge (a row on the top or bottom edge), so that a scroll bar
   (`flexShrink: 1`) shrinks to the room left there. Scroll bars are 20px thick. Their tracks and
   thumbs respond only to touches on themselves, so that they never take touches meant for the
-  content beside them; their arrows, which are small, also respond to touches up to 6px outside
+  content beside them; their arrows, which are small, also respond to touches up to 4px outside
   them (`hitSlop`). Sticky components, planned for later,
   will need `Animated`, since React Native has no `position: sticky`.
 - **Slider:** a part `input` (44px tall, the adjustable control) holds a `track` with a `fill` up
@@ -514,9 +514,12 @@ Their contracts are in `layoutContracts.ts`; their head-neutral behavior and geo
   device-independent pixels. The bar is no longer than the room left along its edge; when it
   shrinks to fit, the track shrinks and its thumb shrinks in proportion, even below 16px, while
   the arrows keep their size. Each adornment is limited to that room. Pressing an arrow scrolls
-  40px (`scrollByLines`), and again after 400ms and then every 50ms while it is held
-  (`useRepeatWhileHeld`). The arrows hit-test as squares as thick as the bar but draw only a
-  triangle (`getTriangleStyle` in `@holders/core/css`), and screen readers do not see them.
+  40px (`scrollByLines`), and repeats faster and faster while it is held (`useRepeatWhileHeld`:
+  max(1, round((t / 800 ms)²)) steps in t ms, so 4 after 1.6 s and 100 after 8 s), as NumberBox's
+  split stepper does. The arrows are squares as thick as the bar, raised (lit on the upper left,
+  shaded on the lower right, from --h-face, --h-highlight and --h-shadow) with rounded outer
+  corners, holding a triangle (`getTriangleStyle` in `@holders/core/css`); screen readers do not
+  see them.
 
 **How adornments stack** (decided without the user; see `layoutAdornments`). A place names an edge,
 then the end of that edge where its stack starts: `top-left`, `top-center`, `top-right`,

@@ -6,7 +6,8 @@ import { Platform } from 'react-native';
 // least 44 pixels tall, the smallest comfortable touch target on iOS and Android. Colors come
 // from custom properties, so a theme can change them all: --h-text, --h-muted, --h-line,
 // --h-field, --h-accent, --h-accent-text, --h-error, --h-warning, --h-label-width (the width of
-// the label column).
+// the label column), and --h-face, --h-highlight and --h-shadow, which give the stepper and the
+// scroll bar arrows an understated raised look.
 //
 // An editor's root is its Field frame, which counts as both a `Field` and the editor's type (as
 // if it had `extends: ['Field']`). The parts of a Field are `line` (the label and the control,
@@ -21,6 +22,14 @@ const accent = 'var(--h-accent, #0b63c5)';
 const accentText = 'var(--h-accent-text, #ffffff)';
 const error = 'var(--h-error, #c4221b)';
 const warning = 'var(--h-warning, #9a6700)';
+const face = 'var(--h-face, #e8ebef)';
+const highlight = 'var(--h-highlight, #ffffff)';
+const shadow = 'var(--h-shadow, #8c959f)';
+/** A raised box: lit from the upper left, and sunken while pressed */
+const raised = {
+    backgroundColor: face, border: '1px solid', borderColor: `${highlight} ${shadow} ${shadow} ${highlight}`,
+    '&:pressed': { borderColor: `${shadow} ${highlight} ${highlight} ${shadow}` },
+};
 /** The minimum width or height of a comfortable touch target, in pixels. */
 export const touchSize = 44;
 /** The thickness of HScrollBar and VScrollBar, and the size of their arrows. */
@@ -95,13 +104,21 @@ export const defaultSheet: StyleSheet = {
     NumberBox: {
         '& input': { textAlign: 'right' },
         '& unit': { paddingRight: 8, color: muted },
-        '& stepper': { flexDirection: 'row', alignSelf: 'stretch' },
-        '& up, & down': {
-            width: touchSize, alignItems: 'center', justifyContent: 'center', borderLeft: `1px solid ${line}`,
-            color: accent, fontSize: 20,
+        '& frame': { overflow: 'hidden' }, // so that the stepper follows its rounded corners
+        // The split stepper is 1.5 times as wide as a field is tall, and both buttons cover it
+        '& stepper': {
+            flexDirection: 'row', alignSelf: 'stretch', width: touchSize * 1.5, borderLeft: `1px solid ${line}`,
         },
-        '& up:pressed, & down:pressed': { backgroundColor: line },
-        '& up:disabled, & down:disabled': { color: line },
+        '& up, & down': { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+        '& face': { color: face },
+        '& highlight, & up:pressed shadow, & down:pressed shadow': { color: highlight },
+        '& shadow, & up:pressed highlight, & down:pressed highlight': { color: shadow },
+        '& glyph': { color: text },
+        '& up:pressed glyph, & down:pressed glyph': { color: accent },
+        // Not editable: flat, with a faint glyph
+        '& up:disabled, & down:disabled': {
+            '& face, & highlight, & shadow': { color: 'transparent' }, '& glyph': { color: line },
+        },
     },
     Select: {
         '& input': { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
@@ -352,17 +369,20 @@ export const defaultSheet: StyleSheet = {
         '& > track > .thumb:dragging': { backgroundColor: muted },
         '&:disabled > track > .thumb': { display: 'none' },
         '& > start-arrow, & > end-arrow': {
-            width: scrollBarThickness, height: scrollBarThickness, alignItems: 'center', justifyContent: 'center',
+            extends: [raised], width: scrollBarThickness, height: scrollBarThickness, alignItems: 'center',
+            justifyContent: 'center',
         },
         '&:disabled > start-arrow, &:disabled > end-arrow': { opacity: 0.4 },
     },
     HScrollBar: {
         flexDirection: 'row', height: scrollBarThickness, '& > track > .thumb': { top: 1, bottom: 1 },
+        '& > start-arrow': { borderRadius: '4px 0 0 4px' }, '& > end-arrow': { borderRadius: '0 4px 4px 0' },
         '& > start-arrow > glyph': getTriangleStyle('left', muted),
         '& > end-arrow > glyph': getTriangleStyle('right', muted),
     },
     VScrollBar: {
         width: scrollBarThickness, '& > track > .thumb': { left: 1, right: 1 },
+        '& > start-arrow': { borderRadius: '4px 4px 0 0' }, '& > end-arrow': { borderRadius: '0 0 4px 4px' },
         '& > start-arrow > glyph': getTriangleStyle('up', muted),
         '& > end-arrow > glyph': getTriangleStyle('down', muted),
     },

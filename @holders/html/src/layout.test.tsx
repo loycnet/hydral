@@ -91,7 +91,7 @@ describe('T44 HTML layout widgets', () => {
         expect(value.get()).toBe(460);
     });
 
-    test('T49 a scroll bar\'s arrows scroll 40px when pressed, and repeat while held', () => {
+    test('T49 a scroll bar\'s arrows scroll 40px when pressed, and repeat faster and faster while held', () => {
         vi.useFakeTimers();
         const capture = vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
         try {
@@ -102,7 +102,7 @@ describe('T44 HTML layout widgets', () => {
             fireEvent.pointerUp(up);
             expect(value.get()).toBe(60);
             fireEvent.pointerDown(down, { button: 0 });
-            act(() => vi.advanceTimersByTime(400 + 2 * 50)); // a delay, then two repetitions
+            act(() => vi.advanceTimersByTime(1600)); // (1.6 s / 0.8 s)² = 4 steps in all
             fireEvent.pointerUp(down);
             act(() => vi.advanceTimersByTime(500));
             expect(value.get()).toBe(60 + 4 * 40);
