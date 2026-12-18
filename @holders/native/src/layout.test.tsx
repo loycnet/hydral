@@ -20,6 +20,18 @@ describe('T53 React Native layout widgets and Slider', () => {
     beforeAll(() => installHead(nativeHead));
     afterEach(cleanup);
 
+    test('An editor whose label is on its border is named by its label, which comes first', () => {
+        render(<>
+            <e.TextBox label="Name" labelPlacement="border" value={holdValue('Ann')}/>
+            <e.Slider label="Level" labelPlacement="border" value={holdValue(10)} min={0} max={50}/>
+        </>);
+        expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Ann');
+        for (const name of ['Name', 'Level']) {
+            const order = screen.getByText(name).compareDocumentPosition(screen.getByLabelText(name));
+            expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        }
+    });
+
     test('Draggable follows the touch that started a drag, ignoring other fingers', () => {
         const x = holdValue(10), stop = vi.fn();
         render(<m.Draggable xValue={x} onStopDrag={stop} nativeView={{ testID: 'handle' }}/>);

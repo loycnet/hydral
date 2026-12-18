@@ -67,6 +67,18 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Ann');
         });
 
+        test('An editor whose label is on its border is named by its label, which comes first', () => {
+            render(<>
+                <e.TextBox label="Name" labelPlacement="border" value={holdValue('Ann')}/>
+                <e.Slider label="Level" labelPlacement="border" value={holdValue(10)} min={0} max={50}/>
+            </>);
+            expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Ann');
+            for (const name of ['Name', 'Level']) {
+                const order = screen.getByText(name).compareDocumentPosition(screen.getByLabelText(name));
+                expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+            }
+        });
+
         test('Span shows its text', () => {
             render(<m.Span>Hello</m.Span>);
             expect(screen.getByText('Hello')).toBeTruthy();
