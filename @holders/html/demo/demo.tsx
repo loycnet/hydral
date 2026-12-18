@@ -83,7 +83,8 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
             <e.TextBox label="Name" value={t.name} tooltip="Shown on the site map" htmlInput={{ autoComplete: 'off' }}/>
             <e.NumberBox label="Volume" value={t.volume} unit={units} min={0}
                          atEnd={<e.Select value={t.units} options={[liters, cubicMeters, cubicFeet]}
-                                          optionLabel={u => u.suffix} labelPlacement="none" label="Volume unit"/>}/>
+                                          optionLabel={u => u.suffix} labelPlacement="none" label="Volume unit"
+                                          style={{ '& > control > frame': { borderColor: 'transparent' } }}/>}/>
             <e.NumberBox label="Temperature" value={t.temperature} unit={celsius} step={0.5}
                          tooltip="Arrow keys and the mouse wheel change it by 0.5 °C"/>
             <e.Slider label="Fill level" value={t.fillPercent} min={0} max={100} unit="%"/>
