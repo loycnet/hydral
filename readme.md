@@ -352,9 +352,11 @@ npm run check-load
 In the repo root:
 
 ```sh
-npm run build
-npm run demo -w @holders/html
+npm run demo
 ```
+
+On Windows, you can double-click `Run-demo.cmd` instead. The demo runs from the packages'
+sources, so it needs no `npm run build`.
 
 When it succeeds, visit the address that Vite prints (usually `http://localhost:5173`) in a
 browser.
