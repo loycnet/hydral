@@ -133,28 +133,30 @@ export async function showQuestion(show: MessageBoxTarget, title: ReactNode, det
 /** Asks a question with Yes and No buttons; returns undefined if dismissed. */
 export function showYesNoQuestion(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
                                   defaultButton: 'yes' | 'no' = 'yes'): Promise<'yes' | 'no' | undefined> {
-    return askForAnswer(show, title, detail, ['yes', 'no'], defaultButton);
+    return askWithCannedAnswers(show, title, detail, yesNo, defaultButton);
 }
 
 /** Asks a question with Yes, No and Cancel buttons; returns undefined if dismissed. */
 export function showYesNoCancelQuestion(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
                                         defaultButton: 'yes' | 'no' | 'cancel' = 'yes')
     : Promise<'yes' | 'no' | 'cancel' | undefined> {
-    return askForAnswer(show, title, detail, ['yes', 'no', 'cancel'], defaultButton);
+    return askWithCannedAnswers(show, title, detail, yesNoCancel, defaultButton);
 }
 
 /** Asks a question with OK and Cancel buttons; returns undefined if dismissed. */
 export function showOkCancelQuestion(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
                                      defaultButton: 'ok' | 'cancel' = 'ok'): Promise<'ok' | 'cancel' | undefined> {
-    return askForAnswer(show, title, detail, ['ok', 'cancel'], defaultButton);
+    return askWithCannedAnswers(show, title, detail, okCancel, defaultButton);
 }
 
 // Functions, so that each question shows the labels in the language of the moment
 const answerLabels = { yes: () => t('Yes'), no: () => t('No'), ok: () => t('OK'), cancel: () => t('Cancel') };
+const yesNo = ['yes', 'no'] as const, yesNoCancel = ['yes', 'no', 'cancel'] as const;
+const okCancel = ['ok', 'cancel'] as const;
 
-async function askForAnswer<A extends keyof typeof answerLabels>(show: MessageBoxTarget, title: ReactNode,
-                                                                 detail: ReactNode, answers: readonly A[],
-                                                                 defaultAnswer: A): Promise<A | undefined> {
+async function askWithCannedAnswers<A extends keyof typeof answerLabels>(
+    show: MessageBoxTarget, title: ReactNode, detail: ReactNode, answers: readonly A[], defaultAnswer: A,
+): Promise<A | undefined> {
     const index = await showQuestion(show, title, detail, answers.map(answer => ({ label: answerLabels[answer]() })),
                                      answers.indexOf(defaultAnswer));
     return typeof index === 'number' ? answers[index] : undefined;
