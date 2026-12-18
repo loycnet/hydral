@@ -10,9 +10,9 @@ and swap **heads** at startup to render them as HTML (`@holders/html`), React Na
 
 ## What is in the box
 
-- **Multi-headed widget system (`@holders/core/react`):** 36 widgets across three registries —
-  editors (`e`), containers (`c`), and misc (`m`) — defined by data-oriented prop contracts and
-  shared editing, navigation, layout, and list-virtualization hooks. Both `@holders/html` and
+- **Multi-headed widget system (`@holders/core/react`):** editors (`e`), containers (`c`),
+  miscellaneous widgets (`m`) and SVG elements (`s`) with shared prop contracts and hooks
+  for editing, navigation, layout and list virtualization. Both `@holders/html` and
   `@holders/native` implement the full set.
 - **Holders (`@holders/core`):** two-way getter/setter bundles (`Holder<T>`) that let you "speak
   easy to your components" without threading `value` and `onChange` pairs through every layer.
@@ -30,11 +30,11 @@ and swap **heads** at startup to render them as HTML (`@holders/html`), React Na
 | Package | Role |
 |---|---|
 | `@holders/core` | Zero-React core: `Holder<T>`, `hold*` helpers, `Unit`, number parsing/formatting, `Message` and `ValidationIssues`. |
-| `@holders/core/react` | Widget prop contracts, the `e`/`c`/`m` registries, `installHead()`, contexts, `useHeldState`, `reactive()`, `MessageBox`, and head-neutral behavior hooks. |
+| `@holders/core/react` | Widget prop contracts, the `e`/`c`/`m`/`s` registries, `installHead()`, contexts, `useHeldState`, `reactive()`, `MessageBox`, and head-neutral behavior hooks. |
 | `@holders/core/mobx` | `mobxReactivityAdapter` for MobX + `mobx-react-lite`. |
 | `@holders/core/css` | Style language types, `compileStyleSheets()` / `compileNodeStyle()` for browser heads, and `StyleEngine` for non-browser heads. |
 | `@holders/html` | HTML head (`htmlHead`), styled by compiling its `defaultSheet` and app themes to CSS. Requires React `>=18`. |
-| `@holders/native` | React Native head (`nativeHead`), styled by `StyleEngine`. Requires React `>=19` and React Native `>=0.82` (New Architecture). |
+| `@holders/native` | React Native head (`nativeHead`), styled by `StyleEngine`. Requires React `>=19`, React Native `>=0.82` (New Architecture) and `react-native-svg` `^15.16.2`. |
 
 Every package is written in TypeScript and built to both ES modules (`dist/esm`) and CommonJS
 (`dist/cjs`) targeting ES2020, with `.d.ts` files for each, so they can be used equally well from
@@ -95,13 +95,14 @@ inline text, since non-HTML heads such as React Native cannot render HTML elemen
 
 ## The multi-headed architecture
 
-Widgets live in three registries exported from `@holders/core/react`:
+`@holders/core/react` exports four registries.
 
 | Registry | Widgets |
 |---|---|
 | `e` (editors) | `TextBox`, `TextArea`, `NumberBox`, `Slider`, `CheckBox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Select`, `ListBox`, `ComboBox`, `ToggleButtons`, `CheckBoxGroup` |
 | `c` (containers) | `FlexRow`, `FlexCol`, `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar`, `SplitPane`, `Scroller`, `GroupBox`, `Expander` |
-| `m` (misc) | `Button`, `Field`, `InfoTip`, `Span`, `Menu`, `MenuButton`, `ContextMenu`, `TabStrip`, `Draggable`, `Separator`, `HScrollBar`, `VScrollBar` |
+| `m` (misc) | `Button`, `Field`, `InfoTip`, `Span`, `Svg`, `Menu`, `MenuButton`, `ContextMenu`, `TabStrip`, `Draggable`, `Separator`, `HScrollBar`, `VScrollBar` |
+| `s` (SVG) | [Elements inside `m.Svg`](docs/widgets.md#svg-drawings), including `G`, `Path`, `Circle`, `Rect`, `Text`, gradients, clips and masks |
 
 `@holders/core/react` also provides the head-neutral `MessageBoxProvider` / `useMessageBox()` and
 `MessageBox` (plus `showQuestion`, `showYesNoQuestion`, `showYesNoCancelQuestion`, and
@@ -109,7 +110,7 @@ Widgets live in three registries exported from `@holders/core/react`:
 
 Key properties of the registry design:
 
-- **Swappable and customizable:** `installHead(htmlHead)` populates `e`, `c`, and `m`. Passing
+- **Swappable and customizable:** `installHead(htmlHead)` populates `e`, `c`, `m` and `s`. Passing
   additional partial heads overrides individual entries — for example,
   `installHead(htmlHead, { e: { TextBox: MyTextBox } })`. Because library widgets reach each other
   through the registries (for instance, every editor renders `<m.Field>` and searchable selects

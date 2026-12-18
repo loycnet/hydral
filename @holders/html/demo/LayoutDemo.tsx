@@ -1,4 +1,4 @@
-import { c, e, m, reactive, useHeldState, type ScrollerAdornment } from '@holders/core/react';
+import { c, e, m, reactive, s, useHeldState, type ScrollerAdornment } from '@holders/core/react';
 import type { ReactNode } from 'react';
 
 // The layout widgets: SplitPane, Scroller with adornments, GroupBox, Expander and Separator.
@@ -73,19 +73,19 @@ function TitleBar() {
 function Diagram({ zoom }: { zoom: number }) {
     const units = [...Array(24).keys()].map(i => ({ i, x: 40 + i % 6 * 190, y: 40 + Math.floor(i / 6) * 170 }));
     return (
-        <svg width={1150 * zoom} height={650 * zoom} viewBox="0 0 1150 650"
-             style={{ display: 'block', outline: '1px dotted #8c959f', outlineOffset: -1 }}>
+        <m.Svg width={1150 * zoom} height={650 * zoom} viewBox="0 0 1150 650"
+                 style={{ display: 'block', outline: '1px dotted #8c959f', outlineOffset: -1 }}>
             {units.map(({ i, x, y }) =>
-                <g key={i} stroke="#afb8c1" strokeWidth={2}>
-                    {i % 6 < 5 && <line x1={x + 120} y1={y + 30} x2={x + 190} y2={y + 30}/>}
-                    {i < 18 && <line x1={x + 60} y1={y + 60} x2={x + 60} y2={y + 170}/>}
-                </g>)}
+                <s.G key={i} stroke="#afb8c1" strokeWidth={2}>
+                    {i % 6 < 5 && <s.Line x1={x + 120} y1={y + 30} x2={x + 190} y2={y + 30}/>}
+                    {i < 18 && <s.Line x1={x + 60} y1={y + 60} x2={x + 60} y2={y + 170}/>}
+                </s.G>)}
             {units.map(({ i, x, y }) =>
-                <g key={i}>
-                    <rect x={x} y={y} width={120} height={60} rx={4} fill="#f6f8fa" stroke="#0b63c5"/>
-                    <text x={x + 60} y={y + 35} textAnchor="middle" fontSize={14}>Unit {i + 1}</text>
-                </g>)}
-        </svg>
+                <s.G key={i}>
+                    <s.Rect x={x} y={y} width={120} height={60} rx={4} fill="#f6f8fa" stroke="#0b63c5"/>
+                    <s.Text x={x + 60} y={y + 35} textAnchor="middle" fontSize={14}>Unit {i + 1}</s.Text>
+                </s.G>)}
+        </m.Svg>
     );
 }
 

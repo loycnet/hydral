@@ -3,9 +3,11 @@ import { holdValue } from '@holders/core';
 import { c, e, installHead, m } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { Dimensions } from 'react-native';
+import { Dimensions, Platform } from 'react-native';
+import { Svg } from 'react-native-svg';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
+import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
 import { nativeHead } from './head.js';
 import { installTheme } from './styling.js';
 
@@ -13,11 +15,31 @@ import { installTheme } from './styling.js';
 // which renders Views as <div>s and logs an error for text outside a <Text>, as React Native
 // throws one.
 
+describeSvgConformance(nativeHead);
+
 describe('T22 the React Native head', () => {
     beforeAll(() => installHead(nativeHead));
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();
+    });
+
+    test('Svg supplies native accessibility props on devices', () => {
+        const os = Platform.OS;
+        const surface = vi.spyOn(Svg.prototype, 'render').mockReturnValue(<svg/>);
+        try {
+            Platform.OS = 'android';
+            const { rerender } = render(<m.Svg id="tank" aria-label="Tank level"/>);
+            expect(surface.mock.contexts[0]).toMatchObject({
+                props: { nativeID: 'tank', accessibilityLabel: 'Tank level', accessible: true },
+            });
+            rerender(<m.Svg aria-hidden/>);
+            expect(surface.mock.contexts[0]).toMatchObject({
+                props: { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' },
+            });
+        } finally {
+            Platform.OS = os;
+        }
     });
 
     test('TextBox shows its holder, stores what is typed, and is named by its label', () => {

@@ -13,11 +13,12 @@ import type {
     FullDraggableProps, FullExpanderProps, FullGroupBoxProps, FullScrollBarProps, FullScrollerProps,
     FullSeparatorProps, FullSplitPaneProps,
 } from './layoutContracts.js';
+import type { SvgElements, SvgImplementations, SvgProps } from './svg.js';
 
 // The widget registries. Head-neutral code renders `<e.TextBox .../>`, and the widgets of the head
 // that `installHead()` installed appear. Library widgets also reach each other through these
 // registries, so that replacing an entry (`e.TextBox = MyTextBox`) affects every widget that
-// uses it. Each registry's type is an interface, so packages can add entries by augmenting it;
+// uses it. Packages can add widgets by augmenting Editors, Containers or Misc;
 // added entries should be optional, since not every head provides them.
 
 /** Widgets that edit a value in a holder. */
@@ -70,6 +71,8 @@ export interface Misc {
     InfoTip(props: FullInfoTipProps): ReactNode;
     /** A run of text; use it instead of HTML elements such as `<span>` (see `SpanProps`). */
     Span(props: FullSpanProps): ReactNode;
+    /** An SVG surface whose children come from the `s` registry. */
+    Svg(props: SvgProps): ReactNode;
 
     Menu(props: FullMenuProps): ReactNode;
     MenuButton(props: FullMenuButtonProps): ReactNode;
@@ -87,6 +90,7 @@ export interface Head {
     e?: Partial<Editors>;
     c?: Partial<Containers>;
     m?: Partial<Misc>;
+    s?: Partial<SvgImplementations>;
 }
 
 export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox', 'Slider', 'CheckBox', 'Switch',
@@ -95,16 +99,22 @@ export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox',
 export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander']);
-export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span',
+export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span', 'Svg',
                                          'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
                                          'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']);
 
-/** Puts a head's widgets in the `e`, `c`, and `m` registries, and optionally installs a
+/** SVG children of `m.Svg`. Use these entries in JSX, as a head can supply a tag or a component. */
+export const s: SvgElements = makeRegistry('s', [
+    'G', 'Path', 'Circle', 'Rect', 'Ellipse', 'Line', 'Polyline', 'Polygon', 'Text', 'TSpan', 'TextPath', 'Image',
+    'Defs', 'Symbol', 'Use', 'ClipPath', 'Mask', 'Pattern', 'LinearGradient', 'RadialGradient', 'Stop',
+]);
+
+/** Puts a head's widgets in the `e`, `c`, `m` and `s` registries, and optionally installs a
  *  `ReactivityAdapter` (via `installReactivityAdapter`) and add-on widget sets or overrides,
  *  such as `installHead(htmlHead, mobxReactivityAdapter)` or
  *  `installHead(htmlHead, { e: { TextBox: MyTextBox } })`. Later widget sets override earlier ones.
  *
- *  Call once at startup before rendering. Do not destructure `e`, `c`, or `m` (e.g.
+ *  Call once at startup before rendering. Do not destructure a registry (e.g.
  *  `const { TextBox } = e`) before `installHead()` runs, or you will capture the throwing stubs. */
 export function installHead(head: Head, reactivityAdapter?: ReactivityAdapter): void;
 export function installHead(head: Head, ...addOns: Array<Head | ReactivityAdapter | undefined>): void;
@@ -117,6 +127,7 @@ export function installHead(...parts: Array<Head | ReactivityAdapter | undefined
                 Object.assign(e, part.e);
                 Object.assign(c, part.c);
                 Object.assign(m, part.m);
+                Object.assign(s, part.s);
             }
         }
     }

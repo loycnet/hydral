@@ -46,6 +46,7 @@
   },
   "peerDependencies": {
     "react": ">=19",
-    "react-native": ">=0.82"
+    "react-native": ">=0.82",
+    "react-native-svg": "^15.16.2"
   }
 }

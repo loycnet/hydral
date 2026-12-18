@@ -8,14 +8,23 @@ import { useHeldState } from './hooks.js';
 import {
     getReactivityAdapter, installReactivityAdapter, plainReactivityAdapter, reactive,
 } from './reactivity.js';
-import { e, installHead, m, type Editors } from './registry.js';
+import { e, installHead, m, s, type Editors } from './registry.js';
 
 describe('T16 registry', () => {
-    const saved = { ...e };
-    afterEach(() => installHead({ e: saved }));
+    const saved = { e: { ...e }, s: { ...s } };
+    afterEach(() => installHead(saved));
 
     test('entries throw a clear error until a head is installed', () => {
         expect(() => m.Button({})).toThrow(/m\.Button is missing: call installHead\(\)/);
+        expect(() => render(<s.Circle r={5}/>)).toThrow(/s\.Circle is missing: call installHead\(\)/);
+    });
+
+    test('an SVG component can replace a tag and only takes portable attributes', () => {
+        installHead({ s: { Path: 'path' } }, { s: { Path: p => <span>{p.d}</span> } });
+        render(<s.Path d="M2 3"/>);
+        expect(screen.getByText('M2 3')).toBeTruthy();
+        // @ts-expect-error Browser-only events must not leak through the tag name into shared JSX.
+        <s.Path d="M2 3" onMouseEnter={() => {}}/>;
     });
 
     test('later heads replace entries of earlier ones, and an optional adapter installs reactivity', () => {

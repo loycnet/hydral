@@ -9,6 +9,8 @@ const coreSource = (path: string) => fileURLToPath(new URL(`@holders/core/src/${
 
 export default defineConfig({
     resolve: {
+        // react-native-svg's web components import resolveAssetUri without a platform suffix.
+        extensions: ['.web.js', '.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],
         alias: [
             { find: /^@holders\/core$/, replacement: coreSource('index.ts') },
             { find: /^@holders\/core\/css$/, replacement: coreSource('css/index.ts') },
@@ -16,9 +18,12 @@ export default defineConfig({
             { find: /^@holders\/core\/mobx$/, replacement: coreSource('mobx.ts') },
             // @holders/native's tests run in jsdom, where react-native-web stands in for React Native
             { find: /^react-native$/, replacement: 'react-native-web' },
+            { find: /^react-native-svg$/, replacement: 'react-native-svg/lib/module/elements.web.js' },
         ],
     },
     test: {
+        // Vite must resolve react-native-svg's own imports with the aliases and extensions above.
+        server: { deps: { inline: ['react-native-svg'] } },
         environment: 'jsdom',
         include: ['@holders/*/src/**/*.test.{ts,tsx}'],
     },

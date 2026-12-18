@@ -20,9 +20,11 @@ import { Draggable } from './Draggable.js';
 import { Slider } from './NumberBox.js';
 import { HScrollBar, Scroller, VScrollBar } from './Scroller.js';
 import { SplitPane } from './SplitPane.js';
+import { nativeSvg, Svg } from './Svg.js';
 
 /** The widgets of the React Native head, for `installHead(nativeHead)` from `@holders/core/react`. */
 export const nativeHead = {
+    s: nativeSvg,
     e: { TextBox, TextArea, NumberBox, CheckBox, Switch, Select,
          RadioGroup, SegmentedControl, ToggleButtons, CheckBoxGroup,
          ListBox, ComboBox,
@@ -31,7 +33,7 @@ export const nativeHead = {
          ButtonBar, GroupBox, Expander,
          Modal, TabPanels, Tabs,
          SplitPane, Scroller },
-    m: { Button, Field, InfoTip, Span,
+    m: { Button, Field, InfoTip, Span, Svg,
          Separator,
          Menu, MenuButton, ContextMenu, TabStrip,
          Draggable, HScrollBar, VScrollBar },

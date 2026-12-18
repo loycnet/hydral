@@ -5,10 +5,12 @@ import { createRef } from 'react';
 import { afterEach, describe, expect, test } from 'vitest';
 
 import { describeHeadConformance } from '../../../test-kit/headConformance.js';
+import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
 import { htmlHead } from './head.js';
 import { installTheme } from './styling.js';
 
 describeHeadConformance('HTML head', htmlHead);
+describeSvgConformance(htmlHead);
 
 describe('HTML head', () => {
     afterEach(() => {

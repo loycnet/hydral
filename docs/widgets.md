@@ -32,8 +32,8 @@ const t = holdProps(tank, ['name', 'volume']);
 
 ## Registries
 
-`e` (editors), `c` (containers) and `m` (misc) are objects whose types are the interfaces
-`Editors`, `Containers` and `Misc` in `registry.ts`. Until `installHead()` fills them, their
+The registries are `e` (editors), `c` (containers), `m` (misc) and `s` (SVG elements). See
+`Editors`, `Containers`, `Misc` and `SvgElements`. Until `installHead()` fills them, their
 entries throw an error that says so. `installHead(htmlHead, { e: { TextBox: MyTextBox } })`
 installs a head and replaces one of its widgets.
 
@@ -44,6 +44,46 @@ installs a head and replaces one of its widgets.
 - A package can add a widget by augmenting a registry interface with an *optional* entry and
   defining its props type. Another head offers a compatible widget by importing that props type
   (types only) and registering its own implementation. Neutral code checks that the entry exists.
+
+## SVG drawings
+
+`m.Svg` is a widget with the usual `className`, `class`, `style` and `id`. Inside the surface,
+use the `s` registry and the same attributes you would write in React's inline SVG. For example,
+this tank toggles between two levels when you tap the water or the empty space above it.
+
+```tsx
+import { m, s, useHeldState } from '@holders/core/react';
+
+function Tank() {
+    const level = useHeldState(30);
+    const height = level.get();
+    return (
+        <m.Svg width={120} height={100} viewBox="0 0 120 100" aria-label={`Tank ${height}% full`}>
+            <s.G onClick={() => level.set(100 - height)}>
+                <s.Rect width={120} height={100} fill="#e2e8f0"/>
+                <s.Rect y={100 - height} width={120} height={height} fill="#0284c7"/>
+            </s.G>
+        </m.Svg>
+    );
+}
+```
+
+The HTML head installs tag names directly, so React renders `<s.Rect/>` as `<rect/>` without a
+component per shape. The Native head uses `react-native-svg`. Install `react-native-svg@^15.16.2`
+in the app and rebuild the native app after linking it. Both heads install the drawing elements
+with the rest of the head. In Native, `onClick` maps to `onPress`. Each renderer does its own hit
+testing. Use explicit dimensions on the surface for consistent sizing.
+
+The shared subset in `SvgElementProps` includes
+
+- `G`, `Path`, `Circle`, `Ellipse`, `Rect`, `Line`, `Polygon`, `Polyline` and `Image`
+- `Text`, `TSpan` and `TextPath` for labels
+- `Defs`, `Symbol`, `Use`, `ClipPath`, `Mask` and `Pattern`
+- `LinearGradient`, `RadialGradient` and `Stop`
+
+Use `fill="url(#water)"` for a paint defined with `id="water"` and `href="#wave"` to reuse a
+path with `id="wave"`. Keep IDs unique across the page, including repeated instances of a
+drawing. Put stops directly inside gradients so `react-native-svg` can read their props.
 
 ## Contracts
 

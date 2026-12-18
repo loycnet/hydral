@@ -1,6 +1,6 @@
 import { Unit } from '@holders/core';
 import {
-    c, e, installHead, m, MessageBoxProvider, showYesNoQuestion, useHeldState, useMessageBox, type MenuItem,
+    c, e, installHead, m, MessageBoxProvider, s, showYesNoQuestion, useHeldState, useMessageBox, type MenuItem,
     type TabInfo,
 } from '@holders/core/react';
 import { nativeHead } from '@holders/native';
@@ -57,6 +57,7 @@ export default function App() {
                 <ListsSection/>
                 <m.Span style={{ fontSize: 18, fontWeight: 700 }}>Layout</m.Span>
                 <e.Slider label="Level" value={level} step={5} unit="%"/>
+                <LevelGauge level={level.get()} setLevel={value => level.set(value)}/>
                 <c.FlexCol style={{ height: 240 }}>
                     <c.SplitPane left={{ size: 200, minSize: 80 }}>
                         <c.Scroller scrollBars="stumpy">
@@ -73,6 +74,26 @@ export default function App() {
         </ScrollView>
         </KeyboardAvoidingView>
         </MessageBoxProvider>
+    );
+}
+
+/** Tap a segment to set the same level as the slider. */
+function LevelGauge({ level, setLevel }: { level: number; setLevel(value: number): void }) {
+    return (
+        <m.Svg width="100%" height={48} viewBox="0 0 300 48" aria-label="Tank level">
+            <s.Defs>
+                <s.LinearGradient id="water" x2="0%" y2="100%">
+                    <s.Stop offset="0%" stopColor="#38bdf8"/>
+                    <s.Stop offset="100%" stopColor="#0369a1"/>
+                </s.LinearGradient>
+            </s.Defs>
+            {Array.from({ length: 5 }, (_, i) =>
+                <s.G key={i} transform={`translate(${i * 60} 2)`} onClick={() => setLevel((i + 1) * 20)}>
+                    <s.Rect width={56} height={44} rx={6} fill="#e2e8f0"/>
+                    <s.Rect width={Math.max(0, Math.min(1, level / 20 - i)) * 56} height={44} rx={6}
+                              fill="url(#water)"/>
+                </s.G>)}
+        </m.Svg>
     );
 }
 

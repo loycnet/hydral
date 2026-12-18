@@ -11,7 +11,7 @@ const expectedExports = {
     '@holders/core': ['hold', 'holdValue', 'holdProp', 'Unit', 'Message'],
     '@holders/core/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets'],
     '@holders/core/react': [
-        'installHead', 'e', 'c', 'm', 'reactive', 'useField', 'MessageBox', 'showQuestion', 'showYesNoQuestion',
+        'installHead', 'e', 'c', 'm', 's', 'reactive', 'useField', 'MessageBox', 'showQuestion', 'showYesNoQuestion',
         'showYesNoCancelQuestion', 'showOkCancelQuestion', 'getMenuKeyAction', 'getTabKeyAction', 'getRovingIndex',
         'runMenuCommand', 'useDragging', 'useHeldStateIfNotHolder', 'useSplitPane', 'computeOverlapSplit',
         'ScrollerContext', 'useScrollBar', 'computeScrollThumb', 'layoutAdornments', 'getAnchorRect', 'placePopup',
@@ -19,7 +19,7 @@ const expectedExports = {
     '@holders/core/mobx': ['mobxReactivityAdapter'],
     '@holders/html': [
         'TextBox', 'CheckBox', 'htmlHead', 'installTheme', 'Popup', 'Menu', 'MenuButton', 'ContextMenu', 'Modal',
-        'Tabs', 'TabStrip', 'TabPanels', 'ButtonBar', 'getAnchorRect',
+        'Tabs', 'TabStrip', 'TabPanels', 'ButtonBar', 'getAnchorRect', 'Svg', 'htmlSvg',
         'Draggable', 'SplitPane', 'Scroller', 'HScrollBar', 'VScrollBar', 'GroupBox', 'Expander', 'Separator',
     ],
 };
@@ -34,13 +34,14 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
             assert.notEqual(module[name], undefined, `${how} '${packageName}' should give ${name}`);
         }
         if (packageName === '@holders/html') {
-            const { e, c, m, installHead } = how === 'import'
+            const { e, c, m, s, installHead } = how === 'import'
                 ? await import('@holders/core/react') : require('@holders/core/react');
             installHead(module.htmlHead);
+            assert.equal(s.Path, 'path', `${how} head should install the SVG path tag`);
             for (const [registry, names] of [
                 [e, ['TextBox']],
                 [c, ['Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar', 'SplitPane', 'Scroller', 'GroupBox', 'Expander']],
-                [m, ['Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
+                [m, ['Svg', 'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
                      'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']],
             ]) {
                 for (const name of names)

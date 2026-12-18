@@ -255,3 +255,15 @@ Also settled:
   remains assignable to `HolderGet<T>` while still rejecting detached `set` calls at compile time.
 - HTML `styling.ts` keeps a flat property in the generated class when a nested self-rule (such as
   `&:hover`) sets the same property or shorthand family, so inline specificity does not beat `:hover`.
+
+## SVG drawings
+
+> **P1.** Install `svg.Svg` and its children with each head by default (option 1, a required
+> `react-native-svg` peer for Native), or make SVG an optional Native add-on?
+>
+> "Hmm traditionally we have one-char registry names, it seems to me like it could just be
+> `m.Svg`. Otherwise option 1 (that's a _required_ peer? OK I guess)"
+
+`m.Svg` participates in widget layout. Its children use the `s` registry so names such as
+`Text` and `Image` remain available for ordinary widgets. Keeping the attributes close to
+React's SVG lets the HTML head install tag names directly, avoiding a wrapper per shape.

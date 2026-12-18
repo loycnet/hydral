@@ -1,0 +1,122 @@
+import type { JSXElementConstructor, ReactElement, ReactNode } from 'react';
+
+import type { WidgetProps } from './contracts.js';
+
+/** SVG lengths can be numbers in user units or strings such as "50%". */
+export type SvgLength = number | string;
+type Units = 'userSpaceOnUse' | 'objectBoundingBox';
+type Rule = 'nonzero' | 'evenodd';
+type Children = { children?: ReactNode };
+type Definition = Children & { id: string };
+type ViewBox = { viewBox?: string; preserveAspectRatio?: string };
+type Size = { width?: SvgLength; height?: SvgLength };
+type Position = { x?: SvgLength; y?: SvgLength };
+type Center = { cx?: SvgLength; cy?: SvgLength };
+type Radii = { rx?: SvgLength; ry?: SvgLength };
+type Endpoints = { x1?: SvgLength; y1?: SvgLength; x2?: SvgLength; y2?: SvgLength };
+
+interface Paint {
+    color?: string;
+    fill?: string;
+    fillOpacity?: SvgLength;
+    fillRule?: Rule;
+    stroke?: string;
+    strokeWidth?: SvgLength;
+    strokeOpacity?: SvgLength;
+    strokeLinecap?: 'butt' | 'round' | 'square';
+    strokeLinejoin?: 'miter' | 'round' | 'bevel';
+    strokeMiterlimit?: SvgLength;
+    strokeDasharray?: string | number;
+    strokeDashoffset?: SvgLength;
+    opacity?: SvgLength;
+    pointerEvents?: 'auto' | 'none';
+    /** Called on click or tap. */
+    onClick?(): void;
+}
+
+/** The drawing surface participates in widget layout and styling. Inside it, use SVG attributes. */
+export interface SvgProps extends WidgetProps, Children, ViewBox, Size, Paint {
+    'aria-label'?: string;
+    'aria-hidden'?: boolean;
+}
+
+/** Attributes shared by drawable elements and groups. Use `url(#id)` for clips and masks. */
+export interface SvgShapeProps extends Paint {
+    id?: string;
+    transform?: string;
+    clipPath?: string;
+    clipRule?: Rule;
+    mask?: string;
+    vectorEffect?: 'none' | 'non-scaling-stroke';
+}
+
+interface Font {
+    fontFamily?: string;
+    fontSize?: SvgLength;
+    fontWeight?: string | number;
+    fontStyle?: 'normal' | 'italic' | 'oblique';
+    textAnchor?: 'start' | 'middle' | 'end';
+    letterSpacing?: SvgLength;
+}
+
+type TextChild = string | number | ReactElement | TextChild[];
+
+/** `Text` and `TSpan` accept both absolute positions (`x`, `y`) and offsets (`dx`, `dy`). */
+export interface SvgTextProps extends SvgShapeProps, Position, Font {
+    children?: TextChild;
+    dx?: SvgLength;
+    dy?: SvgLength;
+    rotate?: SvgLength;
+}
+
+interface Gradient {
+    id: string;
+    gradientUnits?: Units;
+    gradientTransform?: string;
+    children: ReactElement[];
+}
+
+/** The `d` attribute holds SVG path commands such as `M0 0L10 10`. */
+export interface SvgPathProps extends SvgShapeProps { d: string }
+/** The center (`cx`, `cy`) defaults to the origin. */
+export interface SvgCircleProps extends SvgShapeProps, Center { r: SvgLength }
+/** `x` and `y` locate the upper left corner. Use `rx` and `ry` to round the corners. */
+export interface SvgRectProps extends SvgShapeProps, Position, Size, Radii {}
+
+/** Props by element name. Use the same camelCase attributes as React's inline SVG. */
+export interface SvgElementProps {
+    G: SvgShapeProps & Children & Font;
+    Path: SvgPathProps;
+    Circle: SvgCircleProps;
+    Rect: SvgRectProps;
+    Ellipse: SvgShapeProps & Center & Radii;
+    Line: SvgShapeProps & Endpoints;
+    Polyline: SvgShapeProps & { points: string };
+    Polygon: SvgShapeProps & { points: string };
+    Text: SvgTextProps;
+    TSpan: SvgTextProps;
+    TextPath: SvgShapeProps & Font & { href: string; startOffset?: SvgLength; children?: TextChild };
+    Image: SvgShapeProps & Position & Size & { href: string; preserveAspectRatio?: string };
+    Defs: Children;
+    Symbol: Definition & ViewBox;
+    Use: SvgShapeProps & Position & Size & { href: string };
+    ClipPath: Definition;
+    Mask: Definition & Position & Size & { maskUnits?: Units; maskContentUnits?: Units };
+    Pattern: Definition & Position & Size & ViewBox & {
+        patternUnits?: Units; patternContentUnits?: Units; patternTransform?: string;
+    };
+    LinearGradient: Gradient & Endpoints;
+    RadialGradient: Gradient & Center & { r?: SvgLength; fx?: SvgLength; fy?: SvgLength };
+    Stop: { offset: SvgLength; stopColor?: string; stopOpacity?: SvgLength };
+}
+
+/** Expose just the shared props in JSX. A union with a tag name would let JSX accept all DOM
+ *  attributes, including e.g. onMouseEnter on a shape that only supports onClick on Native. */
+export type SvgElements = {
+    [K in keyof SvgElementProps]: JSXElementConstructor<SvgElementProps[K]>;
+};
+
+/** The HTML head can install the SVG tags themselves, with no intervening React components. */
+export type SvgImplementations = {
+    [K in keyof SvgElements]: SvgElements[K] | (K extends 'TSpan' ? 'tspan' : Uncapitalize<K>);
+};

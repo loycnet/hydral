@@ -21,5 +21,6 @@ export * from './Popup.js';
 export * from './Scroller.js';
 export * from './SplitPane.js';
 export * from './styling.js';
+export * from './Svg.js';
 export * from './Tabs.js';
 export * from './TextBox.js';

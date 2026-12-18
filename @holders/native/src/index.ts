@@ -20,3 +20,4 @@ export * from './ListBox.js';
 export * from './Draggable.js';
 export * from './Scroller.js';
 export * from './SplitPane.js';
+export * from './Svg.js';

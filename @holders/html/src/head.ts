@@ -17,17 +17,19 @@ import { NumberBox, Slider } from './NumberBox.js';
 import { Popup } from './Popup.js';
 import { HScrollBar, Scroller, VScrollBar } from './Scroller.js';
 import { SplitPane } from './SplitPane.js';
+import { htmlSvg, Svg } from './Svg.js';
 import { TabPanels, Tabs, TabStrip } from './Tabs.js';
 import { TextArea, TextBox } from './TextBox.js';
 
 /** The widgets of the HTML head, for `installHead(htmlHead)` from `@holders/core/react`. */
 export const htmlHead = {
+    s: htmlSvg,
     e: { TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl, Select,
          ListBox, ComboBox, ToggleButtons, CheckBoxGroup },
     c: { FlexRow, FlexCol,
          Popup, Modal, Tabs, TabPanels, ButtonBar,
          SplitPane, Scroller, GroupBox, Expander },
-    m: { Button, Field, InfoTip, Span,
+    m: { Button, Field, InfoTip, Span, Svg,
          Menu, MenuButton, ContextMenu, TabStrip,
          Draggable, Separator, HScrollBar, VScrollBar },
 } satisfies Head;
