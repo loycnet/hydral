@@ -1,7 +1,7 @@
 import { Unit } from '@holders/core';
 import {
-    c, e, installHead, m, MessageBoxProvider, s, showYesNoQuestion, useHeldState, useMessageBox, type MenuItem,
-    type TabInfo,
+    c, e, installHead, LabelPlacementContext, m, MessageBoxProvider, ReadOnlyContext, s, showYesNoQuestion,
+    useHeldState, useMessageBox, type LabelPlacement, type MenuItem, type TabInfo,
 } from '@holders/core/react';
 import { nativeHead } from '@holders/native';
 import { useState } from 'react';
@@ -23,6 +23,7 @@ export default function App() {
     const notes = useHeldState('');
     const shape = useHeldState('box'), size = useHeldState('M'), days = useHeldState<string[]>(['Mon']);
     const alarmLevels = useHeldState<string[]>(['High']);
+    const placement = useHeldState<LabelPlacement>('left'), readOnly = useHeldState(false);
     // The app draws behind the system bars (edge to edge), so it must keep its fields clear of the
     // soft keyboard itself
     const level = useHeldState(40);
@@ -33,6 +34,11 @@ export default function App() {
                     keyboardShouldPersistTaps="handled">
             <c.FlexCol gap={12}>
                 <m.Span style={{ fontSize: 22, fontWeight: 700 }}>holders on React Native</m.Span>
+                <e.SegmentedControl label="Labels" labelPlacement="top" value={placement}
+                                    options={['left', 'top', 'border', 'none'] as const}/>
+                <e.Switch label="Read-only" labelAfter value={readOnly}/>
+                <LabelPlacementContext.Provider value={placement.get()}>
+                <ReadOnlyContext.Provider value={readOnly.get()}>
                 <e.TextBox label="Name" value={name}/>
                 <e.NumberBox label="Volume" value={volume} unit={liters} step={0.1} min={0}/>
                 <e.CheckBox label="Heated" value={heated}/>
@@ -45,6 +51,8 @@ export default function App() {
                 <e.SegmentedControl label="Size" value={size} options={['S', 'M', 'L']}/>
                 <e.ToggleButtons label="Days" value={days} options={['Mon', 'Tue', 'Wed', 'Thu', 'Fri']}/>
                 <e.CheckBoxGroup label="Alarm levels" value={alarmLevels} options={['High', 'Low', 'Leak']}/>
+                </ReadOnlyContext.Provider>
+                </LabelPlacementContext.Provider>
                 <c.ButtonBar><m.Button>Cut</m.Button><m.Button>Copy</m.Button><m.Button>Paste</m.Button></c.ButtonBar>
                 <c.GroupBox title="Pump">
                     <e.TextBox label="Model" value={name}/>

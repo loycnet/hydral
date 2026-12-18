@@ -2,7 +2,7 @@
   "name": "@holders/native-demo",
   "version": "0.0.1",
   "private": true,
-  "description": "A React Native app that shows the widgets of @holders/native. Run `npm run build` in the repository root first.",
+  "description": "A React Native app that shows the widgets of @holders/native, from their sources. Run `npm run android` in the repository root.",
   "scripts": {
     "android": "react-native run-android",
     "ios": "react-native run-ios",

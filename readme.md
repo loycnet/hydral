@@ -363,8 +363,17 @@ browser.
 
 ### React Native demo
 
-Run `npm run build` in the repo root, then build `@holders/native/demo` as a standard React Native
-app (for example, `npx react-native run-android` inside `@holders/native/demo`).
+With the Android SDK installed (`ANDROID_HOME` set) and an emulator created in Android Studio's
+Device Manager, run this in the repo root:
+
+```sh
+npm run android
+```
+
+It starts the first emulator that `emulator -list-avds` lists, unless a device is already
+connected, then builds and installs the app and starts Metro. Like the HTML demo, it runs from
+the packages' sources. For iOS, run `npx react-native run-ios` inside `@holders/native/demo` on a
+Mac.
 
 ## Documentation and history
 

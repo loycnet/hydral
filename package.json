@@ -15,7 +15,8 @@
     "test": "vitest --reporter=dot --watch=false",
     "test:watch": "vitest",
     "check-load": "node scripts/check-load.mjs",
-    "demo": "npm run demo -w @holders/html --"
+    "demo": "npm run demo -w @holders/html --",
+    "android": "npm run android -w @holders/native-demo --"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.1",
