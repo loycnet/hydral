@@ -337,9 +337,10 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
   `m.HScrollBar` or `m.VScrollBar` is present, scrolling renders the Scroller and its scroll bars
   again, but never its children. `nativeScrollView` passes props to the vertical ScrollView. An
   adornment's content runs along its edge (a row on the top or bottom edge), so that a scroll bar
-  (`flexShrink: 1`) shrinks to the room left there. Scroll bars look 20px thick, but their
-  tracks and thumbs respond to touches 44px across (`hitSlop`); their arrows respond only to
-  touches on themselves. Sticky components, planned for later,
+  (`flexShrink: 1`) shrinks to the room left there. Scroll bars are 20px thick. Their tracks and
+  thumbs respond only to touches on themselves, so that they never take touches meant for the
+  content beside them; their arrows, which are small, also respond to touches up to 6px outside
+  them (`hitSlop`). Sticky components, planned for later,
   will need `Animated`, since React Native has no `position: sticky`.
 - **Slider:** a part `input` (44px tall, the adjustable control) holds a `track` with a `fill` up
   to the value, and a `thumb`. A touch on the input moves the thumb there, and dragging moves it

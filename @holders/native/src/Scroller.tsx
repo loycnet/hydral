@@ -7,7 +7,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 
-import { scrollBarThickness, touchSize } from './defaults.js';
+import { scrollBarThickness } from './defaults.js';
 import { getLength, noSize, useLayoutSizes, type Size } from './measuring.js';
 import { useWidgetStyle } from './styling.js';
 import { getStepActions } from './touch.js';
@@ -113,10 +113,10 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
  *  holds a thumb (an `m.Draggable` with the class `thumb`), and each arrow holds a `glyph`. As an
  *  adornment of a Scroller, it shows and changes the Scroller's position. A touch on the track
  *  scrolls by a page, and so do the screen reader's increment and decrement actions. Pressing an
- *  arrow scrolls 40px and repeats while held. The track and thumb respond to touches 44 pixels
- *  across; the arrows only to touches on themselves, so that they never take a touch meant for
- *  the content beside them. The bar's length is `computeScrollBarLength`'s plus the arrows, unless `style`
- *  sets one. It has the state `disabled` when there is nothing to scroll. */
+ *  arrow scrolls 40px and repeats while held. The track and thumb respond only to touches on
+ *  themselves, so that they never take a touch meant for the content beside them; the arrows,
+ *  which are small, also to touches up to 6 pixels outside them. The bar's length is
+ *  `computeScrollBarLength`'s plus the arrows, unless `style` sets one. It has the state `disabled` when there is nothing to scroll. */
 export const HScrollBar = reactive(function HScrollBar(p: FullScrollBarProps) {
     return renderScrollBar('HScrollBar', 'x', p);
 });
@@ -135,8 +135,6 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     const back = useRepeatWhileHeld(() => bar.scrollByLines(-1));
     const forward = useRepeatWhileHeld(() => bar.scrollByLines(1));
     const root = useWidgetStyle(type, p, bar.canScroll ? undefined : ['disabled']), track = root.part('track');
-    const slop = Math.max(0, (touchSize - getLength(sizes[0], !horizontal)) / 2);
-    const hitSlop = horizontal ? { top: slop, bottom: slop } : { left: slop, right: slop };
     const length = bar.length + 2 * scrollBarThickness;
     return (
         <View nativeID={p.id} style={[{ [horizontal ? 'width' : 'height']: length }, root.view]} role="scrollbar"
@@ -145,7 +143,7 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
               aria-valuemax={Math.max(0, Math.round(bar.axis.contentSize - bar.axis.viewSize))}
               {...getStepActions(steps => bar.scrollByPages(steps))}>
             {renderArrow('start-arrow', back)}
-            <View style={track.view} hitSlop={hitSlop} onLayout={onLayoutOf(0)}
+            <View style={track.view} onLayout={onLayoutOf(0)}
                   onStartShouldSetResponder={() => bar.canScroll}
                   onResponderGrant={e => {
                       const at = horizontal ? e.nativeEvent.locationX : e.nativeEvent.locationY;
@@ -156,7 +154,6 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
                                  {...horizontal ? { xValue: bar.value, xPerPixel: thumb.perPixel }
                                                 : { yValue: bar.value, yPerPixel: thumb.perPixel }}
                                  nativeView={{
-                                     hitSlop,
                                      style: horizontal ? { left: thumb.start, width: thumb.length }
                                                        : { top: thumb.start, height: thumb.length },
                                  }}/>)}
@@ -169,7 +166,7 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     function renderArrow(name: string, repeater: HeldRepeater) {
         const arrow = root.part(name);
         return (
-            <View style={arrow.view} aria-hidden
+            <View style={arrow.view} hitSlop={6} aria-hidden
                   onStartShouldSetResponder={() => bar.canScroll} onResponderGrant={repeater.start}
                   onResponderRelease={repeater.stop} onResponderTerminate={repeater.stop}>
                 <View style={arrow.part('glyph').view}/>
