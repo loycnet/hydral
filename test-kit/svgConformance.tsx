@@ -137,6 +137,50 @@ export function describeSvgConformance(head: Head) {
             }
         });
 
+        test('images and whole labels have rectangular hits in their own coordinates', () => {
+            const drawing = createRef<DrawingHandle>();
+            const { container } = render(<m.Svg ref={drawing}>
+                <s.Defs><s.Path id="curve" d="M0 0H50"/></s.Defs>
+                <s.G transform="translate(20 10)">
+                    <s.Image id="photo" href="tank.png" x={2} y={3} width={30} height={15} fill="none"/>
+                    <s.Text id="label" transform="scale(2)">
+                        <s.TSpan id="part">Tank</s.TSpan><s.TextPath id="rest" href="#curve"> 7</s.TextPath>
+                    </s.Text>
+                </s.G>
+            </m.Svg>);
+            const label = vi.fn(() => ({ x: 2, y: 2, width: 12, height: 5 }));
+            Object.assign(container.querySelector('text')!, { getBBox: label });
+            Object.assign(container.querySelector('image')!, {
+                getBBox: () => ({ x: 2, y: 3, width: 30, height: 15 }),
+            });
+            const d = drawing.current!;
+            expect(d.hitTestAll(40, 20)).toEqual([{ id: 'label', type: 'Text' }, { id: 'photo', type: 'Image' }]);
+            expect(d.contains('part', 40, 20)).toBe(false);
+            expect(d.contains('rest', 40, 20)).toBe(false);
+            expect(d.hitTest(22, 13)?.id).toBe('photo');
+            expect(d.hitTest(53, 18)).toBeUndefined();
+            label.mockReturnValue({ x: 2, y: 2, width: 0, height: 5 });
+            expect(d.hitTest(24, 14)?.id).toBe('photo');
+        });
+
+        test('clips, pointerEvents and named-only queries apply to image and text rectangles', () => {
+            const drawing = createRef<DrawingHandle>();
+            const { container } = render(<m.Svg ref={drawing}>
+                <s.Defs><s.ClipPath id="crop"><s.Rect width={5} height={10}/></s.ClipPath></s.Defs>
+                <s.Image href="tank.png" width={10} height={10} clipPath="url(#crop)"/>
+                <s.Text id="hidden" pointerEvents="none">Title</s.Text>
+            </m.Svg>);
+            mockGeometry(container);
+            const getBBox = vi.fn(() => ({ x: 0, y: 0, width: 10, height: 10 }));
+            for (const node of container.querySelectorAll('image, text'))
+                Object.assign(node, { getBBox });
+            const d = drawing.current!;
+            expect(d.hitTest(3, 4, { includeUnnamed: false })).toBeUndefined();
+            expect(d.hitTest(8, 4)).toBeUndefined();
+            expect(getBBox).not.toHaveBeenCalled();
+            expect(d.hitTest(3, 4)?.type).toBe('Image');
+        });
+
         test('queries undo transform lists and see changed geometry without replacing the handle', () => {
             const drawing = createRef<DrawingHandle>();
             const draw = (r: number) => <m.Svg ref={drawing}>

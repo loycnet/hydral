@@ -12,10 +12,8 @@ const Drawing = createContext<Shapes | undefined>(undefined);
 export type ShapeName = SvgHitNode<Host>['type'];
 
 /** The subset of react-native-svg's Shape shared by the geometry elements and G. */
-export interface Geometry {
+export interface Geometry extends Pick<Path, 'getBBox' | 'isPointInFill' | 'isPointInStroke'> {
     root: HostInstance | null;
-    isPointInFill(point: { x: number; y: number }): boolean | undefined;
-    isPointInStroke(point: { x: number; y: number }): boolean | undefined;
 }
 
 /** Reads the native child list at query time so keyed moves preserve paint order. */
@@ -62,7 +60,12 @@ export function useShapeRef(type: ShapeName | undefined, props: SvgShapeProps) {
                 shapes.set(host, {
                     type, props,
                     get children() { return host.children; },
-                    insideClip: props.clipPath ? (_, parent) => !!shape.isPointInFill(parent) : undefined,
+                    // Native glyph tests miss spaces, so text uses the clip's bounding box.
+                    // Android's getBBox ignores a failed RectF.intersect, leaving the original
+                    // bounds when the clip misses the entire label or group.
+                    getBBox: () => shape.getBBox({ stroke: false, clipped: !!props.clipPath }),
+                    insideClip: props.clipPath && type !== 'Text' ? (_, parent) => !!shape.isPointInFill(parent)
+                        : undefined,
                     contains: (local, parent, fill) => fill
                         ? !!props.clipPath || !!shape.isPointInFill(parent)
                         : !!shape.isPointInStroke(local),

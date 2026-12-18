@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { observable, runInAction } from 'mobx';
 import { createRef, useState } from 'react';
 import { Dimensions, Platform, type GestureResponderEvent } from 'react-native';
-import { G, Path, Polygon, Svg } from 'react-native-svg';
+import { G, Image, Path, Polygon, Svg, Text } from 'react-native-svg';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
@@ -46,12 +46,12 @@ describe('T22 the React Native head', () => {
         }
     });
 
-    function mockNativeDrawing() {
+    function mockNativeDrawing(group?: Partial<G<unknown>>) {
         vi.spyOn(Svg.prototype, 'render').mockImplementation(function(this: Svg) {
             return <svg ref={root => { Object.assign(this, { root }); }}><g>{this.props.children}</g></svg>;
         });
         vi.spyOn(G.prototype, 'render').mockImplementation(function(this: G<unknown>) {
-            return <g ref={root => { Object.assign(this, { root }); }}>{this.props.children}</g>;
+            return <g ref={root => { Object.assign(this, { root }, group); }}>{this.props.children}</g>;
         });
         return vi.spyOn(Path.prototype, 'render').mockImplementation(function(this: Path) {
             return <path ref={root => { Object.assign(this, { root }); }}/>;
@@ -77,6 +77,38 @@ describe('T22 the React Native head', () => {
             rerender(draw('none'));
             expect(drawing.current!.hitTest(11, 15)?.id).toBe('wave');
             expect(stroke).toHaveBeenCalledWith({ x: 3, y: 4 });
+        } finally {
+            Platform.OS = os;
+        }
+    });
+
+    test('native image and text queries use measured bounds, including gaps between glyphs', () => {
+        const os = Platform.OS;
+        const box = { x: 0, y: 0, width: 20, height: 10 };
+        const groupBounds = vi.fn(() => ({ ...box, width: 18 }));
+        const textBounds = vi.fn(() => box);
+        mockNativeDrawing({ isPointInFill: () => false, getBBox: groupBounds });
+        const drawing = createRef<DrawingHandle>();
+        vi.spyOn(Image.prototype, 'render').mockImplementation(function(this: Image) {
+            return <image ref={root => { Object.assign(this, { root, getBBox: () => box }); }}/>;
+        });
+        vi.spyOn(Text.prototype, 'render').mockImplementation(function(this: Text) {
+            return <text ref={root => { Object.assign(this, { root, getBBox: textBounds }); }}/>;
+        });
+        try {
+            Platform.OS = 'android';
+            render(<m.Svg ref={drawing}>
+                <s.Image id="image" href="tank.png" width={20} height={10}/>
+                <s.G clipPath="url(#crop)">
+                    <s.Image id="clipped" href="tank.png" width={20} height={10}/>
+                    <s.Text id="text" transform="translate(10 0)" clipPath="url(#inner)">A B</s.Text>
+                </s.G>
+            </m.Svg>);
+            expect(drawing.current!.hitTestAll(15, 5).map(hit => hit.type)).toEqual(['Text', 'Image']);
+            for (const getBBox of [groupBounds, textBounds])
+                expect(getBBox).toHaveBeenCalledWith(expect.objectContaining({ clipped: true }));
+            expect(drawing.current!.hitTest(5, 5)?.id).toBe('image');
+            expect(drawing.current!.contains('text', 19, 5)).toBe(false);
         } finally {
             Platform.OS = os;
         }

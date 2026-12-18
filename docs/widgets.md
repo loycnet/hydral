@@ -155,12 +155,22 @@ function Diagram() {
 The queries follow the mounted drawing, including shapes rendered by custom components.
 
 The queries test painted fills and strokes of circles, ellipses, rectangles, lines, paths,
-polygons and polylines. Groups contribute transforms, inherited paint and clipping. Use
+polygons and polylines. They use the entire image rectangle for `s.Image`, including transparent
+pixels, and the bounding rectangle of the whole label for `s.Text`, including gaps between
+letters. Nested `s.TSpan` and `s.TextPath` contribute to the parent label's bounds and produce
+one `Text` hit with the label's ID. The renderer must have measured the rectangle first.
+
+Groups contribute transforms, inherited paint and clipping. Use
 `pointerEvents="none"` to exclude a shape or group. Transparent paint still counts.
 Use SVG attributes for geometry and paint, and simple geometric children for `s.ClipPath`.
-Queries skip definitions, text, images and `s.Use`. They do not sample masks or pixel opacity.
+Queries skip definitions and do not sample masks or pixel opacity. They also skip `s.Use`
+because `react-native-svg` can ignore the instance's `x` and `y` offsets when testing a point.
+
 The renderer determines edge precision. Native queries use experimental `react-native-svg`
-methods, which can round coordinates or differ at stroke and clip boundaries.
+methods, which can round coordinates or differ at stroke and clip boundaries. Native uses
+the clip's bounding rectangle for text, so a curved clip can leave a hittable corner.
+On Android, `react-native-svg` can also return the original bounds when the clip misses the
+entire label or group.
 
 ### Pointer events and capture
 

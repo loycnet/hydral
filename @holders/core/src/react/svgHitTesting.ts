@@ -18,11 +18,12 @@ export interface HitTestOptions {
 
 /** Identifies a hit by the shape's registry name and optional SVG ID. */
 export interface DrawingHit {
-    type: 'Circle' | 'Ellipse' | 'Rect' | 'Line' | 'Path' | 'Polygon' | 'Polyline';
+    type: 'Circle' | 'Ellipse' | 'Rect' | 'Line' | 'Path' | 'Polygon' | 'Polyline' | 'Image' | 'Text';
     id?: string;
 }
 
 type Point = { x: number; y: number };
+type Bounds = Point & { width: number; height: number };
 type Paint = Pick<SvgShapeProps, 'fill' | 'stroke' | 'strokeWidth'>;
 
 /** Heads supply the mounted children in paint order and the renderer's geometry predicates.
@@ -31,6 +32,9 @@ export interface SvgHitNode<T> {
     type: DrawingHit['type'] | 'G';
     props: SvgShapeProps;
     children?: ArrayLike<T>;
+    /** Gets the image or label rectangle in local coordinates. A group can also supply its
+     *  clipped bounds if insideClip tests the glyphs and misses spaces in the label. */
+    getBBox?(): Bounds | undefined;
     contains?(local: Point, parent: Point, fill: boolean, stroke: boolean): boolean;
     insideClip?(local: Point, parent: Point): boolean;
 }
@@ -49,15 +53,25 @@ export function createSvgDrawing<T>(getRoot: () => SvgHitNode<T> | undefined,
         if (root && Number.isFinite(x) && Number.isFinite(y))
             yield* visit(root, { x, y }, {});
 
-        function* visit(node: SvgHitNode<T>, parent: Point, inherited: Paint): Generator<DrawingHit> {
+        function* visit(node: SvgHitNode<T>, parent: Point, inherited: Paint,
+                        textOnly = false): Generator<DrawingHit> {
             const { type, props } = node;
+            if (textOnly && type !== 'G' && type !== 'Text')
+                return;
             if (type !== 'G' && (id ? props.id !== id : !props.id && options?.includeUnnamed === false))
                 return;
             if (props.pointerEvents === 'none')
                 return;
             const local = toLocal(parent, props.transform);
-            if (!local || node.insideClip && !node.insideClip(local, parent))
+            if (!local)
                 return;
+            if (node.insideClip && !node.insideClip(local, parent)) {
+                // Native group hit tests can miss spaces between letters. Allow the label
+                // rectangle to count there without relaxing the clip for other shapes.
+                if (type !== 'G' || !inBounds(local, node.getBBox?.()))
+                    return;
+                textOnly = true;
+            }
             const { fill = inherited.fill, stroke = inherited.stroke, strokeWidth = inherited.strokeWidth } = props;
             if (type === 'G') {
                 const children = node.children;
@@ -67,8 +81,11 @@ export function createSvgDrawing<T>(getRoot: () => SvgHitNode<T> | undefined,
                 for (let i = children.length - 1; i >= 0; i--) {
                     const child = read(children[i]);
                     if (child)
-                        yield* visit(child, local, paint);
+                        yield* visit(child, local, paint, textOnly);
                 }
+            } else if (type === 'Image' || type === 'Text') {
+                if (inBounds(local, node.getBBox?.()))
+                    yield { type, id: props.id };
             } else {
                 const filled = type !== 'Line' && fill !== 'none';
                 const stroked = !!stroke && stroke !== 'none' && parseFloat(String(strokeWidth)) !== 0;
@@ -88,6 +105,7 @@ interface Element {
         getComputedStyle(element: Element): { pointerEvents: string };
     } | null };
     getAttribute(name: string): string | null;
+    getBBox?(): Bounds;
     isPointInFill?(point: Point): boolean;
     isPointInStroke?(point: Point): boolean;
 }
@@ -99,7 +117,7 @@ export interface SvgHitSurface extends Element {
 
 const tags: Record<string, SvgHitNode<Element>['type'] | undefined> = {
     svg: 'G', g: 'G', circle: 'Circle', ellipse: 'Ellipse', rect: 'Rect', line: 'Line',
-    path: 'Path', polygon: 'Polygon', polyline: 'Polyline',
+    path: 'Path', polygon: 'Polygon', polyline: 'Polyline', image: 'Image', text: 'Text',
 };
 
 /** Queries SVG geometry in a browser without requiring the point to be on screen. */
@@ -128,6 +146,7 @@ export function createWebSvgDrawing(getRoot: () => SvgHitSurface | null): Drawin
                     },
                 },
                 insideClip: clip ? point => insideClip(clip, point) : undefined,
+                getBBox: type === 'Text' || type === 'Image' ? () => element.getBBox?.() : undefined,
                 contains: (point, _, fill, stroke) => !!(fill && element.isPointInFill?.(point)
                     || stroke && element.isPointInStroke?.(point)),
             };
@@ -143,6 +162,11 @@ export function createWebSvgDrawing(getRoot: () => SvgHitSurface | null): Drawin
             return local && shape.isPointInFill?.(local);
         });
     }
+}
+
+function inBounds({ x, y }: Point, box?: Bounds) {
+    return box && box.width > 0 && box.height > 0 &&
+        x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
 }
 
 /** Converts a parent point to local coordinates by undoing each SVG transform in list order. */

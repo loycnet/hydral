@@ -33,8 +33,8 @@ export const nativeSvg: SvgElements = {
     G: makeShape(S.G, 'G'), Path: makeShape(S.Path, 'Path'), Circle: makeShape(S.Circle, 'Circle'),
     Rect: makeShape(S.Rect, 'Rect'), Ellipse: makeShape(S.Ellipse, 'Ellipse'), Line: makeShape(S.Line, 'Line'),
     Polyline: makeShape(S.Polyline, 'Polyline'), Polygon: makeShape(S.Polygon, 'Polygon'),
-    Text: makeShape(S.Text), TSpan: makeShape(S.TSpan),
-    TextPath: makeShape(S.TextPath), Image: makeShape(S.Image),
+    Text: makeShape(S.Text, 'Text'), TSpan: makeShape(S.TSpan),
+    TextPath: makeShape(S.TextPath), Image: makeShape(S.Image, 'Image'),
     Defs: S.Defs, Symbol: S.Symbol, Use: makeShape(S.Use), ClipPath: S.ClipPath, Mask: S.Mask, Pattern: S.Pattern,
     LinearGradient: S.LinearGradient, RadialGradient: S.RadialGradient, Stop: S.Stop,
 };
