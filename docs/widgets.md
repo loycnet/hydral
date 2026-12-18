@@ -373,8 +373,9 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
   `const show = useMessageBox()` to get its `MessageBoxFn`, or render `<MessageBox show={ref}/>`
   directly with a `MessageBoxRef`. `show(msg, timeout)` shows content or a component, or a
   `MessageBoxContent` (`{ title, detail, buttons }`). `showQuestion(show, title, detail, buttons,
-  defaultButtonIndex)` returns the clicked button's `value` (or index), and `showYesNoQuestion`,
-  `showYesNoCancelQuestion` and `showOkCancelQuestion` return `'yes'`, `'no'`, `'ok'` or `'cancel'`;
+  defaultButton)` returns the clicked button's `value` (or index), typed as the union of the values
+  when every button has one; `defaultButton` is an index or a `value`. `showYesNoQuestion`,
+  `showYesNoCancelQuestion` and `showOkCancelQuestion` call it and return `'yes'`, `'no'`, `'ok'` or `'cancel'`;
   all accept either a `MessageBoxFn` or a `MessageBoxRef`, and return undefined when the user
   closes the box with Escape.
 - **Tabs** is a `TabStrip` and the `TabPanels` of the same `tabs` (`{ id, label, icon, content,

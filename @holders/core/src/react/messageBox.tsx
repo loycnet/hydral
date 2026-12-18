@@ -11,9 +11,10 @@ import { c } from './registry.js';
 // it. Both are head-neutral.
 
 /** A button of a question asked by `showQuestion`. */
-export interface QuestionButton extends Pick<ModalButton, 'label' | 'className' | 'style' | 'tooltip'> {
+export interface QuestionButton<V extends string = string>
+    extends Pick<ModalButton, 'label' | 'className' | 'style' | 'tooltip'> {
     /** What `showQuestion` returns when the user clicks the button; its index by default. */
-    value?: string;
+    value?: V;
 }
 
 /** Shows messages in a `c.Modal` when code calls the `MessageBoxFn` that it puts in `show`
@@ -111,11 +112,20 @@ export function useMessageBox(): MessageBoxFn {
 
 /** Asks a question in a MessageBox with a title, a detail and a row of buttons. Returns the
  *  `value` of the button that the user clicked (or its index, if it has no value), or undefined
- *  if the user closed the box in another way, such as with Escape. The default button has the
- *  focus, so Enter clicks it. */
+ *  if the user closed the box in another way, such as with Escape. `defaultButton`, the index or
+ *  `value` of a button, picks the button that has the focus, so Enter clicks it. When every
+ *  button has a value, the result's type is the union of the values. */
+export function showQuestion<V extends string>(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
+                                               buttons: ReadonlyArray<QuestionButton<V> & { value: V }>,
+                                               defaultButton?: V | number): Promise<V | undefined>;
+export function showQuestion(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
+                             buttons: readonly QuestionButton[], defaultButton?: string | number)
+    : Promise<string | number | undefined>;
 export async function showQuestion(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
-                                   buttons: readonly QuestionButton[], defaultButtonIndex = 0)
+                                   buttons: readonly QuestionButton[], defaultButton: string | number = 0)
     : Promise<string | number | undefined> {
+    const defaultIndex = typeof defaultButton === 'number' ? defaultButton
+        : buttons.findIndex(button => button.value === defaultButton);
     const showFn = typeof show === 'function' ? show : show.current;
     if (!showFn)
         throw new Error('showQuestion: no MessageBox is mounted with this `show` ref');
@@ -123,7 +133,7 @@ export async function showQuestion(show: MessageBoxTarget, title: ReactNode, det
     await showFn({
         title, detail,
         buttons: buttons.map(({ value, ...button }, i) => ({
-            ...button, primary: i === defaultButtonIndex, autoFocus: i === defaultButtonIndex,
+            ...button, primary: i === defaultIndex, autoFocus: i === defaultIndex,
             onClick() { answer = value ?? i; },
         })),
     });
@@ -133,33 +143,24 @@ export async function showQuestion(show: MessageBoxTarget, title: ReactNode, det
 /** Asks a question with Yes and No buttons; returns undefined if dismissed. */
 export function showYesNoQuestion(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
                                   defaultButton: 'yes' | 'no' = 'yes'): Promise<'yes' | 'no' | undefined> {
-    return askWithCannedAnswers(show, title, detail, yesNo, defaultButton);
+    return showQuestion(show, title, detail, [{ value: 'yes', label: t('Yes') }, { value: 'no', label: t('No') }],
+                        defaultButton);
 }
 
 /** Asks a question with Yes, No and Cancel buttons; returns undefined if dismissed. */
 export function showYesNoCancelQuestion(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
                                         defaultButton: 'yes' | 'no' | 'cancel' = 'yes')
     : Promise<'yes' | 'no' | 'cancel' | undefined> {
-    return askWithCannedAnswers(show, title, detail, yesNoCancel, defaultButton);
+    return showQuestion(show, title, detail, [
+        { value: 'yes', label: t('Yes') }, { value: 'no', label: t('No') }, { value: 'cancel', label: t('Cancel') },
+    ], defaultButton);
 }
 
 /** Asks a question with OK and Cancel buttons; returns undefined if dismissed. */
 export function showOkCancelQuestion(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
                                      defaultButton: 'ok' | 'cancel' = 'ok'): Promise<'ok' | 'cancel' | undefined> {
-    return askWithCannedAnswers(show, title, detail, okCancel, defaultButton);
-}
-
-// Functions, so that each question shows the labels in the language of the moment
-const answerLabels = { yes: () => t('Yes'), no: () => t('No'), ok: () => t('OK'), cancel: () => t('Cancel') };
-const yesNo = ['yes', 'no'] as const, yesNoCancel = ['yes', 'no', 'cancel'] as const;
-const okCancel = ['ok', 'cancel'] as const;
-
-async function askWithCannedAnswers<A extends keyof typeof answerLabels>(
-    show: MessageBoxTarget, title: ReactNode, detail: ReactNode, answers: readonly A[], defaultAnswer: A,
-): Promise<A | undefined> {
-    const index = await showQuestion(show, title, detail, answers.map(answer => ({ label: answerLabels[answer]() })),
-                                     answers.indexOf(defaultAnswer));
-    return typeof index === 'number' ? answers[index] : undefined;
+    return showQuestion(show, title, detail, [{ value: 'ok', label: t('OK') }, { value: 'cancel', label: t('Cancel') }],
+                        defaultButton);
 }
 
 /** Tells a `MessageBoxContent` apart from content (a React element, a string, an array...). */
