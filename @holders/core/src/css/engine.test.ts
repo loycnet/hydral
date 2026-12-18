@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { StyleEngine } from './engine.js';
 import type { ComputedStyle, StyledNode, StyleEngineOptions, StyleProperties, StyleSheet } from './types.js';
+import { parseColor } from './values.js';
 
 // Heads declare their extra properties this way, through the module that apps import
 declare module './index.js' {
@@ -195,6 +196,11 @@ describe('T7 custom properties and var()', () => {
         expect([style.color, style['--accent']]).toEqual([green, 'green']);
     });
 
+    test('var() works in color-mix()', () => {
+        expect(computeChain([], [parent, { style: { color: 'color-mix(in srgb, var(--accent), white 50%)' } }])
+            .color).toEqual({ r: 255, g: 128, b: 128, a: 1 });
+    });
+
     test('var() works in shorthands', () => {
         expect(computeChain([], [{ style: { '--gap': '4px' } }, { style: { margin: 'var(--gap) 8px' } }]))
             .toMatchObject({ marginTop: 4, marginRight: 8, marginBottom: 4, marginLeft: 8 });
@@ -202,6 +208,11 @@ describe('T7 custom properties and var()', () => {
 });
 
 describe('T8 values', () => {
+    test.each(['red 0%, blue 0%', 'red 101%, blue', 'red 1..2%, blue'])(
+        'Regression_2026_12_ColorMix: rejects invalid percentages (%s)', args => {
+            expect(parseColor(`color-mix(in srgb, ${args})`)).toBeUndefined();
+        });
+
     test('em is relative to the font size, rem to the root font size', () => {
         const style = computeChain([], [{ style: { fontSize: 10 } }, { style: { fontSize: '2em' } },
                                         { style: { fontSize: '1.5em', paddingTop: '2em', width: '3rem' } }]);
@@ -229,6 +240,12 @@ describe('T8 values', () => {
         ['hsla(240deg, 100%, 50%, 0.5)', { ...blue, a: 0.5 }],
         ['RebeccaPurple', { r: 102, g: 51, b: 153, a: 1 }],
         ['transparent', transparent],
+        ['color-mix(in srgb, red 20%, blue 20%)', { r: 128, g: 0, b: 128, a: 0.4 }],
+        ['color-mix(in srgb, red 80%, blue 80%)', { r: 128, g: 0, b: 128, a: 1 }],
+        ['color-mix(in srgb, red, blue)', { r: 128, g: 0, b: 128, a: 1 }],
+        ['color-mix(in srgb, red 25%, white)', { r: 255, g: 191, b: 191, a: 1 }],
+        ['color-mix(in srgb, #ff0000, black 30%)', { r: 179, g: 0, b: 0, a: 1 }],
+        ['color-mix(in srgb, rgb(255 0 0 / 50%), blue)', { r: 85, g: 0, b: 170, a: 0.75 }],
     ])('color %s', (text, expected) => {
         expect(computeOne({ color: text }).color).toEqual(expected);
     });

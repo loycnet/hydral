@@ -1,17 +1,17 @@
 import {
-    m, reactive, TooltipModeContext, type FullButtonProps, type FullFlexProps, type FullSpanProps,
+    getButtonStyle, m, reactive, TooltipModeContext, type FullButtonProps, type FullFlexProps, type FullSpanProps,
 } from '@holders/core/react';
 import { useContext } from 'react';
 
 import { useWidgetStyle } from './styling.js';
 
-/** A push button. A `primary` button has the state `primary`. Its tooltip is an InfoTip after
- *  the button, or its `title`. */
+/** A push button, colored by its `color` set (see `getButtonStyle`). A `primary` button has the
+ *  state `primary`. Its tooltip is an InfoTip after the button, or its `title`. */
 export const Button = reactive(function Button(p: FullButtonProps) {
     const tooltipModeContext = useContext(TooltipModeContext);
     const tooltipMode = p.tooltipMode ?? tooltipModeContext;
     const states = [...p.primary ? ['primary'] : [], ...p.disabled ? ['disabled'] : []];
-    const root = useWidgetStyle('Button', p, states);
+    const root = useWidgetStyle('Button', { ...p, style: getButtonStyle(p) }, states);
     const tooltipIsTitle = tooltipMode === 'title' && typeof p.tooltip === 'string';
     const button =
         <button type="button" {...p.htmlButton} {...root} id={p.id} disabled={p.disabled} autoFocus={p.autoFocus}

@@ -4,6 +4,7 @@ import type { StyleProperties } from '../css/types.js';
 import type { Holder, HolderGet } from '../holders.js';
 import type { Unit } from '../units.js';
 import type { Message } from '../validation.js';
+import type { ButtonColor } from './buttonColors.js';
 
 // Props of the widgets that every head provides. They are defined by the type of data a widget
 // edits, not by how it looks, so that e.g. a Slider and a NumberBox take the same props.
@@ -123,8 +124,12 @@ export interface ButtonProps extends WidgetProps {
     disabled?: boolean;
     tooltip?: ReactNode;
     tooltipMode?: TooltipMode;
-    /** Marks the button as the main one among several, such as OK in a dialog. */
+    /** Marks the button as the main one among several, such as OK in a dialog. It has the state
+     *  `primary` and, unless `color` says otherwise, the `primary` colors. */
     primary?: boolean;
+    /** The button's color set: a built-in one (`ButtonColor`) or one that a theme defines with
+     *  `--h-btn-<name>` (see `getButtonColorProperties`). */
+    color?: ButtonColor | (string & {});
     /** Focuses the button when it mounts, such as the default answer of a question. */
     autoFocus?: boolean;
 }

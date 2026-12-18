@@ -1,13 +1,14 @@
 import { getTriangleStyle, type StyleSheet } from '@holders/core/css';
-import { spanTagSheet } from '@holders/core/react';
+import { getButtonColorProperties, getRaisedStyle, spanTagSheet } from '@holders/core/react';
 import { Platform } from 'react-native';
 
 // The look of the React Native head: the HTML head's colors and plain style, with controls at
 // least 44 pixels tall, the smallest comfortable touch target on iOS and Android. Colors come
 // from custom properties, so a theme can change them all: --h-text, --h-muted, --h-line,
 // --h-field, --h-accent, --h-accent-text, --h-error, --h-warning, --h-label-width (the width of
-// the label column), and --h-face, --h-highlight and --h-shadow, which give the stepper and the
-// scroll bar arrows an understated raised look.
+// the label column). Buttons, steppers and scroll bar arrows take the colors of a button color
+// set (see `getButtonColorProperties`): --h-btn-<set> and --h-btn-<set>-text, where <set> is
+// default, primary, secondary, error, warning, info, success or a theme's own.
 //
 // An editor's root is its Field frame, which counts as both a `Field` and the editor's type (as
 // if it had `extends: ['Field']`). The parts of a Field are `line` (the label and the control,
@@ -22,14 +23,6 @@ const accent = 'var(--h-accent, #0b63c5)';
 const accentText = 'var(--h-accent-text, #ffffff)';
 const error = 'var(--h-error, #c4221b)';
 const warning = 'var(--h-warning, #9a6700)';
-const face = 'var(--h-face, #e8ebef)';
-const highlight = 'var(--h-highlight, #ffffff)';
-const shadow = 'var(--h-shadow, #8c959f)';
-/** A raised box: lit from the upper left, and sunken while pressed */
-const raised = {
-    backgroundColor: face, border: '1px solid', borderColor: `${highlight} ${shadow} ${shadow} ${highlight}`,
-    '&:pressed': { borderColor: `${shadow} ${highlight} ${highlight} ${shadow}` },
-};
 /** The minimum width or height of a comfortable touch target, in pixels. */
 export const touchSize = 44;
 /** The thickness of HScrollBar and VScrollBar, and the size of their arrows. */
@@ -110,12 +103,12 @@ export const defaultSheet: StyleSheet = {
     },
     // 4:3, as tall as a touch target
     StepperButtons: {
-        width: touchSize * 4 / 3, height: touchSize,
+        ...getButtonColorProperties(), width: touchSize * 4 / 3, height: touchSize,
         '& > Svg': { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-        '& face': { color: face },
-        '& highlight, & up:pressed shadow, & down:pressed shadow': { color: highlight },
-        '& shadow, & up:pressed highlight, & down:pressed highlight': { color: shadow },
-        '& glyph': { color: text },
+        '& face': { color: 'var(--h-btn-face)' },
+        '& highlight, & up:pressed shadow, & down:pressed shadow': { color: 'var(--h-btn-light)' },
+        '& shadow, & up:pressed highlight, & down:pressed highlight': { color: 'var(--h-btn-dark)' },
+        '& glyph': { color: 'var(--h-btn-text)' },
         '& up:pressed glyph, & down:pressed glyph': { color: accent },
         // Not editable: flat, with a faint glyph
         '& up:disabled, & down:disabled': {
@@ -150,10 +143,7 @@ export const defaultSheet: StyleSheet = {
 
     Button: {
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: touchSize,
-        padding: '0 16px', border: `1px solid ${line}`, borderRadius: 6, backgroundColor: field, color: text,
-        fontSize: 16,
-        '&:pressed': { backgroundColor: line },
-        '&:primary': { backgroundColor: accent, borderColor: accent, color: accentText },
+        extends: [getRaisedStyle('pressed', [1, 16])], borderRadius: 6, fontSize: 16,
         '&:disabled': { opacity: 0.5 },
     },
 
@@ -375,7 +365,7 @@ export const defaultSheet: StyleSheet = {
         '& > track > .thumb:dragging': { backgroundColor: muted },
         '&:disabled > track > .thumb': { display: 'none' },
         '& > start-arrow, & > end-arrow': {
-            extends: [raised], width: scrollBarThickness, height: scrollBarThickness, alignItems: 'center',
+            extends: [getRaisedStyle('pressed', [1, 1])], width: scrollBarThickness, height: scrollBarThickness, alignItems: 'center',
             justifyContent: 'center',
         },
         '&:disabled > start-arrow, &:disabled > end-arrow': { opacity: 0.4 },

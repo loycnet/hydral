@@ -312,6 +312,29 @@ describe('T22 the React Native head', () => {
         }
     });
 
+    test('A Button has the colors of its set, and it sinks while pressed without changing size', () => {
+        render(<m.Button color="success">Go</m.Button>);
+        const button = screen.getByRole('button');
+        const getBorders = () => ['Top', 'Right', 'Bottom', 'Left'].map(side =>
+            getComputedStyle(button).getPropertyValue(`border-${side.toLowerCase()}-width`));
+        expect(getComputedStyle(button).backgroundColor).toBe('rgb(46, 125, 50)');
+        expect(getBorders()).toEqual(['1px', '1px', '1px', '1px']);
+        vi.useFakeTimers();
+        try {
+            fireEvent.mouseDown(button, { button: 0, buttons: 1 });
+            act(() => vi.advanceTimersByTime(100)); // react-native-web delays onPressIn
+            expect(getBorders()).toEqual(['1px', '1px', '1px', '1px']);
+            // A second dark edge on the top and left, mixed from the face (React Native cannot mix
+            // colors), and padding that moves the content down and right
+            expect(getComputedStyle(button).boxShadow).toBe('rgb(30, 81, 33) 1px 1px inset');
+            expect(['Top', 'Right', 'Bottom', 'Left'].map(side => getComputedStyle(button)
+                .getPropertyValue(`padding-${side.toLowerCase()}`))).toEqual(['2px', '15px', '0px', '17px']);
+            fireEvent.mouseUp(button);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     test('Regression_2026_12_6: universal theme declarations are not native defaults', () => {
         const remove = installTheme({ '*': { padding: 13 } });
         try {

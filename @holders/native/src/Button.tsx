@@ -1,14 +1,18 @@
-import { reactive, type FullButtonProps, type FullFlexProps, type FullSpanProps } from '@holders/core/react';
+import {
+    getButtonStyle, reactive, type FullButtonProps, type FullFlexProps, type FullSpanProps,
+} from '@holders/core/react';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useWidgetStyle } from './styling.js';
 
-/** A push button, with the states `pressed`, `primary` and `disabled`. Bare text among its
- *  children goes in a <Text> with the button's text style. */
+/** A push button, colored by its `color` set (see `getButtonStyle`), with the states `pressed`,
+ *  `primary` and `disabled`. Bare text among its children goes in a <Text> with the button's text
+ *  style. */
 export const Button = reactive(function Button(p: FullButtonProps) {
     const [pressed, pressEvents] = usePressed();
-    const root = useWidgetStyle('Button', p, getStates({ pressed, primary: p.primary, disabled: p.disabled }));
+    const root = useWidgetStyle('Button', { ...p, style: getButtonStyle(p) },
+                                getStates({ pressed, primary: p.primary, disabled: p.disabled }));
     return (
         <Pressable {...p.nativePressable} {...pressEvents} nativeID={p.id} role="button" style={root.view}
                    disabled={p.disabled} aria-disabled={p.disabled} onPress={() => p.onClick?.()}>

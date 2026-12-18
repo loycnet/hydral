@@ -1,11 +1,13 @@
 import { getTriangleStyle, type StyleSheet } from '@holders/core/css';
-import { spanTagSheet } from '@holders/core/react';
+import { getButtonColorProperties, getRaisedStyle, spanTagSheet } from '@holders/core/react';
 
 // The look of the HTML head: plain and compact, with labels on the left, thin borders, little
 // rounding and no animation. Colors come from CSS variables, so a theme can change them all:
 // --h-text, --h-muted, --h-line, --h-field, --h-accent, --h-accent-text, --h-error, --h-warning,
-// --h-label-width (the width of the label column), and --h-face, --h-highlight and --h-shadow,
-// which give the stepper and the scroll bar arrows an understated raised look.
+// --h-label-width (the width of the label column). Buttons, steppers and scroll bar arrows take
+// the colors of a button color set (see `getButtonColorProperties`): --h-btn-<set> and
+// --h-btn-<set>-text, where <set> is default, primary, secondary, error, warning, info, success or
+// a theme's own.
 
 const text = 'var(--h-text, #1f2328)';
 const muted = 'var(--h-muted, #656d76)';
@@ -15,14 +17,6 @@ const accent = 'var(--h-accent, #0b63c5)';
 const accentText = 'var(--h-accent-text, #ffffff)';
 const error = 'var(--h-error, #c4221b)';
 const warning = 'var(--h-warning, #9a6700)';
-const face = 'var(--h-face, #e8ebef)';
-const highlight = 'var(--h-highlight, #ffffff)';
-const shadow = 'var(--h-shadow, #8c959f)';
-/** A raised box: lit from the upper left, and sunken while pressed */
-const raised = {
-    backgroundColor: face, border: '1px solid', borderColor: `${highlight} ${shadow} ${shadow} ${highlight}`,
-    '&:active': { borderColor: `${shadow} ${highlight} ${highlight} ${shadow}` },
-};
 const focusRing = { '&:focus-visible': { outline: `2px solid ${accent}`, outlineOffset: 1 } };
 const box = { display: 'flex', minWidth: 0, minHeight: 0, position: 'relative', boxSizing: 'border-box' } as const;
 const barThickness = 20; // of HScrollBar and VScrollBar
@@ -118,12 +112,13 @@ export const defaultSheet: StyleSheet = {
     StepperButtons: {
         extends: [focusRing], display: 'block', position: 'relative', flex: 'none', width: '2.65em', height: '2em',
         cursor: 'pointer',
+        ...getButtonColorProperties(),
         '&:disabled': { cursor: 'default' },
         '& > Svg': { position: 'absolute', inset: 0 },
-        '& face': { color: face },
-        '& highlight, & up:pressed shadow, & down:pressed shadow': { color: highlight },
-        '& shadow, & up:pressed highlight, & down:pressed highlight': { color: shadow },
-        '& glyph': { color: text },
+        '& face': { color: 'var(--h-btn-face)' },
+        '& highlight, & up:pressed shadow, & down:pressed shadow': { color: 'var(--h-btn-light)' },
+        '& shadow, & up:pressed highlight, & down:pressed highlight': { color: 'var(--h-btn-dark)' },
+        '& glyph': { color: 'var(--h-btn-text)' },
         '& up:hover glyph, & down:hover glyph': { color: accent },
         // Not editable: flat, with a faint glyph
         '& up:disabled, & down:disabled': {
@@ -164,10 +159,8 @@ export const defaultSheet: StyleSheet = {
     },
 
     Button: {
-        extends: [focusRing], padding: '4px 14px', border: `1px solid ${line}`, borderRadius: 3,
-        backgroundColor: field, color: text, font: 'inherit', cursor: 'pointer',
-        '&:hover': { borderColor: accent },
-        '&:primary': { backgroundColor: accent, borderColor: accent, color: accentText },
+        extends: [focusRing, getRaisedStyle('active', [4, 14])], borderRadius: 3, font: 'inherit', cursor: 'pointer',
+        '&:hover': { backgroundColor: 'color-mix(in srgb, var(--h-btn-face), white 20%)' },
         '&:disabled': { opacity: 0.5, cursor: 'default' },
     },
 
@@ -306,7 +299,7 @@ export const defaultSheet: StyleSheet = {
         '& > track > thumb:hover, & > track > thumb:dragging': { backgroundColor: muted },
         '&:disabled > track > thumb': { visibility: 'hidden' },
         '& > start-arrow, & > end-arrow': {
-            extends: [box, raised], flex: 'none', width: barThickness, height: barThickness, alignItems: 'center',
+            extends: [box, getRaisedStyle('active', [1, 1])], flex: 'none', width: barThickness, height: barThickness, alignItems: 'center',
             justifyContent: 'center', color: muted,
         },
         '& > start-arrow:hover, & > end-arrow:hover': { color: text },

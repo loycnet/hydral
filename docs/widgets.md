@@ -259,6 +259,15 @@ accidental use of these props.
   screen readers, since the box steps with arrow keys and, in React Native, the screen reader's
   `increment` and `decrement` actions. `e.Stepper` takes a NumberBox's props but shows only the
   buttons and the value (unless `hideValue`); its buttons are a focusable spin button.
+- **Button colors:** a Button takes the colors of a color set: `color="success"`, say, or
+  `primary`. The built-in sets are MUI's (primary, secondary, error, warning, info, success) and
+  `default`; a theme recolors one with `--h-btn-<set>` (its face) and `--h-btn-<set>-text`, and
+  adds one just by defining `--h-btn-<name>`. Buttons, steppers and scroll bar arrows look raised
+  (`getRaisedStyle`): lit on the upper left and shaded on the lower right, by default with the face
+  mixed with white and black (`--h-btn-<set>-light` and `-dark` override them). While pressed, it
+  has 2px of shadow on the top and left (border plus inset box shadow) and 1px elsewhere, and its
+  padding moves the content 1px down and right; its border widths never change, so neither does
+  its size.
 - **Read-only:** an editor is read-only if `ReadOnlyContext` (or its `readOnly` prop) says so,
   or if its holder has no `set`. Buttons are not affected.
 - **Labels:** `LabelPlacementContext` (or `labelPlacement`) puts labels on the `left`, on `top`,
@@ -538,10 +547,9 @@ Their contracts are in `layoutContracts.ts`; their head-neutral behavior and geo
   the arrows keep their size. Each adornment is limited to that room. Pressing an arrow scrolls
   40px (`scrollByLines`), and repeats faster and faster while it is held (`useRepeatWhileHeld`:
   max(1, round((t / 500 ms)²)) steps in t ms, so 4 after 1 s and 100 after 5 s), as NumberBox's
-  split stepper does. The arrows are squares as thick as the bar, raised (lit on the upper left,
-  shaded on the lower right, from --h-face, --h-highlight and --h-shadow) with rounded outer
-  corners, holding a triangle (`getTriangleStyle` in `@holders/core/css`); screen readers do not
-  see them.
+  split stepper does. The arrows are squares as thick as the bar, raised like buttons (see
+  "Button colors") with rounded outer corners, holding a triangle (`getTriangleStyle` in
+  `@holders/core/css`); screen readers do not see them.
 
 **How adornments stack** (decided without the user; see `layoutAdornments`). A place names an edge,
 then the end of that edge where its stack starts: `top-left`, `top-center`, `top-right`,

@@ -1,5 +1,5 @@
 import {
-    StyleEngine, type ComputedStyle, type ComputedValue, type Rgba, type StyledNode, type StyleProperties,
+    parseColor, StyleEngine, type ComputedStyle, type ComputedValue, type Rgba, type StyledNode, type StyleProperties,
     type StyleSheet,
 } from '@holders/core/css';
 import { getClassNames, m, wrapBareText, type WidgetProps } from '@holders/core/react';
@@ -259,8 +259,11 @@ export function toViewStyle(c: ComputedStyle): ViewStyle {
             delete style[name];
     }
     for (const name of ['boxShadow', 'filter', 'transform'] as const) {
-        if (style[name] === 'none')
+        const value = style[name];
+        if (value === 'none')
             delete style[name];
+        else if (typeof value === 'string')
+            style[name] = replaceColorMixes(value);
     }
     return style as ViewStyle;
 }
@@ -310,6 +313,23 @@ const viewProperties = [
 const flexContainerProperties = new Set<string>([
     'flexDirection', 'flexWrap', 'alignItems', 'alignContent', 'justifyContent', 'rowGap', 'columnGap',
 ]);
+
+/** Replaces each `color-mix(...)` in a raw value, such as a box shadow, with the color it makes,
+ *  which React Native cannot compute itself. */
+function replaceColorMixes(text: string): string {
+    let result = '', done = 0;
+    for (let start = text.indexOf('color-mix('); start >= 0; start = text.indexOf('color-mix(', done)) {
+        let end = start + 'color-mix('.length, depth = 1;
+        while (end < text.length && depth) {
+            depth += text[end] === '(' ? 1 : text[end] === ')' ? -1 : 0;
+            end++;
+        }
+        const color = parseColor(text.slice(start, end));
+        result += text.slice(done, start) + (isRgba(color) ? toNativeValue(color) : text.slice(start, end));
+        done = end;
+    }
+    return result + text.slice(done);
+}
 
 function toNativeValue(value: ComputedValue): unknown {
     return isRgba(value) ? `rgba(${value.r}, ${value.g}, ${value.b}, ${value.a})` : value;

@@ -102,6 +102,10 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
                     Revert
                 </m.Button>
             </c.FlexRow>
+            <c.FlexRow style={{ flexWrap: 'wrap' }}>
+                {(['secondary', 'error', 'warning', 'info', 'success'] as const).map(color =>
+                    <m.Button key={color} color={color}>{color}</m.Button>)}
+            </c.FlexRow>
         </c.FlexCol>
     );
 });

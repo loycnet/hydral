@@ -48,9 +48,9 @@ export function parseLength(text: string, context: LengthContext, percentOf?: nu
     }
 }
 
-/** Parses a CSS color: hex, `rgb()`, `rgba()`, `hsl()` or `hsla()` (with commas or spaces), a named
- *  color, `transparent`, or `currentColor`, which is returned as `'currentcolor'` because its value
- *  depends on the node. */
+/** Parses a CSS color: hex, `rgb()`, `rgba()`, `hsl()`, `hsla()`, `color-mix(in srgb, ...)`,
+ *  a named color, `transparent`, or `currentColor`, which is returned as `'currentcolor'` because
+ *  its value depends on the node. */
 export function parseColor(text: string): Rgba | 'currentcolor' | undefined {
     const lower = text.trim().toLowerCase();
     const colorFunction = /^(rgba?|hsla?)\(([^]*)\)$/.exec(lower);
@@ -58,6 +58,7 @@ export function parseColor(text: string): Rgba | 'currentcolor' | undefined {
         : lower === 'transparent' ? { r: 0, g: 0, b: 0, a: 0 }
         : lower.startsWith('#') ? parseHexColor(lower.slice(1))
         : colorFunction ? parseColorFunction(colorFunction[1], colorFunction[2])
+        : lower.startsWith('color-mix(') && lower.endsWith(')') ? parseColorMix(lower.slice(10, -1))
         : parseHexColor(getNamedColors().get(lower) ?? '');
 }
 
@@ -197,6 +198,36 @@ function parseHexColor(hex: string): Rgba | undefined {
         const full = hex.length <= 4 ? [...hex].map(digit => digit + digit).join('') : hex;
         const channel = (i: number) => parseInt(full.slice(i * 2, i * 2 + 2), 16);
         return { r: channel(0), g: channel(1), b: channel(2), a: full.length === 8 ? channel(3) / 255 : 1 };
+    }
+    return undefined;
+}
+
+/** Parses the arguments of `color-mix(in srgb, A [p%], B [q%])`, which mixes in sRGB with
+ *  premultiplied alpha, as browsers do. A missing percentage is the rest of 100%. */
+function parseColorMix(body: string): Rgba | undefined {
+    const [space, ...args] = splitTopLevel(body, ',').map(part => part.trim());
+    const mixed = args.map(arg => {
+        const withPercent = /^(.*\S)\s+(\S+)%$/.exec(arg);
+        const color = parseColor(withPercent ? withPercent[1] : arg);
+        const percent = withPercent ? parseNumber(withPercent[2]) : undefined;
+        return {
+            color: color === 'currentcolor' || (withPercent && percent === undefined) ? undefined : color, percent,
+        };
+    });
+    if (space === 'in srgb' && mixed.length === 2 && mixed.every(m => m.color
+        && (m.percent === undefined || m.percent >= 0 && m.percent <= 100))) {
+        const [first, second] = mixed;
+        const firstPercent = first.percent ?? (second.percent === undefined ? 50 : 100 - second.percent);
+        const secondPercent = second.percent ?? 100 - firstPercent;
+        const total = firstPercent + secondPercent;
+        if (!total)
+            return undefined;
+        const firstShare = firstPercent / total;
+        const weights = [first.color!.a * firstShare, second.color!.a * (1 - firstShare)];
+        const a = weights[0] + weights[1];
+        const mix = (channel: 'r' | 'g' | 'b') =>
+            a && Math.round((first.color![channel] * weights[0] + second.color![channel] * weights[1]) / a);
+        return { r: mix('r'), g: mix('g'), b: mix('b'), a: a * Math.min(1, total / 100) };
     }
     return undefined;
 }
