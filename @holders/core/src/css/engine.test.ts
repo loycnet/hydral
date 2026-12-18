@@ -383,6 +383,10 @@ describe('second-pass regressions', () => {
                              marginTop: 0, marginRight: 0 });
     });
 
+    test('display accepts block, for heads that lay out blocks of text', () => {
+        expect(computeOne({ display: 'block' }).display).toBe('block');
+    });
+
     test('Regression_2026_12_4 (T9): flex accepts a unitless zero basis and preserves grow/shrink order', () => {
         expect(computeOne({ flex: '1 0 0' })).toMatchObject({ flexGrow: 1, flexShrink: 0, flexBasis: 0 });
         expect(computeOne({ flex: '10px 2 3' })).toMatchObject({ flexGrow: 2, flexShrink: 3, flexBasis: 10 });

@@ -175,10 +175,59 @@ describe('T22 the React Native head', () => {
         }
     });
 
+    test('class adds classes after className, and Spans with the class of an HTML tag look like it', () => {
+        const remove = installTheme({ '.big': { fontSize: 30 }, '.red': { color: 'rgb(255, 0, 0)' } });
+        try {
+            render(<c.FlexCol>
+                <m.Span className="big" class="red">Both</m.Span>
+                <m.Span class="b">Bold</m.Span>
+                <m.Span class="em">Italic</m.Span>
+                <m.Span class="code">Code</m.Span>
+            </c.FlexCol>);
+            const [both, bold, italic, code] = ['Both', 'Bold', 'Italic', 'Code'].map(getStyleOf);
+            expect([both.fontSize, both.color]).toEqual(['30px', 'rgb(255, 0, 0)']);
+            // react-native-web turns the font `monospace` into `monospace, monospace`
+            expect([bold.fontWeight, italic.fontStyle, code.fontFamily])
+                .toEqual(['700', 'italic', 'monospace, monospace']);
+        } finally {
+            act(remove);
+        }
+    });
+
+    test('A block puts each run of text and Spans in one Text, and ignores flex container styles', () => {
+        const error = vi.spyOn(console, 'error');
+        const { container } = render(<>
+            <c.FlexCol id="block" style={{ display: 'block', flexDirection: 'row', alignItems: 'center' }}>
+                a <m.Span class="b">bold</m.Span> c<m.Button>Go</m.Button>
+            </c.FlexCol>
+            <c.FlexRow>d <m.Span>e</m.Span></c.FlexRow>
+        </>);
+        expect(screen.getByText('bold').parentElement!.textContent).toBe('a bold c');
+        const block = getComputedStyle(container.querySelector('#block')!);
+        expect([block.flexDirection, block.alignItems]).toEqual(['column', 'stretch']);
+        // Outside a block, Spans stay separate flex items, as in CSS
+        expect(screen.getByText('d').textContent).toBe('d ');
+        expect(error).not.toHaveBeenCalled();
+    });
+
     test('Regression_2026_12_13: nested text can reset an inherited italic style', () => {
         render(<m.Span style={{ fontStyle: 'italic' }}>Italic
             <m.Span style={{ fontStyle: 'normal' }}>Normal</m.Span>
         </m.Span>);
         expect(getComputedStyle(screen.getByText('Normal')).fontStyle).toBe('normal');
     });
+
+    test('Regression_2026_12_17: a block flows text through inline fragments and arrays', () => {
+        const { container } = render(<c.FlexCol style={{ display: 'block' }}>
+            before <><m.Span>bold</m.Span></>{[<m.Span key="s">small</m.Span>]} after
+        </c.FlexCol>);
+        const paragraph = screen.getByText('bold').parentElement!;
+        expect(screen.getByText('small').parentElement).toBe(paragraph);
+        expect(paragraph.textContent).toBe('before boldsmall after');
+        expect(container.firstElementChild!.children.length).toBe(1);
+    });
 });
+
+function getStyleOf(text: string): CSSStyleDeclaration {
+    return getComputedStyle(screen.getByText(text));
+}

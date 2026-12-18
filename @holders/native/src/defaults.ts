@@ -1,4 +1,6 @@
 import type { StyleSheet } from '@holders/core/css';
+import { spanTagSheet } from '@holders/core/react';
+import { Platform } from 'react-native';
 
 // The look of the React Native head: the HTML head's colors and plain style, with controls at
 // least 44 pixels tall, the smallest comfortable touch target on iOS and Android. Colors come
@@ -24,6 +26,9 @@ export const touchSize = 44;
 
 /** Defines the native widgets' colors, parts and touch sizes. Themes override these rules. */
 export const defaultSheet: StyleSheet = {
+    ...spanTagSheet,
+    // iOS has no font named `monospace`
+    ...Platform.OS === 'ios' ? { 'Span.code': { fontFamily: 'Menlo' } } : {},
     'FlexRow, FlexCol': { gap: 8, color: text, fontSize: 16 },
     FlexRow: { flexDirection: 'row', alignItems: 'center' },
 

@@ -2,9 +2,10 @@ import {
     StyleEngine, type ComputedStyle, type ComputedValue, type Rgba, type StyledNode, type StyleProperties,
     type StyleSheet,
 } from '@holders/core/css';
-import { wrapBareText, type WidgetProps } from '@holders/core/react';
+import { getClassNames, m, wrapBareText, type WidgetProps } from '@holders/core/react';
 import {
-    Children, cloneElement, createContext, Fragment, isValidElement, useContext, useMemo, type ReactNode,
+    Children, cloneElement, createContext, Fragment, isValidElement, useContext, useMemo, type ReactElement,
+    type ReactNode,
 } from 'react';
 import {
     Dimensions, Platform, Text, useWindowDimensions, View, type TextProps, type TextStyle, type ViewProps,
@@ -33,8 +34,8 @@ export interface StyledPart {
     /** Styles a part of this node, such as `'label'`, with states of its own if given, and the
      *  classes and style in `own`, such as a SplitPane's settings for a pane. */
     part(name: string, states?: readonly string[], own?: WidgetProps): StyledPart;
-    /** Makes this node the parent of the widgets in `children`, which go in a View: bare text among
-     *  them goes in a <Text> that has this node's text style. */
+    /** Makes this node the parent of the widgets in `children`, which go in a View. Bare text goes
+     *  in a <Text> with this node's text style; in a block, adjacent inline elements join it. */
     provideToView(children: ReactNode): ReactNode;
     /** Makes this node the parent of the widgets in `children`, which go in a Text. */
     provideToText(children: ReactNode): ReactNode;
@@ -72,9 +73,8 @@ export function installTheme(sheet: StyleSheet): () => void {
     };
 }
 
-/** Computes the style of a widget's root, which has the type `type`, the classes in `className`,
- *  the given states (and those that `givePositionStates` gives it) and its own `style`. Its parent
- *  is the nearest enclosing styled node. */
+/** Computes the style of a widget's root using its `type`, `className`, `class`, `style` and states
+ *  (including those from `givePositionStates`). Its parent is the nearest enclosing styled node. */
 export function useWidgetStyle(type: string, p: WidgetProps, states?: readonly string[]): StyledPart {
     const parent = useContext(NodeContext);
     const position = useContext(PositionContext);
@@ -82,16 +82,15 @@ export function useWidgetStyle(type: string, p: WidgetProps, states?: readonly s
     getEngine();
     if (position && position.parent === parent)
         states = [...states ?? [], ...position.states];
-    const statesKey = states?.join(' ') ?? '';
+    const statesKey = states?.join(' ') ?? '', classNames = getClassNames(p);
     return useMemo(() => {
-        const key = JSON.stringify([type, p.className, statesKey, p.style && getStyleId(p.style)]);
+        const key = JSON.stringify([type, classNames, statesKey, p.style && getStyleId(p.style)]);
         return getChild(parent, key, () => ({
-            type, classes: p.className?.split(/\s+/).filter(Boolean), states: new Set(states), style: p.style,
-            parent: parent?.node,
+            type, classes: splitClasses(classNames), states: new Set(states), style: p.style, parent: parent?.node,
         }));
         // `states` is represented by `statesKey`, and `sheetVersion` makes the widget restyle
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [type, p.className, p.style, statesKey, parent, sheetVersion, width, height]);
+    }, [type, classNames, p.style, statesKey, parent, sheetVersion, width, height]);
 }
 
 /** Styles a part of the nearest enclosing styled node, such as the `input` part of the frame in
@@ -177,6 +176,15 @@ function getChild(parent: StyledPart | undefined, key: string, makeNode: () => S
     return child;
 }
 
+function splitClasses(classNames: string | undefined): string[] | undefined {
+    return classNames?.split(/\s+/).filter(Boolean);
+}
+
+/** Identifies native text elements that `provideToView` can include in a block's paragraph. */
+function isInlineElement(element: ReactElement): boolean {
+    return element.type === m.Span || element.type === Text;
+}
+
 function getStyleId(style: StyleProperties): number {
     let id = styleIds.get(style);
     if (id === undefined)
@@ -190,14 +198,16 @@ function makeStyledPart(node: StyledNode, computed: ComputedStyle): StyledPart {
         node, computed, view, font,
         text: { ...view, ...font },
         part(name: string, states?: readonly string[], own?: WidgetProps) {
-            const ownKey = own ? JSON.stringify([own.className, own.style && getStyleId(own.style)]) : '';
+            const classNames = own && getClassNames(own);
+            const ownKey = own ? JSON.stringify([classNames, own.style && getStyleId(own.style)]) : '';
             return getChild(styled, `:${name} ${states?.join(' ') ?? ''} ${ownKey}`, () => ({
-                part: name, classes: own?.className?.split(/\s+/).filter(Boolean), states: new Set(states),
-                style: own?.style, parent: node,
+                part: name, classes: splitClasses(classNames), states: new Set(states), style: own?.style,
+                parent: node,
             }));
         },
         provideToView(children: ReactNode) {
-            return styled.provideToText(wrapBareText(children, text => <Text style={font}>{text}</Text>));
+            return styled.provideToText(wrapBareText(children, run => <Text style={font}>{run}</Text>,
+                                                     computed.display === 'block' ? isInlineElement : undefined));
         },
         provideToText(children: ReactNode) {
             return <NodeContext.Provider value={styled}>{children}</NodeContext.Provider>;
@@ -207,12 +217,14 @@ function makeStyledPart(node: StyledNode, computed: ComputedStyle): StyledPart {
 }
 
 /** Turns the layout and box properties of a computed style into a React Native View style,
- *  leaving out values that match React Native's defaults. */
+ *  leaving out values that match React Native's defaults. A block (`display: 'block'`) ignores
+ *  the flex container properties, as in CSS, so that it is a column whose children stretch. */
 export function toViewStyle(c: ComputedStyle): ViewStyle {
     const style: Record<string, unknown> = {};
+    const ignored = c.display === 'block' ? flexContainerProperties : undefined;
     for (const name of viewProperties) {
         const value = c[name];
-        if (value !== undefined && !isSameValue(value, initialStyle[name]))
+        if (value !== undefined && !ignored?.has(name) && !isSameValue(value, initialStyle[name]))
             style[name] = toNativeValue(value);
     }
     // A border color matters only where there is a border
@@ -274,6 +286,10 @@ const viewProperties = [
     'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius',
     'zIndex', 'opacity', 'backgroundColor', 'boxShadow', 'filter', 'transform',
 ] as const;
+
+const flexContainerProperties = new Set<string>([
+    'flexDirection', 'flexWrap', 'alignItems', 'alignContent', 'justifyContent', 'rowGap', 'columnGap',
+]);
 
 function toNativeValue(value: ComputedValue): unknown {
     return isRgba(value) ? `rgba(${value.r}, ${value.g}, ${value.b}, ${value.a})` : value;

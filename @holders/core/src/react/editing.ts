@@ -9,6 +9,7 @@ import type {
     UntypedEditorProps,
 } from './contracts.js';
 import { runInAction } from './reactivity.js';
+import { getClassNames } from './styling.js';
 import { getNodeText } from './text.js';
 
 // Head-neutral behavior of editors. A head's widget calls one of these hooks, forwards the
@@ -58,7 +59,7 @@ export function useField(p: UntypedEditorProps, ownError?: Message): FieldState 
 export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: FieldState)
     : Omit<FieldFrameProps, 'children'> {
     return {
-        type, className: p.className, style: p.style, label: p.label, tooltip: p.tooltip, atStart: p.atStart,
+        type, className: getClassNames(p), style: p.style, label: p.label, tooltip: p.tooltip, atStart: p.atStart,
         atEnd: p.atEnd, labelPlacement: field.labelPlacement, tooltipMode: field.tooltipMode,
         message: field.message, states: field.states, controlId: field.controlId,
     };

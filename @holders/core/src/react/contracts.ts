@@ -21,6 +21,8 @@ export type TooltipMode = 'infotip' | 'title';
 export interface WidgetProps {
     /** Classes added to the widget's root, after its default classes. */
     className?: string;
+    /** More classes, after those of `className`, for code written as HTML (see `getClassNames`). */
+    class?: string;
     /** The widget's own style. Nested rules such as `'&:hover'` and `'& > label'` style its
      *  states and parts. */
     style?: StyleProperties;

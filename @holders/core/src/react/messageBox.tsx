@@ -52,7 +52,8 @@ export const MessageBox = reactive(function MessageBox(p: MessageBoxProps) {
     };
     return (
         <c.Modal key={messageId} open={open} title={message?.title} buttons={message?.buttons}
-                 closeOnBackdropClick={!message?.buttons?.length} className={p.className} style={p.style} id={p.id}>
+                 closeOnBackdropClick={!message?.buttons?.length} className={p.className} class={p.class}
+                 style={p.style} id={p.id}>
             {typeof Detail === 'function' ? <Detail/> : Detail}
         </c.Modal>
     );

@@ -28,7 +28,7 @@ const inherited = true;
  *  they follow Yoga (the flexbox engine of React Native) instead: every node is a column flexbox
  *  that is positioned relative to its normal place, does not shrink, and has no minimum size. */
 export const longhands = {
-    display: { kind: ['flex', 'none'], initial: 'flex' },
+    display: { kind: ['flex', 'block', 'none'], initial: 'flex' },
     flexDirection: { kind: ['column', 'row', 'column-reverse', 'row-reverse'], initial: 'column' },
     flexWrap: { kind: ['nowrap', 'wrap', 'wrap-reverse'], initial: 'nowrap' },
     flexGrow: { kind: 'number', initial: '0' },

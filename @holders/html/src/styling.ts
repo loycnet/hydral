@@ -1,7 +1,7 @@
 import {
     compileNodeStyle, compileStyleSheets, type LayeredStyleSheet, type StyleProperties, type StyleSheet,
 } from '@holders/core/css';
-import type { WidgetProps } from '@holders/core/react';
+import { getClassNames, type WidgetProps } from '@holders/core/react';
 import type { CSSProperties } from 'react';
 
 import { defaultSheet } from './defaults.js';
@@ -39,7 +39,7 @@ export function installTheme(sheet: StyleSheet): () => void {
 }
 
 /** Computes the class, style and `data-state` of a widget's root: `h-<type>` (and `h-<other>` for
- *  each other type in `types`), the classes from its `style`, then its `className`. */
+ *  each other type in `types`), the classes from its `style`, then its `className` and `class`. */
 export function useWidgetStyle(types: string | readonly string[], p: WidgetProps, states?: readonly string[])
     : RootProps {
     installSheetsOnce();
@@ -55,7 +55,7 @@ export function useWidgetStyle(types: string | readonly string[], p: WidgetProps
         }
     }
     return {
-        className: joinClasses(typeClasses, styleClasses, p.className),
+        className: joinClasses(typeClasses, styleClasses, getClassNames(p)),
         style,
         'data-state': states?.length ? states.join(' ') : undefined,
     };

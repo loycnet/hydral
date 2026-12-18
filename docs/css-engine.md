@@ -67,6 +67,9 @@ whose cascade matches the engine's (see `compile.ts` and widgets.md).
 - **Initial values** follow Yoga, React Native's flexbox engine, where CSS's own initial values make
   layout fragile: every node is a column flexbox with `position: relative`, `flexShrink: 0` and no
   minimum size. The HTML head must apply the same defaults so that both behave alike.
+- **`display`** is `flex` (the initial value), `block` or `none`. Heads without CSS blocks lay out
+  a block as a column whose children stretch, ignoring its flex container properties, and flow
+  the text among its children as one paragraph (see widgets.md).
 - **Errors** do not throw (except an `extends` cycle). An invalid value is skipped and reported to
   `onWarning`, as browsers skip invalid CSS. A value that becomes invalid after `var()` substitution
   acts as `unset`, without revealing earlier declarations; an invalid shorthand unsets all its

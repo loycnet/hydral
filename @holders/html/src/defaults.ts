@@ -1,4 +1,5 @@
 import type { StyleSheet } from '@holders/core/css';
+import { spanTagSheet } from '@holders/core/react';
 
 // The look of the HTML head: plain and compact, with labels on the left, thin borders, little
 // rounding and no animation. Colors come from CSS variables, so a theme can change them all:
@@ -17,6 +18,7 @@ const focusRing = { '&:focus-visible': { outline: `2px solid ${accent}`, outline
 const box = { display: 'flex', minWidth: 0, minHeight: 0, position: 'relative', boxSizing: 'border-box' } as const;
 
 export const defaultSheet: StyleSheet = {
+    ...spanTagSheet,
     'FlexRow, FlexCol': { extends: [box], gap: 8 },
     FlexRow: { flexDirection: 'row', alignItems: 'center' },
     FlexCol: { flexDirection: 'column' },

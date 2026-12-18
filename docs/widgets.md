@@ -59,8 +59,9 @@ same type are interchangeable (see `contracts.ts`):
 
 Every editor's props include `EditorProps<T>` (`value: HolderGet<T>`, `readOnly`, `disabled`,
 `autoFocus`), `FieldProps` (`label`, `tooltip`, the adornments `atStart` and `atEnd`,
-`labelPlacement`, `tooltipMode`, `messages`) and `WidgetProps` (`className`, `style`, `id`).
-A `className` adds to the widget's default classes.
+`labelPlacement`, `tooltipMode`, `messages`) and `WidgetProps` (`className`, `class`, `style`,
+`id`). `className` and `class` add to the widget's default classes; `class` exists for code
+written as HTML, and a head reads both with `getClassNames`.
 
 **Head-specific props.** Each widget's props type includes an empty `...Extras` interface
 (`TextBoxExtras`...). A head augments it with props whose names start with the head's name, such
@@ -84,6 +85,13 @@ accidental use of these props.
   with `wrapBareText`. A component that renders a bare string or an HTML element breaks those
   heads. `getNodeText` gets the text in a ReactNode, e.g. `FieldState.labelText`, which names the
   control where the head cannot refer to the label element (`aria-label`, `accessibilityLabel`).
+  An `m.Span` with the class of an HTML text element (`b`, `strong`, `i`, `em`, `u`, `s`, `code`,
+  `small` or `mark`) looks like that element, through rules (`spanTagSheet`) in every head's
+  default style sheet: `<m.Span class="b">` is bold.
+- **Blocks:** a container with `display: 'block'` lays out its children as a CSS block does: they
+  stack, each as wide as the container, and its flex container properties (`flexDirection`,
+  `alignItems`, `gap`...) have no effect. Text and `m.Span`s among its children flow together
+  as one paragraph, so `a <m.Span class="b">bold</m.Span> c` wraps as one line of text would.
 - **Tooltips:** `tooltip` shows as an InfoTip after the widget, or as a plain `title` when
   `TooltipModeContext` (or `tooltipMode`) is `'title'` and the tooltip is a string.
 - **Text editing** (`useTextEditing`): valid text is stored immediately. Text that does not parse
@@ -159,7 +167,9 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
   are the head's job: `focus` (while a TextInput has focus) and `pressed` (while a Pressable is
   pressed); there is no `hover`.
 - **Text:** containers wrap bare text among their children in a `<Text>` with their text style
-  (`wrapBareText`). A control is named for screen readers by `aria-label={field.labelText}`, since
+  (`wrapBareText`); a block (`display: 'block'`) wraps each run of text, `m.Span`s and `<Text>`s
+  in one `<Text>`, since text flows only inside a `<Text>` in React Native. Floats and margin
+  collapsing are not supported. A control is named for screen readers by `aria-label={field.labelText}`, since
   iOS cannot refer to a label element. A hidden label (`labelPlacement="none"`) is not rendered.
 - **Touch:** controls are at least 44 pixels tall. A NumberBox with a `step` has `−` and `+`
   buttons side by side, which are easier to hit than stacked arrows.

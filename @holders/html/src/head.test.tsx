@@ -30,6 +30,17 @@ describe('HTML head', () => {
         expect(root.getAttribute('data-state')).toBe('read-only label-left');
     });
 
+    test('class adds classes after className; Spans with the class of an HTML tag get its style', () => {
+        const { container } = render(<>
+            <e.TextBox className="wide" class="tall" value={{ get: () => 'a' }}/>
+            <m.Span class="b">Bold</m.Span>
+        </>);
+        expect(container.firstElementChild!.className).toBe('h-Field h-TextBox wide tall');
+        expect(screen.getByText('Bold').className).toBe('h-Span b');
+        expect(document.getElementById('holders-sheets')!.textContent)
+            .toMatch(/\.h-Span\.b[^{]*\{\s*font-weight: (bold|700)/);
+    });
+
     test('a flat style is inline; a style with nested rules becomes a generated class', () => {
         const { container } = render(<>
             <m.Button style={{ color: 'red' }}>Flat</m.Button>

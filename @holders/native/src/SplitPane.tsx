@@ -1,6 +1,6 @@
 import {
-    getPaneLayout, getSeparatorPosition, getSplitPaneSides, m, reactive, useSplitPane, type FullSplitPaneProps,
-    type PaneIndex,
+    getClassNames, getPaneLayout, getSeparatorPosition, getSplitPaneSides, m, reactive, useSplitPane,
+    type FullSplitPaneProps, type PaneIndex,
 } from '@holders/core/react';
 import { View } from 'react-native';
 
@@ -51,8 +51,9 @@ export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
     // A touch on a pane brings it to the top, without taking the touch from the widgets in it
     function renderPane(i: PaneIndex) {
         const side = split.sides[i];
+        const classNames = joinClasses(sideNames[i], side && getClassNames(side));
         const pane = root.part('pane', overlap?.overlapping && split.focused !== i ? ['covered'] : [],
-                               { className: joinClasses(sideNames[i], side?.className), style: side?.style });
+                               { className: classNames, style: side?.style });
         return (
             <View nativeID={side?.id} style={[pane.view, getPaneLayout(split, i)]} onLayout={onLayoutOf(i + 1)}
                   onStartShouldSetResponderCapture={() => {
