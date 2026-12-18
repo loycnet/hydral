@@ -1,12 +1,14 @@
 /// <reference lib="dom" />
 import { holdValue, makeTranslator, setTranslators, widgetTranslations } from '@holders/core';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
-import { c, e, installHead, installReactivityAdapter, m, plainReactivityAdapter, s } from '@holders/core/react';
+import {
+    c, e, installHead, installReactivityAdapter, m, plainReactivityAdapter, s, type DrawingHandle,
+} from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { Dimensions, Platform, type GestureResponderEvent } from 'react-native';
-import { G, Path, Svg } from 'react-native-svg';
+import { G, Path, Polygon, Svg } from 'react-native-svg';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
@@ -44,15 +46,109 @@ describe('T22 the React Native head', () => {
         }
     });
 
-    test('one native press dispatches clicks from the hit path through its ancestors', () => {
-        const os = Platform.OS;
+    function mockNativeDrawing() {
         vi.spyOn(Svg.prototype, 'render').mockImplementation(function(this: Svg) {
-            return <svg>{this.props.children}</svg>;
+            return <svg ref={root => { Object.assign(this, { root }); }}><g>{this.props.children}</g></svg>;
         });
         vi.spyOn(G.prototype, 'render').mockImplementation(function(this: G<unknown>) {
-            return <g>{this.props.children}</g>;
+            return <g ref={root => { Object.assign(this, { root }); }}>{this.props.children}</g>;
         });
-        const path = vi.spyOn(Path.prototype, 'render').mockReturnValue(<path/>);
+        return vi.spyOn(Path.prototype, 'render').mockImplementation(function(this: Path) {
+            return <path ref={root => { Object.assign(this, { root }); }}/>;
+        });
+    }
+
+    test('native shape hit tests use parent coordinates for fill and local coordinates for stroke', () => {
+        const os = Platform.OS;
+        const path = mockNativeDrawing();
+        const drawing = createRef<DrawingHandle>();
+        try {
+            Platform.OS = 'android';
+            const draw = (fill: string) => <m.Svg ref={drawing}>
+                <s.G transform="translate(5 7)">
+                    <s.Path id="wave" d="M0 0L20 10" transform="scale(2)" fill={fill} stroke="red"/>
+                </s.G>
+            </m.Svg>;
+            const { rerender } = render(draw('blue'));
+            const fill = vi.fn(() => true), stroke = vi.fn(() => true);
+            Object.assign(path.mock.contexts[0] as Path, { isPointInFill: fill, isPointInStroke: stroke });
+            expect(drawing.current!.contains('wave', 11, 15)).toBe(true);
+            expect(fill).toHaveBeenCalledWith({ x: 6, y: 8 });
+            rerender(draw('none'));
+            expect(drawing.current!.hitTest(11, 15)?.id).toBe('wave');
+            expect(stroke).toHaveBeenCalledWith({ x: 3, y: 4 });
+        } finally {
+            Platform.OS = os;
+        }
+    });
+
+    test('native polygons register the host element of the wrapped Path', () => {
+        const os = Platform.OS;
+        const path = mockNativeDrawing();
+        vi.spyOn(Polygon.prototype, 'render').mockImplementation(function(this: Polygon) {
+            return <Path ref={root => { Object.assign(this, { root }); }}/>;
+        });
+        const drawing = createRef<DrawingHandle>();
+        try {
+            Platform.OS = 'ios';
+            render(<m.Svg ref={drawing}><s.Polygon id="triangle" points="0,0 5,0 0,5"/></m.Svg>);
+            Object.assign(path.mock.contexts[0] as Path, { isPointInFill: () => true });
+            expect(drawing.current!.hitTest(1, 1)).toEqual({ id: 'triangle', type: 'Polygon' });
+        } finally {
+            Platform.OS = os;
+        }
+    });
+
+    test('native capture follows one touch, supports release and cancels on termination', () => {
+        const os = Platform.OS;
+        const path = mockNativeDrawing();
+        const events: string[] = [];
+        try {
+            Platform.OS = 'ios';
+            render(<m.Svg onPointerCancel={() => events.push('cancel')} onClick={e => events.push(`tap ${e.pageX}`)}>
+                <s.G onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
+                     onPointerUp={e => e.stopPropagation()}
+                     onPointerMove={e => {
+                         events.push(`${e.pointerType} ${e.pointerId} ${e.pageX}`);
+                         e.currentTarget.releasePointerCapture(e.pointerId);
+                     }}>
+                    <s.Path d="M0 0L20 10" onPointerMove={() => events.push('path')}
+                            onPointerUp={() => events.push('up')} onClick={() => events.push('click')}/>
+                </s.G>
+            </m.Svg>);
+            const p = (path.mock.contexts[0] as Path).props;
+            const down = touch(5);
+            p.onResponderGrant!(down);
+            expect(p.onResponderTerminationRequest!(down)).toBe(false);
+            p.onResponderMove!(touch(30));
+            expect(p.onResponderTerminationRequest!(down)).toBe(true);
+            p.onResponderRelease!(touch(30));
+            p.onResponderGrant!(down);
+            p.onResponderEnd!(down);
+            p.onResponderTerminate!(down);
+            p.onResponderGrant!(down);
+            p.onResponderEnd!(down);
+            p.onResponderRelease!(touch(99, 2));
+            // On the final tap the group still holds capture, so the path doesn't get pointerup.
+            expect(events).toEqual(['touch 3 30', 'up', 'cancel', 'click', 'tap 5']);
+
+            function touch(pageX: number, identifier = 3) {
+                const finger = { identifier, pageX, pageY: 10 } as GestureResponderEvent['nativeEvent'];
+                const nativeEvent: GestureResponderEvent['nativeEvent'] = {
+                    ...finger, touches: [{ ...finger, identifier: 2, pageX: 99 }, finger],
+                };
+                let stopped = false;
+                return { nativeEvent, stopPropagation: () => { stopped = true; },
+                    isPropagationStopped: () => stopped } as GestureResponderEvent;
+            }
+        } finally {
+            Platform.OS = os;
+        }
+    });
+
+    test('one native press dispatches clicks from the hit path through its ancestors', () => {
+        const os = Platform.OS;
+        const path = mockNativeDrawing();
         const clicks: string[] = [];
         try {
             Platform.OS = 'android';

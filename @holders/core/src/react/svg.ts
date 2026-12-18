@@ -1,7 +1,8 @@
-import type { JSXElementConstructor, ReactElement, ReactNode } from 'react';
+import type { JSXElementConstructor, ReactElement, ReactNode, Ref } from 'react';
 
 import type { WidgetProps } from './contracts.js';
 import type { SvgGradient } from './svgGradients.js';
+import type { DrawingHandle } from './svgHitTesting.js';
 
 /** SVG lengths can be numbers in user units or strings such as "50%". */
 export type SvgLength = number | string;
@@ -27,7 +28,31 @@ export interface SvgClickEvent {
     stopPropagation(): void;
 }
 
-interface Paint {
+/** The pointer capture operations on the shape, group or surface handling the event. */
+export interface DrawingPointerTarget {
+    setPointerCapture(pointerId: number): void;
+    releasePointerCapture(pointerId: number): void;
+    hasPointerCapture(pointerId: number): boolean;
+}
+
+/** A browser pointer or a touch tracked by the Native responder. */
+export interface DrawingPointerEvent extends SvgClickEvent {
+    readonly pointerId: number;
+    readonly pointerType: string;
+    readonly currentTarget: DrawingPointerTarget;
+}
+
+/** Pointer handlers bubble from the hit shape or the element holding capture. */
+export interface DrawingEvents {
+    onPointerDown?(event: DrawingPointerEvent): void;
+    onPointerMove?(event: DrawingPointerEvent): void;
+    onPointerUp?(event: DrawingPointerEvent): void;
+    onPointerCancel?(event: DrawingPointerEvent): void;
+    /** Called on click or tap, starting at the hit element and bubbling up to the surface. */
+    onClick?(event: SvgClickEvent): void;
+}
+
+interface Paint extends DrawingEvents {
     color?: string;
     fill?: SvgPaint;
     fillOpacity?: SvgLength;
@@ -42,12 +67,12 @@ interface Paint {
     strokeDashoffset?: SvgLength;
     opacity?: SvgLength;
     pointerEvents?: 'auto' | 'none';
-    /** Called on click or tap, starting at the hit element and bubbling up to the surface. */
-    onClick?(event: SvgClickEvent): void;
 }
 
 /** The drawing surface participates in widget layout and styling. Inside it, use SVG attributes. */
 export interface SvgProps extends WidgetProps, Children, ViewBox, Size, Paint {
+    /** Queries the mounted drawing at a point in its viewBox. */
+    ref?: Ref<DrawingHandle>;
     'aria-label'?: string;
     'aria-hidden'?: boolean;
 }
@@ -123,7 +148,7 @@ export interface SvgElementProps {
 }
 
 /** Expose just the shared props in JSX. A union with a tag name would let JSX accept all DOM
- *  attributes, including e.g. onMouseEnter on a shape that only supports onClick on Native. */
+ *  attributes, including browser-only handlers such as onMouseEnter. */
 export type SvgElements = {
     [K in keyof SvgElementProps]: JSXElementConstructor<SvgElementProps[K]>;
 };

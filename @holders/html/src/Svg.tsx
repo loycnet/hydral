@@ -1,11 +1,21 @@
-import { reactive, useSvgPaint, type SvgImplementations, type SvgProps } from '@holders/core/react';
+import {
+    createWebSvgDrawing, reactive, useSvgPaint, type DrawingHandle, type SvgImplementations, type SvgProps,
+} from '@holders/core/react';
+import { forwardRef, useImperativeHandle, useRef } from 'react';
 
 import { useWidgetStyle } from './styling.js';
 
 /** Only the surface needs widget styling. Shapes are ordinary SVG elements, even in large drawings. */
-export const Svg = reactive(function Svg(p: SvgProps) {
-    const { class: _, ...attrs } = p;
-    return <svg {...attrs} {...useSvgPaint(p)} {...useWidgetStyle('Svg', p)}/>;
+export const Svg = forwardRef<DrawingHandle, SvgProps>(function Svg(props, ref) {
+    return <Surface {...props} drawingRef={ref}/>;
+});
+
+// Forward the ref through reactive() on React 18, where ref is not an ordinary prop.
+const Surface = reactive(function Surface(p: SvgProps & { drawingRef: SvgProps['ref'] }) {
+    const { class: _, drawingRef, ...attrs } = p;
+    const root = useRef<SVGSVGElement>(null);
+    useImperativeHandle(drawingRef, () => createWebSvgDrawing(() => root.current), []);
+    return <svg {...attrs} ref={root} {...useSvgPaint(p)} {...useWidgetStyle('Svg', p)}/>;
 });
 
 /** The SVG children installed by htmlHead. */

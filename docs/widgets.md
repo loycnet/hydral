@@ -115,13 +115,89 @@ Keep explicit IDs unique across the page, including repeated instances of a draw
 
 The browser or `react-native-svg` decides which shape was hit. Its `onClick(event: SvgClickEvent)`
 handler runs first, followed by handlers on enclosing groups and the surface. Call
-`event.stopPropagation()` to skip the remaining handlers. Native forwards a single `onPress`
-to the enclosing handlers because React Native selects one responder for the press.
+`event.stopPropagation()` to skip the remaining handlers. React Native selects one responder
+for a press, so the Native head forwards the event to the enclosing handlers.
 
 `event.pageX` and `event.pageY` are layout coordinates measured from the top left of the
 document on the web or the root view on Native. They stay in that coordinate system even
 when you scale the drawing with a `viewBox` or transform a group. A handler can still take
 no arguments, as in the tank example.
+
+### Point queries
+
+Give `m.Svg` a ref to query the drawing after layout, even if the pointer is elsewhere.
+Use coordinates in the root `viewBox`. For example, the center of this drawing is (50, 25),
+regardless of the displayed width.
+
+```tsx
+import { m, s, type DrawingHandle } from '@holders/core/react';
+import { useRef } from 'react';
+
+function Diagram() {
+    const drawing = useRef<DrawingHandle>(null);
+    return <>
+        <m.Svg ref={drawing} width={400} height={200} viewBox="0 0 100 50">
+            <s.Rect id="tank" width={100} height={50}/>
+            <s.Circle id="pump" cx={50} cy={25} r={10} fill="blue"/>
+        </m.Svg>
+        <m.Button onClick={() => {
+            const d = drawing.current!;
+            console.log(d.hitTest(50, 25));    // { type: 'Circle', id: 'pump' }
+            console.log(d.hitTestAll(50, 25)); // pump, then tank
+            console.log(d.contains('tank', 50, 25)); // true, even under the pump
+        }}>Inspect center</m.Button>
+    </>;
+}
+```
+
+`hitTest` returns undefined on a miss. `hitTestAll` returns an empty array. Both accept
+`{ includeUnnamed: false }` as the third argument to skip testing shapes without IDs.
+The queries follow the mounted drawing, including shapes rendered by custom components.
+
+The queries test painted fills and strokes of circles, ellipses, rectangles, lines, paths,
+polygons and polylines. Groups contribute transforms, inherited paint and clipping. Use
+`pointerEvents="none"` to exclude a shape or group. Transparent paint still counts.
+Use SVG attributes for geometry and paint, and simple geometric children for `s.ClipPath`.
+Queries skip definitions, text, images and `s.Use`. They do not sample masks or pixel opacity.
+The renderer determines edge precision. Native queries use experimental `react-native-svg`
+methods, which can round coordinates or differ at stroke and clip boundaries.
+
+### Pointer events and capture
+
+Shapes, groups and the surface accept `onPointerDown`, `onPointerMove`, `onPointerUp` and
+`onPointerCancel`. Each receives a `DrawingPointerEvent` with `pageX`, `pageY`, `pointerId`,
+`pointerType`, `currentTarget` and `stopPropagation()`. Capture keeps sending moves to the
+element that started a drag, even after the pointer leaves its bounds.
+
+```tsx
+<s.Circle r={10}
+    onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
+    onPointerMove={e => {
+        if (e.currentTarget.hasPointerCapture(e.pointerId))
+            dragTo(e.pageX, e.pageY);
+    }}
+    onPointerUp={e => e.currentTarget.releasePointerCapture(e.pointerId)}
+    onPointerCancel={() => cancelDrag()}/>
+```
+
+Browsers use standard pointer capture. For touch dragging on the web, set
+`style={{ touchAction: 'none' }}` on `m.Svg` if the browser should leave scrolling to the drawing.
+Native follows the initiating touch until responder release or termination. It reports
+`pointerType="touch"`, with no hover or independent multitouch streams. Capture asks other
+JavaScript responders to leave the touch alone. Releasing capture returns dispatch to the
+original responder. An OS interruption or native scroll view can still cancel a drag.
+On Native, a gesture with pointer handlers also counts as a click if it ends normally and
+stays within 10 layout pixels of its starting point.
+
+#### API decisions
+
+**P18. Should point queries include unnamed shapes?**
+
+> hmm if skipping unnamed is faster, maybe an option for whether to include unnamed is in order, default true
+
+**P19. Should pointer events work in both heads or only in HTML?**
+
+> Use the HTML event names in both heads, adapting Native touch responders and documenting platform limits.
 
 ## Contracts
 
