@@ -32,7 +32,7 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
     };
     const suggestions = list.isOpen &&
         <e.ListBox<T> options={list.suggestions} value={list.highlight} cursor={list.cursor} focusable={false}
-                      label={p.label} labelPlacement="none" optionKey={p.optionKey}
+                      label={p.label} labelPlacement="none" optionKey={p.optionKey} equals={p.equals}
                       optionLabel={option => p.optionLabel ? p.optionLabel(option) : stringifyValue(p, option)}
                       onPick={list.pick}/>;
     return renderTextField('ComboBox', p, typing, field, {

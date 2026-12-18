@@ -53,9 +53,9 @@ same type are interchangeable (see `contracts.ts`):
 | Props | Widgets |
 |---|---|
 | `StringEditorProps<T>` (with `parse`, `stringify`) | TextBox, TextArea |
-| `NumberEditorProps<T>` (`min`, `max`, `step`, `integer`, `unit`, `decimals`, `blank`) | NumberBox, Slider |
+| `NumberEditorProps<T>` (`min`, `max`, `step`, `displayRange`, `integer`, `unit`, `decimals`, `blank`) | NumberBox, Slider |
 | `BoolEditorProps` | CheckBox, Switch |
-| `ChoiceEditorProps<T>` (`options`, `optionLabel`, `optionKey`) | RadioGroup, SegmentedControl, Select |
+| `ChoiceEditorProps<T>` (`options`, `optionLabel`, `optionKey`, `equals`) | RadioGroup, SegmentedControl, Select |
 
 Every editor's props include `EditorProps<T>` (`value: HolderGet<T>`, `readOnly`, `disabled`,
 `autoFocus`), `FieldProps` (`label`, `tooltip`, the adornments `atStart` and `atEnd`,
@@ -103,17 +103,18 @@ accidental use of these props.
 - **Numbers** (`useNumberEditing`): typed numbers are parsed in the user's locale, refusing
   ambiguous ones such as "1,5" in English; digits are grouped except while editing; a `Unit`
   converts between the holder's units and the units shown, and its suffix may be typed; arrow
-  keys step the value (by one displayed unit unless `step` is given), and so do up and down buttons
-  that heads show when `step` is given. The mouse wheel does not, so that scrolling a form cannot
-  change it by accident.
+  keys step the value (by one displayed unit unless `step` or `displayRange.step` is given), and
+  so do up and down buttons that heads show when a step is given. The mouse wheel does not, so
+  that scrolling a form cannot change it by accident.
 - **Validation messages:** `IssuesContext` provides `ValidationIssues`, a map from holder name to
   messages. Holders made by `holdProp`, `holdProps` and `holdAllProps` are named after their
   property; `holdProps(model, names, { prefix: 'hydraulics.' })` adds a prefix, and so does
   `<IssueScope prefix="hydraulics.">` for the editors inside it. An editor shows its own error
   if it has one, otherwise the most severe message, preferring its `shortMessage`.
 - **Reactivity:** heads wrap widgets in `reactive()`, which applies the installed
-  `ReactivityAdapter` when the widget first renders. With `setReactivityAdapter(
-  mobxReactivityAdapter)`, a widget re-renders when a MobX observable it read changes.
+  `ReactivityAdapter` when the widget first renders. With `installHead(head,
+  mobxReactivityAdapter)` or `installReactivityAdapter(mobxReactivityAdapter)`, a widget
+  re-renders when a MobX observable it read changes.
 
 ## Writing a widget for a head
 
@@ -138,9 +139,10 @@ accidental use of these props.
   compiled to CSS in the layer `holders-head` the first time a widget renders. `installTheme(
   sheet)` adds a later layer. In a theme, `TextBox` means `.h-TextBox`, `label` means `.h-label`,
   and `:invalid` means `[data-state~="invalid"]` (see `compile.ts` for the full mapping).
-- **A widget's own `style`** becomes an inline style if it is flat. With nested rules or
-  `extends`, it is compiled once into a generated class (`h_<hash>`) that is not in a layer, so
-  it beats the sheets. `style={{ '& > control': { gap: 0 } }}` styles one widget's part.
+- **A widget's own `style`:** flat CSS properties become an inline style (unless overridden by a
+  nested rule targeting the node itself, such as `&:hover`); nested rules and `extends` are
+  compiled once into a generated class (`h_<id>`) that is not in a layer, so it beats the sheets.
+  `style={{ '& > control': { gap: 0 } }}` styles one widget's part.
 - **Colors** come from CSS variables with fallbacks: `--h-text`, `--h-muted`, `--h-line`,
   `--h-field`, `--h-accent`, `--h-accent-text`, `--h-error`, `--h-warning`, and
   `--h-label-width` sets the width of the label column (9em by default). Like any CSS variable,
@@ -265,7 +267,7 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
 |---|---|
 | `c` | `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar` |
 | `m` | `Menu`, `MenuButton`, `ContextMenu`, `TabStrip` |
-| none (head-neutral, in the core) | `MessageBox` |
+| none (head-neutral, in the core) | `MessageBox`, `MessageBoxProvider` |
 
 - **Popup** shows its `children` while `open` (a `Holder<boolean>`) holds true, beside an
   `anchor`: a point or rectangle in window coordinates (`{ x, y }`, a DOMRect), an element, or a
@@ -282,12 +284,14 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
 - **Modal** has a `title`, content and `buttons` (`ModalButton`: a button's props plus `label`).
   Clicking a button calls its `onClick` and then closes the modal, unless `onClick` returns
   false. `closeOnBackdropClick` closes it on a click outside it.
-- **MessageBox** stores a `MessageBoxFn` in its `show` ref (in a layout effect). `show.current(
-  msg, timeout)` shows content or a component, or a `MessageBoxContent` (`{ title, detail,
-  buttons }`). `showQuestion(show, title, detail, buttons, defaultButtonIndex)` returns the
-  clicked button's `value` (or index), and `showYesNoQuestion`, `showYesNoCancelQuestion` and
-  `showOkCancelQuestion` return `'yes'`, `'no'`, `'ok'` or `'cancel'`; all return undefined
-  when the user closes the box with Escape.
+- **MessageBox / MessageBoxProvider**: wrap an app in `<MessageBoxProvider>` and call
+  `const show = useMessageBox()` to get its `MessageBoxFn`, or render `<MessageBox show={ref}/>`
+  directly with a `MessageBoxRef`. `show(msg, timeout)` shows content or a component, or a
+  `MessageBoxContent` (`{ title, detail, buttons }`). `showQuestion(show, title, detail, buttons,
+  defaultButtonIndex)` returns the clicked button's `value` (or index), and `showYesNoQuestion`,
+  `showYesNoCancelQuestion` and `showOkCancelQuestion` return `'yes'`, `'no'`, `'ok'` or `'cancel'`;
+  all accept either a `MessageBoxFn` or a `MessageBoxRef`, and return undefined when the user
+  closes the box with Escape.
 - **Tabs** is a `TabStrip` and the `TabPanels` of the same `tabs` (`{ id, label, icon, content,
   closable }`) and `selected` id. Use the two apart to put the strip elsewhere, giving both the
   same `idPrefix`. `keepMounted` keeps unselected panels mounted (but hidden), for content such
@@ -317,9 +321,10 @@ Their contracts are in `layoutContracts.ts`; their head-neutral behavior and geo
   and restores the values, and with `keyStep` it is focusable and arrow keys move it.
 - **SplitPane**: with one side's settings (`left: { size, minSize, minSizeLT, clampSize }`), that
   pane has a size and the other takes the rest. With both `left` and `right` (or `top` and
-  `bottom`), each pane has a preferred size: when both fit, the pane that was not clicked or
-  focused last takes the space left over; when they do not fit, the panes overlap and the pane
-  clicked or focused last is drawn on top, while the other gets the state `covered`.
+  `bottom`), each pane has a preferred size: when both fit, the pane that had focus when the
+  separator was last moved keeps its preferred size and the other takes the space left over, so
+  switching focus does not move the separator; when they do not fit, the panes overlap and the
+  pane clicked or focused last is drawn on top, while the other gets the state `covered`.
   `minSizeLT` is the minimum size of the left or top pane, whichever side's settings it is in.
   The separator is the registered `m.Draggable`; `inSeparator` passes it props, and arrow keys
   move it 10px by default.

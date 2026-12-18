@@ -1,6 +1,6 @@
 import { holdValue } from '@holders/core';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
-import { e, installHead, plainReactivityAdapter, setReactivityAdapter } from '@holders/core/react';
+import { e, installHead, plainReactivityAdapter, installReactivityAdapter } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
@@ -13,7 +13,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     afterEach(() => {
         cleanup();
         vi.unstubAllGlobals();
-        setReactivityAdapter(plainReactivityAdapter);
+        installReactivityAdapter(plainReactivityAdapter);
     });
 
     const items = Array.from({ length: 1000 }, (_, i) => `Item ${i}`);
@@ -122,7 +122,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     });
 
     test('Regression_2026_12_OpenSelectTracksObservableOptions', () => {
-        setReactivityAdapter(mobxReactivityAdapter);
+        installReactivityAdapter(mobxReactivityAdapter);
         const options = observable(['a', 'b']);
         render(<e.Select label="Letter" value={holdValue('a')} options={options} searchable/>);
         fireEvent.click(screen.getByRole('combobox', { name: 'Letter' }));
@@ -133,7 +133,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     });
 
     test('Regression_2026_12_ComboBoxTracksObservableSuggestions', () => {
-        setReactivityAdapter(mobxReactivityAdapter);
+        installReactivityAdapter(mobxReactivityAdapter);
         const options = observable(['a', 'b']);
         render(<e.ComboBox label="Letter" value={holdValue('')} options={options}/>);
         fireEvent.change(screen.getByRole('combobox', { name: 'Letter' }), { target: { value: 'a' } });

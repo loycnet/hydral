@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { installReactivityAdapter, type ReactivityAdapter } from './reactivity.js';
+
 import type {
     CheckBoxProps, FullButtonBarProps, FullButtonProps, FullContextMenuProps, FullFieldFrameProps, FullFlexProps,
     FullInfoTipProps, FullMenuButtonProps, FullSpanProps, FullMenuProps, FullModalProps, FullPopupProps,
@@ -97,14 +99,31 @@ export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span',
                                          'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
                                          'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']);
 
-/** Puts a head's widgets in the registries. When several heads are given, later ones replace
- *  entries of earlier ones, so `installHead(htmlHead, { e: { TextBox: MyTextBox } })` works. */
-export function installHead(...heads: Head[]): void {
-    for (const head of heads) {
-        Object.assign(e, head.e);
-        Object.assign(c, head.c);
-        Object.assign(m, head.m);
+/** Puts a head's widgets in the `e`, `c`, and `m` registries, and optionally installs a
+ *  `ReactivityAdapter` (via `installReactivityAdapter`) and add-on widget sets or overrides,
+ *  such as `installHead(htmlHead, mobxReactivityAdapter)` or
+ *  `installHead(htmlHead, { e: { TextBox: MyTextBox } })`. Later widget sets override earlier ones.
+ *
+ *  Call once at startup before rendering. Do not destructure `e`, `c`, or `m` (e.g.
+ *  `const { TextBox } = e`) before `installHead()` runs, or you will capture the throwing stubs. */
+export function installHead(head: Head, reactivityAdapter?: ReactivityAdapter): void;
+export function installHead(head: Head, ...addOns: Array<Head | ReactivityAdapter | undefined>): void;
+export function installHead(...parts: Array<Head | ReactivityAdapter | undefined>): void {
+    for (const part of parts) {
+        if (part) {
+            if (isReactivityAdapter(part)) {
+                installReactivityAdapter(part);
+            } else {
+                Object.assign(e, part.e);
+                Object.assign(c, part.c);
+                Object.assign(m, part.m);
+            }
+        }
     }
+}
+
+function isReactivityAdapter(part: Head | ReactivityAdapter): part is ReactivityAdapter {
+    return 'observer' in part && typeof part.observer === 'function';
 }
 
 /** Makes a registry whose entries throw until a head is installed. */

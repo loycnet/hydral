@@ -111,6 +111,21 @@ describe('T15 useNumberEditing', () => {
                                                 decimals: 3 });
         expect(result.current.text).toBe('1.234');
     });
+
+    test('displayRange sets min, max and step in displayed units, converting offsets and factors', () => {
+        const fahrenheit = new Unit('°F', 1.8, { offset: 32, decimals: 1 });
+        const { result, value } = renderNumberEditing({
+            value: holdValue(0), unit: fahrenheit, displayRange: { min: 32, max: 212, step: 9 },
+        });
+        expect([result.current.min, result.current.max, result.current.step, result.current.hasStep])
+            .toEqual([0, 100, 5, true]);
+        act(() => { result.current.onKey('ArrowUp'); });
+        expect(value.get()).toBe(5); // 32°F + 9°F = 41°F = 5°C
+        act(() => result.current.onTextChange('30'));
+        expect(result.current.error?.message).toBe('The minimum is 32°F');
+        act(() => result.current.onTextChange('220'));
+        expect(result.current.error?.message).toBe('The maximum is 212°F');
+    });
 });
 
 describe('T15 storing numbers that were not typed', () => {
@@ -190,6 +205,12 @@ describe('getChoice', () => {
         expect([choice.selectedIndex, choice.keys, choice.getLabel('a')]).toEqual([1, ['0', '1'], 'A']);
         choice.choose(0);
         expect(value.get()).toBe('a');
+    });
+
+    test('uses equals to match non-identical option objects', () => {
+        const options = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }];
+        const choice = getChoice({ value: holdValue({ id: 2, name: 'B' }), options, equals: (a, b) => a.id === b.id });
+        expect(choice.selectedIndex).toBe(1);
     });
 });
 

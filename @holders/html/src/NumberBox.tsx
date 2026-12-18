@@ -5,8 +5,8 @@ import { partClass } from './styling.js';
 import { getTextEvents } from './TextBox.js';
 
 /** A text box for numbers. Arrow keys step the value, and so do the up and down buttons that
- *  appear (in a part named `stepper`, with parts `up` and `down`) when `step` is given. The unit,
- *  if any, follows the `<input>` in a part named `unit`. */
+ *  appear (in a part named `stepper`, with parts `up` and `down`) when `step` or
+ *  `displayRange.step` is given. The unit, if any, follows the `<input>` in a part named `unit`. */
 export const NumberBox = reactive(function NumberBox<T extends number | undefined = number>(p: NumberBoxProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
@@ -17,7 +17,7 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
                    className={partClass('input')} value={editing.text} placeholder={p.placeholder}
                    readOnly={field.readOnly} disabled={field.disabled} autoFocus={p.autoFocus}/>
             {editing.unitText && <span className={partClass('unit')}>{editing.unitText}</span>}
-            {p.step !== undefined &&
+            {editing.hasStep &&
                 <span className={partClass('stepper')}>
                     {renderStepButton('up', 1)}
                     {renderStepButton('down', -1)}
@@ -44,10 +44,11 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
     const value = p.value.get();
+    const min = editing.min ?? 0, max = editing.max ?? 100;
     return (
         <m.Field {...getFieldFrameProps('Slider', p, field)}>
             <input type="range" {...p.htmlInput} {...getControlAttributes(p, field)} className={partClass('input')}
-                   min={p.min ?? 0} max={p.max ?? 100} step={editing.step} value={value ?? p.min ?? 0}
+                   min={min} max={max} step={editing.step} value={value ?? min}
                    disabled={!field.editable} autoFocus={p.autoFocus}
                    onChange={e => editing.store(editing.check(Number(e.target.value)))}/>
             <span className={partClass('value')}>{editing.text}{editing.unitText && ' ' + editing.unitText}</span>

@@ -1,5 +1,5 @@
 import {
-    c, e, getOptionLabel, getOptionText, getSelectRowKey, getSelectRows, isSearchable, m, reactive,
+    areOptionsEqual, c, e, getOptionLabel, getOptionText, getSelectRowKey, getSelectRows, isSearchable, m, reactive,
     useEditorAction, useField, useSelectSearch, type SelectProps, type SelectRow,
 } from '@holders/core/react';
 import { useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
@@ -23,7 +23,7 @@ export const DropDownSelect = reactive(function DropDownSelect<T>(p: SelectProps
     /** A key typed on the button, which opens the list and starts the search. */
     const [initialQuery, setInitialQuery] = useState('');
     const value = p.value.get();
-    const chosen = getSelectRows(p, '').find(row => Object.is(row.value, value));
+    const chosen = getSelectRows(p, '').find(row => areOptionsEqual(p, row.value, value));
     const isOpen = dropDown.open.get();
     const listId = field.controlId + '-list';
     return (

@@ -62,15 +62,17 @@ export class Unit {
         return this.prefix + text + space + this.suffix;
     }
 
-    /** Makes a ratio unit, such as `bbl.over(day)`. Both units must have no offset. */
+    /** Makes a ratio unit, such as `bbl.over(day)`. Throws if either unit has a non-zero offset. */
     over(denominator: Unit, decimals?: number): Unit {
+        assertZeroOffset('over', this, denominator);
         const suffix = this.suffix + '/' + denominator.prefix + denominator.suffix;
         decimals ??= adjustDecimals(this.decimals, 1 / denominator.factor);
         return new Unit(suffix, this.factor / denominator.factor, { prefix: this.prefix, decimals });
     }
 
-    /** Makes a product unit, such as `kW.times(hour)`. Both units must have no offset. */
+    /** Makes a product unit, such as `kW.times(hour)`. Throws if either unit has a non-zero offset. */
     times(other: Unit, decimals?: number): Unit {
+        assertZeroOffset('times', this, other);
         const suffix = this.suffix && other.suffix ? this.suffix + '·' + other.suffix : this.suffix || other.suffix;
         return new Unit(suffix, this.factor * other.factor,
                         { prefix: this.prefix, decimals: decimals ?? adjustDecimals(this.decimals, other.factor) });
@@ -84,6 +86,11 @@ export function holdWithUnit(holder: Holder<number>, unit: Unit): Holder<number>
         get: () => unit.toDisplay(holder.get(), true),
         set: (display: number) => holder.set(unit.toBase(display)),
     };
+}
+
+function assertZeroOffset(op: string, a: Unit, b: Unit): void {
+    if (a.offset !== 0 || b.offset !== 0)
+        throw new Error(`Unit.${op} requires units without an offset`);
 }
 
 function adjustDecimals(decimals: number | undefined, factor: number): number | undefined {

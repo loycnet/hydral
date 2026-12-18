@@ -49,11 +49,10 @@ component renders on the web or on React Native depending on which head you inst
 import { makeAutoObservable } from 'mobx';
 import { holdProps, Unit } from '@holders/core';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
-import { c, e, installHead, m, reactive, setReactivityAdapter } from '@holders/core/react';
+import { c, e, installHead, m, reactive } from '@holders/core/react';
 import { htmlHead } from '@holders/html'; // or: import { nativeHead } from '@holders/native'
 
-installHead(htmlHead);
-setReactivityAdapter(mobxReactivityAdapter);
+installHead(htmlHead, mobxReactivityAdapter);
 
 const cubicMeters = new Unit('m³', 1, { decimals: 2 });
 const liters = new Unit('L', 1000, { decimals: 0 });
@@ -104,8 +103,9 @@ Widgets live in three registries exported from `@holders/core/react`:
 | `c` (containers) | `FlexRow`, `FlexCol`, `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar`, `SplitPane`, `Scroller`, `GroupBox`, `Expander` |
 | `m` (misc) | `Button`, `Field`, `InfoTip`, `Span`, `Menu`, `MenuButton`, `ContextMenu`, `TabStrip`, `Draggable`, `Separator`, `HScrollBar`, `VScrollBar` |
 
-`@holders/core/react` also provides the head-neutral `MessageBox` component (plus `showQuestion`,
-`showYesNoQuestion`, `showYesNoCancelQuestion`, and `showOkCancelQuestion`), built on `c.Modal`.
+`@holders/core/react` also provides the head-neutral `MessageBoxProvider` / `useMessageBox()` and
+`MessageBox` (plus `showQuestion`, `showYesNoQuestion`, `showYesNoCancelQuestion`, and
+`showOkCancelQuestion`), built on `c.Modal`.
 
 Key properties of the registry design:
 
@@ -160,7 +160,7 @@ is optional; any editor given a holder without `set` automatically becomes read-
 ```ts
 export type Holder<T, TSet = T> = {
   get: () => T;
-  set: (newValue: TSet) => void;
+  set(this: HolderGet<T, TSet>, newValue: TSet): void;
   readonly name?: string;
 };
 ```
@@ -178,10 +178,10 @@ can write your own custom holders as necessary):
 - `holdProp(model, attr, options?)`, `holdProps(model, propNames, options?)`,
   `holdAllProps(model, options?)` — wrap properties of an object, setting each holder's `name`
   (with an optional `prefix`, plus `onChanging` and `delayedWrite` in `HoldOptions`).
-- `holdState(useState(...))` and `holdStates(component, stateNames, ...)` — wrap React state.
+- `holdStates(component, stateNames, ...)` — wrap React class component state.
 - `holdWithUnit(holder, unit)` — adapt a numeric holder between a base unit and a display `Unit`.
-- In `@holders/core/react`: `useHeldState(initial)` (like `holdState(useState(initial))`, except
-  `set()` updates `get()` immediately and safely stores function values),
+- In `@holders/core/react`: `useHeldState(initial)` (wraps React `useState(initial)` in a
+  `Holder<S>` whose `set()` updates `get()` immediately and safely stores function values),
   `useHeldStateIfNotGivenBy`, and `useHeldStateIfNotHolder`.
 
 ## Cross-head styling
@@ -245,9 +245,10 @@ unsaved text.
 ### Reactivity
 
 Heads wrap widgets in `reactive()` from `@holders/core/react`. By default, `reactive()` is a
-no-op, so plain React state and `useHeldState` work with zero extra dependencies. Calling
-`setReactivityAdapter(mobxReactivityAdapter)` from `@holders/core/mobx` makes every widget observe
-MobX state automatically and runs widget updates inside MobX actions.
+no-op, so plain React state and `useHeldState` work with zero extra dependencies. Passing
+`mobxReactivityAdapter` (from `@holders/core/mobx`) to `installHead(head, mobxReactivityAdapter)`
+or `installReactivityAdapter(mobxReactivityAdapter)` makes every widget observe MobX state
+automatically and runs widget updates inside MobX actions.
 
 ## Pitfalls
 

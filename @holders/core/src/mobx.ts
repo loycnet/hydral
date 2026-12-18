@@ -4,7 +4,8 @@ import { observer } from 'mobx-react-lite';
 import type { AnyComponent, ReactivityAdapter } from './react/reactivity.js';
 
 /** Makes widgets re-render when MobX observables they read change. Install it at startup with
- *  `setReactivityAdapter(mobxReactivityAdapter)` from `@holders/core/react`. */
+ *  `installHead(head, mobxReactivityAdapter)` or `installReactivityAdapter(mobxReactivityAdapter)`
+ *  from `@holders/core/react`. */
 export const mobxReactivityAdapter: ReactivityAdapter = {
     observer: <F extends AnyComponent>(component: F) => observeComponent(component),
     runInAction: fn => runInAction(fn),

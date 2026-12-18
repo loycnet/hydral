@@ -59,6 +59,7 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
                      className="h-DropDown" style={dropDown.style}>
                 <e.ListBox<T> id={listId} options={list.suggestions} value={list.highlight} cursor={list.cursor}
                               focusable={false} label={p.label} labelPlacement="none" optionKey={p.optionKey}
+                              equals={p.equals}
                               optionLabel={option => p.optionLabel ? p.optionLabel(option) : stringifyValue(p, option)}
                               onPick={list.pick}/>
             </c.Popup>

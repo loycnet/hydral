@@ -2,8 +2,8 @@ import { useEffect, useState, type EffectCallback } from 'react';
 
 import type { Holder } from '../holders.js';
 
-/** `s = useHeldState(x)` is similar to `s = holdState(useState(x))` except that `s.set(x)`
- *  takes effect immediately, so `s.get() === x` right afterward.
+/** `s = useHeldState(x)` wraps React's `useState(x)` in a `Holder<S>` whose `s.set(x)` takes
+ *  effect immediately, so `s.get() === x` right afterward.
  *
  *  In addition, if the state type S is a function type and you call `s.set(f)`, the state is
  *  set using `setState(() => f)` instead of `setState(f)` (as required by React, which would

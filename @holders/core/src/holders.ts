@@ -3,7 +3,8 @@
  *  input could be `Holder<string, string|number>`. */
 export type Holder<T, TSet = T> = {
   get: () => T;
-  set: (newValue: TSet) => void;
+  /** Stores a new value. Must be called as a method (`holder.set(v)`), not detached. */
+  set(this: HolderGet<T, TSet>, newValue: TSet): void;
   /** The name of the held value, e.g. the property name for holders made by `holdProps`.
    *  Widgets use it to find their validation messages (see `ValidationIssues`). */
   readonly name?: string;
@@ -13,7 +14,7 @@ export type Holder<T, TSet = T> = {
  *  function is optional. If there's no `set` function, the holder is read-only. */
 export type HolderGet<T, TSet = T> = {
   get: () => T;
-  set?: (newValue: TSet) => void;
+  set?(this: HolderGet<T, TSet>, newValue: TSet): void;
   /** The name of the held value; see `Holder.name`. */
   readonly name?: string;
 }
@@ -203,20 +204,6 @@ export function holdProp<M, Attr extends keyof M, This>(model: M, attr: Attr,
   const o = getHoldOptions(onChanging, delayedWrite, onChangingThis);
   return new (NewPropHolderClass(model, o.onChanging, o.delayedWrite, o.onChangingThis || model as any, o.prefix))(attr);
 }
-
-type SetStateAction<S> = S | ((prevState: S) => S);
-
-
-/** holdState(useState(...)) converts a React state hook output to Holder<T>.
- * 
- *  Example: const date = holdState(useState<Date>(new Date()));
- * 
- *  Note: the state type T itself must not be a function type.
- */
-export function holdState<T>([value, setValue]: [T, (val: SetStateAction<T>) => void]): Holder<T> {
-  return { get() { return value; }, set: setValue };
-}
-
 
 interface Component<State> {
   state: State;

@@ -5,7 +5,9 @@ import { afterEach, describe, expect, test } from 'vitest';
 
 import { mobxReactivityAdapter } from '../mobx.js';
 import { useHeldState } from './hooks.js';
-import { plainReactivityAdapter, reactive, setReactivityAdapter } from './reactivity.js';
+import {
+    getReactivityAdapter, installReactivityAdapter, plainReactivityAdapter, reactive,
+} from './reactivity.js';
 import { e, installHead, m, type Editors } from './registry.js';
 
 describe('T16 registry', () => {
@@ -16,18 +18,22 @@ describe('T16 registry', () => {
         expect(() => m.Button({})).toThrow(/m\.Button is missing: call installHead\(\)/);
     });
 
-    test('later heads replace entries of earlier ones', () => {
+    test('later heads replace entries of earlier ones, and an optional adapter installs reactivity', () => {
         const first: Editors['CheckBox'] = () => 'first', second: Editors['CheckBox'] = () => 'second';
-        installHead({ e: { CheckBox: first, Switch: first } }, { e: { CheckBox: second } });
-        expect([e.CheckBox, e.Switch]).toEqual([second, first]);
+        try {
+            installHead({ e: { CheckBox: first, Switch: first } }, { e: { CheckBox: second } }, mobxReactivityAdapter);
+            expect([e.CheckBox, e.Switch, getReactivityAdapter()]).toEqual([second, first, mobxReactivityAdapter]);
+        } finally {
+            installReactivityAdapter(plainReactivityAdapter);
+        }
     });
 });
 
 describe('T21 reactivity', () => {
-    afterEach(() => setReactivityAdapter(plainReactivityAdapter));
+    afterEach(() => installReactivityAdapter(plainReactivityAdapter));
 
     test('with the MobX adapter, a reactive widget re-renders when an observable it read changes', () => {
-        setReactivityAdapter(mobxReactivityAdapter);
+        installReactivityAdapter(mobxReactivityAdapter);
         const box = observable.box('before');
         const Show = reactive(function Show(p: { value: { get(): string } }) { return <span>{p.value.get()}</span>; });
         render(<Show value={box}/>);

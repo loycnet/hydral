@@ -29,6 +29,13 @@ describe('Unit', () => {
         expect(bbl.times(new Unit('x', 0.01)).decimals).toBe(3);
     });
 
+    test('over() and times() throw if either unit has a non-zero offset', () => {
+        expect(() => fahrenheit.over(day)).toThrow(/offset/);
+        expect(() => day.over(fahrenheit)).toThrow(/offset/);
+        expect(() => fahrenheit.times(day)).toThrow(/offset/);
+        expect(() => day.times(fahrenheit)).toThrow(/offset/);
+    });
+
     test('holdWithUnit gets and sets in the unit', () => {
         const base = holdValue(100);
         const shown = holdWithUnit(base, fahrenheit);

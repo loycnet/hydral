@@ -1,6 +1,6 @@
 import {
-    c, e, getAnchorRect, getFieldFrameProps, getOptionLabel, getSelectRowKey, getSelectRows, isSearchable, m,
-    reactive, useEditorAction, useField, useSelectSearch, type SelectProps, type SelectRow,
+    areOptionsEqual, c, e, getAnchorRect, getFieldFrameProps, getOptionLabel, getSelectRowKey, getSelectRows,
+    isSearchable, m, reactive, useEditorAction, useField, useSelectSearch, type SelectProps, type SelectRow,
 } from '@holders/core/react';
 import { useRef, type ReactNode, type Ref } from 'react';
 import { Pressable, type HostInstance, type PressableProps } from 'react-native';
@@ -72,7 +72,7 @@ function InputPart(p: Omit<PressableProps, 'children'> & { ref: Ref<HostInstance
 
 /** Finds the row for the stored value, including the "(None)" or unlisted row. */
 function findChosenRow<T>(p: SelectProps<T>, value: T): SelectRow<T> | undefined {
-    return getSelectRows(p, '').find(row => Object.is(row.value, value));
+    return getSelectRows(p, '').find(row => areOptionsEqual(p, row.value, value));
 }
 
 /** The label of a row of a Select: the option's label, or else "(None)" (or `noneLabel`) for the

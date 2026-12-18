@@ -1,9 +1,10 @@
 import { Unit } from '@holders/core';
 import {
-    c, e, installHead, m, MessageBox, showYesNoQuestion, useHeldState, type MenuItem, type MessageBoxFn, type TabInfo,
+    c, e, installHead, m, MessageBoxProvider, showYesNoQuestion, useHeldState, useMessageBox, type MenuItem,
+    type TabInfo,
 } from '@holders/core/react';
 import { nativeHead } from '@holders/native';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StatusBar, View } from 'react-native';
 
 import { Benchmark } from './Benchmark';
@@ -26,6 +27,7 @@ export default function App() {
     // soft keyboard itself
     const level = useHeldState(40);
     return (
+        <MessageBoxProvider>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: (StatusBar.currentHeight ?? 40) + 16 }}
                     keyboardShouldPersistTaps="handled">
@@ -70,6 +72,7 @@ export default function App() {
             </c.FlexCol>
         </ScrollView>
         </KeyboardAvoidingView>
+        </MessageBoxProvider>
     );
 }
 
@@ -80,7 +83,7 @@ const allTabs: TabInfo[] = ['Pump', 'Valve', 'Sensor', 'Alarms', 'History', 'Set
 
 /** Menus, modals and tabs. */
 function OverlaysDemo() {
-    const showMessage = useRef<MessageBoxFn>(undefined);
+    const showMessage = useMessageBox();
     const modalOpen = useHeldState(false), wrap = useHeldState(false), newName = useHeldState('Tank 8');
     const [log, setLog] = useState('Choose a command');
     const [tabs, setTabs] = useState(allTabs);
@@ -122,7 +125,6 @@ function OverlaysDemo() {
             ]}>
                 <e.TextBox label="New name" labelPlacement="top" value={newName} autoFocus/>
             </c.Modal>
-            <MessageBox show={showMessage}/>
         </c.FlexCol>
     );
 }

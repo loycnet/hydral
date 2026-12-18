@@ -6,7 +6,7 @@ import type {
     ChoiceEditorProps, ComboBoxProps, ListBoxProps, MultiChoiceEditorProps, MultiListBoxProps, SelectProps,
 } from './contracts.js';
 import {
-    getOptionKey, getOptionLabel, stringifyValue, useEditorAction, type TextEditing,
+    areOptionsEqual, getOptionKey, getOptionLabel, stringifyValue, useEditorAction, type TextEditing,
 } from './editing.js';
 import { useHeldState, useHeldStateIfNotGivenBy } from './hooks.js';
 import { findMatches } from './search.js';
@@ -29,8 +29,8 @@ export interface MultiChoice<T> {
 /** Finds the chosen options, and provides ways to choose others. */
 export function getMultiChoice<T>(p: MultiChoiceEditorProps<T>): MultiChoice<T> {
     const value = p.value.get();
-    const chosen = new Set(value);
-    const isChosen = (index: number) => chosen.has(p.options[index]);
+    const hasValue = makeOptionLookup(value, p.equals);
+    const isChosen = (index: number) => hasValue(p.options[index]);
     return {
         isChosen,
         getLabel: option => getOptionLabel(p, option),
@@ -39,8 +39,8 @@ export function getMultiChoice<T>(p: MultiChoiceEditorProps<T>): MultiChoice<T> 
     };
 
     function choose(accepts: (index: number) => boolean): void {
-        const listed = new Set(p.options);
-        p.value.set?.([...p.options.filter((_, i) => accepts(i)), ...value.filter(v => !listed.has(v))]);
+        const isListed = makeOptionLookup(p.options, p.equals);
+        p.value.set?.([...p.options.filter((_, i) => accepts(i)), ...value.filter(v => !isListed(v))]);
     }
 }
 
@@ -74,7 +74,8 @@ export function getSelectRows<T>(p: SelectProps<T>, query: string): SelectRow<T>
     const value = p.value.get();
     const hasNone = p.noneLabel !== undefined || 'noneValue' in p;
     const indexes = findMatches(query, p.options.map((_, i) => i), i => getOptionText(p, p.options[i]));
-    const isListed = hasNone && Object.is(value, p.noneValue) || p.options.some(option => Object.is(option, value));
+    const isListed = hasNone && areOptionsEqual(p, value, p.noneValue as T)
+        || p.options.some(option => areOptionsEqual(p, option, value));
     return [
         // Without `noneValue`, the "(None)" option stores undefined, which `noneLabel` accepts
         ...hasNone ? [{ kind: 'none' as const, value: p.noneValue as T, index: -1 }] : [],
@@ -133,7 +134,7 @@ export function useSelectSearch<T>(p: SelectProps<T>, initialQuery: string): Sel
      *  chosen row. */
     function findCursorRow(shownRows: SelectRow<T>[], text: string) {
         return text.trim() ? shownRows.findIndex(row => row.kind === 'option')
-            : shownRows.findIndex(row => Object.is(row.value, value));
+            : shownRows.findIndex(row => areOptionsEqual(p, row.value, value));
     }
 }
 
@@ -199,7 +200,7 @@ export function useListEditing<T>(p: ListBoxProps<T> | MultiListBoxProps<T>): Li
     const cursor = Math.min(cursorHolder.get(), count - 1);
     const multi = p.multiple ? getMultiChoice(p) : undefined;
     const value = p.multiple ? undefined : p.value.get();
-    const isSelected = (index: number) => multi ? multi.isChosen(index) : Object.is(p.options[index], value);
+    const isSelected = (index: number) => multi ? multi.isChosen(index) : areOptionsEqual(p, p.options[index], value);
     return {
         cursor,
         error: action.error,
@@ -245,7 +246,7 @@ export function useListEditing<T>(p: ListBoxProps<T> | MultiListBoxProps<T>): Li
                         multi.toggle(index);
                     else if (multi)
                         multi.choose(i => i === index);
-                    else if (!p.multiple && !Object.is(p.options[index], value))
+                    else if (!p.multiple && !areOptionsEqual(p, p.options[index], value))
                         p.value.set?.(p.options[index]);
                 }
                 if (pick)
@@ -302,7 +303,7 @@ export function useComboBoxList<T>(p: ComboBoxProps<T>, editing: Pick<TextEditin
         cursorIndex,
         highlight: {
             get: () => cursorIndex >= 0 ? suggestions[cursorIndex] : p.value.get(),
-            set: option => cursor.set(suggestions.indexOf(option)),
+            set: option => cursor.set(suggestions.findIndex(s => areOptionsEqual(p, s, option))),
         },
         isOpen,
         onType(text: string) {
@@ -313,7 +314,7 @@ export function useComboBoxList<T>(p: ComboBoxProps<T>, editing: Pick<TextEditin
         },
         showAll() {
             query.set(undefined);
-            cursor.set(p.options.findIndex(option => Object.is(option, p.value.get())));
+            cursor.set(p.options.findIndex(option => areOptionsEqual(p, option, p.value.get())));
             dropDown.show();
         },
         pick(option: T) {
@@ -340,4 +341,11 @@ export function useComboBoxList<T>(p: ComboBoxProps<T>, editing: Pick<TextEditin
         },
     };
     return list;
+}
+
+function makeOptionLookup<T>(items: readonly T[], equals?: (a: T, b: T) => boolean): (item: T) => boolean {
+    if (equals)
+        return target => items.some(item => equals(item, target));
+    const set = new Set(items);
+    return target => set.has(target);
 }

@@ -1,6 +1,8 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
-import type { MessageBoxContent, MessageBoxFn, MessageBoxProps, MessageBoxRef, ModalButton } from './contracts.js';
+import type {
+    MessageBoxContent, MessageBoxFn, MessageBoxProps, MessageBoxProviderProps, MessageBoxTarget, ModalButton,
+} from './contracts.js';
 import { reactive } from './reactivity.js';
 import { c } from './registry.js';
 
@@ -14,8 +16,9 @@ export interface QuestionButton extends Pick<ModalButton, 'label' | 'className' 
 }
 
 /** Shows messages in a `c.Modal` when code calls the `MessageBoxFn` that it puts in `show`
- *  while it is mounted. A message without buttons closes when the user presses Escape or
- *  clicks outside it. For example:
+ *  while it is mounted. For app-wide use without managing a ref, prefer `MessageBoxProvider` and
+ *  `useMessageBox()`. A message without buttons closes when the user presses Escape or clicks
+ *  outside it. For example:
  *
  *      const showMsg = useRef<MessageBoxFn>(undefined);
  *      return <>
@@ -77,17 +80,46 @@ export const MessageBox = reactive(function MessageBox(p: MessageBoxProps) {
     }
 });
 
+const MessageBoxContext = createContext<MessageBoxFn | undefined>(undefined);
+
+/** Mounts a `MessageBox` and provides its `MessageBoxFn` to descendants through
+ *  `useMessageBox()`. */
+export function MessageBoxProvider({ children, ...boxProps }: MessageBoxProviderProps) {
+    const ref = useRef<MessageBoxFn>(undefined);
+    const show = useCallback<MessageBoxFn>((msg, timeout) => {
+        if (!ref.current)
+            throw new Error('MessageBoxProvider: no MessageBox is mounted');
+        return ref.current(msg, timeout);
+    }, []);
+    return (
+        <MessageBoxContext.Provider value={show}>
+            {children}
+            <MessageBox {...boxProps} show={ref}/>
+        </MessageBoxContext.Provider>
+    );
+}
+
+/** Returns the `MessageBoxFn` from the nearest `MessageBoxProvider`. Throws if none is mounted
+ *  above. */
+export function useMessageBox(): MessageBoxFn {
+    const show = useContext(MessageBoxContext);
+    if (!show)
+        throw new Error('useMessageBox: wrap this component in a <MessageBoxProvider>');
+    return show;
+}
+
 /** Asks a question in a MessageBox with a title, a detail and a row of buttons. Returns the
  *  `value` of the button that the user clicked (or its index, if it has no value), or undefined
  *  if the user closed the box in another way, such as with Escape. The default button has the
  *  focus, so Enter clicks it. */
-export async function showQuestion(show: MessageBoxRef, title: ReactNode, detail: ReactNode,
+export async function showQuestion(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
                                    buttons: readonly QuestionButton[], defaultButtonIndex = 0)
     : Promise<string | number | undefined> {
-    if (!show.current)
+    const showFn = typeof show === 'function' ? show : show.current;
+    if (!showFn)
         throw new Error('showQuestion: no MessageBox is mounted with this `show` ref');
     let answer: string | number | undefined;
-    await show.current({
+    await showFn({
         title, detail,
         buttons: buttons.map(({ value, ...button }, i) => ({
             ...button, primary: i === defaultButtonIndex, autoFocus: i === defaultButtonIndex,
@@ -98,27 +130,27 @@ export async function showQuestion(show: MessageBoxRef, title: ReactNode, detail
 }
 
 /** Asks a question with Yes and No buttons; returns undefined if dismissed. */
-export function showYesNoQuestion(show: MessageBoxRef, title: ReactNode, detail: ReactNode,
+export function showYesNoQuestion(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
                                   defaultButton: 'yes' | 'no' = 'yes'): Promise<'yes' | 'no' | undefined> {
     return askForAnswer(show, title, detail, ['yes', 'no'], defaultButton);
 }
 
 /** Asks a question with Yes, No and Cancel buttons; returns undefined if dismissed. */
-export function showYesNoCancelQuestion(show: MessageBoxRef, title: ReactNode, detail: ReactNode,
+export function showYesNoCancelQuestion(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
                                         defaultButton: 'yes' | 'no' | 'cancel' = 'yes')
     : Promise<'yes' | 'no' | 'cancel' | undefined> {
     return askForAnswer(show, title, detail, ['yes', 'no', 'cancel'], defaultButton);
 }
 
 /** Asks a question with OK and Cancel buttons; returns undefined if dismissed. */
-export function showOkCancelQuestion(show: MessageBoxRef, title: ReactNode, detail: ReactNode,
+export function showOkCancelQuestion(show: MessageBoxTarget, title: ReactNode, detail: ReactNode,
                                      defaultButton: 'ok' | 'cancel' = 'ok'): Promise<'ok' | 'cancel' | undefined> {
     return askForAnswer(show, title, detail, ['ok', 'cancel'], defaultButton);
 }
 
 const answerLabels = { yes: 'Yes', no: 'No', ok: 'OK', cancel: 'Cancel' };
 
-async function askForAnswer<A extends keyof typeof answerLabels>(show: MessageBoxRef, title: ReactNode,
+async function askForAnswer<A extends keyof typeof answerLabels>(show: MessageBoxTarget, title: ReactNode,
                                                                  detail: ReactNode, answers: readonly A[],
                                                                  defaultAnswer: A): Promise<A | undefined> {
     const index = await showQuestion(show, title, detail, answers.map(answer => ({ label: answerLabels[answer] })),

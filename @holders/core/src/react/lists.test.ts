@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
 import { holdValue } from '../holders.js';
-import { getListKeyTarget, getMultiChoice, useListEditing } from './lists.js';
+import { getListKeyTarget, getMultiChoice, getSelectRows, useListEditing } from './lists.js';
 
 describe('T45 list keys and multiple choices', () => {
     test('getListKeyTarget moves the cursor without wrapping, and leaves keys at the ends unused', () => {
@@ -23,6 +23,20 @@ describe('T45 list keys and multiple choices', () => {
         expect(value.get()).toEqual(['a', 'c', 'z']);
         choice.choose(i => i === 1);
         expect(value.get()).toEqual(['b', 'z']);
+    });
+
+    test('getMultiChoice and getSelectRows match object options using equals', () => {
+        const byId = (a: { id: number }, b: { id: number }) => a.id === b.id;
+        const options = [{ id: 1 }, { id: 2 }, { id: 3 }];
+        const multiVal = holdValue([{ id: 99 }, { id: 2 }]);
+        const multi = getMultiChoice({ value: multiVal, options, equals: byId });
+        expect([0, 1, 2].map(multi.isChosen)).toEqual([false, true, false]);
+        multi.toggle(0);
+        expect(multiVal.get()).toEqual([{ id: 1 }, { id: 2 }, { id: 99 }]);
+        const rows = getSelectRows({ value: holdValue({ id: 2 }), options, equals: byId }, '');
+        expect(rows.map(r => [r.kind, r.value.id])).toEqual([['option', 1], ['option', 2], ['option', 3]]);
+        const withNone = getSelectRows({ value: holdValue({ id: 2 }), options, equals: byId, noneLabel: '(None)' }, '');
+        expect(withNone.map(r => r.kind)).toEqual(['none', 'option', 'option', 'option']);
     });
 });
 

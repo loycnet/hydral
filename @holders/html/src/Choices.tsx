@@ -1,7 +1,6 @@
 import {
-    getChoice, getSelectRowKey, getSelectRows, isSearchable, m, reactive, useEditorAction, useField, type FieldState,
-    type RadioGroupProps,
-    type SegmentedControlProps, type SelectProps, type UntypedEditorProps,
+    areOptionsEqual, getChoice, getSelectRowKey, getSelectRows, isSearchable, m, reactive, useEditorAction, useField,
+    type FieldState, type RadioGroupProps, type SegmentedControlProps, type SelectProps, type UntypedEditorProps,
 } from '@holders/core/react';
 import { useRef, type KeyboardEvent } from 'react';
 
@@ -82,7 +81,7 @@ export const NativeSelect = reactive(function NativeSelect<T>(p: SelectProps<T>)
     const field = useField(p, editing.error);
     const rows = getSelectRows(p, '');
     const value = p.value.get();
-    const chosen = rows.findIndex(row => Object.is(row.value, value));
+    const chosen = rows.findIndex(row => areOptionsEqual(p, row.value, value));
     return (
         <m.Field {...getFieldFrameProps('Select', p, field)}>
             <select {...p.htmlSelect} {...getControlAttributes(p, field)} className={partClass('input')}

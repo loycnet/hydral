@@ -1,4 +1,4 @@
-import type { Holder } from '@holders/core';
+import { Unit, type Holder } from '@holders/core';
 import {
     getFieldFrameProps, getSliderValue, m, reactive, useDragging, useField, useNumberEditing, type NumberBoxProps,
     type SliderProps,
@@ -11,17 +11,20 @@ import { PartText, usePart } from './styling.js';
 import { renderTextField } from './TextBox.js';
 import { getStepActions, useDragResponder } from './touch.js';
 
-/** A text box for numbers. When `step` is given, buttons (in a part named `stepper`, with parts
- *  `down` and `up`) step the value down and up; on touch screens, they are easier to hit side by
- *  side than stacked. The unit, if any, follows the TextInput in a part named `unit`. */
+/** A text box for numbers. When `step` or `displayRange.step` is given, buttons (in a part named
+ *  `stepper`, with parts `down` and `up`) step the value down and up; on touch screens, they are
+ *  easier to hit side by side than stacked. The unit, if any, follows the TextInput in a part
+ *  named `unit`. */
 export const NumberBox = reactive(function NumberBox<T extends number | undefined = number>(p: NumberBoxProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
     // iOS's decimal pad has no minus sign
-    const keyboardType = p.min !== undefined && p.min >= 0 ? 'decimal-pad' : 'numbers-and-punctuation';
+    const minShown = p.displayRange?.min ?? (editing.min === undefined ? undefined
+        : p.unit instanceof Unit ? p.unit.toDisplay(editing.min, true) : editing.min);
+    const keyboardType = minShown !== undefined && minShown >= 0 ? 'decimal-pad' : 'numbers-and-punctuation';
     return renderTextField('NumberBox', p, editing, field, { keyboardType, ...p.nativeTextInput }, { after: <>
         {editing.unitText && <PartText part="unit">{editing.unitText}</PartText>}
-        {p.step !== undefined && <Stepper stepBy={editing.stepBy} disabled={!field.editable}/>}
+        {editing.hasStep && <Stepper stepBy={editing.stepBy} disabled={!field.editable}/>}
     </> });
 });
 
@@ -35,7 +38,7 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
-    const min = p.min ?? 0, max = p.max ?? 100;
+    const min = editing.min ?? 0, max = editing.max ?? 100;
     const value = p.value.get() ?? min;
     const fraction = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
     const [sizes, onLayoutOf] = useLayoutSizes();

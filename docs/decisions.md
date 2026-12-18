@@ -220,3 +220,38 @@ Also settled:
   `m.Span` is the inline element and a native View cannot flow inside text.
 - Pending: P9, a JSX runtime (`jsxImportSource: '@holders/native'`) that turns `<span>`, `<b>`,
   `<div>` and the like into `m.Span` and containers, so that code written as HTML runs on native.
+
+## 2026-12-18: API refinements after design review
+
+Questions are condensed; answers are quoted.
+
+> **F3 / P4.** Add `displayRange?: { min?, max?, step? }` for display-unit limits and step while
+> keeping `min`/`max`/`step` in base units?
+>
+> "P4 yup"
+>
+> **F5.** Split flat CSS properties onto inline `style` and use a monotonic class counter in HTML
+> `styling.ts`?
+>
+> "first thought: any props compatible with html's `style` prop should go directly on the style
+> prop of the element, not a style element. I like the monotonic counter idea."
+>
+> **F6.** Type `Holder.set` with an explicit `this` parameter and remove `holdState`?
+>
+> "Agreed, add `this: Holder<T, TSet>` if existing code depends on it" / "Good point, we can just
+> remove `holdState` (The library is Greenfield now, it'll go in a new npm package)"
+>
+> **F7.** Add `equals` to choice editors and add `MessageBoxProvider` + `useMessageBox()`?
+>
+> "optionEquals sounds reasonable (or just `equals`)" / "Hmm good point let's change that"
+
+Also settled:
+
+- `setReactivityAdapter` is renamed to `installReactivityAdapter`, and `installHead` accepts an
+  optional `ReactivityAdapter` as well as add-on widget sets (in any order after the main head).
+- `SplitPane` tracks `lastResized` (the pane that had focus when the separator was last moved) and
+  uses it when both panes fit so switching focus never moves the separator.
+- `Holder.set` uses `this: HolderGet<T, TSet>` (rather than `Holder<T, TSet>`) so `Holder<T>`
+  remains assignable to `HolderGet<T>` while still rejecting detached `set` calls at compile time.
+- HTML `styling.ts` keeps a flat property in the generated class when a nested self-rule (such as
+  `&:hover`) sets the same property or shorthand family, so inline specificity does not beat `:hover`.

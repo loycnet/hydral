@@ -4,8 +4,9 @@ import { createElement, useMemo, type FunctionComponent, type ReactNode } from '
 export type AnyComponent = (props: never) => ReactNode;
 
 /** Connects widgets to a reactivity library such as MobX, so that a widget re-renders when an
- *  observable value it read changes, even if its parent does not re-render. Install one with
- *  `setReactivityAdapter()` at startup; `@holders/core/mobx` provides one for MobX. */
+ *  observable value it read changes, even if its parent does not re-render. Install one once at
+ *  startup with `installReactivityAdapter()` (or as an argument to `installHead()`);
+ *  `@holders/core/mobx` provides one for MobX. */
 export interface ReactivityAdapter {
     /** Makes a function component re-render when observable values it read change. */
     observer<F extends AnyComponent>(component: F): F;
@@ -22,7 +23,10 @@ export const plainReactivityAdapter: ReactivityAdapter = {
 
 let adapter = plainReactivityAdapter;
 
-export function setReactivityAdapter(next: ReactivityAdapter): void {
+/** Installs the reactivity adapter used by `reactive()`, `runInAction()`, and `useComputed()`.
+ *  Call once at startup, before rendering: changing the adapter after a `reactive()` widget has
+ *  rendered replaces the wrapped component and resets its subtree's state. */
+export function installReactivityAdapter(next: ReactivityAdapter): void {
     adapter = next;
 }
 

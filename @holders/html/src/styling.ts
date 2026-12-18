@@ -8,8 +8,8 @@ import { defaultSheet } from './defaults.js';
 
 // How the HTML head styles its widgets. The head's default style sheet and the app's themes are
 // compiled to CSS (see `compileStyleSheets`) and put in a <style> element the first time a widget
-// renders. A widget's own `style` becomes an inline style if it is flat; if it has nested rules
-// or `extends`, it is compiled into a generated class instead.
+// renders. A widget's own flat CSS properties become an inline style (unless overridden by a
+// nested rule on the node itself); nested rules and `extends` are compiled into a generated class.
 
 /** What `useWidgetStyle` gives a widget's root element. */
 export interface RootProps {
@@ -20,7 +20,7 @@ export interface RootProps {
 
 const themes: LayeredStyleSheet[] = [];
 const nodeClasses = new Map<string, { className: string; extraClasses: string }>();
-let nextThemeId = 0;
+let nextThemeId = 0, nextNodeClassId = 0;
 let sheetElement: HTMLStyleElement | undefined, nodeStyleElement: HTMLStyleElement | undefined;
 
 /** Adds a theme: a style sheet whose rules beat the head's defaults (and earlier themes)
@@ -46,12 +46,11 @@ export function useWidgetStyle(types: string | readonly string[], p: WidgetProps
     const typeClasses = typeof types === 'string' ? 'h-' + types : types.map(type => 'h-' + type).join(' ');
     let style: CSSProperties | undefined, styleClasses = '';
     if (p.style) {
-        if (isFlat(p.style)) {
-            // The style language uses React's property names and px convention, so React can apply it
-            style = p.style as CSSProperties;
-        } else {
-            const compiled = getNodeClasses(p.style);
-            styleClasses = compiled.className + compiled.extraClasses;
+        const split = splitNodeStyle(p.style);
+        style = split.inline;
+        if (split.nested) {
+            const compiled = getNodeClasses(split.nested);
+            styleClasses = joinClasses(compiled.className, compiled.extraClasses);
         }
     }
     return {
@@ -71,8 +70,80 @@ export function partClass(part: string): string {
     return 'h-' + part;
 }
 
-function isFlat(style: object): boolean {
-    return Object.values(style).every(value => typeof value !== 'object' || value === null);
+/** Separates flat CSS properties that can go directly on the element's inline `style` from nested
+ *  rules, `extends`, and flat properties that a nested self-rule (such as `&:hover`) may
+ *  override. */
+function splitNodeStyle(style: StyleProperties): { inline?: CSSProperties; nested?: StyleProperties } {
+    const rawEntries = Object.entries(style);
+    const entries = rawEntries.filter(([, value]) => value !== undefined);
+    const hasNested = entries.some(([key, value]) =>
+        key === 'extends' || (typeof value === 'object' && value !== null));
+    if (!hasNested) {
+        return entries.length === rawEntries.length ? { inline: style as CSSProperties }
+            : entries.length ? { inline: Object.fromEntries(entries) as CSSProperties } : {};
+    }
+    const selfProps = new Set<string>();
+    collectSelfRuleProps(style, false, selfProps);
+    const selfFamilies = new Set<string>();
+    for (const prop of selfProps) {
+        if (!prop.startsWith('--'))
+            selfFamilies.add(getPropertyFamily(prop));
+    }
+    const inline: Record<string, unknown> = {}, nested: Record<string, unknown> = {};
+    let hasInline = false;
+    for (const [key, value] of entries) {
+        const isNested = key === 'extends' || (typeof value === 'object' && value !== null);
+        const conflicts = !isNested && (selfProps.has(key) || selfProps.has('all')
+            || (!key.startsWith('--') && selfFamilies.has(getPropertyFamily(key))));
+        if (isNested || conflicts) {
+            nested[key] = value;
+        } else {
+            inline[key] = value;
+            hasInline = true;
+        }
+    }
+    return { inline: hasInline ? inline as CSSProperties : undefined, nested: nested as StyleProperties };
+}
+
+function collectSelfRuleProps(obj: object, inSelfRule: boolean, out: Set<string>): void {
+    for (const [key, value] of Object.entries(obj)) {
+        if (key === 'extends' && Array.isArray(value)) {
+            for (const item of value) {
+                if (typeof item === 'object' && item !== null)
+                    collectSelfRuleProps(item, inSelfRule, out);
+            }
+        } else if (typeof value === 'object' && value !== null) {
+            if (targetsSelf(key))
+                collectSelfRuleProps(value, true, out);
+        } else if (inSelfRule) {
+            out.add(key);
+        }
+    }
+}
+
+/** True if any comma-separated selector targets this node (its last compound contains `&`). */
+function targetsSelf(selectorKey: string): boolean {
+    return selectorKey.replace(/\([^)]*\)/g, '').split(',').some(part => {
+        const compounds = part.trim().split(/[\s>]+/);
+        return compounds[compounds.length - 1].includes('&');
+    });
+}
+
+const familyPrefixes = ['background', 'border', 'margin', 'padding', 'font', 'flex', 'outline', 'overflow',
+                        'textDecoration', 'grid', 'place', 'animation', 'transition', 'inset'];
+const specialFamilies: Record<string, string> = {
+    top: 'inset', right: 'inset', bottom: 'inset', left: 'inset',
+    gap: 'gap', rowGap: 'gap', columnGap: 'gap',
+};
+
+function getPropertyFamily(prop: string): string {
+    if (prop in specialFamilies)
+        return specialFamilies[prop];
+    for (const prefix of familyPrefixes) {
+        if (prop === prefix || (prop.startsWith(prefix) && prop[prefix.length] >= 'A' && prop[prefix.length] <= 'Z'))
+            return prefix;
+    }
+    return prop;
 }
 
 /** Compiles a node style into a class, once per distinct style. */
@@ -80,11 +151,16 @@ function getNodeClasses(style: StyleProperties): { className: string; extraClass
     const key = JSON.stringify(style);
     let classes = nodeClasses.get(key);
     if (!classes) {
-        const className = 'h_' + hashText(key);
-        const compiled = compileNodeStyle(style, className, { onWarning: warn });
-        classes = { className, extraClasses: compiled.classNames.map(name => ' ' + name).join('') };
+        const provisional = 'h_' + (nextNodeClassId + 1).toString(36);
+        const compiled = compileNodeStyle(style, provisional, { onWarning: warn });
+        let className = '';
+        if (compiled.css) {
+            nextNodeClassId++;
+            className = provisional;
+        }
+        classes = { className, extraClasses: compiled.classNames.join(' ') };
         nodeClasses.set(key, classes);
-        if (typeof document !== 'undefined') {
+        if (compiled.css && typeof document !== 'undefined') {
             nodeStyleElement ??= createStyleElement('holders-node-styles');
             nodeStyleElement.appendChild(document.createTextNode(compiled.css));
         }
@@ -114,12 +190,4 @@ function createStyleElement(id: string): HTMLStyleElement {
 
 function warn(message: string): void {
     console.warn(`@holders/html: ${message}`);
-}
-
-/** A short hash (FNV-1a) for naming generated classes. */
-function hashText(text: string): string {
-    let hash = 0x811c9dc5;
-    for (let i = 0; i < text.length; i++)
-        hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
-    return (hash >>> 0).toString(36);
 }

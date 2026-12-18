@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { holdProps, Message, Unit, type ValidationIssues } from '@holders/core';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
 import {
-    c, e, installHead, IssuesContext, LabelPlacementContext, m, reactive, ReadOnlyContext, setReactivityAdapter,
+    c, e, installHead, IssuesContext, LabelPlacementContext, m, MessageBoxProvider, reactive, ReadOnlyContext,
     TooltipModeContext, useHeldState, type LabelPlacement, type TooltipMode,
 } from '@holders/core/react';
 import { htmlHead } from '../src/index.js';
@@ -13,9 +13,8 @@ import { OverlaysDemo } from './OverlaysDemo.js';
 import { LayoutDemo } from './LayoutDemo.js';
 import { ListsDemo } from './ListsDemo.js';
 
-installHead(htmlHead);
 // The model is a MobX observable, so widgets and the model display update when it changes
-setReactivityAdapter(mobxReactivityAdapter);
+installHead(htmlHead, mobxReactivityAdapter);
 
 const cubicMeters = new Unit('m³', 1, { decimals: 2 });
 const liters = new Unit('L', 1000, { decimals: 0 });
@@ -104,4 +103,4 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
     );
 });
 
-createRoot(document.getElementById('app')!).render(<Demo/>);
+createRoot(document.getElementById('app')!).render(<MessageBoxProvider><Demo/></MessageBoxProvider>);

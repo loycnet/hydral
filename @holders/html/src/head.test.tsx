@@ -48,10 +48,35 @@ describe('HTML head', () => {
         </>);
         const [flat, nested] = [...container.querySelectorAll('button')];
         expect([flat.style.color, flat.className]).toEqual(['red', 'h-Button']);
+        // `color` stays in the generated class so `&:hover` is not beaten by an inline style
+        expect(nested.style.color).toBe('');
         const generated = nested.className.split(' ')[1];
         expect(generated).toMatch(/^h_/);
         expect(document.getElementById('holders-node-styles')!.textContent)
             .toContain(`.${generated}:hover {\n  color: blue;\n}`);
+    });
+
+    test('non-conflicting flat properties go inline so dynamic values share one compiled class', () => {
+        const { container } = render(<>
+            <m.Button style={{ width: 100, '--chip': 'red', '&:hover': { color: 'var(--chip)' } }}>One</m.Button>
+            <m.Button style={{ width: 200, '--chip': 'blue', '&:hover': { color: 'var(--chip)' } }}>Two</m.Button>
+        </>);
+        const [one, two] = [...container.querySelectorAll('button')];
+        expect([one.style.width, one.style.getPropertyValue('--chip')]).toEqual(['100px', 'red']);
+        expect([two.style.width, two.style.getPropertyValue('--chip')]).toEqual(['200px', 'blue']);
+        expect(one.className).toBe(two.className);
+    });
+
+    test('ancestor self-rules keep conflicting flat properties in the class; undefined nested rules are skipped',
+         () => {
+        const { container } = render(<>
+            <m.Button style={{ color: 'black', '.dark &': { color: 'white' } }}>Themed</m.Button>
+            <m.Button style={{ width: 80, '&:hover': undefined }}>Conditional</m.Button>
+        </>);
+        const [themed, conditional] = [...container.querySelectorAll('button')];
+        expect(themed.style.color).toBe('');
+        expect(conditional.style.width).toBe('80px');
+        expect(conditional.className).toBe('h-Button');
     });
 
     test('the default sheet and themes are compiled into layers', () => {

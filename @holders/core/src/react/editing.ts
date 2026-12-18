@@ -173,8 +173,16 @@ export interface NumberEditing<T extends number | undefined = number> extends Te
     /** Adds `steps` times the step to the value, within `min` and `max`. Heads call it for
      *  ArrowUp and ArrowDown (which `onKey` already handles) and step buttons. */
     stepBy(steps: number): void;
-    /** The step in the holder's units: `step`, or one unit as shown. */
+    /** Effective lower limit in the holder's base units (from `displayRange.min` or `min`). */
+    min: number | undefined;
+    /** Effective upper limit in the holder's base units (from `displayRange.max` or `max`). */
+    max: number | undefined;
+    /** The step in the holder's base units: from `displayRange.step`, `step`, or one unit as
+     *  shown. */
     step: number;
+    /** Whether the caller gave an explicit step (`step` or `displayRange.step`), so heads show
+     *  step buttons. */
+    hasStep: boolean;
     /** Checks a number in the holder's units against `integer`, `min` and `max`, for `store()`. */
     check(value: number): T | Error;
     /** The unit's suffix (or the `unit` text), to show after the box. */
@@ -188,20 +196,28 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
     : NumberEditing<T> {
     const unit = p.unit instanceof Unit ? p.unit : undefined;
     const decimals = p.decimals ?? unit?.decimals;
-    const step = p.step ?? (unit ? 1 / unit.factor : 1);
+    const dr = p.displayRange;
+    const min = dr?.min !== undefined ? (unit ? unit.toBase(dr.min) : dr.min) : p.min;
+    const max = dr?.max !== undefined ? (unit ? unit.toBase(dr.max) : dr.max) : p.max;
+    const step = dr?.step !== undefined ? (unit ? dr.step / unit.factor : dr.step)
+        : (p.step ?? (unit ? 1 / unit.factor : 1));
+    const hasStep = p.step !== undefined || dr?.step !== undefined;
     const editing = useTextEditing<T>({
         ...p,
         parse: parseNumberText,
         stringify: value => formatValue(value, true),
     }, value => formatValue(value, false));
     const stepBy = (steps: number) => {
-        const stepped = Number(((p.value.get() ?? p.min ?? 0) + steps * step).toPrecision(12));
-        editing.store(checkNumber(Math.min(p.max ?? Infinity, Math.max(p.min ?? -Infinity, stepped))));
+        const stepped = Number(((p.value.get() ?? min ?? 0) + steps * step).toPrecision(12));
+        editing.store(checkNumber(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, stepped))));
     };
     return {
         ...editing,
         stepBy,
+        min,
+        max,
         step,
+        hasStep,
         check: checkNumber,
         unitText: unit ? unit.suffix : typeof p.unit === 'string' ? p.unit : undefined,
         onKey(key: string) {
@@ -229,10 +245,10 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
         const shown = unit ? Number(unit.toDisplay(value, true).toPrecision(12)) : value;
         if (p.integer && !Number.isInteger(shown))
             return new Error('Please enter a whole number');
-        if (p.min !== undefined && value < p.min)
-            return new Error(`The minimum is ${formatLimit(p.min)}`);
-        if (p.max !== undefined && value > p.max)
-            return new Error(`The maximum is ${formatLimit(p.max)}`);
+        if (min !== undefined && value < min)
+            return new Error(`The minimum is ${formatLimit(min)}`);
+        if (max !== undefined && value > max)
+            return new Error(`The maximum is ${formatLimit(max)}`);
         return value as T;
     }
     // Accepts the unit's prefix and suffix if the user types them
@@ -274,7 +290,7 @@ export function getChoice<T>(p: ChoiceEditorProps<T>): Choice<T> {
     const value = p.value.get();
     return {
         keys: p.options.map((_, i) => getOptionKey(p, i)),
-        selectedIndex: p.options.findIndex(option => Object.is(option, value)),
+        selectedIndex: p.options.findIndex(option => areOptionsEqual(p, option, value)),
         getLabel: option => getOptionLabel(p, option),
         choose(index: number) {
             if (index >= 0 && index < p.options.length)
@@ -291,6 +307,14 @@ export function stringifyValue<T>(p: Pick<StringEditorProps<T>, 'stringify'>, va
 /** Gets the key of option number `index`: from `optionKey`, or else the index. */
 export function getOptionKey<T>(p: Pick<ChoiceEditorProps<T>, 'options' | 'optionKey'>, index: number): string {
     return p.optionKey ? p.optionKey(p.options[index], index) : String(index);
+}
+
+/** Compares two option values using `p.equals` if given, or `Object.is` otherwise.
+ *  Identical values match without calling `equals`, and `undefined` only matches `undefined`. */
+export function areOptionsEqual<T>(p: Pick<ChoiceEditorProps<T>, 'equals'>, a: T, b: T): boolean {
+    if (Object.is(a, b))
+        return true;
+    return !!p.equals && a !== undefined && b !== undefined && p.equals(a, b);
 }
 
 /** Gets the label of an option: from `optionLabel`, or else the option as a string. */

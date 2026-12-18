@@ -1,12 +1,12 @@
 import {
-    c, e, m, MessageBox, reactive, showQuestion, showYesNoCancelQuestion, useHeldState, type MenuItem,
-    type MessageBoxFn, type TabInfo,
+    c, e, m, reactive, showQuestion, showYesNoCancelQuestion, useHeldState, useMessageBox, type MenuItem,
+    type TabInfo,
 } from '@holders/core/react';
 import { useRef } from 'react';
 
 /** Shows the popups, menus, dialogs, message boxes, tabs and button bars of the HTML head. */
 export const OverlaysDemo = reactive(function OverlaysDemo() {
-    const showMsg = useRef<MessageBoxFn>(undefined);
+    const showMsg = useMessageBox();
     const lastAction = useHeldState('none yet');
     const wordWrap = useHeldState(true);
     const isRenaming = useHeldState(false);
@@ -46,7 +46,7 @@ export const OverlaysDemo = reactive(function OverlaysDemo() {
                 <m.Button htmlButton={{ ref: popupButton }} onClick={() => isPopupOpen.set(!isPopupOpen.get())}>
                     Popup
                 </m.Button>
-                <m.Button onClick={() => showMsg.current?.('Saved (not really)', 1500)}>Message</m.Button>
+                <m.Button onClick={() => showMsg('Saved (not really)', 1500)}>Message</m.Button>
                 <m.Button onClick={() => askAbout('Solve', showQuestion(showMsg, 'A solve is in progress',
                     'Start a new one, or wait for this one?',
                     [{ label: 'Start over', value: 'restart' }, { label: 'Wait', value: 'wait' }], 1))}>
@@ -75,7 +75,6 @@ export const OverlaysDemo = reactive(function OverlaysDemo() {
             ]}>
                 <e.TextBox label="New name" labelPlacement="top" value={newName} autoFocus/>
             </c.Modal>
-            <MessageBox show={showMsg}/>
         </c.FlexCol>
     );
 

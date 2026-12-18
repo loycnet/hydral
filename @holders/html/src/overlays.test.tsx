@@ -1,6 +1,6 @@
 import { holdValue, type Holder } from '@holders/core';
 import {
-    c, getReactivityAdapter, installHead, m, setReactivityAdapter, type PopupAnchor,
+    c, getReactivityAdapter, installHead, m, installReactivityAdapter, type PopupAnchor,
 } from '@holders/core/react';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -108,7 +108,7 @@ describe('T34 HTML popups, menus and modals', () => {
 
     test('Regression_2026_12_MenuChecksObserveHolderChanges', () => {
         const previousAdapter = getReactivityAdapter();
-        setReactivityAdapter(mobxReactivityAdapter);
+        installReactivityAdapter(mobxReactivityAdapter);
         try {
             const checked = observable.box(false);
             render(<m.Menu open={holdValue(true)} items={[{ label: 'Wrap', checked }]}/>);
@@ -116,7 +116,7 @@ describe('T34 HTML popups, menus and modals', () => {
             expect(screen.getByRole('menuitemcheckbox').getAttribute('aria-checked')).toBe('true');
         } finally {
             cleanup();
-            setReactivityAdapter(previousAdapter);
+            installReactivityAdapter(previousAdapter);
         }
     });
 

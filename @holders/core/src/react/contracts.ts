@@ -67,13 +67,25 @@ export interface StringEditorProps<T = string> extends EditorProps<T> {
     showErrorEarly?: boolean;
 }
 
-/** Props of editors of numbers. `min`, `max` and `step` are in the holder's units. */
+/** Limits and step for `NumberEditorProps.displayRange`, in the units shown to the user rather
+ *  than the holder's base units. */
+export interface NumberRange {
+    min?: number;
+    max?: number;
+    step?: number;
+}
+
+/** Props of editors of numbers. `min`, `max` and `step` are in the holder's base units; use
+ *  `displayRange` to specify them in the units shown to the user instead. */
 export interface NumberEditorProps<T extends number | undefined = number> extends EditorProps<T> {
     min?: number;
     max?: number;
-    /** The change made by arrow keys: by default, 1 in the units shown. Giving it also shows buttons
-     *  that step the value up and down. */
+    /** The change made by arrow keys: by default, 1 in the units shown. Giving it (or
+     *  `displayRange.step`) also shows buttons that step the value up and down. */
     step?: number;
+    /** `min`, `max` and `step` in the units shown to the user (see `unit`). Each property
+     *  overrides the corresponding base-unit prop when both are given. */
+    displayRange?: NumberRange;
     /** Refuses numbers with a fractional part. */
     integer?: boolean;
     /** A `Unit` converts between the holder's units and the units shown; a string is only shown. */
@@ -101,6 +113,8 @@ export interface ChoiceEditorProps<T> extends EditorProps<T> {
     optionLabel?(option: T): ReactNode;
     /** Makes a key for an option, unique among the options; the default is its index. */
     optionKey?(option: T, index: number): string;
+    /** Compares two option values for equality; the default is `Object.is`. */
+    equals?(a: T, b: T): boolean;
 }
 
 export interface ButtonProps extends WidgetProps {
@@ -281,9 +295,18 @@ export interface MessageBoxRef {
     current: MessageBoxFn | undefined;
 }
 
+/** Either a `MessageBoxFn` (from `useMessageBox()`) or a `MessageBoxRef`
+ *  (for `<MessageBox show={ref}/>`). */
+export type MessageBoxTarget = MessageBoxFn | MessageBoxRef;
+
 export interface MessageBoxProps extends WidgetProps {
     /** The MessageBox stores its `MessageBoxFn` here while it is mounted. */
     show: MessageBoxRef;
+}
+
+/** Props of `MessageBoxProvider`; extra widget props are forwarded to its `MessageBox`. */
+export interface MessageBoxProviderProps extends WidgetProps {
+    children?: ReactNode;
 }
 
 /** A tab of `Tabs` or `TabStrip`. */
@@ -366,7 +389,7 @@ export interface UntypedEditorProps extends Omit<EditorProps<unknown>, 'value'> 
  *  values that are not among the options, which they keep. The holder may hold a `T[]` or a
  *  `readonly T[]`. */
 export interface MultiChoiceEditorProps<T> extends Omit<EditorProps<readonly T[]>, 'value'>,
-    Pick<ChoiceEditorProps<T>, 'options' | 'optionLabel' | 'optionKey'> {
+    Pick<ChoiceEditorProps<T>, 'options' | 'optionLabel' | 'optionKey' | 'equals'> {
     value: HolderGet<readonly T[], T[]>;
 }
 

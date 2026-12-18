@@ -199,6 +199,30 @@ describe('T44 HTML layout widgets', () => {
             .toEqual([null, 'covered', '300px']);
     });
 
+    test('Bug_2026_12_SplitPaneFocusDoesNotMoveSeparatorWhenBothFit', () => {
+        mockLayout((element, metric) =>
+            element.classList.contains('h-SplitPane') && metric === 'clientWidth' ? 1000 : 0);
+        const leftSize = holdValue(300), rightSize = holdValue(400);
+        const { container } = render(<c.SplitPane left={{ size: leftSize }} right={{ size: rightSize }}>
+            <span>Chat</span><span>Sidebar</span>
+        </c.SplitPane>);
+        const [chat, sidebar] = container.querySelectorAll<HTMLElement>('.h-pane');
+        const separator = screen.getByRole('separator');
+        // Initially lastResized is 1 (right), so right keeps 400px and left gets 600px
+        expect([chat.style.width, sidebar.style.width, separator.style.left]).toEqual(['600px', '400px', '600px']);
+        // Clicking the left pane must not jump the separator
+        fireEvent.pointerDown(screen.getByText('Chat'));
+        expect([chat.style.width, sidebar.style.width, separator.style.left]).toEqual(['600px', '400px', '600px']);
+        // Moving the separator while left is focused resizes left from 600px (without jumping)
+        // and makes it lastResized
+        fireEvent.keyDown(separator, { key: 'ArrowLeft' });
+        expect([leftSize.get(), chat.style.width, sidebar.style.width, separator.style.left])
+            .toEqual([590, '590px', '410px', '590px']);
+        // Focusing the right pane still leaves the separator where it was
+        fireEvent.pointerDown(screen.getByText('Sidebar'));
+        expect([chat.style.width, sidebar.style.width, separator.style.left]).toEqual(['590px', '410px', '590px']);
+    });
+
     /** Makes jsdom report sizes, which it otherwise reports as 0. */
     function mockLayout(getSize: (element: HTMLElement, metric: Metric) => number) {
         const saved = metrics.map(metric =>

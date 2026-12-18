@@ -3,10 +3,14 @@ import { describe, expect, test } from 'vitest';
 import { computeOverlapSplit } from './splitting.js';
 
 describe('T40 computeOverlapSplit', () => {
-    test('when both panes fit, the pane without focus takes the space left over', () => {
-        expect(computeOverlapSplit(1000, [300, 400], [0, 0], 0))
+    test('when both panes fit, lastResized keeps its preferred size regardless of focus', () => {
+        expect(computeOverlapSplit(1000, [300, 400], [0, 0], 0, 0))
             .toEqual({ sizes: [300, 700], separatorAt: 300, overlapping: false });
-        expect(computeOverlapSplit(1000, [300, 400], [0, 0], 1))
+        expect(computeOverlapSplit(1000, [300, 400], [0, 0], 1, 0))
+            .toEqual({ sizes: [300, 700], separatorAt: 300, overlapping: false });
+        expect(computeOverlapSplit(1000, [300, 400], [0, 0], 0, 1))
+            .toEqual({ sizes: [600, 400], separatorAt: 600, overlapping: false });
+        expect(computeOverlapSplit(1000, [300, 400], [0, 0], 1, 1))
             .toEqual({ sizes: [600, 400], separatorAt: 600, overlapping: false });
     });
 

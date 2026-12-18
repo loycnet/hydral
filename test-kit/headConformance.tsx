@@ -1,7 +1,7 @@
 import { holdProps, holdValue, Message, Unit, type Holder } from '@holders/core';
 import {
-    c, e, installHead, IssuesContext, m, MessageBox, ReadOnlyContext, showOkCancelQuestion, showYesNoQuestion,
-    TooltipModeContext, useHeldState, type Head, type MenuItem, type MessageBoxRef,
+    c, e, installHead, IssuesContext, m, MessageBox, MessageBoxProvider, ReadOnlyContext, showOkCancelQuestion,
+    showYesNoQuestion, TooltipModeContext, useHeldState, useMessageBox, type Head, type MenuItem, type MessageBoxRef,
 } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -395,6 +395,27 @@ export function describeHeadConformance(headName: string, head: Head): void {
                 expect(vi.getTimerCount()).toBe(0);
             } finally {
                 vi.useRealTimers();
+            }
+        });
+
+        test('MessageBoxProvider and useMessageBox show questions without a ref', async () => {
+            let answer: Promise<string | undefined> = Promise.resolve(undefined);
+            function AskButton() {
+                const show = useMessageBox();
+                return <m.Button onClick={() => { answer = showYesNoQuestion(show, 'Save?', 'Unsaved edits.'); }}>
+                    Ask
+                </m.Button>;
+            }
+            render(<MessageBoxProvider><AskButton/></MessageBoxProvider>);
+            fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+            expect(screen.getByRole('dialog', { name: 'Save?' }).textContent).toContain('Unsaved edits.');
+            fireEvent.click(screen.getByRole('button', { name: 'No' }));
+            expect(await answer).toBe('no');
+            const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+            try {
+                expect(() => render(<AskButton/>)).toThrow(/MessageBoxProvider/);
+            } finally {
+                errorSpy.mockRestore();
             }
         });
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { hold, holdAllProps, holdProp, holdProps, holdState, holdValue } from './holders.js';
+import { hold, holdAllProps, holdProp, holdProps, holdValue, type Holder, type HolderGet } from './holders.js';
 
 describe('holders', () => {
     test('holdValue keeps what set() receives', () => {
@@ -16,11 +16,15 @@ describe('holders', () => {
         expect([held.get(), model.name]).toEqual(['Bob', 'Bob']);
     });
 
-    test('holdState wraps a React state tuple', () => {
-        const setStateArgs: Array<number | ((prev: number) => number)> = [];
-        const held = holdState([3, arg => { setStateArgs.push(arg); }]);
-        held.set(4);
-        expect([held.get(), setStateArgs]).toEqual([3, [4]]);
+    test('Holder is assignable to HolderGet and forbids detached set() calls at compile time', () => {
+        const held: Holder<number> = holdValue(3);
+        const readOrWrite: HolderGet<number> = held;
+        readOrWrite.set?.(4);
+        expect(held.get()).toBe(4);
+        const detachedSet = held.set;
+        // @ts-expect-error Holder.set requires its holder as `this`
+        const callDetached = () => detachedSet(5);
+        expect(callDetached).toThrow();
     });
 
     test('Regression_2026_12_HoldReturnsCallableGet', () => {
