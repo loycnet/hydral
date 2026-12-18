@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { htmlHead } from './head.js';
+import { installTheme } from './styling.js';
 
 type Metric = 'offsetWidth' | 'offsetHeight' | 'clientWidth' | 'clientHeight' | 'scrollWidth' | 'scrollHeight';
 const metrics: Metric[] = ['offsetWidth', 'offsetHeight', 'clientWidth', 'clientHeight', 'scrollWidth', 'scrollHeight'];
@@ -20,24 +21,41 @@ describe('T44 HTML layout widgets', () => {
     test('Scroller: adornments stack, and their thickness becomes scroll room around the content', () => {
         // Sizes of the adornments, by the first class of their content
         const adornmentSizes: Record<string, [number, number]> = {
-            title: [200, 25], 'h-HScrollBar': [100, 12], 'h-VScrollBar': [12, 100],
+            title: [200, 25], 'h-HScrollBar': [100, 20], 'h-VScrollBar': [20, 100],
         };
+        const viewport: Partial<Record<Metric, number>> = { offsetWidth: 400, clientWidth: 400, scrollWidth: 1000 };
         mockLayout((element, metric) => {
             const size = adornmentSizes[element.firstElementChild?.className.split(' ')[0] ?? ''];
-            return !element.classList.contains('h-adornment') || !size ? 0
+            return element.classList.contains('h-viewport') ? viewport[metric] ?? 0
+                : !element.classList.contains('h-adornment') || !size ? 0
                 : metric === 'offsetWidth' ? size[0] : metric === 'offsetHeight' ? size[1] : 0;
         });
-        const { container } = render(<c.Scroller adornments={[
+        const { container } = render(<c.Scroller scrollBars="stumpy" adornments={[
             { at: 'top-left', content: <div className="title">Diagram</div> },
-            { at: 'bottom-right', content: <m.HScrollBar/> },
-            { at: 'right-bottom', content: <m.VScrollBar/> },
         ]}>Content</c.Scroller>);
         const root = container.querySelector<HTMLElement>('.h-Scroller')!;
-        expect(root.getAttribute('data-state')).toBe('fill custom-scrollbars');
-        expect(root.querySelector<HTMLElement>('.h-content')!.style.padding).toBe('25px 12px 12px 0px');
+        expect(root.getAttribute('data-state')).toBe('fill hidden-scrollbars');
+        expect(root.querySelector<HTMLElement>('.h-content')!.style.padding).toBe('25px 20px 20px 0px');
+        // The vertical scroll bar keeps the corner, and each adornment stops at the far end of its edge
         const adornments = [...root.querySelectorAll<HTMLElement>('.h-adornment')];
-        expect(adornments.map(adornment => adornment.style.cssText))
-            .toEqual(['left: 0px; top: 0px;', 'right: 0px; bottom: 0px;', 'right: 0px; bottom: 16px;']);
+        expect(adornments.map(({ style }) => [style.left || style.right, style.top || style.bottom, style.maxWidth]))
+            .toEqual([['0px', '0px', '100%'], ['0px', '0px', '100%'], ['24px', '0px', 'calc(100% - 24px)']]);
+        expect(adornments[1].style.maxHeight).toBe('100%');
+        // T47: a 20px thumb (5% of 400px) over 1000px of content makes a 50px horizontal scroll bar
+        expect(root.querySelector<HTMLElement>('.h-HScrollBar')!.style.getPropertyValue('--h-scrollbar-length'))
+            .toBe('50px');
+    });
+
+    test('Regression_2026_12_ScrollBarStyle: themes and nested styles can set a bar length', () => {
+        const remove = installTheme({ HScrollBar: { width: 123 } });
+        try {
+            render(<><m.HScrollBar/><m.VScrollBar style={{ height: 234, '&:disabled': { opacity: 0.5 } }}/></>);
+            const [horizontal, vertical] = screen.getAllByRole('scrollbar');
+            expect(getComputedStyle(horizontal).width).toBe('123px');
+            expect(getComputedStyle(vertical).height).toBe('234px');
+        } finally {
+            remove();
+        }
     });
 
     test('HScrollBar: the thumb shows the visible part, dragging it scrolls, and the track pages', () => {

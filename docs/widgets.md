@@ -248,11 +248,13 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
 - **Scroller** is a vertical ScrollView (part `viewport`) holding a horizontal one, whose content
   (part `content`) is at least as big as the viewport. Text in it does not wrap at the viewport's
   width, since the horizontal ScrollView lets the content be as wide as it likes. It hides the
-  ScrollViews' scroll indicators while an `m.HScrollBar` or `m.VScrollBar` is present. Scrolling
-  renders the Scroller and its scroll bars again, but not its children. `nativeScrollView` passes
-  props to the vertical ScrollView. Scroll bars look 16px thick, but they and their thumbs respond
-  to touches 44px across (`hitSlop`). Sticky components, planned for later, will need `Animated`,
-  since React Native has no `position: sticky`.
+  ScrollViews' scroll indicators when `scrollBars` is `'none'` or `'stumpy'`. While an
+  `m.HScrollBar` or `m.VScrollBar` is present, scrolling renders the Scroller and its scroll bars
+  again, but never its children. `nativeScrollView` passes props to the vertical ScrollView. An
+  adornment's content runs along its edge (a row on the top or bottom edge), so that a scroll bar
+  (`flexShrink: 1`) shrinks to the room left there. Scroll bars look 20px thick, but they and
+  their thumbs respond to touches 44px across (`hitSlop`). Sticky components, planned for later,
+  will need `Animated`, since React Native has no `position: sticky`.
 - **Slider:** a part `input` (44px tall, the adjustable control) holds a `track` with a `fill` up
   to the value, and a `thumb`. A touch on the input moves the thumb there, and dragging moves it
   on, in whole `step`s from `min` (`getSliderValue`).
@@ -326,8 +328,14 @@ Their contracts are in `layoutContracts.ts`; their head-neutral behavior and geo
   the scroll position. `adornments` are widgets drawn over the edges of the visible area, such as
   a title bar or a stumpy `m.HScrollBar`; each edge gets extra scroll room as thick as its
   thickest adornment, so that a 25px title bar lets the user scroll 25px further up. The scroll
-  bars show the enclosing Scroller's position (through `ScrollerContext`) unless given a `value`,
-  and while one is present, the Scroller hides the browser's scroll bars.
+  bars show the enclosing Scroller's position (through `ScrollerContext`) unless given a `value`.
+  The platform's scroll bars stay unless `scrollBars` is `'none'`, or `'stumpy'`, which is short
+  for `'none'` plus an `m.VScrollBar` at `right-bottom` and then an `m.HScrollBar` at
+  `bottom-right` after the other adornments (so the vertical one keeps the corner). A scroll bar is
+  as long as `computeScrollBarLength` says: its base thumb size is 5% of the visible size,
+  clamped to 16–40 device-independent pixels. The bar is no longer than the room left along its
+  edge; when it shrinks to fit, its thumb shrinks in proportion, even below 16px. Each adornment
+  is limited to that room.
 
 **How adornments stack** (decided without the user; see `layoutAdornments`). A place names an edge,
 then the end of that edge where its stack starts: `top-left`, `top-center`, `top-right`,
@@ -347,8 +355,8 @@ has the classes `h-Draggable h-separator` and the states of a Draggable (`horizo
 parts `viewport` (which scrolls; `htmlViewport` gives it attributes and a `ref`) and `adornment`;
 the viewport holds `content`, whose padding is the scroll room. The Scroller measures with
 `ResizeObserver` where it exists and after every render, and forwards the mouse wheel from its
-adornments to the viewport. Its root has the state `custom-scrollbars` while it hides the
-browser's scroll bars (on both axes, since CSS cannot hide one).
+adornments to the viewport. Its root has the state `hidden-scrollbars` while it hides the
+browser's scroll bars (on both axes, since CSS cannot hide one). Scroll bars are 20px thick.
 
 ## Lists, searchable selects, combo boxes and multiple choices
 

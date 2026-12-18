@@ -117,6 +117,18 @@ describe('T53 React Native layout widgets and Slider', () => {
         expect([getParent(vBar).style.right, getParent(vBar).style.bottom]).toEqual(['0px', '20px']);
     });
 
+    test('Regression_2026_12_AdornmentSpace: a narrow viewport leaves zero room past the corner', () => {
+        render(<c.Scroller scrollBars="stumpy" nativeScrollView={{ testID: 'viewport' }}>
+            <m.Span>Content</m.Span>
+        </c.Scroller>);
+        layOut(screen.getByTestId('viewport'), 10, 30);
+        const [vertical, horizontal] = screen.getAllByRole('scrollbar');
+        layOut(getParent(vertical), 20, 16);
+        expect(getParent(horizontal).style.maxWidth).toBe('0px');
+        expect(getParent(horizontal).style.flexDirection).toBe('row');
+        expect(getParent(vertical).style.flexDirection).toBe('column');
+    });
+
     test('HScrollBar: the thumb shows the visible part, dragging it scrolls, and the track pages', () => {
         const scrollX = holdValue(0);
         render(<c.Scroller scrollX={scrollX} nativeScrollView={{ testID: 'viewport' }}

@@ -1,6 +1,7 @@
 import {
-    layoutAdornments, m, reactive, ScrollerContext, storeScrollPosition, useScrollBar, useScrollBarCount,
-    type AdornmentPosition, type FullScrollBarProps, type FullScrollerProps, type ScrollAxis, type ScrollerInfo,
+    arePlatformScrollBarsHidden, getScrollerAdornments, layoutAdornments, m, reactive, ScrollerContext,
+    storeScrollPosition, useScrollBar, type AdornmentPosition, type FullScrollBarProps, type FullScrollerProps,
+    type ScrollAxis, type ScrollerInfo,
 } from '@holders/core/react';
 import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 
@@ -24,15 +25,14 @@ const noSize = { width: 0, height: 0 };
 /** A scrolling area. The root holds the part `viewport`, which scrolls, and the adornments (parts
  *  named `adornment`), which are drawn over the viewport's edges. The viewport holds the part
  *  `content`, whose padding is the extra scroll room that keeps the adornments from hiding the
- *  content. The root has the state `fill` or `fit`, and `custom-scrollbars` when an
- *  `m.HScrollBar` or `m.VScrollBar` is among the adornments, which hides the browser's scroll
- *  bars (on both axes, since CSS cannot hide one). */
+ *  content. The root has the state `fill` or `fit`, and `hidden-scrollbars` when `scrollBars` is
+ *  `'none'` or `'stumpy'`, which hides the browser's scroll bars (on both axes, since CSS cannot
+ *  hide one). */
 export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     const viewId = useId();
     const rootRef = useRef<HTMLDivElement>(null), viewRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null), adornmentRefs = useRef<Array<HTMLDivElement | null>>([]);
-    const adornments = p.adornments ?? [];
-    const [scrollBarCount, addScrollBar] = useScrollBarCount();
+    const adornments = getScrollerAdornments(p);
     const [measured, measureAgain] = useMeasurement(
         measure, unmeasured, () => [viewRef.current, contentRef.current, ...adornmentRefs.current]);
     const { positions, insets } = layoutAdornments(
@@ -52,8 +52,9 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
         }
     }, [wantedX, wantedY, padding]);
     useWheelForwarding(rootRef, viewRef);
-    const root = useWidgetStyle('Scroller', p, [p.sizing ?? 'fill', ...scrollBarCount ? ['custom-scrollbars'] : []]);
-    const info: ScrollerInfo = { x: measured.x, y: measured.y, viewId, addScrollBar, scrollTo };
+    const root = useWidgetStyle('Scroller', p,
+                                [p.sizing ?? 'fill', ...arePlatformScrollBarsHidden(p) ? ['hidden-scrollbars'] : []]);
+    const info: ScrollerInfo = { x: measured.x, y: measured.y, viewId, scrollTo };
     const html = p.htmlViewport;
     return (
         <ScrollerContext.Provider value={info}>
@@ -114,7 +115,8 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
 });
 
 /** A horizontal scroll bar: a track (the root) holding a thumb (an `m.Draggable` with the class
- *  `h-thumb`). As an adornment of a Scroller, it shows and changes the Scroller's position.
+ *  `h-thumb`). As an adornment of a Scroller, it shows and changes the Scroller's position. Its
+ *  default width is `computeScrollBarLength`'s, unless a theme or `style` sets one.
  *  Clicking the track scrolls by a page. It has the state `disabled` when there is nothing to
  *  scroll. */
 export const HScrollBar = reactive(function HScrollBar(p: FullScrollBarProps) {
@@ -137,8 +139,10 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     }, 0, () => [trackRef.current]);
     const thumb = bar.getThumb(trackLength);
     const root = useWidgetStyle(type, p, bar.canScroll ? undefined : ['disabled']);
+    const style = { '--h-scrollbar-length': `${bar.length}px`, ...root.style };
     return (
-        <div ref={trackRef} {...root} id={p.id} role="scrollbar" aria-controls={bar.viewId}
+        <div ref={trackRef} {...root} style={style}
+             id={p.id} role="scrollbar" aria-controls={bar.viewId}
              aria-label={horizontal ? 'Scroll horizontally' : 'Scroll vertically'}
              aria-orientation={horizontal ? 'horizontal' : 'vertical'} aria-valuenow={Math.round(bar.axis.position)}
              aria-valuemin={0} aria-valuemax={Math.max(0, Math.round(bar.axis.contentSize - bar.axis.viewSize))}
@@ -187,13 +191,19 @@ function useWheelForwarding(rootRef: RefObject<HTMLElement | null>, viewRef: Ref
 }
 
 /** The inline style that puts an adornment where `layoutAdornments` said, clear of the browser's
- *  scroll bars. */
+ *  scroll bars, and keeps it from reaching past the far end of its edge. */
 function getAdornmentStyle(position: AdornmentPosition, measured: ScrollerMeasurement): CSSProperties {
     const { fromX, x, fromY, y } = position, { barWidth, barHeight } = measured;
     return {
+        maxWidth: getMaxLength((fromX === 'center' ? 0 : x) + barWidth),
+        maxHeight: getMaxLength((fromY === 'center' ? 0 : y) + barHeight),
         left: fromX === 'left' ? x : fromX === 'center' ? `calc(50% + ${x - barWidth / 2}px)` : undefined,
         right: fromX === 'right' ? x + barWidth : undefined,
         top: fromY === 'top' ? y : fromY === 'center' ? `calc(50% + ${y - barHeight / 2}px)` : undefined,
         bottom: fromY === 'bottom' ? y + barHeight : undefined,
     };
+
+    function getMaxLength(taken: number): string {
+        return taken ? `calc(100% - ${taken}px)` : '100%';
+    }
 }

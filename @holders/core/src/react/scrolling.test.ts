@@ -3,7 +3,10 @@ import { describe, expect, test } from 'vitest';
 
 import { holdValue } from '../holders.js';
 import type { AdornmentPlace } from './layoutContracts.js';
-import { computeScrollThumb, layoutAdornments, useScrollBar, type AdornmentPosition } from './scrolling.js';
+import {
+    arePlatformScrollBarsHidden, computeScrollBarLength, computeScrollThumb, getScrollerAdornments, layoutAdornments,
+    useScrollBar, type AdornmentPosition,
+} from './scrolling.js';
 
 describe('T41 layoutAdornments', () => {
     test('adornments in the same place stack along their edge with a gap', () => {
@@ -57,7 +60,42 @@ describe('T42 computeScrollThumb', () => {
     });
 });
 
-describe('useScrollBar keys', () => {
+describe('T45 computeScrollBarLength', () => {
+    test('the thumb is 5% of the visible size, and the bar is that times the content over the view', () => {
+        expect(computeScrollBarLength({ position: 0, contentSize: 1200, viewSize: 600 })).toBe(60);
+    });
+
+    test('the thumb is at most 40px', () => {
+        expect(computeScrollBarLength({ position: 0, contentSize: 2000, viewSize: 1000 })).toBe(80);
+    });
+
+    test('the thumb is at least 16px; with nothing to scroll or no measurements, the bar is the thumb', () => {
+        expect(computeScrollBarLength({ position: 0, contentSize: 1000, viewSize: 200 })).toBe(80);
+        expect(computeScrollBarLength({ position: 0, contentSize: 600, viewSize: 800 })).toBe(40);
+        expect(computeScrollBarLength({ position: 0, contentSize: 0, viewSize: 0 })).toBe(16);
+    });
+});
+
+describe('T46 getScrollerAdornments', () => {
+    test('"stumpy" appends a vertical and then a horizontal scroll bar, and hides the platform\'s', () => {
+        const title = { at: 'top-left', content: 'Title' } as const;
+        const stumpy = getScrollerAdornments({ adornments: [title], scrollBars: 'stumpy' });
+        expect(stumpy.map(adornment => adornment.at)).toEqual(['top-left', 'right-bottom', 'bottom-right']);
+        expect(getScrollerAdornments({ adornments: [title] })).toEqual([title]);
+        const settings = [undefined, 'platform', 'none', 'stumpy'] as const;
+        expect(settings.map(scrollBars => arePlatformScrollBarsHidden({ scrollBars })))
+            .toEqual([false, false, true, true]);
+    });
+});
+
+describe('useScrollBar', () => {
+    test('Regression_2026_12_ProportionalThumb: a capped bar shrinks its thumb in proportion', () => {
+        const { result } = renderHook(() => useScrollBar('x', { contentSize: 10000, viewSize: 200 }));
+        expect(result.current.length).toBe(800);
+        expect(result.current.getThumb(800).length).toBe(16);
+        expect(result.current.getThumb(100)).toEqual({ start: 0, length: 2, perPixel: 100 });
+    });
+
     test('Regression_2026_12_R1: arrow, page, Home and End keys scroll a scroll bar', () => {
         const value = holdValue(100);
         const { result } = renderHook(() => useScrollBar('y', { value, contentSize: 1000, viewSize: 200 }));

@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, createElement, useContext, useEffect, useState } from 'react';
 
 import type { Holder } from '../holders.js';
-import type { AdornmentPlace, ScrollBarProps, ScrollerProps } from './layoutContracts.js';
+import type { AdornmentPlace, ScrollBarProps, ScrollerAdornment, ScrollerProps } from './layoutContracts.js';
+import { m } from './registry.js';
 
 // Head-neutral behavior and geometry of a Scroller, its adornments and its scroll bars.
 
@@ -17,9 +18,9 @@ export interface ScrollerInfo {
     x: ScrollAxis;
     y: ScrollAxis;
     scrollTo(axis: 'x' | 'y', position: number): void;
-    /** Tells the Scroller that a scroll bar of its own is present, so that it hides the
-     *  platform's scroll bars. Returns a function that undoes it. */
-    addScrollBar(): () => void;
+    /** Registers a scroll bar so heads such as React Native can update it while scrolling.
+     *  Returns a function that unregisters it. */
+    addScrollBar?(): () => void;
     /** The id of the element that scrolls, for `aria-controls`. */
     viewId?: string;
 }
@@ -27,8 +28,24 @@ export interface ScrollerInfo {
 /** Connects a Scroller's descendants to its dimensions and scrolling controls. */
 export const ScrollerContext = createContext<ScrollerInfo | undefined>(undefined);
 
-/** Counts the scroll bars that register with a Scroller (`ScrollerInfo.addScrollBar`), so that
- *  it hides the platform's scroll bars while there are any. */
+/** Gets a Scroller's adornments: `p.adornments`, followed by the stumpy scroll bars if
+ *  `p.scrollBars` is `'stumpy'`. */
+export function getScrollerAdornments(p: ScrollerProps): readonly ScrollerAdornment[] {
+    const adornments = p.adornments ?? [];
+    return p.scrollBars !== 'stumpy' ? adornments : [
+        ...adornments,
+        { key: 'stumpy-v', at: 'right-bottom', content: createElement(m.VScrollBar) },
+        { key: 'stumpy-h', at: 'bottom-right', content: createElement(m.HScrollBar) },
+    ];
+}
+
+/** Reports whether a Scroller hides the platform's scroll bars (`scrollBars` is `'none'` or
+ *  `'stumpy'`). */
+export function arePlatformScrollBarsHidden(p: ScrollerProps): boolean {
+    return (p.scrollBars ?? 'platform') !== 'platform';
+}
+
+/** Counts the scroll bars that register with a Scroller (`ScrollerInfo.addScrollBar`). */
 export function useScrollBarCount() {
     const [count, setCount] = useState(0);
     const [addScrollBar] = useState(() => () => {
@@ -50,6 +67,8 @@ export interface ScrollBarState {
     /** The scroll position, in a holder whose `set` scrolls, within the scrollable range. */
     value: Holder<number>;
     axis: ScrollAxis;
+    /** The scroll bar's length in pixels (see `computeScrollBarLength`). */
+    length: number;
     /** Whether the content is larger than the visible part. */
     canScroll: boolean;
     /** The id of the element that scrolls, if the scroll bar belongs to a Scroller. */
@@ -64,8 +83,7 @@ export interface ScrollBarState {
 }
 
 /** Head-neutral behavior of a scroll bar for the `x` or `y` axis. Without a `value` prop, the
- *  scroll bar shows and changes the enclosing Scroller's position, and tells the Scroller to
- *  hide the platform's scroll bars. */
+ *  scroll bar shows and changes the enclosing Scroller's position. */
 export function useScrollBar(axisName: 'x' | 'y', p: ScrollBarProps): ScrollBarState {
     const scroller = useContext(ScrollerContext);
     const addScrollBar = p.value ? undefined : scroller?.addScrollBar;
@@ -89,8 +107,9 @@ export function useScrollBar(axisName: 'x' | 'y', p: ScrollBarProps): ScrollBarS
     };
     const scrollByPages = (pages: number) => value.set(position + pages * 0.9 * axis.viewSize);
     return {
-        value, axis, canScroll: range > 0, viewId: p.value ? undefined : scroller?.viewId, scrollByPages,
-        getThumb: trackLength => computeScrollThumb(trackLength, axis),
+        value, axis, length: computeScrollBarLength(axis), canScroll: range > 0,
+        viewId: p.value ? undefined : scroller?.viewId, scrollByPages,
+        getThumb: trackLength => computeScrollThumb(trackLength, axis, 0),
         onKey(key: string) {
             const lineKeys = axisName === 'x' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
             const lines = key === lineKeys[0] ? -1 : key === lineKeys[1] ? 1 : 0;
@@ -116,9 +135,19 @@ export interface ScrollThumb {
     perPixel: number;
 }
 
+/** Computes a scroll bar's preferred length: a base thumb size of 5% of the visible size,
+ *  clamped to 16–40 device-independent pixels, times the content size over the visible size.
+ *  The head caps the bar at the room left along its edge, shrinking the thumb in proportion.
+ *  When there is nothing to scroll, the bar is as long as the base thumb size. */
+export function computeScrollBarLength(axis: ScrollAxis): number {
+    const thumb = Math.min(40, Math.max(16, 0.05 * axis.viewSize));
+    return axis.contentSize > axis.viewSize && axis.viewSize > 0 ? thumb * axis.contentSize / axis.viewSize : thumb;
+}
+
 /** Computes where a scroll bar's thumb goes: its length is the track's length in proportion to
  *  the visible part of the content, but at least `minLength`; it fills the track if there is
- *  nothing to scroll. */
+ *  nothing to scroll. Scroll bar widgets pass zero for `minLength` so that a capped bar's thumb
+ *  shrinks in proportion. */
 export function computeScrollThumb(trackLength: number, axis: ScrollAxis, minLength = 20): ScrollThumb {
     const range = axis.contentSize - axis.viewSize;
     if (range <= 0 || trackLength <= 0) {
@@ -206,7 +235,7 @@ export function layoutAdornments(boxes: readonly AdornmentBox[], gap: number): A
     // The adornment's size along its edge
     function getLength(i: number): number {
         const box = boxes[i];
-        return isAcross(box.at) ? box.width : box.height;
+        return isOnTopOrBottom(box.at) ? box.width : box.height;
     }
 }
 
@@ -214,14 +243,14 @@ function getEdge(at: AdornmentPlace): Edge {
     return at.slice(0, at.indexOf('-')) as Edge;
 }
 
-/** Whether the place is on the top or bottom edge, so that its stack runs across the area. */
-function isAcross(at: AdornmentPlace): boolean {
+/** Reports whether the place is on the top or bottom edge, so its stack runs across the area. */
+export function isOnTopOrBottom(at: AdornmentPlace): boolean {
     return at.startsWith('top') || at.startsWith('bottom');
 }
 
 /** The adornment's size away from its edge. */
 function getThickness(box: AdornmentBox): number {
-    return isAcross(box.at) ? box.height : box.width;
+    return isOnTopOrBottom(box.at) ? box.height : box.width;
 }
 
 function sumOf(indexes: readonly number[], getValue: (i: number) => number): number {

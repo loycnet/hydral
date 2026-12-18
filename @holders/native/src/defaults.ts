@@ -302,15 +302,16 @@ export const defaultSheet: StyleSheet = {
         '&:fill': { flex: '1 1 0' },
         '&:fit': { flex: '0 1 auto' },
         '& > viewport': { flex: '1 1 auto' },
-        // An adornment, such as a scroll bar 100px long, shrinks to fit a smaller Scroller
+        // Scroller limits an adornment's size to the room left along its edge, once measured
         '& > adornment': { position: 'absolute', zIndex: 1, maxWidth: '100%', maxHeight: '100%' },
     },
+    // Their lengths are inline styles, from computeScrollBarLength, and they shrink to fit
     'HScrollBar, VScrollBar': {
-        backgroundColor: field, border: `1px solid ${line}`, borderRadius: 4,
+        flexShrink: 1, backgroundColor: field, border: `1px solid ${line}`, borderRadius: 4,
         '& > .thumb': { position: 'absolute', backgroundColor: line, borderRadius: 3 },
         '& > .thumb:dragging': { backgroundColor: muted },
         '&:disabled > .thumb': { display: 'none' },
     },
-    HScrollBar: { width: 100, height: 16, '& > .thumb': { top: 1, bottom: 1 } },
-    VScrollBar: { width: 16, height: 100, '& > .thumb': { left: 1, right: 1 } },
+    HScrollBar: { height: 20, '& > .thumb': { top: 1, bottom: 1 } },
+    VScrollBar: { width: 20, '& > .thumb': { left: 1, right: 1 } },
 };

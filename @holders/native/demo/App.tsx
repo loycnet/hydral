@@ -57,8 +57,7 @@ export default function App() {
                 <e.Slider label="Level" value={level} step={5} unit="%"/>
                 <c.FlexCol style={{ height: 240 }}>
                     <c.SplitPane left={{ size: 200, minSize: 80 }}>
-                        <c.Scroller adornments={[{ at: 'bottom-right', content: <m.HScrollBar/> },
-                                                 { at: 'right-bottom', content: <m.VScrollBar/> }]}>
+                        <c.Scroller scrollBars="stumpy">
                             <Grid/>
                         </c.Scroller>
                         <c.SplitPane top={{ size: 100 }} bottom={{ size: 160 }}>

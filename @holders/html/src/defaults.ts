@@ -218,17 +218,15 @@ export const defaultSheet: StyleSheet = {
             extends: [box], flexDirection: 'column', flex: '1 1 auto', overflow: 'auto',
             overscrollBehavior: 'contain', scrollbarGutter: 'stable',
         },
-        '&:custom-scrollbars > viewport': { scrollbarWidth: 'none' },
+        '&:hidden-scrollbars > viewport': { scrollbarWidth: 'none' },
         // `fit-content` lets text wrap, yet grows to fit content that cannot wrap, so that the
         // padding (the adornments' scroll room) follows the content on every side
         '& > viewport > content': {
             extends: [box], flexDirection: 'column', flex: '1 0 auto', width: 'fit-content', minWidth: '100%',
         },
-        // An adornment, such as a scroll bar 100px long, shrinks to fit a smaller Scroller
-        '& > adornment': {
-            extends: [box], flexDirection: 'column', position: 'absolute', zIndex: 1, maxWidth: '100%',
-            maxHeight: '100%',
-        },
+        // An adornment shrinks to fit the room left along its edge (its inline maxWidth and
+        // maxHeight): a VScrollBar as a flex item, an HScrollBar through its maxWidth
+        '& > adornment': { extends: [box], flexDirection: 'column', position: 'absolute', zIndex: 1 },
     },
     'HScrollBar, VScrollBar': {
         extends: [box], maxWidth: '100%', backgroundColor: field, border: `1px solid ${line}`, borderRadius: 3,
@@ -236,8 +234,9 @@ export const defaultSheet: StyleSheet = {
         '& > thumb:hover, & > thumb:dragging': { backgroundColor: muted },
         '&:disabled > thumb': { visibility: 'hidden' },
     },
-    HScrollBar: { width: 100, height: 12, '& > thumb': { top: 1, bottom: 1 } },
-    VScrollBar: { width: 12, height: 100, '& > thumb': { left: 1, right: 1 } },
+    // The CSS variable lets themes override the preferred length from computeScrollBarLength
+    HScrollBar: { width: 'var(--h-scrollbar-length)', height: 20, '& > thumb': { top: 1, bottom: 1 } },
+    VScrollBar: { width: 20, height: 'var(--h-scrollbar-length)', '& > thumb': { left: 1, right: 1 } },
     GroupBox: {
         extends: [box], flexDirection: 'column', gap: 8, margin: 0, padding: '4px 10px 10px',
         border: `1px solid ${line}`, borderRadius: 3, color: text,

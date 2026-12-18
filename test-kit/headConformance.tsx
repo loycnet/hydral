@@ -527,6 +527,12 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect([scrollY.get(), bars[1].getAttribute('aria-valuenow')]).toEqual([70, '70']);
         });
 
+        test('Scroller with scrollBars="stumpy" adds a vertical and then a horizontal scroll bar', () => {
+            render(<c.Scroller scrollBars="stumpy"><span>Content</span></c.Scroller>);
+            expect(screen.getAllByRole('scrollbar').map(bar => bar.getAttribute('aria-orientation')))
+                .toEqual(['vertical', 'horizontal']);
+        });
+
         test('GroupBox is a group named by its title', () => {
             render(<c.GroupBox title="Pump"><e.TextBox label="Model" value={holdValue('X')}/></c.GroupBox>);
             expect(within(screen.getByRole('group', { name: 'Pump' })).getByLabelText('Model')).toBeTruthy();

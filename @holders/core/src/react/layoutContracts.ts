@@ -96,9 +96,15 @@ export interface ScrollerProps extends WidgetProps {
     scrollY?: Holder<number>;
     /** Widgets drawn over the edges of the visible area (see `AdornmentPlace`). Each edge gets
      *  extra scroll room as thick as the adornments on it, so that they never hide content for
-     *  good: e.g. a 25px title bar at the top lets the user scroll up 25px further. When an
-     *  `m.HScrollBar` or `m.VScrollBar` is among them, the Scroller hides its own scroll bars. */
+     *  good: e.g. a 25px title bar at the top lets the user scroll up 25px further. An
+     *  `m.HScrollBar` or `m.VScrollBar` among them does not hide the platform's scroll bars; use
+     *  `scrollBars="none"` for that. */
     adornments?: readonly ScrollerAdornment[];
+    /** Which scroll bars to show: the platform's (the default), none, or `'stumpy'`, which is
+     *  short for `'none'` plus two adornments after `adornments`: an `m.VScrollBar` at
+     *  `right-bottom`, then an `m.HScrollBar` at `bottom-right`, so the vertical one keeps the
+     *  corner. */
+    scrollBars?: 'platform' | 'none' | 'stumpy';
     /** Space in pixels between adornments, and between two stacks that meet at a corner
      *  (default 4). */
     gap?: number;
