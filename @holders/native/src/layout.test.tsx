@@ -137,8 +137,8 @@ describe('T53 React Native layout widgets and Slider', () => {
         </c.Scroller>);
         layOut(screen.getByTestId('viewport'), 400, 300);
         layOutContent(screen.getByText('Content'), 1000, 300);
-        const track = screen.getByRole('scrollbar');
-        layOut(track, 100, 16);
+        const track = screen.getByRole('scrollbar').children[1] as HTMLElement;
+        layOut(track, 100, 20);
         const thumb = track.firstElementChild as HTMLElement;
         expect([thumb.style.left, thumb.style.width]).toEqual(['0px', '40px']);
         drag(thumb, [10, 0], [20, 0]); // 600px of scrolling over 60px of track
@@ -146,6 +146,25 @@ describe('T53 React Native layout widgets and Slider', () => {
         fireEvent.mouseDown(track, { button: 0, buttons: 1, clientX: 90 });
         fireEvent.mouseUp(track);
         expect(scrollX.get()).toBe(460);
+    });
+
+    test('T49 a scroll bar\'s arrows scroll 40px when pressed, and repeat while held', () => {
+        vi.useFakeTimers();
+        try {
+            const value = holdValue(100);
+            render(<m.VScrollBar value={value} contentSize={1000} viewSize={200}/>);
+            const [up, , down] = screen.getByRole('scrollbar').children;
+            fireEvent.mouseDown(up, { button: 0, buttons: 1 });
+            fireEvent.mouseUp(up);
+            expect(value.get()).toBe(60);
+            fireEvent.mouseDown(down, { button: 0, buttons: 1 });
+            act(() => vi.advanceTimersByTime(400 + 2 * 50)); // a delay, then two repetitions
+            fireEvent.mouseUp(down);
+            act(() => vi.advanceTimersByTime(500));
+            expect(value.get()).toBe(60 + 4 * 40);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     test('Scroller: scrollY follows scrolling and scrolls when changed; scrolling without scroll bars '

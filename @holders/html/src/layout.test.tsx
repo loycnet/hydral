@@ -1,6 +1,6 @@
 import { holdValue } from '@holders/core';
 import { c, installHead, m } from '@holders/core/react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { htmlHead } from './head.js';
@@ -61,7 +61,7 @@ describe('T44 HTML layout widgets', () => {
     test('HScrollBar: the thumb shows the visible part, dragging it scrolls, and the track pages', () => {
         const viewport: Partial<Record<Metric, number>> = { clientWidth: 400, scrollWidth: 1000 };
         mockLayout((element, metric) => element.classList.contains('h-viewport') ? viewport[metric] ?? 0
-            : element.classList.contains('h-HScrollBar') && metric === 'clientWidth' ? 100 : 0);
+            : element.classList.contains('h-track') && metric === 'clientWidth' ? 100 : 0);
         const scrollX = holdValue(0);
         const { container } = render(<c.Scroller sizing="fit" scrollX={scrollX}
                                                  adornments={[{ at: 'bottom-left', content: <m.HScrollBar/> }]}>
@@ -73,22 +73,43 @@ describe('T44 HTML layout widgets', () => {
         fireEvent.pointerMove(thumb, { clientX: 20, clientY: 0 }); // 600px of scrolling over 60px of track
         fireEvent.pointerUp(thumb);
         expect([scrollX.get(), thumb.style.left]).toEqual([100, '10px']);
-        fireEvent.pointerDown(screen.getByRole('scrollbar'), { button: 0, clientX: 90, clientY: 0 });
+        fireEvent.pointerDown(container.querySelector('.h-track')!, { button: 0, clientX: 90, clientY: 0 });
         expect(scrollX.get()).toBe(460);
     });
 
     test('Regression_2026_12_ScrollBarDimensions: an explicit value still inherits Scroller dimensions', () => {
         const viewport: Partial<Record<Metric, number>> = { clientWidth: 400, scrollWidth: 1000 };
         mockLayout((element, metric) => element.classList.contains('h-viewport') ? viewport[metric] ?? 0
-            : element.classList.contains('h-HScrollBar') && metric === 'clientWidth' ? 100 : 0);
+            : element.classList.contains('h-track') && metric === 'clientWidth' ? 100 : 0);
         const value = holdValue(100);
         const { container } = render(<c.Scroller adornments={[
             { at: 'bottom-right', content: <m.HScrollBar value={value}/> },
         ]}>Content</c.Scroller>);
         const thumb = container.querySelector<HTMLElement>('.h-thumb')!;
         expect([thumb.style.left, thumb.style.width]).toEqual(['10px', '40px']);
-        fireEvent.pointerDown(screen.getByRole('scrollbar'), { button: 0, clientX: 90 });
+        fireEvent.pointerDown(container.querySelector('.h-track')!, { button: 0, clientX: 90 });
         expect(value.get()).toBe(460);
+    });
+
+    test('T49 a scroll bar\'s arrows scroll 40px when pressed, and repeat while held', () => {
+        vi.useFakeTimers();
+        const capture = vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
+        try {
+            const value = holdValue(100);
+            const { container } = render(<m.VScrollBar value={value} contentSize={1000} viewSize={200}/>);
+            const [up, down] = ['.h-start-arrow', '.h-end-arrow'].map(name => container.querySelector(name)!);
+            fireEvent.pointerDown(up, { button: 0 });
+            fireEvent.pointerUp(up);
+            expect(value.get()).toBe(60);
+            fireEvent.pointerDown(down, { button: 0 });
+            act(() => vi.advanceTimersByTime(400 + 2 * 50)); // a delay, then two repetitions
+            fireEvent.pointerUp(down);
+            act(() => vi.advanceTimersByTime(500));
+            expect(value.get()).toBe(60 + 4 * 40);
+        } finally {
+            capture.mockRestore();
+            vi.useRealTimers();
+        }
     });
 
     test('Draggable captures the pointer, and has the states of its axis and of dragging', () => {

@@ -8,6 +8,7 @@ export * from './messageBox.js';
 export * from './navigation.js';
 export * from './dragging.js';
 export type * from './layoutContracts.js';
+export * from './repeating.js';
 export * from './scrolling.js';
 export * from './splitting.js';
 export * from './lists.js';

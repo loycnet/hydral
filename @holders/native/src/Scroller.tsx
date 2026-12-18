@@ -1,12 +1,12 @@
 import {
     arePlatformScrollBarsHidden, getScrollerAdornments, isOnTopOrBottom, layoutAdornments, m, mergeRefs, reactive,
-    ScrollerContext, storeScrollPosition, useScrollBar, useScrollBarCount, type AdornmentPlace, type AdornmentPosition,
-    type FullScrollBarProps, type FullScrollerProps, type ScrollerInfo,
+    ScrollerContext, storeScrollPosition, useRepeatWhileHeld, useScrollBar, useScrollBarCount, type AdornmentPlace,
+    type AdornmentPosition, type FullScrollBarProps, type FullScrollerProps, type HeldRepeater, type ScrollerInfo,
 } from '@holders/core/react';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 
-import { touchSize } from './defaults.js';
+import { scrollBarThickness, touchSize } from './defaults.js';
 import { getLength, noSize, useLayoutSizes, type Size } from './measuring.js';
 import { useWidgetStyle } from './styling.js';
 import { getStepActions } from './touch.js';
@@ -108,12 +108,13 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     }
 });
 
-/** A horizontal scroll bar: a track (the root) holding a thumb (an `m.Draggable` with the class
- *  `thumb`). As an adornment of a Scroller, it shows and changes the Scroller's position. A touch
- *  on the track scrolls by a page, and so do the screen reader's increment and decrement actions.
- *  Thin as it looks, the track and the thumb respond to touches 44 pixels across. Its length is
- *  `computeScrollBarLength`'s, unless `style` sets one. It has the state `disabled` when there is
- *  nothing to scroll. */
+/** A horizontal scroll bar: the parts `start-arrow`, `track` and `end-arrow`, in a row. The track
+ *  holds a thumb (an `m.Draggable` with the class `thumb`), and each arrow holds a `glyph`. As an
+ *  adornment of a Scroller, it shows and changes the Scroller's position. A touch on the track
+ *  scrolls by a page, and so do the screen reader's increment and decrement actions. Pressing an
+ *  arrow scrolls 40px and repeats while held. The track, thumb and arrows respond to touches 44
+ *  pixels across. The bar's length is `computeScrollBarLength`'s plus the arrows, unless `style`
+ *  sets one. It has the state `disabled` when there is nothing to scroll. */
 export const HScrollBar = reactive(function HScrollBar(p: FullScrollBarProps) {
     return renderScrollBar('HScrollBar', 'x', p);
 });
@@ -127,34 +128,53 @@ export const VScrollBar = reactive(function VScrollBar(p: FullScrollBarProps) {
 function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProps) {
     const horizontal = axisName === 'x';
     const bar = useScrollBar(axisName, p);
-    const [sizes, onLayoutOf] = useLayoutSizes();
+    const [sizes, onLayoutOf] = useLayoutSizes(); // of the track
     const thumb = bar.getThumb(getLength(sizes[0], horizontal));
-    const root = useWidgetStyle(type, p, bar.canScroll ? undefined : ['disabled']);
+    const back = useRepeatWhileHeld(() => bar.scrollByLines(-1));
+    const forward = useRepeatWhileHeld(() => bar.scrollByLines(1));
+    const root = useWidgetStyle(type, p, bar.canScroll ? undefined : ['disabled']), track = root.part('track');
     const slop = Math.max(0, (touchSize - getLength(sizes[0], !horizontal)) / 2);
     const hitSlop = horizontal ? { top: slop, bottom: slop } : { left: slop, right: slop };
+    const length = bar.length + 2 * scrollBarThickness;
     return (
-        <View nativeID={p.id} style={[{ [horizontal ? 'width' : 'height']: bar.length }, root.view]}
-              hitSlop={hitSlop} onLayout={onLayoutOf(0)} role="scrollbar"
+        <View nativeID={p.id} style={[{ [horizontal ? 'width' : 'height']: length }, root.view]} role="scrollbar"
               aria-label={horizontal ? 'Scroll horizontally' : 'Scroll vertically'}
               aria-valuenow={Math.round(bar.axis.position)} aria-valuemin={0}
               aria-valuemax={Math.max(0, Math.round(bar.axis.contentSize - bar.axis.viewSize))}
-              {...getStepActions(steps => bar.scrollByPages(steps))}
-              onStartShouldSetResponder={() => bar.canScroll}
-              onResponderGrant={e => {
-                  const at = horizontal ? e.nativeEvent.locationX : e.nativeEvent.locationY;
-                  bar.scrollByPages(at < thumb.start ? -1 : 1);
-              }}>
-            {root.provideToView(
-                <m.Draggable className="thumb"
-                             {...horizontal ? { xValue: bar.value, xPerPixel: thumb.perPixel }
-                                            : { yValue: bar.value, yPerPixel: thumb.perPixel }}
-                             nativeView={{
-                                 hitSlop,
-                                 style: horizontal ? { left: thumb.start, width: thumb.length }
-                                                   : { top: thumb.start, height: thumb.length },
-                             }}/>)}
+              {...getStepActions(steps => bar.scrollByPages(steps))}>
+            {renderArrow('start-arrow', back)}
+            <View style={track.view} hitSlop={hitSlop} onLayout={onLayoutOf(0)}
+                  onStartShouldSetResponder={() => bar.canScroll}
+                  onResponderGrant={e => {
+                      const at = horizontal ? e.nativeEvent.locationX : e.nativeEvent.locationY;
+                      bar.scrollByPages(at < thumb.start ? -1 : 1);
+                  }}>
+                {track.provideToView(
+                    <m.Draggable className="thumb"
+                                 {...horizontal ? { xValue: bar.value, xPerPixel: thumb.perPixel }
+                                                : { yValue: bar.value, yPerPixel: thumb.perPixel }}
+                                 nativeView={{
+                                     hitSlop,
+                                     style: horizontal ? { left: thumb.start, width: thumb.length }
+                                                       : { top: thumb.start, height: thumb.length },
+                                 }}/>)}
+            </View>
+            {renderArrow('end-arrow', forward)}
         </View>
     );
+
+    // The arrows are hidden from screen readers, which use the scroll bar's actions instead. They
+    // respond to touches 44 pixels across.
+    function renderArrow(name: string, repeater: HeldRepeater) {
+        const arrow = root.part(name), arrowSlop = (touchSize - scrollBarThickness) / 2;
+        return (
+            <View style={arrow.view} hitSlop={arrowSlop} aria-hidden
+                  onStartShouldSetResponder={() => bar.canScroll} onResponderGrant={repeater.start}
+                  onResponderRelease={repeater.stop} onResponderTerminate={repeater.stop}>
+                <View style={arrow.part('glyph').view}/>
+            </View>
+        );
+    }
 }
 
 /** The inline style that puts an adornment where `layoutAdornments` said, in a viewport of the

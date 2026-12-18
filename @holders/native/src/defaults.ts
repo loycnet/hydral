@@ -1,4 +1,4 @@
-import type { StyleSheet } from '@holders/core/css';
+import { getTriangleStyle, type StyleSheet } from '@holders/core/css';
 import { spanTagSheet } from '@holders/core/react';
 import { Platform } from 'react-native';
 
@@ -23,6 +23,8 @@ const error = 'var(--h-error, #c4221b)';
 const warning = 'var(--h-warning, #9a6700)';
 /** The minimum width or height of a comfortable touch target, in pixels. */
 export const touchSize = 44;
+/** The thickness of HScrollBar and VScrollBar, and the size of their arrows. */
+export const scrollBarThickness = 20;
 
 /** Defines the native widgets' colors, parts and touch sizes. Themes override these rules. */
 export const defaultSheet: StyleSheet = {
@@ -305,13 +307,28 @@ export const defaultSheet: StyleSheet = {
         // Scroller limits an adornment's size to the room left along its edge, once measured
         '& > adornment': { position: 'absolute', zIndex: 1, maxWidth: '100%', maxHeight: '100%' },
     },
-    // Their lengths are inline styles, from computeScrollBarLength, and they shrink to fit
+    // Their lengths are inline styles, from computeScrollBarLength plus the arrows, and they
+    // shrink to fit, which shrinks the track. The arrows respond to touches as squares as thick
+    // as the bar (and more), but draw only their glyphs.
     'HScrollBar, VScrollBar': {
-        flexShrink: 1, backgroundColor: field, border: `1px solid ${line}`, borderRadius: 4,
-        '& > .thumb': { position: 'absolute', backgroundColor: line, borderRadius: 3 },
-        '& > .thumb:dragging': { backgroundColor: muted },
-        '&:disabled > .thumb': { display: 'none' },
+        flexShrink: 1,
+        '& > track': { flex: '1 1 0', backgroundColor: field, border: `1px solid ${line}`, borderRadius: 4 },
+        '& > track > .thumb': { position: 'absolute', backgroundColor: line, borderRadius: 3 },
+        '& > track > .thumb:dragging': { backgroundColor: muted },
+        '&:disabled > track > .thumb': { display: 'none' },
+        '& > start-arrow, & > end-arrow': {
+            width: scrollBarThickness, height: scrollBarThickness, alignItems: 'center', justifyContent: 'center',
+        },
+        '&:disabled > start-arrow, &:disabled > end-arrow': { opacity: 0.4 },
     },
-    HScrollBar: { height: 20, '& > .thumb': { top: 1, bottom: 1 } },
-    VScrollBar: { width: 20, '& > .thumb': { left: 1, right: 1 } },
+    HScrollBar: {
+        flexDirection: 'row', height: scrollBarThickness, '& > track > .thumb': { top: 1, bottom: 1 },
+        '& > start-arrow > glyph': getTriangleStyle('left', muted),
+        '& > end-arrow > glyph': getTriangleStyle('right', muted),
+    },
+    VScrollBar: {
+        width: scrollBarThickness, '& > track > .thumb': { left: 1, right: 1 },
+        '& > start-arrow > glyph': getTriangleStyle('up', muted),
+        '& > end-arrow > glyph': getTriangleStyle('down', muted),
+    },
 };

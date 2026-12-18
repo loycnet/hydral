@@ -252,8 +252,8 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
   `m.HScrollBar` or `m.VScrollBar` is present, scrolling renders the Scroller and its scroll bars
   again, but never its children. `nativeScrollView` passes props to the vertical ScrollView. An
   adornment's content runs along its edge (a row on the top or bottom edge), so that a scroll bar
-  (`flexShrink: 1`) shrinks to the room left there. Scroll bars look 20px thick, but they and
-  their thumbs respond to touches 44px across (`hitSlop`). Sticky components, planned for later,
+  (`flexShrink: 1`) shrinks to the room left there. Scroll bars look 20px thick, but their
+  tracks, thumbs and arrows respond to touches 44px across (`hitSlop`). Sticky components, planned for later,
   will need `Animated`, since React Native has no `position: sticky`.
 - **Slider:** a part `input` (44px tall, the adjustable control) holds a `track` with a `fill` up
   to the value, and a `thumb`. A touch on the input moves the thumb there, and dragging moves it
@@ -331,11 +331,15 @@ Their contracts are in `layoutContracts.ts`; their head-neutral behavior and geo
   bars show the enclosing Scroller's position (through `ScrollerContext`) unless given a `value`.
   The platform's scroll bars stay unless `scrollBars` is `'none'`, or `'stumpy'`, which is short
   for `'none'` plus an `m.VScrollBar` at `right-bottom` and then an `m.HScrollBar` at
-  `bottom-right` after the other adornments (so the vertical one keeps the corner). A scroll bar is
-  as long as `computeScrollBarLength` says: its base thumb size is 5% of the visible size,
-  clamped to 16–40 device-independent pixels. The bar is no longer than the room left along its
-  edge; when it shrinks to fit, its thumb shrinks in proportion, even below 16px. Each adornment
-  is limited to that room.
+  `bottom-right` after the other adornments (so the vertical one keeps the corner). A scroll bar
+  has an arrow at each end and a track between them. The track is as long as
+  `computeScrollBarLength` says: its base thumb size is 5% of the visible size, clamped to 16–40
+  device-independent pixels. The bar is no longer than the room left along its edge; when it
+  shrinks to fit, the track shrinks and its thumb shrinks in proportion, even below 16px, while
+  the arrows keep their size. Each adornment is limited to that room. Pressing an arrow scrolls
+  40px (`scrollByLines`), and again after 400ms and then every 50ms while it is held
+  (`useRepeatWhileHeld`). The arrows hit-test as squares as thick as the bar but draw only a
+  triangle (`getTriangleStyle` in `@holders/core/css`), and screen readers do not see them.
 
 **How adornments stack** (decided without the user; see `layoutAdornments`). A place names an edge,
 then the end of that edge where its stack starts: `top-left`, `top-center`, `top-right`,
@@ -356,7 +360,9 @@ parts `viewport` (which scrolls; `htmlViewport` gives it attributes and a `ref`)
 the viewport holds `content`, whose padding is the scroll room. The Scroller measures with
 `ResizeObserver` where it exists and after every render, and forwards the mouse wheel from its
 adornments to the viewport. Its root has the state `hidden-scrollbars` while it hides the
-browser's scroll bars (on both axes, since CSS cannot hide one). Scroll bars are 20px thick.
+browser's scroll bars (on both axes, since CSS cannot hide one). Scroll bars are 20px thick; their
+parts are `start-arrow`, `track` (holding the thumb) and `end-arrow`, and each arrow holds a
+`glyph`. The track's length is the CSS variable `--h-scrollbar-length`, which a theme can set.
 
 ## Lists, searchable selects, combo boxes and multiple choices
 

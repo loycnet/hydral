@@ -1,7 +1,7 @@
 import {
     arePlatformScrollBarsHidden, getScrollerAdornments, layoutAdornments, m, reactive, ScrollerContext,
-    storeScrollPosition, useScrollBar, type AdornmentPosition, type FullScrollBarProps, type FullScrollerProps,
-    type ScrollAxis, type ScrollerInfo,
+    storeScrollPosition, useRepeatWhileHeld, useScrollBar, type AdornmentPosition, type FullScrollBarProps,
+    type FullScrollerProps, type HeldRepeater, type ScrollAxis, type ScrollerInfo,
 } from '@holders/core/react';
 import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 
@@ -114,11 +114,13 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     }
 });
 
-/** A horizontal scroll bar: a track (the root) holding a thumb (an `m.Draggable` with the class
- *  `h-thumb`). As an adornment of a Scroller, it shows and changes the Scroller's position. Its
- *  default width is `computeScrollBarLength`'s, unless a theme or `style` sets one.
- *  Clicking the track scrolls by a page. It has the state `disabled` when there is nothing to
- *  scroll. */
+/** A horizontal scroll bar: the parts `start-arrow`, `track` and `end-arrow`, in a row. The
+ *  track holds a thumb (an `m.Draggable` with the class `h-thumb`), and each arrow holds a
+ *  `glyph`. As an adornment of a Scroller, it shows and changes the Scroller's position. The
+ *  track's default width is `computeScrollBarLength`'s (the CSS variable `--h-scrollbar-length`),
+ *  unless a theme or `style` sets one. Clicking the track scrolls by a page; pressing an arrow
+ *  scrolls 40px, and again and again while held. It has the state `disabled` when there is nothing
+ *  to scroll. */
 export const HScrollBar = reactive(function HScrollBar(p: FullScrollBarProps) {
     return renderScrollBar('HScrollBar', 'x', p);
 });
@@ -138,11 +140,12 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
         return !track ? 0 : horizontal ? track.clientWidth : track.clientHeight;
     }, 0, () => [trackRef.current]);
     const thumb = bar.getThumb(trackLength);
+    const back = useRepeatWhileHeld(() => bar.scrollByLines(-1));
+    const forward = useRepeatWhileHeld(() => bar.scrollByLines(1));
     const root = useWidgetStyle(type, p, bar.canScroll ? undefined : ['disabled']);
     const style = { '--h-scrollbar-length': `${bar.length}px`, ...root.style };
     return (
-        <div ref={trackRef} {...root} style={style}
-             id={p.id} role="scrollbar" aria-controls={bar.viewId}
+        <div {...root} style={style} id={p.id} role="scrollbar" aria-controls={bar.viewId}
              aria-label={horizontal ? 'Scroll horizontally' : 'Scroll vertically'}
              aria-orientation={horizontal ? 'horizontal' : 'vertical'} aria-valuenow={Math.round(bar.axis.position)}
              aria-valuemin={0} aria-valuemax={Math.max(0, Math.round(bar.axis.contentSize - bar.axis.viewSize))}
@@ -150,21 +153,43 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
              onKeyDown={e => {
                  if (bar.onKey(e.key))
                      e.preventDefault();
-             }}
-             onPointerDown={e => {
-                 if (e.button === 0 && e.target === e.currentTarget) {
-                     const track = e.currentTarget.getBoundingClientRect();
-                     const at = horizontal ? e.clientX - track.left : e.clientY - track.top;
-                     bar.scrollByPages(at < thumb.start ? -1 : 1);
-                 }
              }}>
-            <m.Draggable className={partClass('thumb')}
-                         {...horizontal ? { xValue: bar.value, xPerPixel: thumb.perPixel }
-                                        : { yValue: bar.value, yPerPixel: thumb.perPixel }}
-                         htmlDiv={{ style: horizontal ? { left: thumb.start, width: thumb.length }
-                                                      : { top: thumb.start, height: thumb.length } }}/>
+            {renderArrow('start-arrow', back)}
+            <div ref={trackRef} className={partClass('track')}
+                 onPointerDown={e => {
+                     if (e.button === 0 && e.target === e.currentTarget) {
+                         const track = e.currentTarget.getBoundingClientRect();
+                         const at = horizontal ? e.clientX - track.left : e.clientY - track.top;
+                         bar.scrollByPages(at < thumb.start ? -1 : 1);
+                     }
+                 }}>
+                <m.Draggable className={partClass('thumb')}
+                             {...horizontal ? { xValue: bar.value, xPerPixel: thumb.perPixel }
+                                            : { yValue: bar.value, yPerPixel: thumb.perPixel }}
+                             htmlDiv={{ style: horizontal ? { left: thumb.start, width: thumb.length }
+                                                          : { top: thumb.start, height: thumb.length } }}/>
+            </div>
+            {renderArrow('end-arrow', forward)}
         </div>
     );
+
+    // The arrows are hidden from screen readers, which use the scroll bar's keys instead. An arrow
+    // keeps the pointer while held, so that releasing it anywhere stops the repetition.
+    function renderArrow(part: string, repeater: HeldRepeater) {
+        return (
+            <div className={partClass(part)} aria-hidden
+                 onPointerDown={e => {
+                     if (e.button === 0 && bar.canScroll) {
+                         e.preventDefault(); // keeps the focus where it was
+                         e.currentTarget.setPointerCapture(e.pointerId);
+                         repeater.start();
+                     }
+                 }}
+                 onPointerUp={repeater.stop} onPointerCancel={repeater.stop} onLostPointerCapture={repeater.stop}>
+                <div className={partClass('glyph')}/>
+            </div>
+        );
+    }
 }
 
 /** Scrolls the viewport when the mouse wheel turns over an adornment, as it would over the

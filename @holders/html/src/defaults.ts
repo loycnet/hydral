@@ -1,4 +1,4 @@
-import type { StyleSheet } from '@holders/core/css';
+import { getTriangleStyle, type StyleSheet } from '@holders/core/css';
 import { spanTagSheet } from '@holders/core/react';
 
 // The look of the HTML head: plain and compact, with labels on the left, thin borders, little
@@ -16,6 +16,7 @@ const error = 'var(--h-error, #c4221b)';
 const warning = 'var(--h-warning, #9a6700)';
 const focusRing = { '&:focus-visible': { outline: `2px solid ${accent}`, outlineOffset: 1 } };
 const box = { display: 'flex', minWidth: 0, minHeight: 0, position: 'relative', boxSizing: 'border-box' } as const;
+const barThickness = 20; // of HScrollBar and VScrollBar
 
 export const defaultSheet: StyleSheet = {
     ...spanTagSheet,
@@ -228,15 +229,36 @@ export const defaultSheet: StyleSheet = {
         // maxHeight): a VScrollBar as a flex item, an HScrollBar through its maxWidth
         '& > adornment': { extends: [box], flexDirection: 'column', position: 'absolute', zIndex: 1 },
     },
+    // The track is as long as the CSS variable, which comes from computeScrollBarLength unless a
+    // theme overrides it, and shrinks when the bar does. The arrows hit-test as squares as thick
+    // as the bar, but draw only their glyphs.
     'HScrollBar, VScrollBar': {
-        extends: [box], maxWidth: '100%', backgroundColor: field, border: `1px solid ${line}`, borderRadius: 3,
-        '& > thumb': { position: 'absolute', backgroundColor: line, borderRadius: 2 },
-        '& > thumb:hover, & > thumb:dragging': { backgroundColor: muted },
-        '&:disabled > thumb': { visibility: 'hidden' },
+        extends: [box], maxWidth: '100%',
+        '& > track': {
+            extends: [box], flex: '1 1 0', backgroundColor: field, border: `1px solid ${line}`, borderRadius: 3,
+        },
+        '& > track > thumb': { position: 'absolute', backgroundColor: line, borderRadius: 2 },
+        '& > track > thumb:hover, & > track > thumb:dragging': { backgroundColor: muted },
+        '&:disabled > track > thumb': { visibility: 'hidden' },
+        '& > start-arrow, & > end-arrow': {
+            extends: [box], flex: 'none', width: barThickness, height: barThickness, alignItems: 'center',
+            justifyContent: 'center', color: muted,
+        },
+        '& > start-arrow:hover, & > end-arrow:hover': { color: text },
+        '&:disabled > start-arrow, &:disabled > end-arrow': { opacity: 0.4 },
     },
-    // The CSS variable lets themes override the preferred length from computeScrollBarLength
-    HScrollBar: { width: 'var(--h-scrollbar-length)', height: 20, '& > thumb': { top: 1, bottom: 1 } },
-    VScrollBar: { width: 20, height: 'var(--h-scrollbar-length)', '& > thumb': { left: 1, right: 1 } },
+    HScrollBar: {
+        flexDirection: 'row', width: `calc(var(--h-scrollbar-length) + ${2 * barThickness}px)`, height: barThickness,
+        '& > track > thumb': { top: 1, bottom: 1 },
+        '& > start-arrow > glyph': getTriangleStyle('left', 'currentColor'),
+        '& > end-arrow > glyph': getTriangleStyle('right', 'currentColor'),
+    },
+    VScrollBar: {
+        flexDirection: 'column', width: barThickness, height: `calc(var(--h-scrollbar-length) + ${2 * barThickness}px)`,
+        '& > track > thumb': { left: 1, right: 1 },
+        '& > start-arrow > glyph': getTriangleStyle('up', 'currentColor'),
+        '& > end-arrow > glyph': getTriangleStyle('down', 'currentColor'),
+    },
     GroupBox: {
         extends: [box], flexDirection: 'column', gap: 8, margin: 0, padding: '4px 10px 10px',
         border: `1px solid ${line}`, borderRadius: 3, color: text,

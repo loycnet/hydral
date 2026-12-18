@@ -67,7 +67,7 @@ export interface ScrollBarState {
     /** The scroll position, in a holder whose `set` scrolls, within the scrollable range. */
     value: Holder<number>;
     axis: ScrollAxis;
-    /** The scroll bar's length in pixels (see `computeScrollBarLength`). */
+    /** The track's preferred length in pixels, without arrows (see `computeScrollBarLength`). */
     length: number;
     /** Whether the content is larger than the visible part. */
     canScroll: boolean;
@@ -75,6 +75,8 @@ export interface ScrollBarState {
     viewId: string | undefined;
     /** Scrolls by `pages` times 90% of the visible size, keeping a little in view. */
     scrollByPages(pages: number): void;
+    /** Scrolls by `lines` times 40 pixels, as an arrow key or a scroll bar's arrow does. */
+    scrollByLines(lines: number): void;
     /** Where the thumb goes in a track of the given length (see `computeScrollThumb`). */
     getThumb(trackLength: number): ScrollThumb;
     /** Handles a key, named as in `KeyboardEvent.key`: arrow keys scroll by 40 pixels, PageUp
@@ -88,7 +90,9 @@ export function useScrollBar(axisName: 'x' | 'y', p: ScrollBarProps): ScrollBarS
     const scroller = useContext(ScrollerContext);
     const addScrollBar = p.value ? undefined : scroller?.addScrollBar;
     useEffect(() => addScrollBar?.(), [addScrollBar]);
-    const position = p.value ? p.value.get() : scroller?.[axisName].position ?? 0;
+    // Holders without reactivity can change without rendering the scroll bar again.
+    const getPosition = () => p.value ? p.value.get() : scroller?.[axisName].position ?? 0;
+    const position = getPosition();
     const axis: ScrollAxis = {
         position,
         contentSize: p.contentSize ?? scroller?.[axisName].contentSize ?? 0,
@@ -105,17 +109,18 @@ export function useScrollBar(axisName: 'x' | 'y', p: ScrollBarProps): ScrollBarS
                 scroller?.scrollTo(axisName, next);
         },
     };
-    const scrollByPages = (pages: number) => value.set(position + pages * 0.9 * axis.viewSize);
+    const scrollByPages = (pages: number) => value.set(getPosition() + pages * 0.9 * axis.viewSize);
+    const scrollByLines = (lines: number) => value.set(getPosition() + lines * 40);
     return {
         value, axis, length: computeScrollBarLength(axis), canScroll: range > 0,
-        viewId: p.value ? undefined : scroller?.viewId, scrollByPages,
+        viewId: p.value ? undefined : scroller?.viewId, scrollByPages, scrollByLines,
         getThumb: trackLength => computeScrollThumb(trackLength, axis, 0),
         onKey(key: string) {
             const lineKeys = axisName === 'x' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
             const lines = key === lineKeys[0] ? -1 : key === lineKeys[1] ? 1 : 0;
             const pages = key === 'PageUp' ? -1 : key === 'PageDown' ? 1 : 0;
             if (lines)
-                value.set(position + lines * 40);
+                scrollByLines(lines);
             else if (pages)
                 scrollByPages(pages);
             else if (key === 'Home' || key === 'End')
@@ -135,10 +140,10 @@ export interface ScrollThumb {
     perPixel: number;
 }
 
-/** Computes a scroll bar's preferred length: a base thumb size of 5% of the visible size,
+/** Computes a scroll bar's preferred track length: a base thumb size of 5% of the visible size,
  *  clamped to 16–40 device-independent pixels, times the content size over the visible size.
- *  The head caps the bar at the room left along its edge, shrinking the thumb in proportion.
- *  When there is nothing to scroll, the bar is as long as the base thumb size. */
+ *  The head caps the track at the room left along its edge after the arrows, shrinking the thumb
+ *  in proportion. When there is nothing to scroll, the track is as long as the base thumb size. */
 export function computeScrollBarLength(axis: ScrollAxis): number {
     const thumb = Math.min(40, Math.max(16, 0.05 * axis.viewSize));
     return axis.contentSize > axis.viewSize && axis.viewSize > 0 ? thumb * axis.contentSize / axis.viewSize : thumb;
