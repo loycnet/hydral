@@ -21,9 +21,9 @@ Everything here comes from `@holders/core`, which does not need React.
 
 ```ts
 type PhraseValues = Record<string, unknown>;
-type Translator = (untranslated: string, values: PhraseValues | undefined, key: string | undefined)
+type Translator = (untranslated: string | '', values: PhraseValues | undefined, key: string | undefined)
     => string | undefined;
-function t(untranslated: string, values?: PhraseValues, key?: string): string;
+function t(untranslated: string | '', values?: PhraseValues, key?: string): string;
 function setTranslators(...translators: Translator[]): void;
 ```
 

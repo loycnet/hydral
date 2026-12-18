@@ -10,7 +10,7 @@ export type PhraseValues = Record<string, unknown>;
  *  key), lets the next translator try, so a system that falls back to English or to the key fits
  *  as is. `untranslated` is '' for systems that look phrases up only by key; such callers must pass
  *  a key. */
-export type Translator = (untranslated: string, values: PhraseValues | undefined, key: string | undefined)
+export type Translator = (untranslated: string | '', values: PhraseValues | undefined, key: string | undefined)
     => string | undefined;
 
 let translators: readonly Translator[] = [];
@@ -21,7 +21,7 @@ let translators: readonly Translator[] = [];
  *  skipped, `t` returns the untranslated text with its placeholders filled, or if `untranslated`
  *  is '', the key (or ''). The skipping lets a system that falls back to English sit anywhere in
  *  the chain. */
-export function t(untranslated: string, values?: PhraseValues, key?: string): string {
+export function t(untranslated: string | '', values?: PhraseValues, key?: string): string {
     const filled = fillPlaceholders(untranslated, values);
     for (const translator of translators) {
         const answer = translator(untranslated, values, key);
