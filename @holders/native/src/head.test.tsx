@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import { holdValue, makeTranslator, setTranslators, widgetTranslations } from '@holders/core';
+import { holdValue, makeTranslator, setTranslators, Unit, widgetTranslations } from '@holders/core';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
 import {
     c, e, installHead, installReactivityAdapter, m, plainReactivityAdapter, s, type DrawingHandle,
@@ -222,6 +222,16 @@ describe('T22 the React Native head', () => {
         expect(input.value).toBe('Ann');
         fireEvent.change(input, { target: { value: 'Bob' } });
         expect(name.get()).toBe('Bob');
+    });
+
+    test('TextBox shows its unit; hideUnit hides a NumberBox\'s unit but keeps converting', () => {
+        render(<>
+            <e.TextBox label="Weight" value={holdValue('3')} unit="kg"/>
+            <e.NumberBox label="Volume" value={holdValue(1.5)} unit={new Unit('L', 1000)} hideUnit/>
+        </>);
+        expect(screen.getByText('kg')).toBeTruthy();
+        expect(screen.getByLabelText<HTMLInputElement>('Volume').value).toBe('1,500');
+        expect(screen.queryByText('L')).toBeNull();
     });
 
     test('NumberBox parses typed numbers', () => {

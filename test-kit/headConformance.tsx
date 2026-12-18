@@ -51,6 +51,16 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(volume.get()).toBeCloseTo(1.501);
         });
 
+        test('TextBox shows its unit; hideUnit hides a NumberBox\'s unit but keeps converting', () => {
+            render(<>
+                <e.TextBox label="Weight" value={holdValue('3')} unit="kg"/>
+                <e.NumberBox label="Volume" value={holdValue(1.5)} unit={new Unit('L', 1000)} hideUnit/>
+            </>);
+            expect(screen.getByText('kg')).toBeTruthy();
+            expect(screen.getByLabelText<HTMLInputElement>('Volume').value).toBe('1,500');
+            expect(screen.queryByText('L')).toBeNull();
+        });
+
         test('NumberBox with a step has a stepper, hidden from screen readers, and none without a step', () => {
             const count = holdValue(5);
             const { container } = render(<>

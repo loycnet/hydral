@@ -83,6 +83,7 @@ export const defaultSheet: StyleSheet = {
     // Editors whose control sits in a bordered frame
     'TextBox, TextArea, NumberBox, Select': {
         '& frame': { border: `1px solid ${line}`, borderRadius: 6, backgroundColor: field },
+        '& unit': { paddingRight: 8, color: muted },
         '&:focus frame': { borderColor: accent },
         '&:invalid frame': { borderColor: error },
         '&:read-only frame, &:disabled frame': { backgroundColor: 'transparent' },
@@ -96,7 +97,6 @@ export const defaultSheet: StyleSheet = {
     },
     NumberBox: {
         '& input': { textAlign: 'right' },
-        '& unit': { paddingRight: 8, color: muted },
         // The stepper stretches to the frame's height, and follows its rounded corners
         '& frame': { overflow: 'hidden' },
         '& frame StepperButtons': { alignSelf: 'stretch', height: 'auto', borderLeft: `1px solid ${line}` },

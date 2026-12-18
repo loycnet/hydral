@@ -191,7 +191,7 @@ export interface NumberEditing<T extends number | undefined = number> extends Te
     hasStep: boolean;
     /** Checks a number in the holder's units against `integer`, `min` and `max`, for `store()`. */
     check(value: number): T | Error;
-    /** The unit's suffix (or the `unit` text), to show after the box. */
+    /** The unit's suffix (or the `unit` text), to show after the box; undefined if `hideUnit`. */
     unitText: string | undefined;
 }
 
@@ -225,7 +225,7 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
         step,
         hasStep,
         check: checkNumber,
-        unitText: unit ? unit.suffix : typeof p.unit === 'string' ? p.unit : undefined,
+        unitText: p.hideUnit ? undefined : unit ? unit.suffix : typeof p.unit === 'string' ? p.unit : undefined,
         onKey(key: string) {
             const steps = getStepsForKey(key);
             if (steps)

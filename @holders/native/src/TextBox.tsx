@@ -6,13 +6,15 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { TextInput, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { getStates } from './Button.js';
-import { usePart } from './styling.js';
+import { PartText, usePart } from './styling.js';
 
 /** A one-line text box for a holder of any type; non-strings need `parse` (and maybe `stringify`).
  *  Its TextInput is the part `input`. */
 export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>) {
     const editing = useTextEditing(p);
-    return renderTextField('TextBox', p, editing, useField(p, editing.error), p.nativeTextInput);
+    return renderTextField('TextBox', p, editing, useField(p, editing.error), p.nativeTextInput, {
+        after: p.unit && <PartText part="unit">{p.unit}</PartText>,
+    });
 });
 
 /** A multi-line text box. */

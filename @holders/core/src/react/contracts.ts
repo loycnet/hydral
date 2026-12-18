@@ -91,6 +91,9 @@ export interface NumberEditorProps<T extends number | undefined = number> extend
     integer?: boolean;
     /** A `Unit` converts between the holder's units and the units shown; a string is only shown. */
     unit?: Unit | string;
+    /** Hides the unit's text but keeps converting, e.g. when a unit picker beside the box shows
+     *  the unit. */
+    hideUnit?: boolean;
     /** Digits after the decimal point to round displayed numbers to; the unit's by default. */
     decimals?: number;
     /** The value stored when the user erases the text. Without it, an empty box is an error. */
@@ -180,7 +183,13 @@ export interface SpanExtras {}
 export interface StepperExtras {}
 export interface StepperButtonsExtras {}
 
-export type TextBoxProps<T = string> = StringEditorProps<T> & TextBoxExtras;
+export type TextBoxProps<T = string> = StringEditorProps<T> & TextBoxOwnProps & TextBoxExtras;
+
+/** Props of a TextBox besides those of every string editor. */
+export interface TextBoxOwnProps {
+    /** Text shown after the box, such as a unit (`'kg'`), in a part named `unit`. */
+    unit?: string;
+}
 export type TextAreaProps<T = string> = StringEditorProps<T> & TextAreaExtras;
 export type NumberBoxProps<T extends number | undefined = number> = NumberEditorProps<T> & NumberBoxExtras;
 export type SliderProps<T extends number | undefined = number> = NumberEditorProps<T> & SliderExtras;

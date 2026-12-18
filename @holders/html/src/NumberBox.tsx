@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef } from 'react';
 
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
 import { partClass, useWidgetStyle } from './styling.js';
-import { getTextEvents } from './TextBox.js';
+import { getTextEvents, renderUnit } from './TextBox.js';
 
 /** A text box for numbers. Arrow keys step the value, and so does an `m.StepperButtons` after the
  *  box when `step` or `displayRange.step` is given. The unit, if any, follows the `<input>` in a
@@ -20,7 +20,7 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
                    {...getControlAttributes(p, field)} {...getTextEvents(editing, p.htmlInput)}
                    className={partClass('input')} value={editing.text} placeholder={p.placeholder}
                    readOnly={field.readOnly} disabled={field.disabled} autoFocus={p.autoFocus}/>
-            {editing.unitText && <span className={partClass('unit')}>{editing.unitText}</span>}
+            {renderUnit(editing.unitText)}
             {editing.hasStep && <m.StepperButtons stepBy={editing.stepBy} disabled={!field.editable}/>}
         </m.Field>
     );

@@ -7,7 +7,7 @@ import { getControlAttributes, getFieldFrameProps } from './Field.js';
 import { partClass } from './styling.js';
 
 /** A one-line text box for a holder of any type; non-strings need `parse` (and maybe `stringify`).
- *  Its `<input>` has the class `h-input`. */
+ *  Its `<input>` has the class `h-input`, and its `unit`, if any, follows in a part named `unit`. */
 export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>) {
     const editing = useTextEditing(p);
     const field = useField(p, editing.error);
@@ -17,9 +17,15 @@ export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>)
             <input type="text" {...input} {...getControlAttributes(p, field)} {...getTextEvents(editing, input)}
                    className={partClass('input')} value={editing.text} placeholder={p.placeholder}
                    readOnly={field.readOnly} disabled={field.disabled} autoFocus={p.autoFocus}/>
+            {renderUnit(p.unit)}
         </m.Field>
     );
 });
+
+/** Renders the text after a box, such as its unit, in a part named `unit`. */
+export function renderUnit(text: string | undefined) {
+    return text && <span className={partClass('unit')}>{text}</span>;
+}
 
 /** A multi-line text box. Its `<textarea>` has the class `h-input`. */
 export const TextArea = reactive(function TextArea<T = string>(p: TextAreaProps<T>) {

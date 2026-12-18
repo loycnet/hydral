@@ -232,8 +232,8 @@ same type are interchangeable (see `contracts.ts`):
 
 | Props | Widgets |
 |---|---|
-| `StringEditorProps<T>` (with `parse`, `stringify`) | TextBox, TextArea |
-| `NumberEditorProps<T>` (`min`, `max`, `step`, `displayRange`, `integer`, `unit`, `decimals`, `blank`) | NumberBox, Slider, Stepper |
+| `StringEditorProps<T>` (with `parse`, `stringify`; TextBox also takes a `unit` string) | TextBox, TextArea |
+| `NumberEditorProps<T>` (`min`, `max`, `step`, `displayRange`, `integer`, `unit`, `hideUnit`, `decimals`, `blank`) | NumberBox, Slider, Stepper |
 | `BoolEditorProps` | CheckBox, Switch |
 | `ChoiceEditorProps<T>` (`options`, `optionLabel`, `optionKey`, `equals`) | RadioGroup, SegmentedControl, Select |
 
