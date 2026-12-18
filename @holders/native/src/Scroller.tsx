@@ -112,8 +112,9 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
  *  holds a thumb (an `m.Draggable` with the class `thumb`), and each arrow holds a `glyph`. As an
  *  adornment of a Scroller, it shows and changes the Scroller's position. A touch on the track
  *  scrolls by a page, and so do the screen reader's increment and decrement actions. Pressing an
- *  arrow scrolls 40px and repeats while held. The track, thumb and arrows respond to touches 44
- *  pixels across. The bar's length is `computeScrollBarLength`'s plus the arrows, unless `style`
+ *  arrow scrolls 40px and repeats while held. The track and thumb respond to touches 44 pixels
+ *  across; the arrows only to touches on themselves, so that they never take a touch meant for
+ *  the content beside them. The bar's length is `computeScrollBarLength`'s plus the arrows, unless `style`
  *  sets one. It has the state `disabled` when there is nothing to scroll. */
 export const HScrollBar = reactive(function HScrollBar(p: FullScrollBarProps) {
     return renderScrollBar('HScrollBar', 'x', p);
@@ -163,12 +164,11 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
         </View>
     );
 
-    // The arrows are hidden from screen readers, which use the scroll bar's actions instead. They
-    // respond to touches 44 pixels across.
+    // The arrows are hidden from screen readers, which use the scroll bar's actions instead
     function renderArrow(name: string, repeater: HeldRepeater) {
-        const arrow = root.part(name), arrowSlop = (touchSize - scrollBarThickness) / 2;
+        const arrow = root.part(name);
         return (
-            <View style={arrow.view} hitSlop={arrowSlop} aria-hidden
+            <View style={arrow.view} aria-hidden
                   onStartShouldSetResponder={() => bar.canScroll} onResponderGrant={repeater.start}
                   onResponderRelease={repeater.stop} onResponderTerminate={repeater.stop}>
                 <View style={arrow.part('glyph').view}/>
