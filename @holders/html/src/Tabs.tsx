@@ -1,3 +1,4 @@
+import { t } from '@holders/core';
 import {
     c, getTabId, getTabKeyAction, m, reactive, type FullTabPanelsProps, type FullTabsProps,
     type FullTabStripProps,
@@ -41,7 +42,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
                     <span className={partClass('text')}>{tab.label}</span>
                     {tab.closable &&
                         // Keyboard users close tabs with Delete, so this is not a button of its own
-                        <span className={partClass('close')} aria-hidden="true" title="Close"
+                        <span className={partClass('close')} aria-hidden="true" title={t('Close')}
                               onClick={e => {
                                   e.stopPropagation(); // does not select the tab
                                   p.onClose?.(tab.id);

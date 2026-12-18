@@ -1,3 +1,4 @@
+import { t } from '@holders/core';
 import { reactive, type FullInfoTipProps } from '@holders/core/react';
 import { useId, useRef, useState } from 'react';
 
@@ -15,7 +16,7 @@ export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
     return (
         <span {...root} id={p.id} onMouseEnter={() => setActive('hovered', true)}
               onMouseLeave={() => setActive('hovered', false)}>
-            <span ref={iconRef} className={partClass('icon')} role="img" tabIndex={0} aria-label="More information"
+            <span ref={iconRef} className={partClass('icon')} role="img" tabIndex={0} aria-label={t('More information')}
                   aria-describedby={anchor && bubbleId} onFocus={() => setActive('focused', true)}
                   onBlur={() => setActive('focused', false)}
                   onKeyDown={e => {

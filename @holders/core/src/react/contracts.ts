@@ -423,7 +423,7 @@ export interface SelectOwnProps<T> {
      *  in it, best first. By default, a Select is searchable if it has more than 20 options. */
     searchable?: boolean;
     /** Adds an option, first, that stores `noneValue`. It appears if either prop is given, and its
-     *  label is "(None)" by default. */
+     *  label is "(None)" (translated by `t`) by default. */
     noneLabel?: ReactNode;
     noneValue?: T;
 }

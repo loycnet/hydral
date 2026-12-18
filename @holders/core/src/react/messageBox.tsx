@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
+import { t } from '../translation.js';
 import type {
     MessageBoxContent, MessageBoxFn, MessageBoxProps, MessageBoxProviderProps, MessageBoxTarget, ModalButton,
 } from './contracts.js';
@@ -148,12 +149,13 @@ export function showOkCancelQuestion(show: MessageBoxTarget, title: ReactNode, d
     return askForAnswer(show, title, detail, ['ok', 'cancel'], defaultButton);
 }
 
-const answerLabels = { yes: 'Yes', no: 'No', ok: 'OK', cancel: 'Cancel' };
+// Functions, so that each question shows the labels in the language of the moment
+const answerLabels = { yes: () => t('Yes'), no: () => t('No'), ok: () => t('OK'), cancel: () => t('Cancel') };
 
 async function askForAnswer<A extends keyof typeof answerLabels>(show: MessageBoxTarget, title: ReactNode,
                                                                  detail: ReactNode, answers: readonly A[],
                                                                  defaultAnswer: A): Promise<A | undefined> {
-    const index = await showQuestion(show, title, detail, answers.map(answer => ({ label: answerLabels[answer] })),
+    const index = await showQuestion(show, title, detail, answers.map(answer => ({ label: answerLabels[answer]() })),
                                      answers.indexOf(defaultAnswer));
     return typeof index === 'number' ? answers[index] : undefined;
 }

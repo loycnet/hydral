@@ -1,3 +1,4 @@
+import { t } from '@holders/core';
 import {
     areOptionsEqual, c, e, getOptionLabel, getOptionText, getSelectRowKey, getSelectRows, isSearchable, m, reactive,
     useEditorAction, useField, useSelectSearch, type SelectProps, type SelectRow,
@@ -75,7 +76,7 @@ const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
     return (
         <>
             {p.searchable &&
-                <e.TextBox value={query} label="Search" labelPlacement="none" placeholder="Search" autoFocus
+                <e.TextBox value={query} label={t('Search')} labelPlacement="none" placeholder={t('Search')} autoFocus
                            htmlInput={{
                                ref: search, autoComplete: 'off', onKeyDown: onSearchKey, onFocus: moveCaretToEnd,
                            }}/>}
@@ -86,7 +87,7 @@ const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
                                                 onPick={row => row && p.choose(row)}
                                                 htmlList={{ ref: list, onKeyDown: onListKey }}/>
             {p.searchable && !rows.some(row => row.kind === 'option')
-                && <div className={partClass('empty')}>No matches</div>}
+                && <div className={partClass('empty')}>{t('No matches')}</div>}
         </>
     );
 
@@ -123,15 +124,15 @@ const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
 /** Gets the label of a row of a Select: an option's label, "(None)" (or `noneLabel`), or the stored
  *  value that is not among the options. */
 export function getSelectRowLabel<T>(p: SelectProps<T>, row: SelectRow<T>): ReactNode {
-    const text = row.kind === 'none' ? p.noneLabel ?? '(None)' : String(row.value);
+    const text = row.kind === 'none' ? p.noneLabel ?? t('(None)') : String(row.value);
     return row.kind === 'option' ? getOptionLabel(p, row.value) : <span className={partClass(row.kind)}>{text}</span>;
 }
 
 /** Gets the text of a row of a Select, for a native `<option>`. */
 export function getSelectRowText<T>(p: SelectProps<T>, row: SelectRow<T>): string {
-    const noneLabel = p.noneLabel ?? '(None)';
+    const noneLabel = p.noneLabel ?? t('(None)');
     return row.kind === 'option' ? getOptionText(p, row.value) : row.kind === 'unlisted' ? String(row.value)
-        : typeof noneLabel === 'string' ? noneLabel : '(None)';
+        : typeof noneLabel === 'string' ? noneLabel : t('(None)');
 }
 
 function moveCaretToEnd(e: FocusEvent<HTMLInputElement>) {

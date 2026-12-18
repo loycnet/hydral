@@ -8,7 +8,10 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const expectedExports = {
-    '@holders/core': ['hold', 'holdValue', 'holdProp', 'Unit', 'Message'],
+    '@holders/core': [
+        'hold', 'holdValue', 'holdProp', 'Unit', 'Message', 't', 'setTranslators', 'fillPlaceholders', 'choosePlural',
+        'chooseLanguage', 'makeTranslator', 'mergeTranslationMaps', 'widgetTranslations',
+    ],
     '@holders/core/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets'],
     '@holders/core/react': [
         'installHead', 'e', 'c', 'm', 's', 'reactive', 'useField', 'MessageBox', 'showQuestion', 'showYesNoQuestion',

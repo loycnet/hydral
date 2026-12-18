@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { setTranslators, type Translator } from '../translation.js';
 import { installReactivityAdapter, type ReactivityAdapter } from './reactivity.js';
 
 import type {
@@ -109,28 +110,40 @@ export const s: SvgElements = makeRegistry('s', [
     'Defs', 'Symbol', 'Use', 'ClipPath', 'Mask', 'Pattern', 'LinearGradient', 'RadialGradient', 'Stop',
 ]);
 
-/** Puts a head's widgets in the `e`, `c`, `m` and `s` registries, and optionally installs a
- *  `ReactivityAdapter` (via `installReactivityAdapter`) and add-on widget sets or overrides,
- *  such as `installHead(htmlHead, mobxReactivityAdapter)` or
- *  `installHead(htmlHead, { e: { TextBox: MyTextBox } })`. Later widget sets override earlier ones.
+/** Puts the widgets of heads in the `e`, `c`, `m` and `s` registries, and installs a
+ *  `ReactivityAdapter` (via `installReactivityAdapter`) and translators (via `setTranslators`), if
+ *  given. For example,
  *
- *  Call once at startup before rendering. Do not destructure a registry (e.g.
- *  `const { TextBox } = e`) before `installHead()` runs, or you will capture the throwing stubs. */
-export function installHead(head: Head, reactivityAdapter?: ReactivityAdapter): void;
-export function installHead(head: Head, ...addOns: Array<Head | ReactivityAdapter | undefined>): void;
-export function installHead(...parts: Array<Head | ReactivityAdapter | undefined>): void {
-    for (const part of parts) {
-        if (part) {
-            if (isReactivityAdapter(part)) {
-                installReactivityAdapter(part);
-            } else {
-                Object.assign(e, part.e);
-                Object.assign(c, part.c);
-                Object.assign(m, part.m);
-                Object.assign(s, part.s);
-            }
+ *      installHead(htmlHead, mobxReactivityAdapter, makeTranslator(widgetTranslations, language))
+ *
+ *  An object with an `observer` member is a ReactivityAdapter; a function is a Translator; anything
+ *  else is a head, or a set of add-on widgets or overrides, as in
+ *  `installHead(htmlHead, { e: { TextBox: MyTextBox } })`. Later heads replace entries of earlier
+ *  ones. If any translators are given, `t` asks them in the order given, replacing those installed
+ *  before; otherwise the translators stay as they were.
+ *
+ *  Call it once at startup, before rendering. The adapter can come anywhere among the arguments,
+ *  since `reactive()` widgets apply it when they render, but installing an adapter after they have
+ *  rendered replaces their components and resets the state of their subtrees. Installing
+ *  translators later re-renders nothing: widgets that have rendered keep their text until they
+ *  re-render. Do not destructure a registry (e.g. `const { TextBox } = e`) before `installHead()`
+ *  runs, or you will capture the throwing stubs. */
+export function installHead(...items: Array<Head | ReactivityAdapter | Translator>): void {
+    const translators: Translator[] = [];
+    for (const item of items) {
+        if (typeof item === 'function') {
+            translators.push(item);
+        } else if (isReactivityAdapter(item)) {
+            installReactivityAdapter(item);
+        } else {
+            Object.assign(e, item.e);
+            Object.assign(c, item.c);
+            Object.assign(m, item.m);
+            Object.assign(s, item.s);
         }
     }
+    if (translators.length)
+        setTranslators(...translators);
 }
 
 function isReactivityAdapter(part: Head | ReactivityAdapter): part is ReactivityAdapter {

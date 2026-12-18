@@ -1,3 +1,4 @@
+import { t } from '@holders/core';
 import {
     areOptionsEqual, c, e, getAnchorRect, getFieldFrameProps, getOptionLabel, getSelectRowKey, getSelectRows,
     isSearchable, m, reactive, useEditorAction, useField, useSelectSearch, type SelectProps, type SelectRow,
@@ -49,7 +50,7 @@ const SelectList = reactive(function SelectList<T>(p: SelectProps<T> & { choose(
     const isSearching = isSearchable(p);
     return (
         <>
-            {isSearching && <e.TextBox value={query} labelPlacement="none" label="Search" placeholder="Search"
+            {isSearching && <e.TextBox value={query} labelPlacement="none" label={t('Search')} placeholder={t('Search')}
                                        className="search"
                                        nativeTextInput={{
                                            autoCorrect: false,
@@ -60,7 +61,8 @@ const SelectList = reactive(function SelectList<T>(p: SelectProps<T> & { choose(
                                                 optionKey={row => row ? getSelectRowKey(p, row) : ''}
                                                 optionLabel={row => getRowLabel(p, row)}
                                                 onPick={row => row && p.choose(row)}/>
-            {isSearching && !rows.some(row => row.kind === 'option') && <PartText part="empty">No matches</PartText>}
+            {isSearching && !rows.some(row => row.kind === 'option')
+                && <PartText part="empty">{t('No matches')}</PartText>}
         </>
     );
 });
@@ -81,5 +83,5 @@ function findChosenRow<T>(p: SelectProps<T>, value: T): SelectRow<T> | undefined
 function getRowLabel<T>(p: SelectProps<T>, row: SelectRow<T> | undefined): ReactNode {
     return row === undefined ? ''
         : row.kind === 'option' ? getOptionLabel(p, row.value)
-        : <PartText part={row.kind}>{row.kind === 'none' ? p.noneLabel ?? '(None)' : String(row.value)}</PartText>;
+        : <PartText part={row.kind}>{row.kind === 'none' ? p.noneLabel ?? t('(None)') : String(row.value)}</PartText>;
 }

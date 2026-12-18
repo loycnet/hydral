@@ -22,6 +22,9 @@ and swap **heads** at startup to render them as HTML (`@holders/html`), React Na
 - **Units, numbers, and validation (`@holders/core`):** linear `Unit` conversions, locale-aware
   number parsing and formatting, and structured validation (`Message`, `ValidationIssues`,
   `IssuesContext`).
+- **Translation (`@holders/core`):** the widgets' own phrases go through `t()`, which asks the
+  translators you install: any translation system, or holders' `TranslationMap`s, with
+  `widgetTranslations` in eight languages.
 - **Pluggable reactivity (`@holders/core/mobx`):** an optional `mobxReactivityAdapter` so widgets
   re-render automatically when MobX observables they read change.
 
@@ -29,7 +32,7 @@ and swap **heads** at startup to render them as HTML (`@holders/html`), React Na
 
 | Package | Role |
 |---|---|
-| `@holders/core` | Zero-React core: `Holder<T>`, `hold*` helpers, `Unit`, number parsing/formatting, `Message` and `ValidationIssues`. |
+| `@holders/core` | Zero-React core: `Holder<T>`, `hold*` helpers, `Unit`, number parsing/formatting, `Message` and `ValidationIssues`, and translation (`t`, `makeTranslator`, `widgetTranslations`). |
 | `@holders/core/react` | Widget prop contracts, the `e`/`c`/`m`/`s` registries, `installHead()`, contexts, `useHeldState`, `reactive()`, `MessageBox`, and head-neutral behavior hooks. |
 | `@holders/core/mobx` | `mobxReactivityAdapter` for MobX + `mobx-react-lite`. |
 | `@holders/core/css` | Style language types, `compileStyleSheets()` / `compileNodeStyle()` for browser heads, and `StyleEngine` for non-browser heads. |
@@ -251,6 +254,54 @@ no-op, so plain React state and `useHeldState` work with zero extra dependencies
 or `installReactivityAdapter(mobxReactivityAdapter)` makes every widget observe MobX state
 automatically and runs widget updates inside MobX actions.
 
+## Translation
+
+The widgets show a few English phrases of their own, such as "Cancel" in a `MessageBox`, "(None)"
+in a Select, "Please enter a number" under a NumberBox, and screen-reader names such as "More
+information". Each goes through `t()` from `@holders/core` when the widget renders. The API has
+three layers; see [docs/translation.md](docs/translation.md) for the details.
+
+**1. `t` and translators, for any translation system.** A `Translator` is a function
+`(untranslated, values, key) => string | undefined`. `t(untranslated, values?, key?)` asks the
+installed translators in order, skipping answers that are undefined or that merely repeat the
+untranslated text (with or without its `{name}` placeholders filled) or the key; with no answer
+left, it fills the placeholders of the untranslated text. So a third-party system that falls back
+to English fits unchanged, and `installHead()` takes translators among its arguments:
+
+```ts
+installHead(htmlHead, mobxReactivityAdapter, makeTranslator(widgetTranslations, 'de'), strataqT);
+// i18next, adapted with a lambda:
+installHead(htmlHead, makeTranslator(widgetTranslations, 'de'),
+            (untranslated, values, key) => i18next.t(key ?? untranslated, { ...values, defaultValue: untranslated }));
+```
+
+Put holders' maps before a third-party translator that always answers, since `t` never asks the
+translators after one that gives a real answer.
+
+**2. Helpers, for any translation system.** `fillPlaceholders(text, values)` fills `{name}`
+placeholders; `choosePlural(language, count, forms)` picks a plural form by `Intl.PluralRules`;
+`chooseLanguage(navigator.languages, ['en', 'de'])` picks the user's best available language.
+
+**3. TranslationMaps, holders' own system.** A `TranslationMap` holds translations by phrase, then
+by language; a translation is text or a function of the values, so write translation files in
+TypeScript rather than JSON. `makeTranslator(map, language)` makes a translator from one
+(`'de-AT'` falls back to `'de'`), `mergeTranslationMaps([...])` merges maps, and
+`widgetTranslations` translates the widgets' phrases into de, es, fr, ja, ko, pt, ru and zh:
+
+```ts
+const appTranslations: TranslationMap = {
+    'Delete {n} file(s)?': {
+        en: ({ n }) => n === 1 ? 'Delete the file?' : 'Delete {n} files?',
+        de: ({ n }) => n === 1 ? 'Die Datei löschen?' : '{n} Dateien löschen?',
+    },
+};
+installHead(htmlHead, makeTranslator(mergeTranslationMaps([widgetTranslations, appTranslations]), language));
+```
+
+Changing the language re-renders only widgets that notice: for example, `reactive()` widgets
+(with `mobxReactivityAdapter`) whose translator reads the language from a MobX observable.
+Otherwise, remount the app or reload the page.
+
 ## Pitfalls
 
 Most of these come from React Native, which has no browser underneath.
@@ -318,6 +369,8 @@ app (for example, `npx react-native run-android` inside `@holders/native/demo`).
 - [docs/widgets.md](docs/widgets.md) — widget contracts, registries, HTML and React Native head
   details, popups/menus/modals/tabs, layout widgets, and virtualized lists.
 - [docs/css-engine.md](docs/css-engine.md) — the cross-head style language and `StyleEngine`.
+- [docs/translation.md](docs/translation.md) — `t`, translators, translation helpers, and
+  TranslationMaps.
 - [docs/decisions.md](docs/decisions.md) — architecture and design decisions for the `@holders/*`
   redesign.
 

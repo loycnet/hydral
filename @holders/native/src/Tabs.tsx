@@ -1,3 +1,4 @@
+import { t } from '@holders/core';
 import {
     c, getNodeText, getTabId, getTabKeyAction, m, reactive, type FullTabPanelsProps, type FullTabsProps,
     type FullTabStripProps, type TabInfo,
@@ -89,14 +90,14 @@ interface TabProps {
     onKeyDown(e: KeyDownEvent): void;
 }
 
-function Tab({ tab, ...p }: TabProps) {
+const Tab = reactive(function Tab({ tab, ...p }: TabProps) {
     const [pressed, pressEvents] = usePressed();
     const [focused, focusEvents] = useFocused();
     const part = usePart('tab', getStates({ selected: p.isSelected, pressed, focus: focused }));
     return (
         <Pressable ref={p.elementRef} {...pressEvents} {...focusEvents} nativeID={p.nativeID} role="tab"
                    aria-selected={p.isSelected} style={part.view} onPress={p.onPress} onKeyDown={p.onKeyDown}
-                   accessibilityActions={tab.closable ? [{ name: 'close', label: 'Close' }] : undefined}
+                   accessibilityActions={tab.closable ? [{ name: 'close', label: t('Close') }] : undefined}
                    onAccessibilityAction={e => {
                        if (e.nativeEvent.actionName === 'close')
                            p.onClose();
@@ -108,16 +109,16 @@ function Tab({ tab, ...p }: TabProps) {
             </>)}
         </Pressable>
     );
-}
+});
 
 /** The close button of a tab, a touch target of its own inside the tab. */
-function CloseButton(p: { onPress(): void }) {
+const CloseButton = reactive(function CloseButton(p: { onPress(): void }) {
     const [pressed, pressEvents] = usePressed();
     const close = usePart('close', getStates({ pressed }));
     return (
-        <Pressable {...pressEvents} role="button" aria-label="Close" aria-hidden style={close.view} focusable={false}
-                   onPress={p.onPress}>
+        <Pressable {...pressEvents} role="button" aria-label={t('Close')} aria-hidden style={close.view}
+                   focusable={false} onPress={p.onPress}>
             <Text style={close.font}>×</Text>
         </Pressable>
     );
-}
+});

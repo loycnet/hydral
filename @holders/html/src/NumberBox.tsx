@@ -1,3 +1,4 @@
+import { t } from '@holders/core';
 import { m, reactive, useField, useNumberEditing, type NumberBoxProps, type SliderProps } from '@holders/core/react';
 
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
@@ -30,7 +31,7 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
     function renderStepButton(part: string, steps: number) {
         return (
             <button type="button" tabIndex={-1} className={partClass(part)} disabled={!field.editable}
-                    aria-label={steps > 0 ? 'Increase' : 'Decrease'}
+                    aria-label={steps > 0 ? t('Increase') : t('Decrease')}
                     onMouseDown={e => e.preventDefault()} onClick={() => editing.stepBy(steps)}>
                 {steps > 0 ? '▲' : '▼'}
             </button>

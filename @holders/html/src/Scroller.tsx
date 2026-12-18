@@ -1,3 +1,4 @@
+import { t } from '@holders/core';
 import {
     arePlatformScrollBarsHidden, getScrollerAdornments, layoutAdornments, m, reactive, ScrollerContext,
     storeScrollPosition, useRepeatWhileHeld, useScrollBar, type AdornmentPosition, type FullScrollBarProps,
@@ -146,7 +147,7 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     const style = { '--h-scrollbar-length': `${bar.length}px`, ...root.style };
     return (
         <div {...root} style={style} id={p.id} role="scrollbar" aria-controls={bar.viewId}
-             aria-label={horizontal ? 'Scroll horizontally' : 'Scroll vertically'}
+             aria-label={horizontal ? t('Scroll horizontally') : t('Scroll vertically')}
              aria-orientation={horizontal ? 'horizontal' : 'vertical'} aria-valuenow={Math.round(bar.axis.position)}
              aria-valuemin={0} aria-valuemax={Math.max(0, Math.round(bar.axis.contentSize - bar.axis.viewSize))}
              tabIndex={bar.canScroll ? 0 : undefined}

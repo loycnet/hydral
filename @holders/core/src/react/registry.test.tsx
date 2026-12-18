@@ -1,9 +1,11 @@
 /// <reference lib="dom" />
 import { act, render, screen } from '@testing-library/react';
-import { observable } from 'mobx';
+import { observable, runInAction } from 'mobx';
 import { afterEach, describe, expect, test } from 'vitest';
 
 import { mobxReactivityAdapter } from '../mobx.js';
+import { setTranslators, t, type Translator } from '../translation.js';
+import { makeTranslator } from '../translationMaps.js';
 import { useHeldState } from './hooks.js';
 import {
     getReactivityAdapter, installReactivityAdapter, plainReactivityAdapter, reactive,
@@ -36,6 +38,23 @@ describe('T16 registry', () => {
             installReactivityAdapter(plainReactivityAdapter);
         }
     });
+
+    test('installs the translators and the reactivity adapter passed among heads; heads still merge', () => {
+        const first: Editors['CheckBox'] = () => 'first', second: Editors['CheckBox'] = () => 'second';
+        const german: Translator = text => text === 'Cancel' ? 'Abbrechen' : undefined;
+        const french: Translator = text => text === 'Cancel' ? 'Annuler' : text === 'Yes' ? 'Oui' : undefined;
+        try {
+            installHead({ e: { CheckBox: first, Switch: first } }, german, mobxReactivityAdapter,
+                        { e: { CheckBox: second } }, french);
+            expect([e.CheckBox, e.Switch, getReactivityAdapter()]).toEqual([second, first, mobxReactivityAdapter]);
+            expect([t('Cancel'), t('Yes'), t('No')]).toEqual(['Abbrechen', 'Oui', 'No']);
+            installHead({ e: { Switch: second } });
+            expect(t('Cancel')).toBe('Abbrechen'); // a call without translators keeps the translators
+        } finally {
+            installReactivityAdapter(plainReactivityAdapter);
+            setTranslators();
+        }
+    });
 });
 
 describe('T21 reactivity', () => {
@@ -48,6 +67,21 @@ describe('T21 reactivity', () => {
         render(<Show value={box}/>);
         act(() => box.set('after'));
         expect(screen.getByText('after')).toBeTruthy();
+    });
+
+    test('a reactive widget that called t() re-renders when its translator reads a changed observable', () => {
+        installReactivityAdapter(mobxReactivityAdapter);
+        const language = observable.box('en');
+        setTranslators((untranslated, values, key) =>
+            makeTranslator({ Cancel: { de: 'Abbrechen' } }, language.get())(untranslated, values, key));
+        try {
+            const Show = reactive(function Show() { return <span>{t('Cancel')}</span>; });
+            render(<Show/>);
+            act(() => runInAction(() => language.set('de')));
+            expect(screen.getByText('Abbrechen')).toBeTruthy();
+        } finally {
+            setTranslators();
+        }
     });
 });
 

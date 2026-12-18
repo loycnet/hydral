@@ -1,7 +1,9 @@
 /// <reference lib="dom" />
-import { holdValue } from '@holders/core';
-import { c, e, installHead, m, s } from '@holders/core/react';
+import { holdValue, makeTranslator, setTranslators, widgetTranslations } from '@holders/core';
+import { mobxReactivityAdapter } from '@holders/core/mobx';
+import { c, e, installHead, installReactivityAdapter, m, plainReactivityAdapter, s } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { observable, runInAction } from 'mobx';
 import { useState } from 'react';
 import { Dimensions, Platform, type GestureResponderEvent } from 'react-native';
 import { G, Path, Svg } from 'react-native-svg';
@@ -103,6 +105,29 @@ describe('T22 the React Native head', () => {
         expect(count.get()).toBe(7);
         fireEvent.click(screen.getByRole('button', { name: 'Decrease' }));
         expect(count.get()).toBe(5);
+    });
+
+    test('Regression_2026_12_20: step and tab close labels observe language changes', () => {
+        const language = observable.box('en');
+        installHead(mobxReactivityAdapter, (untranslated, values, key) =>
+            makeTranslator(widgetTranslations, language.get())(untranslated, values, key));
+        try {
+            render(<>
+                <e.NumberBox label="Count" value={holdValue(5)} step={1}/>
+                <c.Tabs selected={holdValue('one')}
+                        tabs={[{ id: 'one', label: 'One', content: 'Panel', closable: true }]}/>
+            </>);
+            expect(screen.getByRole('button', { name: 'Increase' })).toBeTruthy();
+            expect(screen.getByLabelText('Close')).toBeTruthy();
+            act(() => runInAction(() => language.set('de')));
+            expect(screen.getByRole('button', { name: 'Erhöhen' })).toBeTruthy();
+            expect(screen.getByRole('button', { name: 'Verringern' })).toBeTruthy();
+            expect(screen.getByLabelText('Schließen')).toBeTruthy();
+        } finally {
+            cleanup();
+            setTranslators();
+            installReactivityAdapter(plainReactivityAdapter);
+        }
     });
 
     test('CheckBox and Switch toggle their holders, also when the label after them is pressed', () => {

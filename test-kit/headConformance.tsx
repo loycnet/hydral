@@ -1,4 +1,6 @@
-import { holdProps, holdValue, Message, Unit, type Holder } from '@holders/core';
+import {
+    holdProps, holdValue, makeTranslator, Message, setTranslators, Unit, widgetTranslations, type Holder,
+} from '@holders/core';
 import {
     c, e, installHead, IssuesContext, m, MessageBox, MessageBoxProvider, ReadOnlyContext, showOkCancelQuestion,
     showYesNoQuestion, TooltipModeContext, useHeldState, useMessageBox, type Head, type MenuItem, type MessageBoxRef,
@@ -416,6 +418,22 @@ export function describeHeadConformance(headName: string, head: Head): void {
                 expect(() => render(<AskButton/>)).toThrow(/MessageBoxProvider/);
             } finally {
                 errorSpy.mockRestore();
+            }
+        });
+
+        test('with widgetTranslations installed, built-in phrases appear translated', async () => {
+            setTranslators(makeTranslator(widgetTranslations, 'de'));
+            try {
+                const show: MessageBoxRef = { current: undefined };
+                render(<MessageBox show={show}/>);
+                let answer: Promise<string | undefined> = Promise.resolve(undefined);
+                act(() => { answer = showOkCancelQuestion(show, 'Weiter?', ''); });
+                fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+                expect(await answer).toBe('cancel');
+                render(<e.TextBox label="Name" value={holdValue('')} tooltip="Ihr voller Name"/>);
+                expect(screen.getByLabelText('Weitere Informationen')).toBeTruthy();
+            } finally {
+                setTranslators();
             }
         });
 

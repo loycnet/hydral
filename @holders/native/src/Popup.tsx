@@ -1,3 +1,4 @@
+import { t } from '@holders/core';
 import {
     c, getAnchorRect, placePopup, reactive, type FullInfoTipProps, type FullPopupProps,
 } from '@holders/core/react';
@@ -67,7 +68,7 @@ export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
     const anchor = useRef<HostInstance>(null);
     const bubble = root.part('bubble');
     return (
-        <Pressable ref={anchor} nativeID={p.id} role="button" aria-label="More information" style={root.view}
+        <Pressable ref={anchor} nativeID={p.id} role="button" aria-label={t('More information')} style={root.view}
                    onPress={() => setOpen(true)}>
             <Text style={root.font}>i</Text>
             {root.provideToView(

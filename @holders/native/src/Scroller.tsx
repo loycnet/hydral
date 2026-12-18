@@ -1,3 +1,4 @@
+import { t } from '@holders/core';
 import {
     arePlatformScrollBarsHidden, getScrollerAdornments, isOnTopOrBottom, layoutAdornments, m, mergeRefs, reactive,
     ScrollerContext, storeScrollPosition, useRepeatWhileHeld, useScrollBar, useScrollBarCount, type AdornmentPlace,
@@ -139,7 +140,7 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     const length = bar.length + 2 * scrollBarThickness;
     return (
         <View nativeID={p.id} style={[{ [horizontal ? 'width' : 'height']: length }, root.view]} role="scrollbar"
-              aria-label={horizontal ? 'Scroll horizontally' : 'Scroll vertically'}
+              aria-label={horizontal ? t('Scroll horizontally') : t('Scroll vertically')}
               aria-valuenow={Math.round(bar.axis.position)} aria-valuemin={0}
               aria-valuemax={Math.max(0, Math.round(bar.axis.contentSize - bar.axis.viewSize))}
               {...getStepActions(steps => bar.scrollByPages(steps))}>

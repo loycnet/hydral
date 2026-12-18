@@ -1,3 +1,4 @@
+import { t } from '@holders/core';
 import {
     e, reactive, stringifyValue, useComboBoxList, useField, useHeldState, useTextEditing, type ComboBoxProps,
 } from '@holders/core/react';
@@ -42,7 +43,7 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
             app?.onSubmitEditing?.(e);
         },
     }, {
-        after: <ArrowPart role="button" aria-label="Show suggestions" disabled={!field.editable}
+        after: <ArrowPart role="button" aria-label={t('Show suggestions')} disabled={!field.editable}
                           onPress={() => list.isOpen ? open.set(false) : list.showAll()}/>,
         below: suggestions || undefined,
     });

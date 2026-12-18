@@ -1,6 +1,7 @@
 import { useContext, useId, useState, type ReactNode } from 'react';
 
 import { formatNumber, parseTypedNumber } from '../numbers.js';
+import { t } from '../translation.js';
 import { Unit } from '../units.js';
 import { getThrownMessage, Message } from '../validation.js';
 import { LabelPlacementContext, ReadOnlyContext, TooltipModeContext, useFieldMessage } from './contexts.js';
@@ -235,7 +236,7 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
     function parseNumberText(text: string): T | Error {
         const shown = parseTypedNumber(stripUnit(text), locale);
         if (shown === undefined)
-            return 'blank' in p ? p.blank as T : new Error('Please enter a number');
+            return 'blank' in p ? p.blank as T : new Error(t('Please enter a number'));
         if (shown instanceof Error)
             return shown;
         return checkNumber(unit ? unit.toBase(shown) : shown);
@@ -244,11 +245,11 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
         // The integer check applies to the number shown; toPrecision removes conversion noise
         const shown = unit ? Number(unit.toDisplay(value, true).toPrecision(12)) : value;
         if (p.integer && !Number.isInteger(shown))
-            return new Error('Please enter a whole number');
+            return new Error(t('Please enter a whole number'));
         if (min !== undefined && value < min)
-            return new Error(`The minimum is ${formatLimit(min)}`);
+            return new Error(t('The minimum is {min}', { min: formatLimit(min) }));
         if (max !== undefined && value > max)
-            return new Error(`The maximum is ${formatLimit(max)}`);
+            return new Error(t('The maximum is {max}', { max: formatLimit(max) }));
         return value as T;
     }
     // Accepts the unit's prefix and suffix if the user types them

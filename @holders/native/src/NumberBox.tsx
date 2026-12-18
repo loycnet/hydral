@@ -1,4 +1,4 @@
-import { Unit, type Holder } from '@holders/core';
+import { t, Unit, type Holder } from '@holders/core';
 import {
     getFieldFrameProps, getSliderValue, m, reactive, useDragging, useField, useNumberEditing, type NumberBoxProps,
     type SliderProps,
@@ -95,14 +95,16 @@ function Stepper(p: { stepBy(steps: number): void; disabled: boolean }) {
     </>)}</View>;
 }
 
-function StepButton(p: { part: string; steps: number; stepBy(steps: number): void; disabled: boolean }) {
+const StepButton = reactive(function StepButton(p: {
+    part: string; steps: number; stepBy(steps: number): void; disabled: boolean;
+}) {
     const [pressed, pressEvents] = usePressed();
     const button = usePart(p.part, getStates({ pressed, disabled: p.disabled }));
     return (
-        <Pressable {...pressEvents} role="button" aria-label={p.steps > 0 ? 'Increase' : 'Decrease'}
+        <Pressable {...pressEvents} role="button" aria-label={p.steps > 0 ? t('Increase') : t('Decrease')}
                    disabled={p.disabled} aria-disabled={p.disabled} style={button.view}
                    onPress={() => p.stepBy(p.steps)}>
             <Text style={button.font}>{p.steps > 0 ? '+' : '−'}</Text>
         </Pressable>
     );
-}
+});

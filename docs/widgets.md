@@ -19,7 +19,8 @@ const t = holdProps(tank, ['name', 'volume']);
 ## What goes where
 
 - **`@holders/core`** (no React): `Holder` and the `hold*` functions, `Message` and
-  `ValidationIssues`, `Unit`, and number parsing (`parseTypedNumber`, `formatNumber`).
+  `ValidationIssues`, `Unit`, number parsing (`parseTypedNumber`, `formatNumber`), and
+  translation (`t`, `makeTranslator`, `widgetTranslations`; see translation.md).
 - **`@holders/core/react`**: the widget contracts (props types), the registries, the contexts,
   hooks such as `useHeldState`, the reactivity adapter, and the head-neutral behavior of editors
   (`useTextEditing`, `useNumberEditing`, `useField`, `getChoice`). React is an optional peer
@@ -35,7 +36,9 @@ const t = holdProps(tank, ['name', 'volume']);
 The registries are `e` (editors), `c` (containers), `m` (misc) and `s` (SVG elements). See
 `Editors`, `Containers`, `Misc` and `SvgElements`. Until `installHead()` fills them, their
 entries throw an error that says so. `installHead(htmlHead, { e: { TextBox: MyTextBox } })`
-installs a head and replaces one of its widgets.
+installs a head and replaces one of its widgets. Among the heads, `installHead` also takes a
+`ReactivityAdapter` and translators (functions), as in `installHead(htmlHead,
+mobxReactivityAdapter, makeTranslator(widgetTranslations, language))`.
 
 - **Library widgets reach other widgets only through the registries**, so that replacing an
   entry changes every widget that uses it. For example, every editor renders `<m.Field>`.
@@ -186,6 +189,11 @@ accidental use of these props.
   property; `holdProps(model, names, { prefix: 'hydraulics.' })` adds a prefix, and so does
   `<IssueScope prefix="hydraulics.">` for the editors inside it. An editor shows its own error
   if it has one, otherwise the most severe message, preferring its `shortMessage`.
+- **Built-in phrases:** a widget passes each phrase of its own, such as "(None)", "No matches",
+  "Please enter a number" or the screen-reader name "More information", in English to `t()` when
+  it renders (never when its module loads), so that the translators installed at startup apply.
+  A head that adds a phrase also adds its translations to `widgetTranslations`; a test checks
+  that it has every phrase passed to `t()`. See translation.md.
 - **Reactivity:** heads wrap widgets in `reactive()`, which applies the installed
   `ReactivityAdapter` when the widget first renders. With `installHead(head,
   mobxReactivityAdapter)` or `installReactivityAdapter(mobxReactivityAdapter)`, a widget
