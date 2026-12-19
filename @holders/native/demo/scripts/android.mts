@@ -7,9 +7,10 @@
 //
 // Node runs this TypeScript file directly since Node 22.18. It finds the Android SDK through ANDROID_HOME (or
 // ANDROID_SDK_ROOT, or the default folder of Android Studio) and Java through JAVA_HOME (or the Java that comes
-// with Android Studio). Without --avd, it starts the only AVD; if there are several and stdin is a terminal, it
-// asks which one (and then whether to build a release APK), choosing the first AVD (and a debug build) after
-// 10 seconds without an answer. With several devices connected, set ANDROID_SERIAL to the one to use.
+// with Android Studio). Without --avd, it starts the only AVD, or asks which one if there are several. Unless
+// given --release, it then asks whether to build a release APK. Each question has a 10-second timeout, after
+// which it picks the first AVD and a debug build; it skips the second question if the first went unanswered,
+// and both if stdin is not a terminal. With several devices connected, set ANDROID_SERIAL to the one to use.
 import { spawn, spawnSync, type ChildProcess, type SpawnSyncOptions } from 'node:child_process';
 import { copyFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -31,6 +32,7 @@ setJavaHomeIfMissing();
 
 const args = process.argv.slice(2);
 let release = args.includes('--release');
+let isUserAway = !process.stdin.isTTY;
 let emulatorExitCode: number | null | undefined;
 if (listDevices().length === 0) {
     const avd = getArgValue('--avd') ?? await chooseAvd();
@@ -38,6 +40,10 @@ if (listDevices().length === 0) {
     const emulatorProcess = startEmulator(avd);
     emulatorProcess.on('exit', code => emulatorExitCode = code);
     emulatorProcess.unref();
+}
+if (!release && !isUserAway) {
+    const answer = await askWithTimeout('Build a release APK instead of a debug app with Metro (y/n)? [n] ');
+    release = /^y/i.test(answer ?? '');
 }
 if (release) {
     // The build needs no device, so it runs while the emulator boots
@@ -117,14 +123,11 @@ async function chooseAvd(): Promise<string> {
         .split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('INFO'));
     if (avds.length === 0)
         fail('No Android device is connected and there is no AVD: create one in Android Studio\'s Device Manager.');
-    if (avds.length === 1 || !process.stdin.isTTY)
+    if (avds.length === 1 || isUserAway)
         return avds[0];
     avds.forEach((avd, i) => console.log(`${i + 1}. ${avd}`));
     const answer = await askWithTimeout(`Which AVD (1-${avds.length})? [1] `);
-    if (answer !== undefined && !args.includes('--release')) {
-        const buildAnswer = await askWithTimeout('Build a release APK instead of a debug app with Metro (y/n)? [n] ');
-        release = /^y/i.test(buildAnswer ?? '');
-    }
+    isUserAway = answer === undefined;
     return avds[Number(answer) - 1] ?? avds[0];
 }
 

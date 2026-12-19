@@ -376,7 +376,8 @@ npm run android -- --avd Pixel_9 # start this emulator
 ```
 
 Unless a device is already connected, it starts an emulator (if you have several and don't pass
-`--avd`, it asks which, and then whether to build a release APK). It finds the SDK through
+`--avd`, it asks which). Unless you pass `--release`, it then asks whether to build a release
+APK. With no answer in 10 seconds, it picks the first AVD and a debug build. It finds the SDK through
 `ANDROID_HOME` or Android Studio's default folder, and Java through `JAVA_HOME` or Android
 Studio's own Java. You can also double-click `Run-demo-Android.cmd` on Windows, or run
 `./Run-demo-Android.sh` on macOS or Linux. Metro stays in the same terminal; when another
