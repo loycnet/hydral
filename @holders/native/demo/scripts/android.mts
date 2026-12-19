@@ -35,7 +35,7 @@ let emulatorExitCode: number | null | undefined;
 if (listDevices().length === 0) {
     const avd = getArgValue('--avd') ?? await chooseAvd();
     console.log(`Starting the emulator ${avd}`);
-    const emulatorProcess = spawn(emulator, ['-avd', avd], { detached: true, stdio: 'ignore' });
+    const emulatorProcess = startEmulator(avd);
     emulatorProcess.on('exit', code => emulatorExitCode = code);
     emulatorProcess.unref();
 }
@@ -126,6 +126,23 @@ async function chooseAvd(): Promise<string> {
         release = /^y/i.test(buildAnswer ?? '');
     }
     return avds[Number(answer) - 1] ?? avds[0];
+}
+
+/**
+ * Starts the emulator so that it outlives this script. On Windows, a detached process has no console, so
+ * the emulator's network helper (netsimd) would open an untitled console that shows only its log. Instead,
+ * `start` gives the emulator a console titled with its name, which says that closing it closes the emulator;
+ * `/wait` passes the emulator's exit code on to the returned process.
+ */
+function startEmulator(avd: string): ChildProcess {
+    if (isWindows) {
+        const banner = `echo This window runs the Android emulator ${avd}; closing it closes the emulator.& echo.`;
+        const commandLine = `/d /s /c "start "Android emulator ${avd}" /wait "%ComSpec%" /d /c `
+            + `"${banner}& "${emulator}" -avd ${avd}""`;
+        return spawn(process.env.ComSpec ?? 'cmd.exe', [commandLine],
+            { detached: true, stdio: 'ignore', windowsVerbatimArguments: true });
+    }
+    return spawn(emulator, ['-avd', avd], { detached: true, stdio: 'ignore' });
 }
 
 /** Returns the line the user typed, or undefined if they type nothing for 10 seconds. */
