@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 
 import { useWidgetStyle } from './styling.js';
-import { mergeViewProps, useWidgetEvents } from './events.js';
+import { mergeProps, useWidgetEvents } from './events.js';
 
 /** Content shown next to its anchor while `open` holds true, in a transparent Modal, which is
  *  React Native's way to draw above everything else. A press outside it or Android's back button
@@ -46,7 +46,7 @@ function OpenPopup(p: FullPopupProps) {
         <View style={StyleSheet.absoluteFill}>
             <Pressable style={StyleSheet.absoluteFill} importantForAccessibility="no"
                        onPress={() => p.open.set(false)}/>
-            <View {...mergeViewProps(p.nativeView, events)} nativeID={p.id}
+            <View {...mergeProps(p.nativeView, events)} nativeID={p.id}
                   style={[root.view, {
                       position: 'absolute', left: placement?.left ?? 0, top: placement?.top ?? 0,
                       maxHeight: Math.min(placement?.maxHeight ?? limit, limit),

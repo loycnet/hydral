@@ -8,7 +8,7 @@ import { Pressable, ScrollView, type HostInstance, type KeyDownEvent } from 'rea
 
 import { getStates, useFocused, usePressed } from './Button.js';
 import { getStyleExtending, PartText, PartView, usePart, useWidgetStyle } from './styling.js';
-import { mergeViewProps, useWidgetEvents } from './events.js';
+import { mergeProps, useWidgetEvents } from './events.js';
 
 /** A popup menu. Inside its `c.Popup` is a ScrollView (the root, with the type `Menu` and the
  *  role `menu`) whose parts are `separator` and `item` (with the states `disabled`, `checked`,
@@ -49,13 +49,12 @@ export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps
     const at = useHeldState<PopupAnchor>();
     const root = useWidgetStyle('ContextMenu', p);
     // The user's onContextMenu runs first and can keep the menu closed, as in the HTML head
-    const events = useWidgetEvents({ ...p, onContextMenu: (e: WidgetMouseEvent) => {
-        p.onContextMenu?.(e);
-        if (!e.defaultPrevented) {
+    const events = useWidgetEvents(mergeProps(undefined, p, {
+        onContextMenu: (e: WidgetMouseEvent) => {
             e.preventDefault(); // no hover instead
             at.set({ x: e.pageX, y: e.pageY });
-        }
-    } });
+        },
+    }));
     const open = {
         get: () => at.get() !== undefined,
         set(isOpen: boolean) {
@@ -64,7 +63,8 @@ export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps
         },
     };
     return (
-        <Pressable {...mergeViewProps(p.nativePressable, events)} nativeID={p.id} style={root.view} accessible={false} focusable={false}>
+        <Pressable {...mergeProps(p.nativePressable, events)} nativeID={p.id} style={root.view} accessible={false}
+                   focusable={false}>
             {root.provideToView(p.children)}
             <m.Menu open={open} anchor={at.get()} items={p.items}/>
         </Pressable>

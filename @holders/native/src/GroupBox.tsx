@@ -8,7 +8,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { getStates, usePressed } from './Button.js';
 import { useWidgetStyle } from './styling.js';
-import { mergeViewProps, useWidgetEvents } from './events.js';
+import { mergeProps, useWidgetEvents } from './events.js';
 
 /** A frame around its children, which form a column, with its title (part `title`) in the top
  *  border. React Native has no `<legend>`, so the title is positioned absolutely over the border,
@@ -18,7 +18,7 @@ export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
     const title = root.part('title');
     const events = useWidgetEvents(p);
     return (
-        <View role="group" aria-label={getNodeText(p.title) || undefined} {...mergeViewProps(p.nativeView, events)}
+        <View role="group" aria-label={getNodeText(p.title) || undefined} {...mergeProps(p.nativeView, events)}
               nativeID={p.id} style={root.view}>
             {p.title !== undefined && <Text style={title.text} {...title.lines}>{title.provideToText(p.title)}</Text>}
             {root.provideToView(p.children)}
@@ -39,7 +39,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
     const title = header.part('title'), content = root.part('content');
     const events = useWidgetEvents(p);
     return (
-        <View {...mergeViewProps(p.nativeView, events)} nativeID={p.id} style={root.view}>
+        <View {...mergeProps(p.nativeView, events)} nativeID={p.id} style={root.view}>
             <Pressable {...pressEvents} role="button" aria-label={getNodeText(p.title) || undefined}
                        aria-expanded={isOpen} style={header.view} onPress={() => open.set(!isOpen)}>
                 <View style={icon.view} aria-hidden><Text style={icon.font}>›</Text></View>
@@ -54,7 +54,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
 export const Separator = reactive(function Separator(p: FullSeparatorProps) {
     const root = useWidgetStyle('Separator', p);
     const events = useWidgetEvents(p);
-    return <View role="separator" {...mergeViewProps(p.nativeView, events)} nativeID={p.id} style={root.view}/>;
+    return <View role="separator" {...mergeProps(p.nativeView, events)} nativeID={p.id} style={root.view}/>;
 });
 
 /** Adds `gap` to a widget's own style, for the root or, as a nested rule, for the part that

@@ -2,10 +2,12 @@ import {
     compileNodeStyle, compileStyleSheets, type LayeredStyleSheet, type StyleProperties, type StyleSheet,
 } from '@holders/core/css';
 import { getClassNames, pickWidgetEvents, type WidgetEvents, type WidgetProps } from '@holders/core/react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, MouseEventHandler } from 'react';
 
 import { defaultSheet } from './defaults.js';
 import { handleLongPressesOnce } from './longPress.js';
+
+export { mergeProps } from '@holders/core/react';
 
 // How the HTML head styles its widgets. The head's default style sheet and the app's themes are
 // compiled to CSS (see `compileStyleSheets`) and put in a <style> element the first time a widget
@@ -14,7 +16,7 @@ import { handleLongPressesOnce } from './longPress.js';
 
 /** What `useWidgetStyle` gives a widget's root element: its class, style and state, and the user's
  *  event handlers. */
-export interface RootProps extends WidgetEvents {
+export interface RootProps extends Omit<WidgetEvents, ContextMenuName>, ContextMenuHandlers {
     className: string;
     style?: CSSProperties;
     'data-state'?: string;
@@ -59,31 +61,34 @@ export function useWidgetStyle(types: string | readonly string[], p: WidgetProps
         }
     }
     return {
-        ...pickWidgetEvents(p, ownEvents),
+        ...addPointerFields(pickWidgetEvents(p, ownEvents) ?? {}),
         className: joinClasses(typeClasses, styleClasses, getClassNames(p)),
         style,
         'data-state': states?.length ? states.join(' ') : undefined,
     };
 }
 
-/** Merges an element's props as spreading them in order would, except that all handlers of an
- *  event (props named `on...`) run, in order. Pass the user's props (such as `p.htmlDiv` and the
- *  root's), then the widget's own handlers, which thus run after the user's. */
-export function mergeProps<A extends object, B extends object, C extends object = object>(a: A | undefined, b: B,
-    c?: C): A & B & C {
-    const merged: Record<string, unknown> = { ...a };
-    for (const source of [b, c]) {
-        for (const [name, value] of Object.entries(source ?? {})) {
-            const earlier = merged[name];
-            merged[name] = typeof earlier === 'function' && typeof value === 'function' && name.startsWith('on')
-                ? (...args: unknown[]) => {
-                    earlier(...args);
-                    value(...args);
-                }
-                : value;
-        }
+type ContextMenuName = 'onContextMenu' | 'onContextMenuCapture';
+type ContextMenuHandlers = { [K in ContextMenuName]?: MouseEventHandler };
+
+/** Gives a widget's or shape's context menu handlers the `pointerType` and `pointerId` that
+ *  React's mouse event lacks: 'touch' for a long press (see longPress.ts), else the browser's own,
+ *  or 'mouse'. */
+export function addPointerFields<T extends Pick<WidgetEvents, ContextMenuName>>(events: T)
+    : Omit<T, ContextMenuName> & ContextMenuHandlers {
+    const { onContextMenu, onContextMenuCapture, ...rest } = events;
+    return {
+        ...rest,
+        ...onContextMenu && { onContextMenu: wrap(onContextMenu) },
+        ...onContextMenuCapture && { onContextMenuCapture: wrap(onContextMenuCapture) },
+    };
+
+    function wrap(handler: NonNullable<WidgetEvents['onContextMenu']>): MouseEventHandler {
+        return e => {
+            const native: Partial<PointerEvent> = e.nativeEvent;
+            handler(Object.assign(e, { pointerId: native.pointerId ?? 1, pointerType: native.pointerType || 'mouse' }));
+        };
     }
-    return merged as A & B & C;
 }
 
 /** Joins class names, skipping empty ones. */

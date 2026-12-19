@@ -5,7 +5,7 @@ import { installReactivityAdapter, type ReactivityAdapter } from './reactivity.j
 
 import type {
     CheckBoxProps, FullButtonBarProps, FullButtonProps, FullContextMenuProps, FullFieldFrameProps, FullFlexProps,
-    FullInfoTipProps, FullMenuButtonProps, FullSpanProps, FullMenuProps, FullModalProps, FullPopupProps,
+    FullDivProps, FullInfoTipProps, FullMenuButtonProps, FullSpanProps, FullMenuProps, FullModalProps, FullPopupProps,
     FullStepperButtonsProps, FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps, StepperProps,
     RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
     CheckBoxGroupProps, ComboBoxProps, ListBoxProps, MultiListBoxProps, ToggleButtonsProps,
@@ -51,6 +51,9 @@ export interface Editors {
 export interface Containers {
     FlexRow(props: FullFlexProps): ReactNode;
     FlexCol(props: FullFlexProps): ReactNode;
+    /** A container with `display: block`: inline children (text, `m.Span`s) flow in paragraphs
+     *  and block children stack, as in an HTML `<div>`. */
+    Div(props: FullDivProps): ReactNode;
 
     /** Content shown above the page, next to an anchor, until the user closes it. */
     Popup(props: FullPopupProps): ReactNode;
@@ -102,7 +105,7 @@ export interface Head {
 export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox', 'Slider', 'Stepper', 'CheckBox',
                                              'Switch', 'RadioGroup', 'SegmentedControl', 'Select',
                                              'ListBox', 'ComboBox', 'ToggleButtons', 'CheckBoxGroup']);
-export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol',
+export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander']);
 export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span', 'Svg', 'StepperButtons',

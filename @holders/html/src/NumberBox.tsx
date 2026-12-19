@@ -43,7 +43,7 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
             span.current?.focus();
     }, []);
     return (
-        <span {...mergeProps(root, {
+        <span {...mergeProps(undefined, root, {
                   onKeyDown: (e: KeyboardEvent) => {
                       const steps = isFocusable ? getStepsForKey(e.key) : 0;
                       if (steps) {

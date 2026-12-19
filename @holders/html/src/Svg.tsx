@@ -4,7 +4,7 @@ import {
 } from '@holders/core/react';
 import { createElement, forwardRef, useImperativeHandle, useRef, type JSXElementConstructor } from 'react';
 
-import { partClass, useWidgetStyle } from './styling.js';
+import { addPointerFields, partClass, useWidgetStyle } from './styling.js';
 
 /** Only the surface needs widget styling. Shapes are ordinary SVG elements, even in large drawings;
  *  a shape that names a part gets the part's class (`h-<part>`) and `data-state`, so that the
@@ -18,7 +18,7 @@ const Surface = reactive(function Surface(p: SvgProps & { drawingRef: SvgProps['
     const { class: _, drawingRef, ...attrs } = p;
     const root = useRef<SVGSVGElement>(null);
     useImperativeHandle(drawingRef, () => createWebSvgDrawing(() => root.current), []);
-    return <svg {...attrs} ref={root} {...useSvgPaint(p)} {...useWidgetStyle('Svg', p)}/>;
+    return <svg {...addPointerFields(attrs)} ref={root} {...useSvgPaint(p)} {...useWidgetStyle('Svg', p)}/>;
 });
 
 /** The SVG children installed by htmlHead. */
@@ -33,7 +33,8 @@ export const htmlSvg: SvgImplementations = {
 
 function makeShape<P extends SvgShapeProps>(tag: string): JSXElementConstructor<P> {
     return function SvgShape({ part, partStates, ...attrs }: P) {
-        return createElement(tag, part === undefined ? attrs
-            : { ...attrs, className: partClass(part), 'data-state': partStates?.join(' ') || undefined });
+        const element = addPointerFields(attrs);
+        return createElement(tag, part === undefined ? element
+            : { ...element, className: partClass(part), 'data-state': partStates?.join(' ') || undefined });
     };
 }

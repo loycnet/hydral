@@ -56,6 +56,7 @@ export const defaultSheet: StyleSheet = {
     // iOS has no font named `monospace`
     ...Platform.OS === 'ios' ? { 'Span.code': { fontFamily: 'Menlo' } } : {},
     'FlexRow, FlexCol': { gap: 8, color: text, fontSize: 16 },
+    Div: { display: 'block', color: text, fontSize: 16 },
     FlexRow: { flexDirection: 'row', alignItems: 'center' },
 
     Field: {

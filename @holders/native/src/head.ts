@@ -1,6 +1,6 @@
 import { Stepper, type Head } from '@holders/core/react';
 
-import { Button, FlexCol, FlexRow, Span } from './Button.js';
+import { Button, Div, FlexCol, FlexRow, Span } from './Button.js';
 import { CheckBox, Switch } from './CheckBox.js';
 import { Field } from './Field.js';
 import { NumberBox, StepperButtons } from './NumberBox.js';
@@ -29,7 +29,7 @@ export const nativeHead = {
          RadioGroup, SegmentedControl, ToggleButtons, CheckBoxGroup,
          ListBox, ComboBox,
          Slider },
-    c: { FlexRow, FlexCol, Popup,
+    c: { FlexRow, FlexCol, Div, Popup,
          ButtonBar, GroupBox, Expander,
          Modal, TabPanels, Tabs,
          SplitPane, Scroller },

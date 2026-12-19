@@ -1,5 +1,5 @@
 // Head-neutral input events. Their names and fields are a subset of the DOM's, so that the HTML
-// head hands the browser's events to handlers unchanged, while other heads build them from their
+// head passes browser events to handlers, while other heads build them from their
 // platform's events. Every widget accepts these handlers on its root (`WidgetProps`), and SVG
 // shapes accept the pointer handlers. A head that cannot deliver an event never calls its handler;
 // docs/widgets.md lists what each head delivers.
@@ -8,9 +8,10 @@
 export interface WidgetEvent {
     /** Skips the handlers of enclosing widgets (in the capture phase, also those of the target). */
     stopPropagation(): void;
-    /** Cancels the event's default action, such as the browser's context menu or the hover that
-     *  an unhandled long press shows (see `onContextMenu`). It does not stop the widget's own
-     *  handling of the event, which runs after the user's handlers on the widget's root. */
+    /** Cancels the event's default action: a widget's own handling of the event, which runs after
+     *  the user's handlers on the same element, as in the DOM, where it cancels what a built-in
+     *  control does with the event; or the platform's, such as the browser's context menu or the
+     *  hover that an unhandled long press shows (see `onContextMenu`). */
     preventDefault(): void;
     readonly defaultPrevented: boolean;
 }
@@ -83,10 +84,12 @@ interface BubblingPointerHandlers {
     onPointerOver?(event: WidgetPointerEvent): void;
     onPointerOut?(event: WidgetPointerEvent): void;
     onClick?(event: WidgetMouseEvent): void;
-    /** A right click, or a long press on a touch screen. If no handler calls `preventDefault()`
-     *  for a long press, the element under the finger gets hover events (`onPointerOver`,
-     *  `onPointerEnter`) until the finger lifts, so that hovering works on touch screens. */
-    onContextMenu?(event: WidgetMouseEvent): void;
+    /** A right click, or a long press on a touch screen, which has `pointerType` 'touch'. If no
+     *  handler calls `preventDefault()` for a long press, the element under the finger gets hover
+     *  events (`onPointerOver`, `onPointerEnter`) until the finger lifts, so that hovering works on
+     *  touch screens. Hover events with `pointerType` 'touch' come from a finger, not a hovering
+     *  mouse or pen. */
+    onContextMenu?(event: WidgetPointerEvent): void;
     onWheel?(event: WidgetWheelEvent): void;
 }
 
@@ -118,6 +121,29 @@ export type FocusHandlers = WithCapture<BubblingFocusHandlers>;
 /** The event handlers of every widget's root. */
 export type WidgetEvents = PointerHandlers & KeyHandlers & FocusHandlers;
 
+/** Merges an element's props as spreading them in order would, except that all handlers of an
+ *  event (props named `on...`) run, in order, returning the last result. Pass the user's props
+ *  (such as `p.htmlDiv` and the root's), then the widget's `own` handlers, which run after the
+ *  user's and are skipped for an event that a user's handler prevented (`preventDefault()`), as a
+ *  built-in control's default action is in the DOM. */
+export function mergeProps<A extends object, B extends object, C extends object = object>(a: A | undefined, b: B,
+    own?: C): A & B & C {
+    const merged: Record<string, unknown> = { ...a };
+    for (const source of [b, own]) {
+        for (const [name, value] of Object.entries(source ?? {})) {
+            const earlier = merged[name];
+            merged[name] = typeof value === 'function' && name.startsWith('on')
+                && (typeof earlier === 'function' || source === own)
+                ? (...args: unknown[]) => {
+                    const result = typeof earlier === 'function' ? earlier(...args) : undefined;
+                    return source === own && isPrevented(args[0]) ? result : value(...args);
+                }
+                : value;
+        }
+    }
+    return merged as A & B & C;
+}
+
 /** How long a touch must stay down, in milliseconds, to be a long press (see `onContextMenu`). */
 export const longPressMs = 500;
 /** How far, in layout pixels, a touch may move and still be a tap or a long press. */
@@ -140,4 +166,9 @@ export function pickWidgetEvents(p: object, except?: readonly (keyof WidgetEvent
             (events ??= {})[name] = handler;
     }
     return events;
+}
+
+function isPrevented(event: unknown) {
+    return typeof event === 'object' && event !== null && 'defaultPrevented' in event
+        && event.defaultPrevented === true;
 }

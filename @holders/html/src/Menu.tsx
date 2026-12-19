@@ -60,13 +60,12 @@ export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps
     return (
         <div {...mergeProps(p.htmlDiv, root, {
                  onContextMenu: (e: MouseEvent) => {
-                 if (!e.defaultPrevented) {
                      e.preventDefault();
                      // A context menu asked for from the keyboard has no position
                      const target = e.target instanceof Element ? e.target : undefined;
                      at.set(e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : target);
-                 }
-             } })} id={p.id}>
+                 },
+             })} id={p.id}>
             {p.children}
             <m.Menu open={open} anchor={at.get()} items={p.items}/>
         </div>
@@ -108,7 +107,7 @@ const MenuList = reactive(function MenuList(p: MenuListProps) {
             perform(getMenuKeyAction(p.items, -1, 'Home', p.isSubmenu));
     }, [p.autoFocus]);
     return (
-        <div {...mergeProps(root, { onContextMenu: stopContextMenu })} id={p.id} role="menu">
+        <div {...mergeProps(undefined, root, { onContextMenu: stopContextMenu })} id={p.id} role="menu">
             {p.items.map((item, i) => item === '-'
                 ? <div key={i} role="separator" className={partClass('separator')}/>
                 : <Fragment key={i}>

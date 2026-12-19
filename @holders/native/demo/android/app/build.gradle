@@ -124,9 +124,9 @@ dependencies {
     }
 }
 
-// The JS bundle also depends on the builds of the @holders packages, which npm links into
-// node_modules, where the react plugin does not look for changes
+// The JS bundle also depends on the sources of the @holders packages (see metro.config.js), which
+// are outside the demo, where the react plugin does not look for changes
 tasks.matching { it.name.startsWith("createBundle") && it.name.endsWith("JsAndAssets") }.configureEach {
-    inputs.dir("../../../dist")
-    inputs.dir("../../../../core/dist")
+    inputs.dir("../../../src")
+    inputs.dir("../../../../core/src")
 }

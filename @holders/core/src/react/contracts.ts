@@ -137,6 +137,11 @@ export interface ButtonProps extends WidgetProps {
     autoFocus?: boolean;
 }
 
+/** Props of `c.Div`, a container whose children flow as in an HTML `<div>` (see docs/widgets.md). */
+export interface DivProps extends WidgetProps {
+    children?: ReactNode;
+}
+
 export interface FlexProps extends WidgetProps {
     children?: ReactNode;
     /** Space between children: pixels, or CSS text such as `'1em'`. */
@@ -177,6 +182,7 @@ export interface SegmentedControlExtras {}
 export interface SelectExtras {}
 export interface ButtonExtras {}
 export interface FlexExtras {}
+export interface DivExtras {}
 export interface InfoTipExtras {}
 export interface FieldExtras {}
 export interface SpanExtras {}
@@ -202,6 +208,7 @@ export type SegmentedControlProps<T> = ChoiceEditorProps<T> & SegmentedControlEx
 export type SelectProps<T> = ChoiceEditorProps<T> & SelectOwnProps<T> & SelectExtras;
 export type FullButtonProps = ButtonProps & ButtonExtras;
 export type FullFlexProps = FlexProps & FlexExtras;
+export type FullDivProps = DivProps & DivExtras;
 export type FullInfoTipProps = InfoTipProps & InfoTipExtras;
 export type FullFieldFrameProps = FieldFrameProps & FieldExtras;
 export type FullSpanProps = SpanProps & SpanExtras;

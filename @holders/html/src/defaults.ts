@@ -62,6 +62,7 @@ export const defaultSheet: StyleSheet = {
     'FlexRow, FlexCol': { extends: [box], gap: 8 },
     FlexRow: { flexDirection: 'row', alignItems: 'center' },
     FlexCol: { flexDirection: 'column' },
+    Div: { display: 'block', boxSizing: 'border-box' },
 
     Field: {
         display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', alignItems: 'center', columnGap: 8, rowGap: 2,

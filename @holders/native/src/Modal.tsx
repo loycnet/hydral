@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Modal as NativeModal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useWidgetStyle } from './styling.js';
-import { mergeViewProps, useWidgetEvents } from './events.js';
+import { mergeProps, useWidgetEvents } from './events.js';
 
 /** A modal dialog in a transparent React Native `Modal`: the part `backdrop`, which dims the
  *  screen and centers the dialog, holds the dialog (the root, with the role `dialog`), whose
@@ -37,7 +37,7 @@ function OpenModal(p: FullModalProps) {
             <Pressable style={StyleSheet.absoluteFill} importantForAccessibility="no"
                        onPress={p.closeOnBackdropClick ? close : undefined}/>
             {/* iOS cannot refer to the title, so the title's text names the dialog */}
-            <View {...mergeViewProps(p.nativeView, events)} nativeID={p.id} role="dialog" aria-modal
+            <View {...mergeProps(p.nativeView, events)} nativeID={p.id} role="dialog" aria-modal
                   aria-label={p.title != null ? getNodeText(p.title) : undefined} style={root.view}>
                 {p.title != null && <Text style={title.text} {...title.lines}>{title.provideToText(p.title)}</Text>}
                 <ScrollView contentContainerStyle={content.view} keyboardShouldPersistTaps="handled">

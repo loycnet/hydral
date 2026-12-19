@@ -2,7 +2,7 @@ import { reactive, useDragging, type FullDraggableProps } from '@holders/core/re
 import { View } from 'react-native';
 
 import { useWidgetStyle } from './styling.js';
-import { mergeViewProps, useWidgetEvents } from './events.js';
+import { mergeProps, useWidgetEvents } from './events.js';
 import { getStepActions, useDragResponder } from './touch.js';
 
 /** A View that a finger drags to change `xValue` and `yValue`. It follows the touch that started
@@ -22,7 +22,7 @@ export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
     const view = p.nativeView;
     const events = useWidgetEvents(p, ['onClick']);
     return (
-        <View {...adjustable} {...mergeViewProps(view, events, responder)} nativeID={p.id}
+        <View {...adjustable} {...mergeProps(view, events, responder)} nativeID={p.id}
               style={[root.view, view?.style]}>
             {root.provideToView(p.children)}
         </View>

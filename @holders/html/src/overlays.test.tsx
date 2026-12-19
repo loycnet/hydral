@@ -75,6 +75,21 @@ describe('T34 HTML popups, menus and modals', () => {
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
+    test('Regression_2026_12_1: a prevented interior press resets an earlier backdrop press', () => {
+        render(<WithHeld initial={true} render={open =>
+            <c.Modal open={open} closeOnBackdropClick htmlDialog={{
+                onMouseDownCapture: event => {
+                    if (event.target !== event.currentTarget)
+                        event.preventDefault();
+                },
+            }}>Text to select</c.Modal>}/>);
+        const dialog = screen.getByRole('dialog');
+        fireEvent.mouseDown(dialog);
+        fireEvent.mouseDown(screen.getByText('Text to select'));
+        fireEvent.click(dialog);
+        expect(screen.getByRole('dialog')).toBe(dialog);
+    });
+
     test('menu items have parts and states for styling; the check column appears only with check items', () => {
         render(<WithHeld initial={true} render={open =>
             <m.Menu open={open} className="tools" items={[

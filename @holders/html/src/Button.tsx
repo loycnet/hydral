@@ -1,5 +1,6 @@
 import {
-    getButtonStyle, m, reactive, TooltipModeContext, type FullButtonProps, type FullFlexProps, type FullSpanProps,
+    getButtonStyle, m, reactive, TooltipModeContext, type FullButtonProps, type FullDivProps, type FullFlexProps,
+    type FullSpanProps,
 } from '@holders/core/react';
 import { useContext } from 'react';
 
@@ -14,7 +15,8 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     const root = useWidgetStyle('Button', { ...p, style: getButtonStyle(p) }, states);
     const tooltipIsTitle = tooltipMode === 'title' && typeof p.tooltip === 'string';
     const button =
-        <button type="button" {...mergeProps(p.htmlButton, root)} id={p.id} disabled={p.disabled} autoFocus={p.autoFocus}
+        <button type="button" {...mergeProps(p.htmlButton, root)} id={p.id} disabled={p.disabled}
+                autoFocus={p.autoFocus}
                 title={tooltipIsTitle ? String(p.tooltip) : p.htmlButton?.title}>
             {p.children}
         </button>;
@@ -24,6 +26,11 @@ export const Button = reactive(function Button(p: FullButtonProps) {
 /** Arranges its children in a row. */
 export const FlexRow = reactive(function FlexRow(p: FullFlexProps) {
     return renderFlex('FlexRow', p);
+});
+
+/** A container whose inline children flow in paragraphs, as in an HTML `<div>` (`display: block`). */
+export const Div = reactive(function Div(p: FullDivProps) {
+    return renderFlex('Div', p);
 });
 
 /** Arranges its children in a column. */

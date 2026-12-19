@@ -51,8 +51,8 @@ mobxReactivityAdapter, makeTranslator(widgetTranslations, language))`.
 ## Events
 
 Every widget takes the handlers of `WidgetEvents` (in `events.ts`) on its root, and SVG shapes
-take the pointer handlers. Their names, fields and order are the DOM's, so that the HTML head
-passes the browser's events through unchanged:
+take the pointer handlers. Their names, fields and order follow the DOM's. The HTML head passes
+browser events through, adding `pointerType` and `pointerId` to React's context menu events:
 
 - Pointers: `onPointerDown`, `onPointerMove`, `onPointerUp`, `onPointerCancel`, `onPointerOver`,
   `onPointerOut`, `onPointerEnter`, `onPointerLeave`, `onClick`, `onContextMenu` and `onWheel`.
@@ -65,27 +65,40 @@ passes the browser's events through unchanged:
 
 Every bubbling event also has a capture-phase handler, such as `onPointerDownCapture`. Capture
 handlers run from the outermost widget inward, then bubbling handlers from the target outward;
-`stopPropagation()` skips the rest. An editor's handlers go on its frame (`m.Field`). Where a
-widget handles an event itself, the user's handler runs first; `preventDefault()` cancels only
-platform defaults, such as the browser's context menu. Some widgets keep a semantic handler under
-the same name: a Draggable's `onClick` takes no event and is called only for a press that did not
-drag, and `MenuButton` has no `onClick`.
+`stopPropagation()` skips the rest. An editor's handlers go on its frame (`m.Field`).
 
-**Long press.** On a touch screen, a long press (`longPressMs`, 500 ms, moving at most `tapSlop`,
-10 layout pixels) is a context menu request in both heads: `onContextMenu` runs with `button` 2,
-and the press is not also a click. In the React Native head, if no handler calls
-`preventDefault()`, the pressed element and its ancestors get `onPointerOver` and `onPointerEnter`
-instead, and `onPointerOut` and `onPointerLeave` when the finger lifts, so that hover effects work
-on touch screens. Browsers already send those hover events whenever a finger touches an element,
-so the HTML head adds only the context menu request, which Safari on iOS does not send
-(`longPress.ts`).
+**Default actions.** Where a widget handles an event itself, the user's handlers (on the widget and
+in escape hatches such as `htmlDiv`) run first, and `preventDefault()` in them cancels the widget's
+own handling, as it cancels what a built-in control does in the DOM: `onPointerDown={e =>
+e.preventDefault()}` keeps a Draggable from dragging. To cancel what a part inside the widget does,
+such as an editor's `<input>`, use a capture-phase handler, which runs before the part's.
+`preventDefault()` also cancels platform defaults, such as the browser's context menu, but not
+scrolling by the wheel, since React's wheel listeners are passive. In the React Native head, a
+widget's reaction to touches comes from React Native's responder or a Pressable, before the pointer
+handlers run, so they cannot cancel it. Some widgets keep a semantic handler under the same name:
+a Draggable's `onClick` takes no event and is called only for a press that did not drag, and
+`MenuButton` has no `onClick`.
+
+**Touch screens.** A finger cannot hover or right-click, so the heads make those events from
+touches, with `pointerType` 'touch', which tells them from a mouse's or pen's:
+
+- A long press (`longPressMs`, 500 ms, moving at most `tapSlop`, 10 layout pixels) is a context
+  menu request in both heads: `onContextMenu` runs with `button` 2, and the press is not also a
+  click. In the React Native head, if no handler calls `preventDefault()`, the pressed element
+  and its ancestors get `onPointerOver` and `onPointerEnter` instead, and `onPointerOut` and
+  `onPointerLeave` when the finger lifts.
+- In the React Native head, a tap on elements none of which has an `onClick` (or
+  `onClickCapture`) handler hovers them instead, until the next touch on any widget with handlers.
+- Browsers already send hover events (with `pointerType` 'touch') whenever a finger touches an
+  element, so the HTML head adds only the context menu request, which Safari on iOS does not send
+  (`longPress.ts`).
 
 **What each head delivers.** A head that cannot deliver an event never calls its handler:
 
 | Events | HTML head | React Native head |
 |---|---|---|
 | Pointer down, move, up, cancel; click | yes | yes, from touches |
-| Hover (over, out, enter, leave) | yes (for a touch, while the finger is down) | after an unprevented long press; from a mouse or pen only with W3C pointer events (see The React Native head) |
+| Hover (over, out, enter, leave) | yes (for a touch, while the finger is down) | after an unprevented long press or an unclicked tap; from a mouse or pen only with W3C pointer events (see The React Native head) |
 | Context menu | yes (right click; long press) | from a long press |
 | Wheel | yes | never |
 | `button`, `buttons`, modifier keys | yes | 0, 1 and false for touches |
@@ -428,8 +441,7 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
   with handlers that its touchstart passes through, and the head emulates clicks, long presses and
   hover along that path. A drawing's surface finds the touched shape by `event.target` and
   dispatches to it and its groups first. Pointer capture claims the touch from other responders
-  and from native scroll views. Several touches that move at once share one React Native event,
-  so `stopPropagation()` for one stops them all. An app can turn on React Native's own W3C pointer
+  and from native scroll views. An app can turn on React Native's own W3C pointer
   events, which also report a mouse's or pen's hover and buttons: on Android, set
   `ReactFeatureFlags.dispatchPointerEvents = true` (`com.facebook.react.config`) in
   `MainApplication.onCreate()` before React Native loads; on iOS, call
@@ -559,9 +571,15 @@ element.
 
 ## Layout widgets
 
-Their contracts are in `layoutContracts.ts`; their head-neutral behavior and geometry are in
-`dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`, `computeOverlapSplit`) and
-`scrolling.ts` (`layoutAdornments`, `computeScrollThumb`, `useScrollBar`, `ScrollerContext`).
+The plainest containers are `c.FlexRow` and `c.FlexCol` (a flexbox row or column with a `gap`)
+and `c.Div`, whose children flow as in an HTML `<div>` (`display: block`): text and `m.Span`s run
+together in paragraphs, which wrap, and other widgets stack. Like every widget, they take the
+widget events, so they serve where HTML code would put handlers on a `<div>`.
+
+The other layout widgets' contracts are in `layoutContracts.ts`; their head-neutral behavior and
+geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
+`computeOverlapSplit`) and `scrolling.ts` (`layoutAdornments`, `computeScrollThumb`, `useScrollBar`,
+`ScrollerContext`).
 
 | Registry | Widgets |
 |---|---|

@@ -58,7 +58,8 @@ describe('T60 widget events in the HTML head', () => {
     test('a Draggable runs the user\'s pointer handlers and still drags; its onClick stays semantic', () => {
         const x = holdValue(0);
         render(<m.Draggable xValue={x} onPointerDown={ev => log.push(`down ${ev.button}`)}
-                            onPointerUp={() => log.push('up')} onClick={(...args: unknown[]) => log.push(`click ${args.length}`)}>
+                            onPointerUp={() => log.push('up')}
+                            onClick={(...args: unknown[]) => log.push(`click ${args.length}`)}>
             drag me
         </m.Draggable>);
         const root = screen.getByText('drag me');
@@ -68,6 +69,14 @@ describe('T60 widget events in the HTML head', () => {
         fireEvent.click(root);
         expect(x.get()).toBe(30);
         expect(log).toEqual(['down 0', 'up']);
+
+        // preventDefault() cancels the widget's own handling: the drag
+        cleanup();
+        render(<m.Draggable xValue={x} onPointerDown={ev => ev.preventDefault()}>drag me</m.Draggable>);
+        const other = screen.getByText('drag me');
+        fireEvent.pointerDown(other, { button: 0, pointerId: 2, clientX: 0 });
+        fireEvent.pointerMove(other, { pointerId: 2, clientX: 30 });
+        expect(x.get()).toBe(30);
     });
 
     test('a ContextMenu stays closed when the user\'s onContextMenu prevents the default', () => {
@@ -93,10 +102,24 @@ describe('T60 widget events in the HTML head', () => {
         }
     });
 
+    test('Regression_2026_12_3: context menu escape-hatch handlers survive without widget handlers', () => {
+        render(<m.ContextMenu items={[{ label: 'Copy' }]} htmlDiv={{
+            onContextMenuCapture: () => log.push('capture'),
+            onContextMenu: ev => {
+                log.push('bubble');
+                ev.preventDefault();
+            },
+        }}>target</m.ContextMenu>);
+        fireEvent.contextMenu(screen.getByText('target'));
+        expect(log).toEqual(['capture', 'bubble']);
+        expect(screen.queryByRole('menu')).toBeNull();
+    });
+
     test('Regression_2026_12_2: long presses suppress touch clicks and allow later keyboard activation', () => {
         vi.useFakeTimers();
         try {
-            render(<m.Button onContextMenu={ev => log.push(`context ${ev.button} ${ev.clientX}`)}
+            render(<m.Button onContextMenu={ev =>
+                log.push(`context ${ev.button} ${ev.clientX} ${ev.pointerType} ${ev.pointerId}`)}
                              onClick={() => log.push('click')}>OK</m.Button>);
             const button = screen.getByRole('button');
             touch(button, 'pointerdown', 20);
@@ -105,14 +128,16 @@ describe('T60 widget events in the HTML head', () => {
             vi.advanceTimersByTime(1);
             touch(button, 'pointerup', 20);
             fireEvent.click(button, { detail: 1 });
-            expect(log).toEqual(['context 2 20']);
+            expect(log).toEqual(['context 2 20 touch 7']);
+            fireEvent.contextMenu(button, { button: 2, clientX: 3 });
+            expect(log).toEqual(['context 2 20 touch 7', 'context 2 3 mouse 1']);
 
             log = [];
             touch(button, 'pointerdown', 20);
             vi.advanceTimersByTime(500);
             touch(button, 'pointerup', 20);
             fireEvent.click(button, { detail: 0 }); // Keyboards activate without pointerdown
-            expect(log).toEqual(['context 2 20', 'click']);
+            expect(log).toEqual(['context 2 20 touch 7', 'click']);
 
             log = [];
             touch(button, 'pointerdown', 20);
@@ -127,7 +152,7 @@ describe('T60 widget events in the HTML head', () => {
 
         function touch(target: Element, type: string, clientX: number) {
             const event = Object.assign(new Event(type, { bubbles: true }),
-                                        { pointerType: 'touch', isPrimary: true, clientX, clientY: 5 });
+                                        { pointerType: 'touch', pointerId: 7, isPrimary: true, clientX, clientY: 5 });
             fireEvent(target, event);
         }
     });

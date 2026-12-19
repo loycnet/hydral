@@ -746,6 +746,23 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(alarms.get()).toEqual(['High', 'Low']);
             expect(screen.getByRole('group', { name: 'Alarms' })).toBeTruthy();
         });
+
+        test('Div flows text and Spans in one paragraph, and takes widget events', () => {
+            const clicks: string[] = [];
+            render(<c.Div onClick={() => clicks.push('div')}>Tank <m.Span>7</m.Span> is full</c.Div>);
+            const paragraph = screen.getByText(/Tank/);
+            expect(paragraph.textContent).toBe('Tank 7 is full');
+            fireEvent.click(paragraph);
+            expect(clicks).toEqual(['div']);
+        });
+
+        test('Regression_2026_12_1: preventing StepperButtons keydown cancels stepping', () => {
+            const steps: number[] = [];
+            render(<m.StepperButtons stepBy={step => steps.push(step)} control={{ value: 5 }}
+                                     onKeyDown={event => event.preventDefault()}/>);
+            fireEvent.keyDown(screen.getByRole('spinbutton'), { key: 'ArrowUp' });
+            expect(steps).toEqual([]);
+        });
     });
 }
 

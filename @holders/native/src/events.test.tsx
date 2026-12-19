@@ -70,14 +70,14 @@ describe('T70 native widget events', () => {
         render(
             <c.FlexCol onContextMenu={e => log.push(`outer ${e.button}`)}>
                 <c.FlexRow onContextMenu={e => {
-                    log.push(`inner ${e.button} ${e.buttons}`);
+                    log.push(`inner ${e.button} ${e.buttons} ${e.pointerType}`);
                     e.preventDefault();
                 }} onPointerEnter={() => log.push('enter')}>
                     <m.Span>Tank</m.Span>
                 </c.FlexRow>
             </c.FlexCol>);
         await touch(screen.getByText('Tank'), () => act(() => vi.advanceTimersByTime(600)));
-        expect(log).toEqual(['inner 2 2', 'outer 2']);
+        expect(log).toEqual(['inner 2 2 touch', 'outer 2']);
     });
 
     test('a long press opens a ContextMenu unless the user\'s onContextMenu prevents it', async () => {
@@ -120,6 +120,59 @@ describe('T70 native widget events', () => {
             'inner out', 'outer out', 'inner leave', 'outer leave']);
     });
 
+    test('a tap that nothing clicks on hovers, as a touch, until the next touch; a clicked one does not',
+        async () => {
+        const log: string[] = [];
+        render(<>
+            <c.FlexRow onPointerEnter={e => log.push(`enter ${e.pointerType}`)} onPointerLeave={() => log.push('leave')}>
+                <m.Span>Tank</m.Span>
+            </c.FlexRow>
+            <c.FlexRow onPointerEnter={() => log.push('pump enter')} onClick={() => log.push('pump click')}>
+                <m.Span>Pump</m.Span>
+            </c.FlexRow>
+        </>);
+        await tap(screen.getByText('Tank'));
+        expect(log).toEqual(['enter touch']);
+        await tap(screen.getByText('Pump'));
+        expect(log).toEqual(['enter touch', 'leave', 'pump click']);
+    });
+
+    test('Regression_2026_12_7: overlapping taps do not leave an earlier tap hovering', async () => {
+        const log: string[] = [];
+        render(<>
+            <c.Div onPointerLeave={() => log.push('tank leave')}>Tank</c.Div>
+            <c.Div onPointerLeave={() => log.push('pump leave')}>Pump</c.Div>
+            <m.Button onClick={() => {}}>Go</m.Button>
+        </>);
+        const tank = screen.getByText('Tank'), pump = screen.getByText('Pump');
+        const tankId = nextTouch++, pumpId = nextTouch++;
+        fireEvent.touchStart(tank, at(tankId, 10));
+        fireEvent.touchStart(pump, at(pumpId, 10));
+        fireEvent.touchEnd(tank, at(tankId, 10));
+        await flushMicrotasks();
+        fireEvent.touchEnd(pump, at(pumpId, 10));
+        await flushMicrotasks();
+        await tap(screen.getByRole('button', { name: 'Go' }));
+        expect(log).toEqual(['tank leave', 'pump leave']);
+    });
+
+    test('Regression_2026_12_8: preventing StepperButtons keydown cancels stepping', () => {
+        const steps: number[] = [];
+        render(<m.StepperButtons stepBy={step => steps.push(step)} control={{ value: 5 }}
+                                 onKeyDown={event => event.preventDefault()}/>);
+        fireEvent.keyDown(screen.getByRole('spinbutton'), { key: 'ArrowUp' });
+        expect(steps).toEqual([]);
+    });
+
+    test('Div flows text and Spans in one paragraph and takes widget events', async () => {
+        const log: string[] = [];
+        render(<c.Div onClick={() => log.push('div')}>Tank <m.Span>7</m.Span> is full</c.Div>);
+        const paragraph = screen.getByText(/Tank/);
+        expect(paragraph.textContent).toBe('Tank 7 is full');
+        await tap(paragraph);
+        expect(log).toEqual(['div']);
+    });
+
     test('pointer capture sends moves to the captor, which claims the touch from other responders', async () => {
         const log: string[] = [];
         const outer = probe({
@@ -158,7 +211,7 @@ describe('T70 native widget events', () => {
         expect(log).toEqual(['row capture', 'button 10', 'button 0']);
     });
 
-    test('Regression_2026_12_2: stopping pointerdown in an outer capture handler keeps inner roots\' clicks',
+    test('Regression_2026_12_3: stopping pointerdown in an outer capture handler keeps inner roots\' clicks',
         async () => {
         const log: string[] = [];
         render(
@@ -171,7 +224,7 @@ describe('T70 native widget events', () => {
         expect(log).toEqual(['click']);
     });
 
-    test('Regression_2026_12_3: an inner entry that captures a touch makes its root claim the responder',
+    test('Regression_2026_12_4: an inner entry that captures a touch makes its root claim the responder',
         async () => {
         const shape = makeEntry();
         shape.events = { onPointerDown: e => e.currentTarget.setPointerCapture(e.pointerId) };
@@ -183,7 +236,7 @@ describe('T70 native widget events', () => {
         });
     });
 
-    test('Regression_2026_12_4: with W3C pointer events, an inner entry captures through its root and keeps '
+    test('Regression_2026_12_5: with W3C pointer events, an inner entry captures through its root and keeps '
         + 'getting the pointer\'s events', () => {
         setW3CPointerEvents(true);
         const log: string[] = [];
@@ -204,7 +257,7 @@ describe('T70 native widget events', () => {
         expect(log).toEqual(['shape true', 'other']);
     });
 
-    test('Regression_2026_12_5: with W3C pointer events, a long press is not also a click', async () => {
+    test('Regression_2026_12_6: with W3C pointer events, a long press is not also a click', async () => {
         vi.useFakeTimers();
         setW3CPointerEvents(true);
         const log: string[] = [];

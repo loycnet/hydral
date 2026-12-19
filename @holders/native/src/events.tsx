@@ -13,10 +13,14 @@ import {
 // touch events, which bubble from the touched view through its ancestors and have capture-phase
 // variants, as DOM events do. Each touch records its path: the roots (and SVG elements) with
 // handlers that its touchstart passed through. Along that path the head emulates the events that
-// touches lack: a click for a tap, and for a long press a context menu request, or hover until the
-// finger lifts if no handler prevents the request's default. After `setW3CPointerEvents(true)`,
-// pointer events come from React Native's own W3C pointer events instead, and only the long
-// presses of touches are emulated.
+// touches lack: a click for a tap, or hover until the next touch if nothing on the path handles
+// clicks; and for a long press a context menu request, or hover until the finger lifts if no
+// handler prevents the request's default. After `setW3CPointerEvents(true)`,
+// pointer events come from React Native's own W3C pointer events instead; the head still makes
+// context menu requests and hover from taps and long presses.
+
+// Widgets import it from here, as the HTML head's do from styling.ts
+export { mergeProps } from '@holders/core/react';
 
 let isW3C = false;
 
@@ -75,26 +79,6 @@ export function makeEntry(): EventEntry {
     return entry;
 }
 
-/** Merges View props as spreading them in order would, except that all handlers of an event (props
- *  named `on...`) run, in order, returning the last one's result. Pass the user's props (such as
- *  `p.nativeView` and those of `useWidgetEvents`), then the widget's own handlers. */
-export function mergeViewProps<A extends object, B extends object, C extends object = object>(a: A | undefined,
-    b: B, c?: C): A & B & C {
-    const merged: Record<string, unknown> = { ...a };
-    for (const source of [b, c]) {
-        for (const [name, value] of Object.entries(source ?? {})) {
-            const earlier = merged[name];
-            merged[name] = typeof earlier === 'function' && typeof value === 'function' && name.startsWith('on')
-                ? (...args: unknown[]) => {
-                    earlier(...args);
-                    return value(...args);
-                }
-                : value;
-        }
-    }
-    return merged as A & B & C;
-}
-
 /** Whether a touch is down or just lifted (its click not yet dispatched): then the head's touch
  *  emulation (or React Native's W3C click) delivers clicks, so a widget that calls `onClick` from
  *  a Pressable's `onPress` should leave it to them, calling it only for activations without a
@@ -130,7 +114,7 @@ interface Point {
 }
 type Touch = Point & { identifier: number };
 
-/** A touch in progress (or a W3C touch pointer, for its long press). */
+/** A touch tracked for pointer emulation, long presses and tap hover. */
 interface Gesture {
     pointerId: number;
     /** The touchstart's native event, which identifies the gesture while it is being dispatched. */
@@ -249,7 +233,7 @@ function toViewProps(props: Record<string, unknown>): ViewProps {
 }
 
 /** Delivers a touch event's changed touches as pointer events to `entry` and its inner entries. In
- *  W3C mode it only tracks touches for their long presses, since pointer events come separately. */
+ *  W3C mode it tracks touches for long presses and tap hover; pointer events come separately. */
 function onTouch(entry: EventEntry, inner: InnerEntries | undefined, e: GestureResponderEvent, kind: PointerKind,
     isCapture: boolean) {
     const native = e.nativeEvent;
@@ -334,6 +318,7 @@ function startGesture(touch: Touch, startEvent: object): Gesture {
             clearTimeout(gesture.timer);
         const at = { pageX: touch.pageX, pageY: touch.pageY };
         isClickAfterLongPress = false;
+        endTapHover();
         const started: Gesture = gesture = {
             pointerId: touch.identifier, startEvent, start: at, last: at, path: [],
             moved: false, longPressed: false, hovering: false, finishing: false,
@@ -390,12 +375,18 @@ function finishGestureSoon(gesture: Gesture, cancelled: boolean) {
         void Promise.resolve().then(() => {
             if (gestures.get(gesture.pointerId) === gesture)
                 gestures.delete(gesture.pointerId);
-            if (gesture.hovering) {
-                dispatchAlongPath(gesture, 'onPointerOut', 0, 0);
-                for (const entry of [...gesture.path].reverse())
-                    entry.events.onPointerLeave?.(makePathEvent(gesture, entry, 0));
-            } else if (!cancelled && !gesture.moved && !gesture.longPressed && !isW3C)
-                dispatchAlongPath(gesture, 'onClick', 0, 0);
+            if (gesture.hovering)
+                endHover(gesture);
+            else if (!cancelled && !gesture.moved && !gesture.longPressed) {
+                // A tap that nothing clicks on hovers instead, until the next touch
+                // Only WidgetEvents handlers are recorded; Pressable/responder actions are
+                // not visible here.
+                if (!gesture.path.some(entry => entry.events.onClick || entry.events.onClickCapture)) {
+                    startHover(gesture, 0);
+                    tapHover = gesture;
+                } else if (!isW3C)
+                    dispatchAlongPath(gesture, 'onClick', 0, 0);
+            }
         });
     }
 }
@@ -405,12 +396,38 @@ function finishGestureSoon(gesture: Gesture, cancelled: boolean) {
 function pressLong(gesture: Gesture) {
     if (!gesture.finishing && !gesture.moved) {
         gesture.longPressed = isClickAfterLongPress = true;
-        if (!dispatchAlongPath(gesture, 'onContextMenu', 2, 2).defaultPrevented) {
-            gesture.hovering = true;
-            dispatchAlongPath(gesture, 'onPointerOver', 0, 1);
-            for (const entry of gesture.path)
-                entry.events.onPointerEnter?.(makePathEvent(gesture, entry, 1));
-        }
+        if (!dispatchAlongPath(gesture, 'onContextMenu', 2, 2).defaultPrevented)
+            startHover(gesture, 1);
+    }
+}
+
+/** The tap that hovers until the next touch. */
+let tapHover: Gesture | undefined;
+
+/** Sends hover events (with `pointerType` 'touch', which tells them from a mouse's) along the
+ *  gesture's path: over, which bubbles, then enter, outermost first. */
+function startHover(gesture: Gesture, buttons: number) {
+    endTapHover();
+    gesture.hovering = true;
+    dispatchAlongPath(gesture, 'onPointerOver', 0, buttons);
+    for (const entry of gesture.path)
+        entry.events.onPointerEnter?.(makePathEvent(gesture, entry, buttons));
+}
+
+/** Ends the hover of `startHover`: out, then leave, innermost first. */
+function endHover(gesture: Gesture) {
+    gesture.hovering = false;
+    dispatchAlongPath(gesture, 'onPointerOut', 0, 0);
+    for (const entry of [...gesture.path].reverse())
+        entry.events.onPointerLeave?.(makePathEvent(gesture, entry, 0));
+}
+
+/** Clears a tap's persistent hover when another touch or hover replaces it. */
+function endTapHover() {
+    if (tapHover) {
+        const gesture = tapHover;
+        tapHover = undefined;
+        endHover(gesture);
     }
 }
 

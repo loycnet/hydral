@@ -16,7 +16,13 @@ function OpenModal(p: FullModalProps) {
     const ref = useRef<HTMLDialogElement>(null);
     const titleId = useId();
     const isPressOnBackdrop = useRef(false);
-    const root = useWidgetStyle('Modal', p);
+    const root = {
+        ...useWidgetStyle('Modal', p),
+        // Backdrop bookkeeping must run even when a user's capture handler prevents the press.
+        onMouseDownCapture: (e: MouseEvent) => {
+            isPressOnBackdrop.current = e.target === e.currentTarget;
+        },
+    };
     const close = () => p.open.set(false);
     const isShown = useOverlay(ref, { show: showModal, hide: closeDialog, close });
     const hasTitle = p.title != null;
@@ -26,16 +32,11 @@ function OpenModal(p: FullModalProps) {
         // selection.
         <dialog {...mergeProps(p.htmlDialog, root, {
                     onCancel: (e: SyntheticEvent) => {
-                        if (!e.defaultPrevented)
-                            close();
+                        close();
                         e.preventDefault();
                     },
-                    onMouseDown: (e: MouseEvent) => {
-                        isPressOnBackdrop.current = !e.defaultPrevented && e.target === e.currentTarget;
-                    },
                     onClick: (e: MouseEvent) => {
-                        if (!e.defaultPrevented && p.closeOnBackdropClick && isPressOnBackdrop.current
-                            && e.target === e.currentTarget)
+                        if (p.closeOnBackdropClick && isPressOnBackdrop.current && e.target === e.currentTarget)
                             close();
                     },
                 })} id={p.id} ref={mergeRefs(ref, p.htmlDialog?.ref)} aria-labelledby={hasTitle ? titleId : undefined}>

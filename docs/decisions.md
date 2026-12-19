@@ -311,3 +311,27 @@ Decided without asking: the React Native head builds pointer events from React N
 `onTouch*` events, which every View gets by default, rather than from the responder, which only one
 View holds; a widget's own handlers run after the user's on the same element; `preventDefault()`
 does not stop a widget's own handling; a Draggable's `onClick` stays semantic.
+
+Follow-up the same day:
+
+> **P15.** Should a user's `preventDefault()` cancel a widget's own handling of the event (as in the
+> DOM, where it cancels a built-in control's action, and as TextBox, ListBox, Menu and Modal
+> already did for escape-hatch handlers), or only platform defaults (P16)?
+>
+> "P15 Sounds vaguely reasonable. So, if it's not a lot of work or a lot of code, I approve"
+
+So `mergeProps` (now in the core, for both heads) skips a widget's own handler of a prevented
+event. React Native widgets that react to touches through the responder or a Pressable cannot
+be cancelled this way.
+
+> **P14.** A `c.Box` (a `FlexCol` without a gap)?
+>
+> "How about a c.Div default-styled `display: block`?"
+
+> "As a general rule if a click event isn't handled by anything it would be nice to produce a
+> hover for it instead, could we? (end-developers should have some way to tell it's not a real
+> hover, and likewise long press treated as right-click/hover should have that same tell)"
+
+In the React Native head, a tap whose path has no `onClick` handler hovers until the next touch.
+The tell is `pointerType` 'touch', which a real hover never has and which browsers already give
+the hover events of touches; so context menu events now carry `pointerType` too.

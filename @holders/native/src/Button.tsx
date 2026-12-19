@@ -1,11 +1,11 @@
 import {
-    getButtonStyle, reactive, type FullButtonProps, type FullFlexProps, type FullSpanProps,
+    getButtonStyle, reactive, type FullButtonProps, type FullDivProps, type FullFlexProps, type FullSpanProps,
 } from '@holders/core/react';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useWidgetStyle } from './styling.js';
-import { isTouchInProgress, makeClickEvent, mergeViewProps, useWidgetEvents } from './events.js';
+import { isTouchInProgress, makeClickEvent, mergeProps, useWidgetEvents } from './events.js';
 
 /** A push button, colored by its `color` set (see `getButtonStyle`), with the states `pressed`,
  *  `primary` and `disabled`. Bare text among its children goes in a <Text> with the button's text
@@ -18,7 +18,7 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     // also serves screen readers and keyboards, whose activations come without a touch
     const events = useWidgetEvents(p);
     return (
-        <Pressable {...mergeViewProps(p.nativePressable, events, pressEvents)} nativeID={p.id} role="button"
+        <Pressable {...mergeProps(p.nativePressable, events, pressEvents)} nativeID={p.id} role="button"
                    style={root.view} disabled={p.disabled} aria-disabled={p.disabled}
                    onPress={e => {
                        if (!isTouchInProgress())
@@ -34,6 +34,11 @@ export const FlexRow = reactive(function FlexRow(p: FullFlexProps) {
     return renderFlex('FlexRow', p);
 });
 
+/** A container whose inline children flow in paragraphs, as in an HTML `<div>` (`display: block`). */
+export const Div = reactive(function Div(p: FullDivProps) {
+    return renderFlex('Div', p);
+});
+
 /** Arranges its children in a column. */
 export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
     return renderFlex('FlexCol', p);
@@ -43,7 +48,7 @@ export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
 export const Span = reactive(function Span(p: FullSpanProps) {
     const root = useWidgetStyle('Span', p);
     const events = useWidgetEvents(p);
-    return <Text {...root.lines} {...mergeViewProps(p.nativeText, events)} nativeID={p.id} style={root.text}>
+    return <Text {...root.lines} {...mergeProps(p.nativeText, events)} nativeID={p.id} style={root.text}>
         {root.provideToText(p.children)}
     </Text>;
 });
@@ -65,7 +70,7 @@ function renderFlex(type: string, p: FullFlexProps) {
     const root = useWidgetStyle(type, { ...p, style });
     const events = useWidgetEvents(p);
     return (
-        <View {...mergeViewProps(p.nativeView, events)} nativeID={p.id} style={root.view}>
+        <View {...mergeProps(p.nativeView, events)} nativeID={p.id} style={root.view}>
             {root.provideToView(p.children)}
         </View>
     );

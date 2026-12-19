@@ -28,6 +28,7 @@ declare module '@holders/core/react' {
     interface SelectExtras { htmlSelect?: HtmlSelectProps }
     interface ButtonExtras { htmlButton?: HtmlButtonProps }
     interface FlexExtras { htmlDiv?: HtmlDivProps }
+    interface DivExtras { htmlDiv?: HtmlDivProps }
     interface SpanExtras { htmlSpan?: HtmlSpanProps }
 }
 

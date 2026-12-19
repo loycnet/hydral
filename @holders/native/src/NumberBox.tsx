@@ -8,7 +8,7 @@ import { View, type HostInstance, type KeyDownEvent, type ViewProps } from 'reac
 
 import { useLayoutSizes } from './measuring.js';
 import { PartText, usePart, useWidgetStyle } from './styling.js';
-import { mergeViewProps, useWidgetEvents } from './events.js';
+import { mergeProps, useWidgetEvents } from './events.js';
 import { renderTextField } from './TextBox.js';
 import { getStepActions, useDragResponder } from './touch.js';
 
@@ -109,7 +109,7 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
     const events = useWidgetEvents(p);
     return (
         <View ref={view} style={root.view} nativeID={c?.id ?? p.id} {...accessibility} focusable={isFocusable}
-              tabIndex={isFocusable ? 0 : -1} {...mergeViewProps(events, {
+              tabIndex={isFocusable ? 0 : -1} {...mergeProps(undefined, events, {
                   onKeyDown: (e: KeyDownEvent) => {
                       const steps = isFocusable ? getStepsForKey(e.nativeEvent.key) : 0;
                       if (steps) {

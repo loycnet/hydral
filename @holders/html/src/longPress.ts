@@ -11,15 +11,18 @@ let installed = false;
 export function handleLongPressesOnce(): void {
     if (!installed && typeof window !== 'undefined') {
         installed = true;
-        let press: { target: EventTarget; x: number; y: number; timer: ReturnType<typeof setTimeout> } | undefined;
+        let press: { pointerId: number; x: number; y: number; timer: ReturnType<typeof setTimeout> } | undefined;
         let sentMenu = false, ignoreClick = false;
         const options = { capture: true, passive: true };
         window.addEventListener('pointerdown', e => {
             cancelPress();
             ignoreClick = sentMenu = false;
             if (e.pointerType === 'touch' && e.isPrimary && e.target) {
-                const { target, clientX: x, clientY: y } = e;
-                press = { target, x, y, timer: setTimeout(() => sendContextMenu(target, x, y), longPressMs) };
+                const { target, pointerId, clientX: x, clientY: y } = e;
+                press = {
+                    pointerId, x, y,
+                    timer: setTimeout(() => sendContextMenu(target, pointerId, x, y), longPressMs),
+                };
             }
         }, options);
         window.addEventListener('pointermove', e => {
@@ -35,6 +38,7 @@ export function handleLongPressesOnce(): void {
                 e.preventDefault();
                 e.stopImmediatePropagation();
             } else if (press && e.isTrusted) {
+                markAsTouch(e, press.pointerId);
                 cancelPress();
                 ignoreClick = true;
             }
@@ -47,12 +51,21 @@ export function handleLongPressesOnce(): void {
             }
         }, { capture: true });
 
-        function sendContextMenu(target: EventTarget, clientX: number, clientY: number) {
+        function sendContextMenu(target: EventTarget, pointerId: number, clientX: number, clientY: number) {
             press = undefined;
             sentMenu = ignoreClick = true;
-            target.dispatchEvent(new MouseEvent('contextmenu', {
+            const event = new MouseEvent('contextmenu', {
                 bubbles: true, cancelable: true, composed: true, clientX, clientY, button: 2,
-            }));
+            });
+            markAsTouch(event, pointerId);
+            target.dispatchEvent(event);
+        }
+        /** Lets `addPointerFields` recover a long press's touch type and identifier from a MouseEvent. */
+        function markAsTouch(event: MouseEvent, pointerId: number) {
+            if (!('pointerType' in event && event.pointerType))
+                Object.defineProperty(event, 'pointerType', { value: 'touch' });
+            if (!('pointerId' in event))
+                Object.defineProperty(event, 'pointerId', { value: pointerId });
         }
         function cancelPress() {
             if (press) {

@@ -4,7 +4,9 @@ import {
     storeScrollPosition, useRepeatWhileHeld, useScrollBar, type AdornmentPosition, type FullScrollBarProps,
     type FullScrollerProps, type HeldRepeater, type ScrollAxis, type ScrollerInfo,
 } from '@holders/core/react';
-import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
+import {
+    useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject,
+} from 'react';
 
 import { getHoldEvents } from './holding.js';
 import { assignRef, useMeasurement } from './measuring.js';
@@ -147,7 +149,7 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     const root = useWidgetStyle(type, p, bar.canScroll ? undefined : ['disabled']);
     const style = { '--h-scrollbar-length': `${bar.length}px`, ...root.style };
     return (
-        <div {...mergeProps(root, {
+        <div {...mergeProps(undefined, root, {
                  onKeyDown: (e: KeyboardEvent) => {
                      if (bar.onKey(e.key))
                          e.preventDefault();

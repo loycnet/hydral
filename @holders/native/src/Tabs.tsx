@@ -8,7 +8,7 @@ import { Pressable, ScrollView, Text, View, type HostInstance, type KeyDownEvent
 
 import { getStates, useFocused, usePressed } from './Button.js';
 import { PartText, PartView, usePart, useWidgetStyle } from './styling.js';
-import { mergeViewProps, useWidgetEvents } from './events.js';
+import { mergeProps, useWidgetEvents } from './events.js';
 
 /** An `m.TabStrip` followed by the `c.TabPanels` of its tabs, in a View with the type `Tabs` and,
  *  if `vertical`, the state `vertical` (which puts the strip on the left). */
@@ -17,7 +17,7 @@ export const Tabs = reactive(function Tabs(p: FullTabsProps) {
     const root = useWidgetStyle('Tabs', p, p.vertical ? ['vertical'] : undefined);
     const events = useWidgetEvents(p);
     return (
-        <View {...mergeViewProps(p.nativeView, events)} nativeID={p.id} style={root.view}>
+        <View {...mergeProps(p.nativeView, events)} nativeID={p.id} style={root.view}>
             {root.provideToView(<>
                 <m.TabStrip tabs={p.tabs} selected={p.selected} vertical={p.vertical} onClose={p.onClose}
                             idPrefix={idPrefix}/>
