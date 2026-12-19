@@ -1,0 +1,13 @@
+{
+  // The scripts run in Node (which strips their types), not in React Native, so they get their own settings
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "nodenext",
+    "types": ["node"],
+    "strict": true,
+    "erasableSyntaxOnly": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["*.mts"]
+}

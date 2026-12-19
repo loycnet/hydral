@@ -413,8 +413,8 @@ accidental use of these props.
 
 `@holders/native` renders the widgets with React Native 0.82 or later (the New Architecture, whose
 refs have `getBoundingClientRect()`). It has every widget of the registries, and `m.Span`.
-`demo/` is a React Native app that shows them; run `npm run build` in the repository root, then
-build it as any React Native app (e.g. `npx react-native run-android` in `demo/`).
+`demo/` is a React Native app that shows them, from the packages' sources; `npm run android` in
+the repository root starts an emulator if needed and runs it there.
 
 - **Styles:** React Native has no CSS, so `StyleEngine` computes each node's style from the head's
   style sheet (`defaults.ts`, in the same style language as the HTML head's) and the app's themes

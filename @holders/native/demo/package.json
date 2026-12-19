@@ -4,10 +4,10 @@
   "private": true,
   "description": "A React Native app that shows the widgets of @holders/native, from their sources. Run `npm run android` in the repository root.",
   "scripts": {
-    "android": "react-native run-android",
+    "android": "node scripts/android.mts",
     "ios": "react-native run-ios",
     "start": "react-native start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p scripts"
   },
   "dependencies": {
     "@holders/core": "^1.0.0",

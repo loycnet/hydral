@@ -366,17 +366,22 @@ browser.
 
 ### React Native demo
 
-With the Android SDK installed (`ANDROID_HOME` set) and an emulator created in Android Studio's
-Device Manager, run this in the repo root:
+With Android Studio installed and an emulator created in its Device Manager, run this in the repo
+root, on Windows, macOS or Linux (Node 22.18 or later):
 
 ```sh
-npm run android
+npm run android                  # debug app with Metro, which reloads it as you edit
+npm run android -- --release     # release APK that holds its JavaScript
+npm run android -- --avd Pixel_9 # start this emulator
 ```
 
-It starts the first emulator that `emulator -list-avds` lists, unless a device is already
-connected, then builds and installs the app and starts Metro. Like the HTML demo, it runs from
-the packages' sources. For iOS, run `npx react-native run-ios` inside `@holders/native/demo` on a
-Mac.
+Unless a device is already connected, it starts an emulator (if you have several and don't pass
+`--avd`, it asks which, and then whether to build a release APK). It finds the SDK through
+`ANDROID_HOME` or Android Studio's default folder, and Java through `JAVA_HOME` or Android
+Studio's own Java. Metro stays in the same terminal; when another checkout's Metro holds port 8081,
+it uses the next free port. Like the HTML demo, the app runs from the packages' sources (see
+`@holders/native/demo/scripts/android.mts`). For iOS, run `npx react-native run-ios` inside
+`@holders/native/demo` on a Mac.
 
 ## Documentation and history
 
