@@ -79,6 +79,30 @@ export function makeEntry(): EventEntry {
     return entry;
 }
 
+/** Wraps a Pressable's `onPress` so that a tap that calls it counts as handled, like one that
+ *  reaches an `onClick` handler: otherwise a tap whose path has no `onClick` hovers instead. */
+export function claimTap<A extends unknown[]>(onPress: (...args: A) => void): (...args: A) => void;
+export function claimTap<A extends unknown[]>(onPress: ((...args: A) => void) | undefined)
+    : ((...args: A) => void) | undefined;
+export function claimTap<A extends unknown[]>(onPress: ((...args: A) => void) | undefined) {
+    return onPress && ((...args: A) => {
+        claimGestureOf(args[0]);
+        onPress(...args);
+    });
+}
+
+/** Marks the touch of a press as handled: the touch that `event` (a Pressable's) names, or, for a
+ *  press without one, every touch that is down. The press comes before the tap's handling. */
+function claimGestureOf(event: unknown) {
+    const native = typeof event === 'object' && event !== null && 'nativeEvent' in event
+        ? event.nativeEvent : undefined;
+    const id = typeof native === 'object' && native !== null && 'identifier' in native ? native.identifier : undefined;
+    for (const gesture of gestures.values()) {
+        if (id === undefined || gesture.pointerId === id)
+            gesture.isClaimed = true;
+    }
+}
+
 /** Whether a touch is down or just lifted (its click not yet dispatched): then the head's touch
  *  emulation (or React Native's W3C click) delivers clicks, so a widget that calls `onClick` from
  *  a Pressable's `onPress` should leave it to them, calling it only for activations without a
@@ -127,6 +151,8 @@ interface Gesture {
     /** The native event being dispatched and the widget event made from it, which every handler of
      *  that native event shares, as in the DOM. */
     dispatching?: { native: object; kind: PointerKind; event: EmulatedEvent };
+    /** Whether a widget's Pressable handled the touch's tap (see `claimTap`). */
+    isClaimed?: boolean;
     /** Whether no other touch was down when it started. */
     isPrimary: boolean;
     moved: boolean;
@@ -434,10 +460,10 @@ function finishGestureSoon(gesture: Gesture, cancelled: boolean) {
             if (gesture.hovering)
                 endHover(gesture);
             else if (!cancelled && !gesture.moved && !gesture.longPressed) {
-                // A tap that nothing clicks on hovers instead, until the next touch
-                // Only WidgetEvents handlers are recorded; Pressable/responder actions are
-                // not visible here.
-                if (!gesture.path.some(entry => entry.events.onClick || entry.events.onClickCapture)) {
+                // A tap hovers until the next touch if neither a path's onClick handler nor a
+                // Pressable wrapped with claimTap handles it.
+                const isClickable = gesture.path.some(entry => entry.events.onClick || entry.events.onClickCapture);
+                if (!gesture.isClaimed && !isClickable) {
                     startHover(gesture, 0);
                     tapHover = gesture;
                 } else if (!isW3C)

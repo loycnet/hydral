@@ -92,8 +92,10 @@ touches, with `pointerType` 'touch', which tells them from a mouse's or pen's:
   click. In the React Native head, if no handler calls `preventDefault()`, the pressed element
   and its ancestors get `onPointerOver` and `onPointerEnter` instead, and `onPointerOut` and
   `onPointerLeave` when the finger lifts.
-- In the React Native head, a tap on elements none of which has an `onClick` (or
-  `onClickCapture`) handler hovers them instead, until the next touch on any widget with handlers.
+- In the React Native head, an unhandled tap hovers until the next touch on any widget with handlers.
+  A tap counts as handled if an element on its path has an `onClick` or `onClickCapture` handler,
+  or a widget handles the tap itself, such as a CheckBox, an Expander's header or a list option.
+  A custom widget's Pressable can count its taps as handled with `claimTap(onPress)` from `@holders/native`.
 - Browsers already send hover events (with `pointerType` 'touch') whenever a finger touches an
   element, so the HTML head adds only the context menu request, which Safari on iOS does not send
   (`longPress.ts`).

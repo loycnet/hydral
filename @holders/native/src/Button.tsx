@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useWidgetStyle } from './styling.js';
-import { isTouchInProgress, makeClickEvent, mergeProps, useWidgetEvents } from './events.js';
+import { claimTap, isTouchInProgress, makeClickEvent, mergeProps, useWidgetEvents } from './events.js';
 
 /** A push button, colored by its `color` set (see `getButtonStyle`), with the states `pressed`,
  *  `primary` and `disabled`. Bare text among its children goes in a <Text> with the button's text
@@ -20,10 +20,10 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     return (
         <Pressable {...mergeProps(p.nativePressable, events, pressEvents)} nativeID={p.id} role="button"
                    style={root.view} disabled={p.disabled} aria-disabled={p.disabled}
-                   onPress={e => {
+                   onPress={claimTap(e => {
                        if (!isTouchInProgress())
                            p.onClick?.(makeClickEvent(e));
-                   }}>
+                   })}>
             {root.provideToView(p.children)}
         </Pressable>
     );

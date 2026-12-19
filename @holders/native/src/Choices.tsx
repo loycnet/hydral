@@ -9,6 +9,7 @@ import { Pressable, View } from 'react-native';
 import { getStates, usePressed } from './Button.js';
 import { Box } from './CheckBox.js';
 import { getPositionStates, PartText, usePart } from './styling.js';
+import { claimTap } from './events.js';
 
 // Editors that show all their options at once. Each option is a Pressable (part `option`, in the
 // part `options`) with the states `checked` and `pressed` and, since React Native cannot track
@@ -94,7 +95,7 @@ function Option(p: OptionProps) {
     return (
         <Pressable {...pressEvents} role={p.role} aria-checked={isButton ? undefined : p.checked}
                    aria-selected={isButton ? p.checked : undefined} aria-disabled={p.disabled}
-                   disabled={p.disabled} style={option.view} onPress={p.onPress}>
+                   disabled={p.disabled} style={option.view} onPress={claimTap(p.onPress)}>
             {option.provideToView(p.children)}
         </Pressable>
     );

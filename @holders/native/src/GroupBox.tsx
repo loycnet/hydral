@@ -8,7 +8,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { getStates, usePressed } from './Button.js';
 import { useWidgetStyle } from './styling.js';
-import { mergeProps, useWidgetEvents } from './events.js';
+import { claimTap, mergeProps, useWidgetEvents } from './events.js';
 
 /** A frame around its children, which form a column, with its title (part `title`) in the top
  *  border. React Native has no `<legend>`, so the title is positioned absolutely over the border,
@@ -41,7 +41,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
     return (
         <View {...mergeProps(p.nativeView, events)} nativeID={p.id} style={root.view}>
             <Pressable {...pressEvents} role="button" aria-label={getNodeText(p.title) || undefined}
-                       aria-expanded={isOpen} style={header.view} onPress={() => open.set(!isOpen)}>
+                       aria-expanded={isOpen} style={header.view} onPress={claimTap(() => open.set(!isOpen))}>
                 <View style={icon.view} aria-hidden><Text style={icon.font}>›</Text></View>
                 <Text style={title.text} {...title.lines}>{title.provideToText(p.title)}</Text>
             </Pressable>

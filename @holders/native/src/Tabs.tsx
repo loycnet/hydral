@@ -8,7 +8,7 @@ import { Pressable, ScrollView, Text, View, type HostInstance, type KeyDownEvent
 
 import { getStates, useFocused, usePressed } from './Button.js';
 import { PartText, PartView, usePart, useWidgetStyle } from './styling.js';
-import { mergeProps, useWidgetEvents } from './events.js';
+import { claimTap, mergeProps, useWidgetEvents } from './events.js';
 
 /** An `m.TabStrip` followed by the `c.TabPanels` of its tabs, in a View with the type `Tabs` and,
  *  if `vertical`, the state `vertical` (which puts the strip on the left). */
@@ -100,7 +100,7 @@ const Tab = reactive(function Tab({ tab, ...p }: TabProps) {
     const part = usePart('tab', getStates({ selected: p.isSelected, pressed, focus: focused }));
     return (
         <Pressable ref={p.elementRef} {...pressEvents} {...focusEvents} nativeID={p.nativeID} role="tab"
-                   aria-selected={p.isSelected} style={part.view} onPress={p.onPress} onKeyDown={p.onKeyDown}
+                   aria-selected={p.isSelected} style={part.view} onPress={claimTap(p.onPress)} onKeyDown={p.onKeyDown}
                    accessibilityActions={tab.closable ? [{ name: 'close', label: t('Close') }] : undefined}
                    onAccessibilityAction={e => {
                        if (e.nativeEvent.actionName === 'close')
@@ -121,7 +121,7 @@ const CloseButton = reactive(function CloseButton(p: { onPress(): void }) {
     const close = usePart('close', getStates({ pressed }));
     return (
         <Pressable {...pressEvents} role="button" aria-label={t('Close')} aria-hidden style={close.view}
-                   focusable={false} onPress={p.onPress}>
+                   focusable={false} onPress={claimTap(p.onPress)}>
             <Text style={close.font}>×</Text>
         </Pressable>
     );

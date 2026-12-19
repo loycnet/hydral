@@ -8,6 +8,7 @@ import { Pressable, type HostInstance, type PressableProps } from 'react-native'
 
 import { useDropDown } from './dropDown.js';
 import { PartText, usePart } from './styling.js';
+import { claimTap } from './events.js';
 
 /** A field whose Pressable (part `input`) shows the chosen option (part `value`) and an arrow
  *  (part `arrow`), and lists the options in an `e.ListBox` in a `c.Popup` that counts as a
@@ -26,7 +27,7 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
         <m.Field {...getFieldFrameProps('Select', p, field)}>
             <InputPart ref={anchor} nativeID={field.controlId} role="combobox" aria-label={field.labelText}
                        aria-expanded={dropDown.open.get()} aria-disabled={!field.editable} disabled={!field.editable}
-                       onPress={dropDown.show}>
+                       onPress={claimTap(dropDown.show)}>
                 <PartText part="value">{getRowLabel(p, findChosenRow(p, value))}</PartText>
                 <PartText part="arrow" aria-hidden>▾</PartText>
             </InputPart>

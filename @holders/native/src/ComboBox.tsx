@@ -6,6 +6,7 @@ import { Pressable, Text, type PressableProps } from 'react-native';
 
 import { getStates, usePressed } from './Button.js';
 import { usePart } from './styling.js';
+import { claimTap } from './events.js';
 import { renderTextField } from './TextBox.js';
 
 /** The rows that PageDown and PageUp, on a hardware keyboard, move through the suggestions. */
@@ -44,7 +45,7 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
         },
     }, {
         after: <ArrowPart role="button" aria-label={t('Show suggestions')} disabled={!field.editable}
-                          onPress={() => list.isOpen ? open.set(false) : list.showAll()}/>,
+                          onPress={claimTap(() => list.isOpen ? open.set(false) : list.showAll())}/>,
         below: suggestions || undefined,
     });
 });

@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Switch as NativeSwitch, Text, View, type PressableProps } from 'react-native';
 
 import { PartText, usePart } from './styling.js';
+import { claimTap } from './events.js';
 
 /** A check box: a Pressable (part `check`) holding the part `box`, which shows a check mark (part
  *  `mark`) while checked. Its label goes in the label column like other editors' labels, or after
@@ -40,7 +41,7 @@ function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, field: Fi
                  states={checked ? [...field.states, 'checked'] : field.states}>
             <CheckPart {...p.nativePressable} nativeID={field.controlId} role={role} aria-checked={checked}
                        aria-label={field.labelText} aria-disabled={!field.editable} disabled={!field.editable}
-                       onPress={toggle}>
+                       onPress={claimTap(toggle)}>
                 {control}
                 {isLabelAfter && <PartText part="text">{p.label}</PartText>}
             </CheckPart>

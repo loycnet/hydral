@@ -8,7 +8,7 @@ import { Platform, type GestureResponderEvent, type PointerEvent, type ViewProps
 import { G, Path, Svg } from 'react-native-svg';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { makeEntry, setW3CPointerEvents, useWidgetEvents, type InnerEntries } from './events.js';
+import { claimTap, makeEntry, setW3CPointerEvents, useWidgetEvents, type InnerEntries } from './events.js';
 import { nativeHead } from './head.js';
 
 // The React Native head makes widget events from touch events on devices. These tests render with
@@ -174,6 +174,38 @@ describe('T70 native widget events', () => {
         expect(paragraph.textContent).toBe('Tank 7 is full');
         await tap(paragraph);
         expect(log).toEqual(['div']);
+    });
+
+    test('Regression_2026_12_9: a widget\'s own tap handling prevents hover', async () => {
+        const log: string[] = [];
+        render(
+            <c.FlexRow onPointerEnter={() => log.push('enter')}>
+                <c.Expander title="Details"><m.Span>Inside</m.Span></c.Expander>
+            </c.FlexRow>);
+        const header = screen.getByRole('button', { name: /Details/ });
+        fireEvent.touchStart(header, at(nextTouch, 10));
+        fireEvent.touchEnd(header, at(nextTouch++, 10));
+        fireEvent.click(header); // react-native-web presses on the click that follows a touch
+        await flushMicrotasks();
+        expect(screen.getByText('Inside')).toBeTruthy();
+        expect(log).toEqual([]);
+    });
+
+    test('Regression_2026_12_10: a press claims only its own finger\'s tap', async () => {
+        const log: string[] = [];
+        render(<>
+            <c.FlexRow onPointerEnter={() => log.push('tank enter')}><m.Span>Tank</m.Span></c.FlexRow>
+            <c.FlexRow onPointerDown={() => {}}><m.Span>Pump</m.Span></c.FlexRow>
+        </>);
+        const tank = screen.getByText('Tank'), pump = screen.getByText('Pump');
+        fireEvent.touchStart(tank, at(301, 10));
+        fireEvent.touchStart(pump, at(302, 10));
+        // A Pressable's press of the second finger
+        claimTap((_: { nativeEvent: { identifier: number } }) => {})({ nativeEvent: { identifier: 302 } });
+        fireEvent.touchEnd(pump, at(302, 10));
+        fireEvent.touchEnd(tank, at(301, 10));
+        await flushMicrotasks();
+        expect(log).toEqual(['tank enter']);
     });
 
     test('touch events list every finger; pointer events mark the first finger primary', async () => {

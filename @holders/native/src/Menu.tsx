@@ -8,7 +8,7 @@ import { Pressable, ScrollView, type HostInstance, type KeyDownEvent } from 'rea
 
 import { getStates, useFocused, usePressed } from './Button.js';
 import { getStyleExtending, PartText, PartView, usePart, useWidgetStyle } from './styling.js';
-import { mergeProps, useWidgetEvents } from './events.js';
+import { claimTap, mergeProps, useWidgetEvents } from './events.js';
 
 /** A popup menu. Inside its `c.Popup` is a ScrollView (the root, with the type `Menu` and the
  *  role `menu`) whose parts are `separator` and `item` (with the states `disabled`, `checked`,
@@ -194,7 +194,7 @@ const MenuRow = reactive(function MenuRow({ item, ...p }: MenuRowProps) {
                    disabled={item.disabled} aria-disabled={item.disabled}
                    aria-checked={item.checked ? !!checked : undefined}
                    aria-expanded={item.submenu ? p.isExpanded : undefined}
-                   onPress={p.onPress} onKeyDown={p.onKeyDown}>
+                   onPress={claimTap(p.onPress)} onKeyDown={p.onKeyDown}>
             {row.provideToText(<>
                 {p.hasChecks && <PartText part="check" aria-hidden>{checked ? '✓' : ''}</PartText>}
                 {p.hasIcons && <PartView part="icon">{item.icon}</PartView>}

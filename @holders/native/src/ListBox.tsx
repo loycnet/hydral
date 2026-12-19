@@ -9,6 +9,7 @@ import {
 
 import { getStates, usePressed } from './Button.js';
 import { PartText, PartView, usePart } from './styling.js';
+import { claimTap } from './events.js';
 
 /** The height assumed for rows that a virtualized list has not measured yet: a touch target's. */
 const defaultRowHeight = 44;
@@ -105,7 +106,7 @@ function OptionRow(p: OptionRowProps) {
     const option = usePart('option', getStates({ selected: p.isSelected, cursor: p.isCursor, pressed }));
     return (
         <Pressable {...pressEvents} role="option" aria-selected={p.isSelected} disabled={p.disabled}
-                   style={option.view} onPress={p.onPress} onLongPress={p.onLongPress} onLayout={p.onLayout}>
+                   style={option.view} onPress={claimTap(p.onPress)} onLongPress={p.onLongPress} onLayout={p.onLayout}>
             <Text style={option.font}>{option.provideToText(p.label)}</Text>
         </Pressable>
     );
