@@ -371,7 +371,7 @@ root, on Windows, macOS or Linux (Node 22.18 or later):
 
 ```sh
 npm run android                  # debug app with Metro, which reloads it as you edit
-npm run android -- --release     # release APK that holds its JavaScript
+npm run android -- --release     # release APK, in @holders/native/demo/holders-demo.apk
 npm run android -- --avd Pixel_9 # start this emulator
 ```
 
@@ -382,6 +382,16 @@ Studio's own Java. Metro stays in the same terminal; when another checkout's Met
 it uses the next free port. Like the HTML demo, the app runs from the packages' sources (see
 `@holders/native/demo/scripts/android.mts`). For iOS, run `npx react-native run-ios` inside
 `@holders/native/demo` on a Mac.
+
+The debug app runs React Native in development mode, which is much slower than the release APK;
+to judge speed, use `--release`, ideally on a phone. To install the APK on a phone, either
+
+- turn on USB debugging (tap Settings > About phone > Build number 7 times, then turn on
+  Settings > System > Developer options > USB debugging), connect the phone by USB, close the
+  emulator (or set `ANDROID_SERIAL` to the phone's serial from `adb devices`) and run
+  `npm run android -- --release`, which installs and launches it there; or
+- copy `holders-demo.apk` to the phone and open it there, letting the app you open it with
+  install unknown apps.
 
 ## Documentation and history
 

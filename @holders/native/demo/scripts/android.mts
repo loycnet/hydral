@@ -1,6 +1,7 @@
 // Runs the demo on Android, on Windows, macOS or Linux: starts an emulator unless a device is connected, then
 // either builds a debug app that loads its JavaScript from Metro (which reloads it as you edit the sources) or
-// installs a release APK that holds its JavaScript.
+// builds a release APK that holds its JavaScript, copies it to demo/holders-demo.apk (for sideloading)
+// and installs it.
 //
 //     node scripts/android.mts [--avd <name>] [--release]
 //
@@ -10,7 +11,7 @@
 // asks which one (and then whether to build a release APK), choosing the first AVD (and a debug build) after
 // 10 seconds without an answer. With several devices connected, set ANDROID_SERIAL to the one to use.
 import { spawn, spawnSync, type ChildProcess, type SpawnSyncOptions } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { copyFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import os from 'node:os';
@@ -39,7 +40,9 @@ if (listDevices().length === 0) {
     emulatorProcess.unref();
 }
 if (release) {
-    await waitForBoot();
+    // The build needs no device, so it runs while the emulator boots
+    const apk = path.join(demoDir, 'holders-demo.apk');
+    console.log(`Building the APK into ${apk}`);
     const androidDir = path.join(demoDir, 'android');
     const gradleArgs = ['createBundleReleaseJsAndAssets', '--rerun', 'assembleRelease', '-q'];
     // Node runs .bat files only through cmd, which may not search the current folder for them
@@ -48,7 +51,14 @@ if (release) {
             { cwd: androidDir });
     else
         run(path.join(androidDir, 'gradlew'), gradleArgs, { cwd: androidDir });
-    run(adb, ['install', '-r', 'android/app/build/outputs/apk/release/app-release.apk']);
+    copyFileSync(path.join(androidDir, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'), apk);
+    console.log(`Built ${apk}. To install it on a phone, either
+- turn on USB debugging (tap Settings > About phone > Build number 7 times, then turn on Settings >
+  System > Developer options > USB debugging), connect the phone by USB, close the emulator (or set
+  ANDROID_SERIAL to the phone's serial from \`adb devices\`) and run \`npm run android -- --release\`; or
+- copy the APK to the phone and open it there, letting the app you open it with install unknown apps.`);
+    await waitForBoot();
+    run(adb, ['install', '-r', apk]);
     run(adb, ['shell', 'am', 'start', '-n', 'com.holdersdemo/.MainActivity']);
 } else {
     const port = await getOrStartMetroPort();
