@@ -344,3 +344,10 @@ the hover events of touches; so context menu events now carry `pointerType` too.
 So widgets take the DOM's touch events (`onTouchStart`... with `touches`, `targetTouches` and
 `changedTouches`), which both React DOM and React Native have, and pointer events gained the DOM's
 `isPrimary`, for following only the first finger.
+
+## 2026-12-19: one settings object for setting up the widgets
+
+> **P17.** `installHead(...items)` told heads, reactivity adapters and translators apart by their
+> types. Replace it with a settings object, `installHolders({ heads, reactivity, translators })`?
+>
+> "Call it initUi instead of installHolders." (So: `initUi(settings: UiSettings)`.)

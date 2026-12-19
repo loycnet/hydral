@@ -1,5 +1,5 @@
 import { holdValue } from '@holders/core';
-import { c, e, installHead, m } from '@holders/core/react';
+import { c, e, initUi, m } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
@@ -11,7 +11,7 @@ const metrics: Metric[] = ['offsetWidth', 'offsetHeight', 'clientWidth', 'client
 
 describe('T44 HTML layout widgets', () => {
     let restoreLayout: (() => void) | undefined;
-    beforeAll(() => installHead(htmlHead));
+    beforeAll(() => initUi({ heads: htmlHead }));
     afterEach(() => {
         cleanup();
         restoreLayout?.();

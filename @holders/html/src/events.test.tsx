@@ -1,5 +1,5 @@
 import { holdValue } from '@holders/core';
-import { c, e, installHead, m } from '@holders/core/react';
+import { c, e, initUi, m } from '@holders/core/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -10,7 +10,7 @@ import { htmlHead } from './head.js';
 describe('T60 widget events in the HTML head', () => {
     let log: string[];
     beforeEach(() => {
-        installHead(htmlHead);
+        initUi({ heads: htmlHead });
         log = [];
     });
     afterEach(cleanup);

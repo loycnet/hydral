@@ -1,5 +1,5 @@
 import { holdValue } from '@holders/core';
-import { e, installHead, m, type FullFieldFrameProps } from '@holders/core/react';
+import { e, initUi, m, type FullFieldFrameProps } from '@holders/core/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
@@ -13,15 +13,15 @@ describeHeadConformance('HTML head', htmlHead);
 describeSvgConformance(htmlHead);
 
 describe('HTML head', () => {
-    beforeAll(() => installHead(htmlHead));
+    beforeAll(() => initUi({ heads: htmlHead }));
     afterEach(() => {
         cleanup();
-        installHead(htmlHead);
+        initUi({ heads: htmlHead });
     });
 
     test('T16: replacing m.Field changes the frame of every editor', () => {
         const MyField = (p: FullFieldFrameProps) => <div data-testid="my-field">{p.children}</div>;
-        installHead(htmlHead, { m: { Field: MyField } });
+        initUi({ heads: [htmlHead, { m: { Field: MyField } }] });
         render(<><e.TextBox value={holdValue('a')}/><e.CheckBox value={holdValue(true)}/></>);
         expect(screen.getAllByTestId('my-field')).toHaveLength(2);
     });

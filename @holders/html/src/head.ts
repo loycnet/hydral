@@ -21,7 +21,7 @@ import { htmlSvg, Svg } from './Svg.js';
 import { TabPanels, Tabs, TabStrip } from './Tabs.js';
 import { TextArea, TextBox } from './TextBox.js';
 
-/** The widgets of the HTML head, for `installHead(htmlHead)` from `@holders/core/react`. */
+/** The widgets of the HTML head, for `initUi({ heads: htmlHead })` from `@holders/core/react`. */
 export const htmlHead = {
     s: htmlSvg,
     e: { TextBox, TextArea, NumberBox, Slider, Stepper, CheckBox, Switch, RadioGroup, SegmentedControl, Select,

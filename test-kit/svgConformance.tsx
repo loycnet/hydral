@@ -1,5 +1,5 @@
 import {
-    installHead, linearGradient, m, radialGradient, s, SvgGradients, type DrawingHandle, type Head,
+    initUi, linearGradient, m, radialGradient, s, SvgGradients, type DrawingHandle, type Head,
 } from '@holders/core/react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
@@ -8,7 +8,7 @@ import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 /** Both heads render SVG in jsdom, the Native head via react-native-svg's web components. */
 export function describeSvgConformance(head: Head) {
     describe('SVG drawings', () => {
-        beforeAll(() => installHead(head));
+        beforeAll(() => initUi({ heads: head }));
         afterEach(cleanup);
 
         test('groups, paths and text use SVG coordinates, paint and transforms', () => {

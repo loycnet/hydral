@@ -44,12 +44,14 @@ filled (or, if the untranslated text is '', the key). The skipping rule lets a s
 back to English, or to the key, sit anywhere in the chain unchanged: when it does not know a phrase,
 the next translator gets a chance.
 
-Install translators with `setTranslators(...)`, or among the arguments of `installHead()` (from
-`@holders/core/react`): a function there is a translator, and if any are given, `installHead` calls
-`setTranslators` with them in the order given.
+Install translators with `setTranslators(...)`, or with the `translators` setting of `initUi()`
+(from `@holders/core/react`), which calls `setTranslators` with them in the order given. Providing
+`translators` replaces the earlier translators; `translators: []` clears them. Omitting the setting
+keeps the earlier translators.
 
 ```ts
-installHead(htmlHead, mobxReactivityAdapter, makeTranslator(widgetTranslations, language));
+initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter,
+         translators: [makeTranslator(widgetTranslations, language)] });
 ```
 
 ### Plugging in another translation system
@@ -59,15 +61,17 @@ For example, Strataq's `t(english, values, key)` falls back to English when it l
 it can follow holders' map, which then translates the widgets' phrases:
 
 ```ts
-installHead(htmlHead, makeTranslator(widgetTranslations, 'de'), strataqT);
+initUi({ heads: htmlHead, translators: [makeTranslator(widgetTranslations, 'de'), strataqT] });
 ```
 
 Other systems need a lambda. i18next looks phrases up by key, and returns `defaultValue` (with
 its placeholders filled) when it lacks one:
 
 ```ts
-installHead(htmlHead, makeTranslator(widgetTranslations, i18next.language),
-            (untranslated, values, key) => i18next.t(key ?? untranslated, { ...values, defaultValue: untranslated }));
+initUi({ heads: htmlHead, translators: [
+    makeTranslator(widgetTranslations, i18next.language),
+    (untranslated, values, key) => i18next.t(key ?? untranslated, { ...values, defaultValue: untranslated }),
+] });
 ```
 
 When i18next lacks a phrase, it returns the untranslated text unchanged (it marks placeholders
@@ -92,8 +96,8 @@ example, a translator that reads the language from a MobX holder makes `reactive
 import { observable, runInAction } from 'mobx';
 
 const language = observable.box('en');
-installHead(htmlHead, mobxReactivityAdapter, (untranslated, values, key) =>
-    makeTranslator(widgetTranslations, language.get())(untranslated, values, key));
+initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter, translators: [(untranslated, values, key) =>
+    makeTranslator(widgetTranslations, language.get())(untranslated, values, key)] });
 // Later: widgets that called t() re-render in German
 runInAction(() => language.set('de'));
 ```
@@ -168,7 +172,7 @@ translations:
 
 ```ts
 const translations = mergeTranslationMaps([widgetTranslations, appTranslations, { Cancel: { de: 'Abbruch' } }]);
-installHead(htmlHead, makeTranslator(translations, language));
+initUi({ heads: htmlHead, translators: [makeTranslator(translations, language)] });
 ```
 
 `widgetTranslations` translates every phrase that the widgets of `@holders/core`, `@holders/html`

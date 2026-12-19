@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import {
-    c, e, installHead, m, s, type DrawingHandle, type WidgetEvents, type WidgetTouchList,
+    c, e, initUi, m, s, type DrawingHandle, type WidgetEvents, type WidgetTouchList,
 } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef, type ReactNode } from 'react';
@@ -18,7 +18,7 @@ import { nativeHead } from './head.js';
 describe('T70 native widget events', () => {
     const os = Platform.OS;
     let nextTouch = 1;
-    beforeAll(() => installHead(nativeHead));
+    beforeAll(() => initUi({ heads: nativeHead }));
     beforeEach(() => {
         Platform.OS = 'android';
     });

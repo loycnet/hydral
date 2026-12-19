@@ -33,7 +33,7 @@ and swap **heads** at startup to render them as HTML (`@holders/html`), React Na
 | Package | Role |
 |---|---|
 | `@holders/core` | Zero-React core: `Holder<T>`, `hold*` helpers, `Unit`, number parsing/formatting, `Message` and `ValidationIssues`, and translation (`t`, `makeTranslator`, `widgetTranslations`). |
-| `@holders/core/react` | Widget prop contracts, the `e`/`c`/`m`/`s` registries, `installHead()`, contexts, `useHeldState`, `reactive()`, `MessageBox`, and head-neutral behavior hooks. |
+| `@holders/core/react` | Widget prop contracts, the `e`/`c`/`m`/`s` registries, `initUi()`, contexts, `useHeldState`, `reactive()`, `MessageBox`, and head-neutral behavior hooks. |
 | `@holders/core/mobx` | `mobxReactivityAdapter` for MobX + `mobx-react-lite`. |
 | `@holders/core/css` | Style language types, `compileStyleSheets()` / `compileNodeStyle()` for browser heads, and `StyleEngine` for non-browser heads. |
 | `@holders/html` | HTML head (`htmlHead`), styled by compiling its `defaultSheet` and app themes to CSS. Requires React `>=18`. |
@@ -52,10 +52,10 @@ component renders on the web or on React Native depending on which head you inst
 import { makeAutoObservable } from 'mobx';
 import { holdProps, Unit } from '@holders/core';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
-import { c, e, installHead, m, reactive } from '@holders/core/react';
+import { c, e, initUi, m, reactive } from '@holders/core/react';
 import { htmlHead } from '@holders/html'; // or: import { nativeHead } from '@holders/native'
 
-installHead(htmlHead, mobxReactivityAdapter);
+initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter });
 
 const cubicMeters = new Unit('m³', 1, { decimals: 2 });
 const liters = new Unit('L', 1000, { decimals: 0 });
@@ -113,9 +113,9 @@ inline text, since non-HTML heads such as React Native cannot render HTML elemen
 
 Key properties of the registry design:
 
-- **Swappable and customizable:** `installHead(htmlHead)` populates `e`, `c`, `m` and `s`. Passing
-  additional partial heads overrides individual entries — for example,
-  `installHead(htmlHead, { e: { TextBox: MyTextBox } })`. Because library widgets reach each other
+- **Swappable and customizable:** `initUi({ heads: htmlHead })` populates `e`, `c`, `m` and `s`.
+  Passing additional partial heads overrides individual entries — for example,
+  `initUi({ heads: [htmlHead, { e: { TextBox: MyTextBox } }] })`. Because library widgets reach each other
   through the registries (for instance, every editor renders `<m.Field>` and searchable selects
   render `<e.ListBox>` inside `<c.Popup>`), replacing one entry updates every widget that uses it.
 - **Data-oriented contracts:** prop types follow the type of data being edited rather than how the
@@ -250,7 +250,7 @@ unsaved text.
 
 Heads wrap widgets in `reactive()` from `@holders/core/react`. By default, `reactive()` is a
 no-op, so plain React state and `useHeldState` work with zero extra dependencies. Passing
-`mobxReactivityAdapter` (from `@holders/core/mobx`) to `installHead(head, mobxReactivityAdapter)`
+`mobxReactivityAdapter` (from `@holders/core/mobx`) to `initUi({ reactivity: mobxReactivityAdapter })`
 or `installReactivityAdapter(mobxReactivityAdapter)` makes every widget observe MobX state
 automatically and runs widget updates inside MobX actions.
 
@@ -266,13 +266,15 @@ three layers; see [docs/translation.md](docs/translation.md) for the details.
 installed translators in order, skipping answers that are undefined or that merely repeat the
 untranslated text (with or without its `{name}` placeholders filled) or the key; with no answer
 left, it fills the placeholders of the untranslated text. So a third-party system that falls back
-to English fits unchanged, and `installHead()` takes translators among its arguments:
+to English fits unchanged, and `initUi()` takes translators in its `translators` setting:
 
 ```ts
-installHead(htmlHead, mobxReactivityAdapter, makeTranslator(widgetTranslations, 'de'), strataqT);
+initUi({ heads: htmlHead, translators: [makeTranslator(widgetTranslations, 'de'), strataqT] });
 // i18next, adapted with a lambda:
-installHead(htmlHead, makeTranslator(widgetTranslations, 'de'),
-            (untranslated, values, key) => i18next.t(key ?? untranslated, { ...values, defaultValue: untranslated }));
+initUi({ heads: htmlHead, translators: [
+    makeTranslator(widgetTranslations, 'de'),
+    (untranslated, values, key) => i18next.t(key ?? untranslated, { ...values, defaultValue: untranslated }),
+] });
 ```
 
 Put holders' maps before a third-party translator that always answers, since `t` never asks the
@@ -295,7 +297,8 @@ const appTranslations: TranslationMap = {
         de: ({ n }) => n === 1 ? 'Die Datei löschen?' : '{n} Dateien löschen?',
     },
 };
-installHead(htmlHead, makeTranslator(mergeTranslationMaps([widgetTranslations, appTranslations]), language));
+initUi({ heads: htmlHead,
+         translators: [makeTranslator(mergeTranslationMaps([widgetTranslations, appTranslations]), language)] });
 ```
 
 Changing the language re-renders only widgets that notice: for example, `reactive()` widgets

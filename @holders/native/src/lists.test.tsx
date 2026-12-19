@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import { holdValue } from '@holders/core';
-import { e, installHead } from '@holders/core/react';
+import { e, initUi } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import type { ScrollViewInstance } from 'react-native';
@@ -11,7 +11,7 @@ import { nativeHead } from './head.js';
 // These tests run the React Native head with react-native-web in jsdom (see head.test.tsx).
 
 describe('T49 React Native lists, selects and combo boxes', () => {
-    beforeAll(() => installHead(nativeHead));
+    beforeAll(() => initUi({ heads: nativeHead }));
     afterEach(() => {
         cleanup();
         vi.useRealTimers();

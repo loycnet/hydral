@@ -1,6 +1,6 @@
 import { Unit } from '@holders/core';
 import {
-    c, e, installHead, LabelPlacementContext, m, MessageBoxProvider, ReadOnlyContext, s, showYesNoQuestion,
+    c, e, initUi, LabelPlacementContext, m, MessageBoxProvider, ReadOnlyContext, s, showYesNoQuestion,
     useHeldState, useMessageBox, type LabelPlacement, type MenuItem, type TabInfo,
 } from '@holders/core/react';
 import { nativeHead } from '@holders/native';
@@ -9,7 +9,7 @@ import { KeyboardAvoidingView, ScrollView, StatusBar, View } from 'react-native'
 
 import { Benchmark } from './Benchmark';
 
-installHead(nativeHead);
+initUi({ heads: nativeHead });
 
 const liters = new Unit('L', 1000, { decimals: 1 });
 const countries = ['Argentina', 'Australia', 'Austria', 'Belgium', 'Brazil', 'Canada', 'Chile', 'China',

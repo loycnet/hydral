@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import { holdValue, type Holder } from '@holders/core';
-import { c, e, installHead, m } from '@holders/core/react';
+import { c, e, initUi, m } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef, Profiler, type ReactNode } from 'react';
 import type { AccessibilityActionEvent, ScrollViewInstance, ViewProps } from 'react-native';
@@ -17,7 +17,7 @@ import { installTheme } from './styling.js';
 // calls the handler that a View was given).
 
 describe('T53 React Native layout widgets and Slider', () => {
-    beforeAll(() => installHead(nativeHead));
+    beforeAll(() => initUi({ heads: nativeHead }));
     afterEach(cleanup);
 
     test('NumberBox and Stepper step with the screen reader\'s actions; Stepper is a spin button named by its '

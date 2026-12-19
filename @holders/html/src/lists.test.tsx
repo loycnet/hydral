@@ -1,6 +1,6 @@
 import { holdValue } from '@holders/core';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
-import { e, installHead, plainReactivityAdapter, installReactivityAdapter } from '@holders/core/react';
+import { e, initUi, plainReactivityAdapter, installReactivityAdapter } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
@@ -9,7 +9,7 @@ import { htmlHead } from './head.js';
 import { useVirtualRows } from './virtualRows.js';
 
 describe('T48 HTML lists, searchable selects and combo boxes', () => {
-    beforeAll(() => installHead(htmlHead));
+    beforeAll(() => initUi({ heads: htmlHead }));
     afterEach(() => {
         cleanup();
         vi.unstubAllGlobals();

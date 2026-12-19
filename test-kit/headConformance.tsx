@@ -2,7 +2,7 @@ import {
     holdProps, holdValue, makeTranslator, Message, setTranslators, Unit, widgetTranslations, type Holder,
 } from '@holders/core';
 import {
-    c, e, installHead, IssuesContext, m, MessageBox, MessageBoxProvider, ReadOnlyContext, showOkCancelQuestion,
+    c, e, initUi, IssuesContext, m, MessageBox, MessageBoxProvider, ReadOnlyContext, showOkCancelQuestion,
     showYesNoQuestion, TooltipModeContext, useHeldState, useMessageBox, type Head, type MenuItem, type MessageBoxRef,
 } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -12,7 +12,7 @@ import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 /** T20: behavior that every head must have, whatever it looks like. A head's tests call this. */
 export function describeHeadConformance(headName: string, head: Head): void {
     describe(`T20 ${headName} conformance`, () => {
-        beforeAll(() => installHead(head));
+        beforeAll(() => initUi({ heads: head }));
         afterEach(cleanup);
 
         test('TextBox shows its holder, stores what is typed, and is named by its label', () => {
@@ -255,7 +255,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
     });
 
     describe(`T30 ${headName} popups, menus, dialogs and tabs`, () => {
-        beforeAll(() => installHead(head));
+        beforeAll(() => initUi({ heads: head }));
         afterEach(cleanup);
 
         test('Popup shows its content while open; a press outside and Escape (unless used inside) close it', () => {
@@ -508,7 +508,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
     });
 
     describe(`T43 ${headName} layout conformance`, () => {
-        beforeAll(() => installHead(head));
+        beforeAll(() => initUi({ heads: head }));
         afterEach(cleanup);
 
         test('Draggable changes its values by the distance dragged times the factors, and reports the drag', () => {
@@ -633,7 +633,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
     });
 
     describe(`T47 ${headName} lists, searchable selects, combo boxes and multiple choices`, () => {
-        beforeAll(() => installHead(head));
+        beforeAll(() => initUi({ heads: head }));
         afterEach(cleanup);
 
         test('ListBox chooses the clicked option, and arrow keys move the choice', () => {

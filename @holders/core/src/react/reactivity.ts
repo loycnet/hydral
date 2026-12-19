@@ -5,7 +5,7 @@ export type AnyComponent = (props: never) => ReactNode;
 
 /** Connects widgets to a reactivity library such as MobX, so that a widget re-renders when an
  *  observable value it read changes, even if its parent does not re-render. Install one once at
- *  startup with `installReactivityAdapter()` (or as an argument to `installHead()`);
+ *  startup with `installReactivityAdapter()` (or with the `reactivity` setting of `initUi()`);
  *  `@holders/core/mobx` provides one for MobX. */
 export interface ReactivityAdapter {
     /** Makes a function component re-render when observable values it read change. */

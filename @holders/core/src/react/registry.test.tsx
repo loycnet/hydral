@@ -10,46 +10,43 @@ import { useHeldState } from './hooks.js';
 import {
     getReactivityAdapter, installReactivityAdapter, plainReactivityAdapter, reactive,
 } from './reactivity.js';
-import { e, installHead, m, s, type Editors } from './registry.js';
+import { e, initUi, m, s, type Editors } from './registry.js';
 
 describe('T16 registry', () => {
     const saved = { e: { ...e }, s: { ...s } };
-    afterEach(() => installHead(saved));
+    afterEach(() => initUi({ heads: saved }));
 
     test('entries throw a clear error until a head is installed', () => {
-        expect(() => m.Button({})).toThrow(/m\.Button is missing: call installHead\(\)/);
-        expect(() => render(<s.Circle r={5}/>)).toThrow(/s\.Circle is missing: call installHead\(\)/);
+        expect(() => m.Button({})).toThrow('m.Button is missing: call initUi({ heads })');
+        expect(() => render(<s.Circle r={5}/>)).toThrow('s.Circle is missing: call initUi({ heads })');
     });
 
     test('an SVG component can replace a tag and only takes portable attributes', () => {
-        installHead({ s: { Path: 'path' } }, { s: { Path: p => <span>{p.d}</span> } });
+        initUi({ heads: [{ s: { Path: 'path' } }, { s: { Path: p => <span>{p.d}</span> } }] });
         render(<s.Path d="M2 3"/>);
         expect(screen.getByText('M2 3')).toBeTruthy();
         // @ts-expect-error Browser-only events must not leak through the tag name into shared JSX.
         <s.Path d="M2 3" onMouseEnter={() => {}}/>;
     });
 
-    test('later heads replace entries of earlier ones, and an optional adapter installs reactivity', () => {
-        const first: Editors['CheckBox'] = () => 'first', second: Editors['CheckBox'] = () => 'second';
-        try {
-            installHead({ e: { CheckBox: first, Switch: first } }, { e: { CheckBox: second } }, mobxReactivityAdapter);
-            expect([e.CheckBox, e.Switch, getReactivityAdapter()]).toEqual([second, first, mobxReactivityAdapter]);
-        } finally {
-            installReactivityAdapter(plainReactivityAdapter);
-        }
-    });
-
-    test('installs the translators and the reactivity adapter passed among heads; heads still merge', () => {
+    test('initUi merges heads in order, and installs the reactivity adapter and translators', () => {
         const first: Editors['CheckBox'] = () => 'first', second: Editors['CheckBox'] = () => 'second';
         const german: Translator = text => text === 'Cancel' ? 'Abbrechen' : undefined;
         const french: Translator = text => text === 'Cancel' ? 'Annuler' : text === 'Yes' ? 'Oui' : undefined;
         try {
-            installHead({ e: { CheckBox: first, Switch: first } }, german, mobxReactivityAdapter,
-                        { e: { CheckBox: second } }, french);
+            initUi({ heads: [{ e: { CheckBox: first, Switch: first } }, { e: { CheckBox: second } }],
+                     reactivity: mobxReactivityAdapter, translators: [german, french] });
             expect([e.CheckBox, e.Switch, getReactivityAdapter()]).toEqual([second, first, mobxReactivityAdapter]);
             expect([t('Cancel'), t('Yes'), t('No')]).toEqual(['Abbrechen', 'Oui', 'No']);
-            installHead({ e: { Switch: second } });
-            expect(t('Cancel')).toBe('Abbrechen'); // a call without translators keeps the translators
+            // Settings left out stay as they were
+            initUi({ heads: { e: { Switch: second } } });
+            expect([e.Switch, getReactivityAdapter(), t('Cancel')])
+                .toEqual([second, mobxReactivityAdapter, 'Abbrechen']);
+            initUi({ translators: [french] });
+            expect([e.CheckBox, e.Switch, getReactivityAdapter(), t('Cancel')])
+                .toEqual([second, second, mobxReactivityAdapter, 'Annuler']);
+            initUi({ translators: [] });
+            expect(t('Cancel')).toBe('Cancel');
         } finally {
             installReactivityAdapter(plainReactivityAdapter);
             setTranslators();

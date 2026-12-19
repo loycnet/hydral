@@ -22,7 +22,7 @@ import { HScrollBar, Scroller, VScrollBar } from './Scroller.js';
 import { SplitPane } from './SplitPane.js';
 import { nativeSvg, Svg } from './Svg.js';
 
-/** The widgets of the React Native head, for `installHead(nativeHead)` from `@holders/core/react`. */
+/** The widgets of the React Native head, for `initUi({ heads: nativeHead })` from `@holders/core/react`. */
 export const nativeHead = {
     s: nativeSvg,
     e: { TextBox, TextArea, NumberBox, Stepper, CheckBox, Switch, Select,

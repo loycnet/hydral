@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { holdProps, Message, Unit, type ValidationIssues } from '@holders/core';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
 import {
-    c, e, installHead, IssuesContext, LabelPlacementContext, m, MessageBoxProvider, reactive, ReadOnlyContext,
+    c, e, initUi, IssuesContext, LabelPlacementContext, m, MessageBoxProvider, reactive, ReadOnlyContext,
     TooltipModeContext, useHeldState, type LabelPlacement, type TooltipMode,
 } from '@holders/core/react';
 import { htmlHead } from '../src/index.js';
@@ -14,7 +14,7 @@ import { LayoutDemo } from './LayoutDemo.js';
 import { ListsDemo } from './ListsDemo.js';
 
 // The model is a MobX observable, so widgets and the model display update when it changes
-installHead(htmlHead, mobxReactivityAdapter);
+initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter });
 
 const cubicMeters = new Unit('m³', 1, { decimals: 2 });
 const liters = new Unit('L', 1000, { decimals: 0 });

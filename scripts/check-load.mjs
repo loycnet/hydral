@@ -14,7 +14,7 @@ const expectedExports = {
     ],
     '@holders/core/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets'],
     '@holders/core/react': [
-        'installHead', 'e', 'c', 'm', 's', 'reactive', 'useField', 'MessageBox', 'showQuestion', 'showYesNoQuestion',
+        'initUi', 'e', 'c', 'm', 's', 'reactive', 'useField', 'MessageBox', 'showQuestion', 'showYesNoQuestion',
         'showYesNoCancelQuestion', 'showOkCancelQuestion', 'getMenuKeyAction', 'getTabKeyAction', 'getRovingIndex',
         'runMenuCommand', 'useDragging', 'useHeldStateIfNotHolder', 'useSplitPane', 'computeOverlapSplit',
         'ScrollerContext', 'useScrollBar', 'computeScrollThumb', 'layoutAdornments', 'getAnchorRect', 'placePopup',
@@ -37,9 +37,9 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
             assert.notEqual(module[name], undefined, `${how} '${packageName}' should give ${name}`);
         }
         if (packageName === '@holders/html') {
-            const { e, c, m, s, installHead } = how === 'import'
+            const { e, c, m, s, initUi } = how === 'import'
                 ? await import('@holders/core/react') : require('@holders/core/react');
-            installHead(module.htmlHead);
+            initUi({ heads: module.htmlHead });
             assert.equal(s.Defs, 'defs', `${how} head should install the SVG defs tag`);
             assert.equal(typeof s.Path, 'function', `${how} head should install its SVG path`);
             for (const [registry, names] of [

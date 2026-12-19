@@ -2,7 +2,7 @@
 import { holdValue, makeTranslator, setTranslators, Unit, widgetTranslations } from '@holders/core';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
 import {
-    c, e, installHead, installReactivityAdapter, m, plainReactivityAdapter, s, type DrawingHandle,
+    c, e, initUi, installReactivityAdapter, m, plainReactivityAdapter, s, type DrawingHandle,
 } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
@@ -22,7 +22,7 @@ import { installTheme } from './styling.js';
 describeSvgConformance(nativeHead);
 
 describe('T22 the React Native head', () => {
-    beforeAll(() => installHead(nativeHead));
+    beforeAll(() => initUi({ heads: nativeHead }));
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();
@@ -159,8 +159,8 @@ describe('T22 the React Native head', () => {
 
     test('Regression_2026_12_20: tab close labels observe language changes', () => {
         const language = observable.box('en');
-        installHead(mobxReactivityAdapter, (untranslated, values, key) =>
-            makeTranslator(widgetTranslations, language.get())(untranslated, values, key));
+        initUi({ reactivity: mobxReactivityAdapter, translators: [(untranslated, values, key) =>
+            makeTranslator(widgetTranslations, language.get())(untranslated, values, key)] });
         try {
             render(<c.Tabs selected={holdValue('one')}
                            tabs={[{ id: 'one', label: 'One', content: 'Panel', closable: true }]}/>);

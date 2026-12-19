@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { holdValue } from '@holders/core';
 import type { StyleSheet } from '@holders/core/css';
-import { c, e, installHead, m } from '@holders/core/react';
+import { c, e, initUi, m } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
@@ -12,7 +12,7 @@ import { installTheme } from './styling.js';
 // in jsdom, as head.test.tsx does.
 
 describe('T52 the React Native head\'s choices and containers', () => {
-    beforeAll(() => installHead(nativeHead));
+    beforeAll(() => initUi({ heads: nativeHead }));
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();

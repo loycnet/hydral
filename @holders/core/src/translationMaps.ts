@@ -1,5 +1,5 @@
 // Layer 3 of translation: holders' own system, TranslationMaps, which `makeTranslator` turns into
-// a Translator for `setTranslators` or `installHead`.
+// a Translator for `setTranslators` or `initUi`.
 import type { PhraseValues, Translator } from './translation.js';
 import { fillPlaceholders, getLanguageAndBase } from './translationHelpers.js';
 

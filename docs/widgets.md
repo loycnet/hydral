@@ -7,10 +7,10 @@ directly.
 
 ```tsx
 import { holdProps } from '@holders/core';
-import { e, installHead } from '@holders/core/react';
+import { e, initUi } from '@holders/core/react';
 import { htmlHead } from '@holders/html';
 
-installHead(htmlHead);
+initUi({ heads: htmlHead });
 const t = holdProps(tank, ['name', 'volume']);
 <e.TextBox label="Name" value={t.name}/>
 <e.NumberBox label="Volume" value={t.volume} unit={barrels} min={0}/>
@@ -34,11 +34,12 @@ const t = holdProps(tank, ['name', 'volume']);
 ## Registries
 
 The registries are `e` (editors), `c` (containers), `m` (misc) and `s` (SVG elements). See
-`Editors`, `Containers`, `Misc` and `SvgElements`. Until `installHead()` fills them, their
-entries throw an error that says so. `installHead(htmlHead, { e: { TextBox: MyTextBox } })`
-installs a head and replaces one of its widgets. Among the heads, `installHead` also takes a
-`ReactivityAdapter` and translators (functions), as in `installHead(htmlHead,
-mobxReactivityAdapter, makeTranslator(widgetTranslations, language))`.
+`Editors`, `Containers`, `Misc` and `SvgElements`. Until `initUi()` fills them, their
+entries throw an error that says so. `initUi({ heads: [htmlHead, { e: { TextBox: MyTextBox } }] })`
+installs a head and replaces one of its widgets. `initUi`'s settings (`UiSettings`) also take a
+`ReactivityAdapter` and translators, as in `initUi({ heads: htmlHead, reactivity:
+mobxReactivityAdapter, translators: [makeTranslator(widgetTranslations, language)] })`.
+Each setting left out keeps its current value.
 
 - **Library widgets reach other widgets only through the registries**, so that replacing an
   entry changes every widget that uses it. For example, every editor renders `<m.Field>`.
@@ -368,8 +369,8 @@ accidental use of these props.
   A head that adds a phrase also adds its translations to `widgetTranslations`; a test checks
   that it has every phrase passed to `t()`. See translation.md.
 - **Reactivity:** heads wrap widgets in `reactive()`, which applies the installed
-  `ReactivityAdapter` when the widget first renders. With `installHead(head,
-  mobxReactivityAdapter)` or `installReactivityAdapter(mobxReactivityAdapter)`, a widget
+  `ReactivityAdapter` when the widget first renders. With `initUi({ reactivity:
+  mobxReactivityAdapter })` or `installReactivityAdapter(mobxReactivityAdapter)`, a widget
   re-renders when a MobX observable it read changes.
 
 ## Writing a widget for a head

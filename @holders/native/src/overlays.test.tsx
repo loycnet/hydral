@@ -2,7 +2,7 @@
 /// <reference lib="dom.iterable" />
 import { holdValue } from '@holders/core';
 import {
-    c, e, installHead, m, MessageBox, showOkCancelQuestion, showYesNoQuestion, useHeldState, type MenuItem,
+    c, e, initUi, m, MessageBox, showOkCancelQuestion, showYesNoQuestion, useHeldState, type MenuItem,
     type MessageBoxRef, type TabInfo,
 } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -15,7 +15,7 @@ import { nativeHead } from './head.js';
 // (see head.test.tsx). There, Modals render in a portal, and Pressables respond to clicks.
 
 describe('T35 native menus, modals and tabs', () => {
-    beforeAll(() => installHead(nativeHead));
+    beforeAll(() => initUi({ heads: nativeHead }));
     afterEach(() => {
         cleanup();
         vi.useRealTimers();

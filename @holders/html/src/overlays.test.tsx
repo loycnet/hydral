@@ -1,6 +1,6 @@
 import { holdValue, type Holder } from '@holders/core';
 import {
-    c, getReactivityAdapter, installHead, m, installReactivityAdapter, type PopupAnchor,
+    c, getReactivityAdapter, initUi, m, installReactivityAdapter, type PopupAnchor,
 } from '@holders/core/react';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -12,7 +12,7 @@ import { WithHeld } from '../../../test-kit/headConformance.js';
 import { htmlHead } from './head.js';
 
 describe('T34 HTML popups, menus and modals', () => {
-    beforeAll(() => installHead(htmlHead));
+    beforeAll(() => initUi({ heads: htmlHead }));
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();

@@ -17,7 +17,7 @@ import type {
 import type { SvgElements, SvgImplementations, SvgProps } from './svg.js';
 
 // The widget registries. Head-neutral code renders `<e.TextBox .../>`, and the widgets of the head
-// that `installHead()` installed appear. Library widgets also reach each other through these
+// that `initUi()` installed appear. Library widgets also reach each other through these
 // registries, so that replacing an entry (`e.TextBox = MyTextBox`) affects every widget that
 // uses it. Packages can add widgets by augmenting Editors, Containers or Misc;
 // added entries should be optional, since not every head provides them.
@@ -94,7 +94,7 @@ export interface Misc {
     VScrollBar(props: FullScrollBarProps): ReactNode;
 }
 
-/** The widgets of a head, for `installHead()`. */
+/** The widgets of a head, for `initUi()`. */
 export interface Head {
     e?: Partial<Editors>;
     c?: Partial<Containers>;
@@ -118,44 +118,41 @@ export const s: SvgElements = makeRegistry('s', [
     'Defs', 'Symbol', 'Use', 'ClipPath', 'Mask', 'Pattern', 'LinearGradient', 'RadialGradient', 'Stop',
 ]);
 
-/** Puts the widgets of heads in the `e`, `c`, `m` and `s` registries, and installs a
- *  `ReactivityAdapter` (via `installReactivityAdapter`) and translators (via `setTranslators`), if
- *  given. For example,
- *
- *      installHead(htmlHead, mobxReactivityAdapter, makeTranslator(widgetTranslations, language))
- *
- *  An object with an `observer` member is a ReactivityAdapter; a function is a Translator; anything
- *  else is a head, or a set of add-on widgets or overrides, as in
- *  `installHead(htmlHead, { e: { TextBox: MyTextBox } })`. Later heads replace entries of earlier
- *  ones. If any translators are given, `t` asks them in the order given, replacing those installed
- *  before; otherwise the translators stay as they were.
- *
- *  Call it once at startup, before rendering. The adapter can come anywhere among the arguments,
- *  since `reactive()` widgets apply it when they render, but installing an adapter after they have
- *  rendered replaces their components and resets the state of their subtrees. Installing
- *  translators later re-renders nothing: widgets that have rendered keep their text until they
- *  re-render. Do not destructure a registry (e.g. `const { TextBox } = e`) before `installHead()`
- *  runs, or you will capture the throwing stubs. */
-export function installHead(...items: Array<Head | ReactivityAdapter | Translator>): void {
-    const translators: Translator[] = [];
-    for (const item of items) {
-        if (typeof item === 'function') {
-            translators.push(item);
-        } else if (isReactivityAdapter(item)) {
-            installReactivityAdapter(item);
-        } else {
-            Object.assign(e, item.e);
-            Object.assign(c, item.c);
-            Object.assign(m, item.m);
-            Object.assign(s, item.s);
-        }
-    }
-    if (translators.length)
-        setTranslators(...translators);
+/** What `initUi` sets up. Each setting left out stays as it was. */
+export interface UiSettings {
+    /** Heads, or sets of add-on widgets or overrides such as `{ e: { TextBox: MyTextBox } }`, put
+     *  in the `e`, `c`, `m` and `s` registries in order, so that later ones replace entries of
+     *  earlier ones. */
+    heads?: Head | readonly Head[];
+    /** The reactivity adapter, installed with `installReactivityAdapter`. */
+    reactivity?: ReactivityAdapter;
+    /** The translators that `t` asks, in order, replacing those installed before (see
+     *  `setTranslators`). */
+    translators?: readonly Translator[];
 }
 
-function isReactivityAdapter(part: Head | ReactivityAdapter): part is ReactivityAdapter {
-    return 'observer' in part && typeof part.observer === 'function';
+/** Sets up the widgets: puts the widgets of heads in the registries and installs a reactivity
+ *  adapter and translators. For example,
+ *
+ *      initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter,
+ *               translators: [makeTranslator(widgetTranslations, language)] })
+ *
+ *  Call it once at startup, before rendering; call it again to change settings. Installing an
+ *  adapter after `reactive()` widgets have rendered replaces their components and resets the state
+ *  of their subtrees. Installing translators later re-renders nothing: widgets that have rendered
+ *  keep their text until they re-render. Do not destructure a registry (e.g.
+ *  `const { TextBox } = e`) before `initUi()` runs, or you will capture the throwing stubs. */
+export function initUi(settings: UiSettings): void {
+    for (const head of [settings.heads ?? []].flat()) {
+        Object.assign(e, head.e);
+        Object.assign(c, head.c);
+        Object.assign(m, head.m);
+        Object.assign(s, head.s);
+    }
+    if (settings.reactivity)
+        installReactivityAdapter(settings.reactivity);
+    if (settings.translators)
+        setTranslators(...settings.translators);
 }
 
 /** Makes a registry whose entries throw until a head is installed. */
@@ -163,7 +160,7 @@ function makeRegistry<R>(registryName: string, names: ReadonlyArray<keyof R & st
     const entries: Partial<Record<string, () => never>> = {};
     for (const name of names) {
         entries[name] = () => {
-            throw new Error(`${registryName}.${name} is missing: call installHead() with a head such as htmlHead`);
+            throw new Error(`${registryName}.${name} is missing: call initUi({ heads }) with a head such as htmlHead`);
         };
     }
     return entries as R;
