@@ -82,18 +82,18 @@ export function StepperDrawing(p: { stepBy(steps: number): void; disabled?: bool
     }
 }
 
-/** The shapes of `StepperDrawing`, 4:3, in its viewBox. */
+/** The shapes of `StepperDrawing`, square, in its viewBox. */
 export const stepperShapes = {
-    viewBox: '0 0 40 30',
+    viewBox: '0 0 30 30',
     up: {
-        points: '0,0 40,0 0,30',
-        highlightEdges: '0,30 0,0 40,0', shadowEdges: '40,0 0,30',
-        glyph: 'M8,9H16M12,5V13',
+        points: '0,0 30,0 0,30',
+        highlightEdges: '0,30 0,0 30,0', shadowEdges: '30,0 0,30',
+        glyph: 'M5,9H13M9,5V13',
     },
     down: {
-        points: '40,0 40,30 0,30',
-        highlightEdges: '0,30 40,0', shadowEdges: '40,0 40,30 0,30',
-        glyph: 'M24,21H32',
+        points: '30,0 30,30 0,30',
+        highlightEdges: '0,30 30,0', shadowEdges: '30,0 30,30 0,30',
+        glyph: 'M17,21H25',
     },
 } as const;
 

@@ -87,9 +87,9 @@ export const defaultSheet: StyleSheet = {
         '& frame': { overflow: 'hidden' },
         '& frame StepperButtons': { alignSelf: 'stretch', height: 'auto', borderLeft: `1px solid ${line}` },
     },
-    // 4:3, as tall as a touch target
+    // Square, as tall as a touch target
     StepperButtons: {
-        ...getButtonColorProperties(), width: touchSize * 4 / 3, height: touchSize,
+        ...getButtonColorProperties(), width: touchSize, height: touchSize,
         '& > Svg': { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
         '& face': { color: 'var(--h-btn-face)' },
         '& highlight, & up:pressed shadow, & down:pressed shadow': { color: 'var(--h-btn-light)' },

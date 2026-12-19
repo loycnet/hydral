@@ -162,7 +162,7 @@ that themes can recolor them:
 ```tsx
 <m.Svg style={{ '& face': { color: 'gold' }, '& up:pressed face': { color: 'orange' } }}>
     <s.G part="up" partStates={pressed ? ['pressed'] : undefined}>
-        <s.Polygon part="face" points="0,0 40,0 0,30" fill="currentColor"/>
+        <s.Polygon part="face" points="0,0 30,0 0,30" fill="currentColor"/>
     </s.G>
 </m.Svg>
 ```
@@ -310,9 +310,9 @@ accidental use of these props.
 
 ## Behavior shared by all heads
 
-- **Steppers:** a NumberBox with a `step` has an `m.StepperButtons` after its box: a 4:3
-  rectangle split diagonally into a + and a − triangle (`StepperDrawing`, drawn once in core),
-  which step when pressed and faster and faster while held. Inside a NumberBox it is hidden from
+- **Steppers:** a NumberBox with a `step` has an `m.StepperButtons` after its box: a
+  roughly square rectangle (it stretches to the box's height) split diagonally into a + and a −
+  triangle (`StepperDrawing`, drawn once in core), which step when pressed and faster and faster while held. Inside a NumberBox it is hidden from
   screen readers, since the box steps with arrow keys and, in React Native, the screen reader's
   `increment` and `decrement` actions. `e.Stepper` takes a NumberBox's props but shows only the
   buttons and the value (unless `hideValue`); its buttons are a focusable spin button.
@@ -439,7 +439,7 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
   cannot truncate independently of their paragraph. A control is named for screen readers by
   `aria-label={field.labelText}`, since iOS cannot refer to a label element. A hidden label
   (`labelPlacement="none"`) is not rendered.
-- **Touch:** controls are at least 44 pixels tall, and so is a NumberBox's stepper, 4:3 like the
+- **Touch:** controls are at least 44 pixels tall, and so is a NumberBox's stepper, square like the
   HTML head's, so that a layout made with the HTML head has room for it.
 - **Hardware keys:** the keyboard handling of Menu, Tabs and the like uses `onKeyDown`, which React
   Native 0.89 sends on Android only if the app turns on the experimental feature flag

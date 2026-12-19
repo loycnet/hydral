@@ -95,9 +95,9 @@ export const defaultSheet: StyleSheet = {
             alignSelf: 'stretch', height: 'auto', borderLeft: `1px solid ${line}`,
         },
     },
-    // 4:3, as tall as a text box (`aspectRatio` would not turn a stretched height into a width)
+    // Square, as tall as a text box (`aspectRatio` would not turn a stretched height into a width)
     StepperButtons: {
-        extends: [focusRing], display: 'block', position: 'relative', flex: 'none', width: '2.65em', height: '2em',
+        extends: [focusRing], display: 'block', position: 'relative', flex: 'none', width: '2em', height: '2em',
         cursor: 'pointer',
         ...getButtonColorProperties(),
         '&:disabled': { cursor: 'default' },
