@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { setTranslators, type Translator } from '../translation.js';
+import { setLanguage, setTranslators, type Translator } from '../translation.js';
 import { installReactivityAdapter, type ReactivityAdapter } from './reactivity.js';
 
 import type {
@@ -126,16 +126,18 @@ export interface UiSettings {
     heads?: Head | readonly Head[];
     /** The reactivity adapter, installed with `installReactivityAdapter`. */
     reactivity?: ReactivityAdapter;
+    /** The user's language, installed with `setLanguage` before the translators. */
+    language?: string;
     /** The translators that `t` asks, in order, replacing those installed before (see
      *  `setTranslators`). */
     translators?: readonly Translator[];
 }
 
 /** Sets up the widgets: puts the widgets of heads in the registries and installs a reactivity
- *  adapter and translators. For example,
+ *  adapter, the user's language and translators. For example,
  *
- *      initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter,
- *               translators: [makeTranslator(widgetTranslations, language)] })
+ *      initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter, language,
+ *               translators: [makeTranslator(widgetTranslations)] })
  *
  *  Call it once at startup, before rendering; call it again to change settings. Installing an
  *  adapter after `reactive()` widgets have rendered replaces their components and resets the state
@@ -151,6 +153,8 @@ export function initUi(settings: UiSettings): void {
     }
     if (settings.reactivity)
         installReactivityAdapter(settings.reactivity);
+    if (settings.language !== undefined)
+        setLanguage(settings.language);
     if (settings.translators)
         setTranslators(...settings.translators);
 }

@@ -269,10 +269,10 @@ left, it fills the placeholders of the untranslated text. So a third-party syste
 to English fits unchanged, and `initUi()` takes translators in its `translators` setting:
 
 ```ts
-initUi({ heads: htmlHead, translators: [makeTranslator(widgetTranslations, 'de'), strataqT] });
+initUi({ heads: htmlHead, language: 'de', translators: [makeTranslator(widgetTranslations), strataqT] });
 // i18next, adapted with a lambda:
-initUi({ heads: htmlHead, translators: [
-    makeTranslator(widgetTranslations, 'de'),
+initUi({ heads: htmlHead, language: 'de', translators: [
+    makeTranslator(widgetTranslations),
     (untranslated, values, key) => i18next.t(key ?? untranslated, { ...values, defaultValue: untranslated }),
 ] });
 ```
@@ -286,8 +286,8 @@ placeholders; `choosePlural(language, count, forms)` picks a plural form by `Int
 
 **3. TranslationMaps, holders' own system.** A `TranslationMap` holds translations by phrase, then
 by language; a translation is text or a function of the values, so write translation files in
-TypeScript rather than JSON. `makeTranslator(map, language)` makes a translator from one
-(`'de-AT'` falls back to `'de'`), `mergeTranslationMaps([...])` merges maps, and
+TypeScript rather than JSON. `makeTranslator(map, language?)` makes a translator from one
+(`'de-AT'` falls back to `'de'`; without a `language`, it follows `setLanguage`), `mergeTranslationMaps([...])` merges maps, and
 `widgetTranslations` translates the widgets' phrases into de, es, fr, ja, ko, pt, ru and zh:
 
 ```ts
@@ -297,8 +297,8 @@ const appTranslations: TranslationMap = {
         de: ({ n }) => n === 1 ? 'Die Datei löschen?' : '{n} Dateien löschen?',
     },
 };
-initUi({ heads: htmlHead,
-         translators: [makeTranslator(mergeTranslationMaps([widgetTranslations, appTranslations]), language)] });
+initUi({ heads: htmlHead, language,
+         translators: [makeTranslator(mergeTranslationMaps([widgetTranslations, appTranslations]))] });
 ```
 
 Changing the language re-renders only widgets that notice: for example, `reactive()` widgets

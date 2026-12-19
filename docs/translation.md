@@ -25,6 +25,8 @@ type Translator = (untranslated: string | '', values: PhraseValues | undefined, 
     => string | undefined;
 function t(untranslated: string | '', values?: PhraseValues, key?: string): string;
 function setTranslators(...translators: Translator[]): void;
+function getLanguage(): string;
+function setLanguage(language: string): void;
 ```
 
 A phrase may have `{name}` placeholders, which `values` fills: `t('The minimum is {min}', { min:
@@ -49,9 +51,15 @@ Install translators with `setTranslators(...)`, or with the `translators` settin
 `translators` replaces the earlier translators; `translators: []` clears them. Omitting the setting
 keeps the earlier translators.
 
+`setLanguage` sets the user's language, a BCP 47 code ('en' until it is called), and
+`getLanguage` gets it. `t` does not use it, but `makeTranslator` returns a translator that uses
+the current language if it is not given a `language` argument, and other code can use it to adapt
+in other ways, e.g. an LLM's system prompt. It is not the locale of numbers, which stays the
+browser's. `initUi`'s `language` setting calls `setLanguage` before installing translators.
+
 ```ts
-initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter,
-         translators: [makeTranslator(widgetTranslations, language)] });
+initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter, language,
+         translators: [makeTranslator(widgetTranslations)] });
 ```
 
 ### Plugging in another translation system
@@ -61,15 +69,15 @@ For example, Strataq's `t(english, values, key)` falls back to English when it l
 it can follow holders' map, which then translates the widgets' phrases:
 
 ```ts
-initUi({ heads: htmlHead, translators: [makeTranslator(widgetTranslations, 'de'), strataqT] });
+initUi({ heads: htmlHead, language: 'de', translators: [makeTranslator(widgetTranslations), strataqT] });
 ```
 
 Other systems need a lambda. i18next looks phrases up by key, and returns `defaultValue` (with
 its placeholders filled) when it lacks one:
 
 ```ts
-initUi({ heads: htmlHead, translators: [
-    makeTranslator(widgetTranslations, i18next.language),
+initUi({ heads: htmlHead, language: i18next.language, translators: [
+    makeTranslator(widgetTranslations),
     (untranslated, values, key) => i18next.t(key ?? untranslated, { ...values, defaultValue: untranslated }),
 ] });
 ```
@@ -112,6 +120,7 @@ function fillPlaceholders(text: string, values?: PhraseValues): string;
 function choosePlural(language: string, count: number,
                       forms: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }): string;
 function chooseLanguage(preferred: readonly string[], available: readonly string[]): string | undefined;
+function splitLanguageCode(language: string): string[];
 ```
 
 - `fillPlaceholders` replaces each `{name}` with `String(values[name])`, so null shows as "null".
@@ -128,13 +137,15 @@ function chooseLanguage(preferred: readonly string[], available: readonly string
   ```ts
   const language = chooseLanguage(navigator.languages, ['en', 'de', 'fr']) ?? 'en';
   ```
+- `splitLanguageCode` gives a language code and, if it has subtags, its base language:
+  `['de-AT', 'de']`, or `['de']`.
 
 ## 3. TranslationMaps
 
 ```ts
 type Translation = string | ((values: PhraseValues) => string);
 type TranslationMap = Record<string, Partial<Record<string, Translation>>>;
-function makeTranslator(map: TranslationMap, language: string): Translator;
+function makeTranslator(map: TranslationMap, language?: string): Translator;
 function mergeTranslationMaps(maps: readonly TranslationMap[]): TranslationMap;
 const widgetTranslations: TranslationMap;
 ```
@@ -162,9 +173,10 @@ Write translation files in TypeScript (or JavaScript), not JSON, so that functio
 work. One map can hold every language, as `widgetTranslations` does, or you can keep a map per
 language and merge them.
 
-`makeTranslator(map, language)` makes a translator that looks a phrase up by its key, if given,
+`makeTranslator(map, language?)` makes a translator that looks a phrase up by its key, if given,
 then by its untranslated text, in `language` and then in its base language ('de-AT', then 'de').
-It returns undefined if the map lacks the phrase, so that the next translator can try.
+Without a `language`, it uses the current language (`getLanguage()`) each time it is asked. It
+returns undefined if the map lacks the phrase, so that the next translator can try.
 
 `mergeTranslationMaps(maps)` merges maps phrase by phrase and language by language; later maps
 win. Use it to add your app's phrases to `widgetTranslations`, or to change some of its
@@ -172,7 +184,7 @@ translations:
 
 ```ts
 const translations = mergeTranslationMaps([widgetTranslations, appTranslations, { Cancel: { de: 'Abbruch' } }]);
-initUi({ heads: htmlHead, translators: [makeTranslator(translations, language)] });
+initUi({ heads: htmlHead, language, translators: [makeTranslator(translations)] });
 ```
 
 `widgetTranslations` translates every phrase that the widgets of `@holders/core`, `@holders/html`

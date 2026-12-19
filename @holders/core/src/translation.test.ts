@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { setTranslators, t, type Translator } from './translation.js';
-import { chooseLanguage, choosePlural, fillPlaceholders } from './translationHelpers.js';
+import { getLanguage, setLanguage, setTranslators, t, type Translator } from './translation.js';
+import { chooseLanguage, choosePlural, fillPlaceholders, splitLanguageCode } from './translationHelpers.js';
 import { makeTranslator, mergeTranslationMaps, type TranslationMap } from './translationMaps.js';
 
 describe('T54 t', () => {
@@ -35,6 +35,16 @@ describe('T54 t', () => {
     test('does not fill placeholders in an answer', () => {
         setTranslators(() => 'Hallo, {name}');
         expect(t('Hi, {name}', { name: 'Ann' })).toBe('Hallo, {name}');
+    });
+});
+
+describe('T54 getLanguage', () => {
+    afterEach(() => setLanguage('en'));
+
+    test('is \'en\' by default, then whatever setLanguage set', () => {
+        expect(getLanguage()).toBe('en');
+        setLanguage('de-AT');
+        expect(getLanguage()).toBe('de-AT');
     });
 });
 
@@ -83,6 +93,19 @@ describe('T54 makeTranslator', () => {
         expect(makeTranslator(map, '__proto__')('Cancel', undefined, undefined)).toBeUndefined();
         const inherited: TranslationMap = Object.create({ Missing: { de: 'Geerbt' } });
         expect(makeTranslator(inherited, 'de')('Missing', undefined, undefined)).toBeUndefined();
+    });
+
+    test('without a language, follows the current language on each call', () => {
+        const translate = makeTranslator(map);
+        try {
+            expect(translate('Cancel', undefined, undefined)).toBeUndefined();
+            setLanguage('de-AT');
+            expect(translate('Stop', undefined, undefined)).toBe('Anhalten');
+            setLanguage('fr');
+            expect(translate('Cancel', undefined, undefined)).toBe('Annuler');
+        } finally {
+            setLanguage('en');
+        }
     });
 
     test('works as a translator of t, before a system that falls back to English', () => {
@@ -138,5 +161,10 @@ describe('T54 translation helpers', () => {
         expect(chooseLanguage(['pt-BR', 'es'], ['pt-br', 'pt', 'es'])).toBe('pt-br');
         expect(chooseLanguage(['it', 'es-MX'], ['en', 'es'])).toBe('es');
         expect(chooseLanguage(['it'], ['en', 'es'])).toBeUndefined();
+    });
+
+    test('splitLanguageCode gives a language code and, if it has subtags, its base language', () => {
+        expect(splitLanguageCode('de-AT')).toEqual(['de-AT', 'de']);
+        expect(splitLanguageCode('de')).toEqual(['de']);
     });
 });

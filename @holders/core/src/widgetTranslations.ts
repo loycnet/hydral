@@ -2,7 +2,7 @@ import type { TranslationMap } from './translationMaps.js';
 
 /** Translations of the phrases that the widgets of @holders/core and its heads show or announce,
  *  into German, Spanish, French, Japanese, Korean, Portuguese, Russian and Chinese (the phrases
- *  themselves are English). Use it with `makeTranslator(widgetTranslations, language)`, or merge
+ *  themselves are English). Use it with `makeTranslator(widgetTranslations)`, or merge
  *  your own changes into it with `mergeTranslationMaps`. */
 export const widgetTranslations: TranslationMap = {
     // Buttons of MessageBox questions

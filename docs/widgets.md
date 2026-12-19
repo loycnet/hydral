@@ -37,8 +37,8 @@ The registries are `e` (editors), `c` (containers), `m` (misc) and `s` (SVG elem
 `Editors`, `Containers`, `Misc` and `SvgElements`. Until `initUi()` fills them, their
 entries throw an error that says so. `initUi({ heads: [htmlHead, { e: { TextBox: MyTextBox } }] })`
 installs a head and replaces one of its widgets. `initUi`'s settings (`UiSettings`) also take a
-`ReactivityAdapter` and translators, as in `initUi({ heads: htmlHead, reactivity:
-mobxReactivityAdapter, translators: [makeTranslator(widgetTranslations, language)] })`.
+`ReactivityAdapter`, the user's language and translators, as in `initUi({ heads: htmlHead,
+reactivity: mobxReactivityAdapter, language, translators: [makeTranslator(widgetTranslations)] })`.
 Each setting left out keeps its current value.
 
 - **Library widgets reach other widgets only through the registries**, so that replacing an

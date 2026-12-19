@@ -1,7 +1,7 @@
 // Layer 3 of translation: holders' own system, TranslationMaps, which `makeTranslator` turns into
 // a Translator for `setTranslators` or `initUi`.
-import type { PhraseValues, Translator } from './translation.js';
-import { fillPlaceholders, getLanguageAndBase } from './translationHelpers.js';
+import { getLanguage, type PhraseValues, type Translator } from './translation.js';
+import { fillPlaceholders, splitLanguageCode } from './translationHelpers.js';
 
 /** A translation: text with `{name}` placeholders, or a function of the values (for plurals and
  *  the like). */
@@ -12,10 +12,12 @@ export type TranslationMap = Record<string, Partial<Record<string, Translation>>
 
 /** Makes a translator that looks a phrase up (by key, then by the untranslated text) in `map` for
  *  `language` (then its base language: 'de-AT', then 'de'), and fills placeholders; undefined if
- *  the map lacks it. A function translation's result gets its placeholders filled too. */
-export function makeTranslator(map: TranslationMap, language: string): Translator {
-    const languages = getLanguageAndBase(language);
+ *  the map lacks it. A function translation's result gets its placeholders filled too. Without a
+ *  `language`, the translator uses the current language (`getLanguage()`) on each call. */
+export function makeTranslator(map: TranslationMap, language?: string): Translator {
+    const fixedLanguages = language === undefined ? undefined : splitLanguageCode(language);
     return (untranslated, values, key) => {
+        const languages = fixedLanguages ?? splitLanguageCode(getLanguage());
         for (const phrase of key === undefined ? [untranslated] : [key, untranslated]) {
             const translations = getOwnValue(map, phrase);
             if (translations) {

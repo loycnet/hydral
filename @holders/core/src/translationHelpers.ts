@@ -29,7 +29,7 @@ export function choosePlural(language: string, count: number,
 export function chooseLanguage(preferred: readonly string[], available: readonly string[]): string | undefined {
     const lowerAvailable = available.map(language => language.toLowerCase());
     for (const language of preferred) {
-        for (const candidate of getLanguageAndBase(language.toLowerCase())) {
+        for (const candidate of splitLanguageCode(language.toLowerCase())) {
             const index = lowerAvailable.indexOf(candidate);
             if (index >= 0)
                 return available[index];
@@ -38,8 +38,8 @@ export function chooseLanguage(preferred: readonly string[], available: readonly
     return undefined;
 }
 
-/** Gets a language tag and, if it has subtags, its base language: ['de-AT', 'de'], or ['de']. */
-export function getLanguageAndBase(language: string): string[] {
+/** Gets a language code and, if it has subtags, its base language: ['de-AT', 'de'], or ['de']. */
+export function splitLanguageCode(language: string): string[] {
     const base = language.split('-')[0];
     return base === language ? [language] : [language, base];
 }

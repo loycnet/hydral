@@ -4,7 +4,7 @@ import { observable, runInAction } from 'mobx';
 import { afterEach, describe, expect, test } from 'vitest';
 
 import { mobxReactivityAdapter } from '../mobx.js';
-import { setTranslators, t, type Translator } from '../translation.js';
+import { getLanguage, setLanguage, setTranslators, t, type Translator } from '../translation.js';
 import { makeTranslator } from '../translationMaps.js';
 import { useHeldState } from './hooks.js';
 import {
@@ -29,19 +29,20 @@ describe('T16 registry', () => {
         <s.Path d="M2 3" onMouseEnter={() => {}}/>;
     });
 
-    test('initUi merges heads in order, and installs the reactivity adapter and translators', () => {
+    test('initUi merges heads in order, and installs the reactivity adapter, language and translators', () => {
         const first: Editors['CheckBox'] = () => 'first', second: Editors['CheckBox'] = () => 'second';
         const german: Translator = text => text === 'Cancel' ? 'Abbrechen' : undefined;
         const french: Translator = text => text === 'Cancel' ? 'Annuler' : text === 'Yes' ? 'Oui' : undefined;
         try {
             initUi({ heads: [{ e: { CheckBox: first, Switch: first } }, { e: { CheckBox: second } }],
-                     reactivity: mobxReactivityAdapter, translators: [german, french] });
-            expect([e.CheckBox, e.Switch, getReactivityAdapter()]).toEqual([second, first, mobxReactivityAdapter]);
+                     reactivity: mobxReactivityAdapter, language: 'de', translators: [german, french] });
+            expect([e.CheckBox, e.Switch, getReactivityAdapter(), getLanguage()])
+                .toEqual([second, first, mobxReactivityAdapter, 'de']);
             expect([t('Cancel'), t('Yes'), t('No')]).toEqual(['Abbrechen', 'Oui', 'No']);
             // Settings left out stay as they were
             initUi({ heads: { e: { Switch: second } } });
-            expect([e.Switch, getReactivityAdapter(), t('Cancel')])
-                .toEqual([second, mobxReactivityAdapter, 'Abbrechen']);
+            expect([e.Switch, getReactivityAdapter(), getLanguage(), t('Cancel')])
+                .toEqual([second, mobxReactivityAdapter, 'de', 'Abbrechen']);
             initUi({ translators: [french] });
             expect([e.CheckBox, e.Switch, getReactivityAdapter(), t('Cancel')])
                 .toEqual([second, second, mobxReactivityAdapter, 'Annuler']);
@@ -49,6 +50,7 @@ describe('T16 registry', () => {
             expect(t('Cancel')).toBe('Cancel');
         } finally {
             installReactivityAdapter(plainReactivityAdapter);
+            setLanguage('en');
             setTranslators();
         }
     });

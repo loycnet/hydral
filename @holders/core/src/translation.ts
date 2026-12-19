@@ -14,6 +14,7 @@ export type Translator = (untranslated: string | '', values: PhraseValues | unde
     => string | undefined;
 
 let translators: readonly Translator[] = [];
+let language = 'en';
 
 /** Gets a phrase in the user's language from the translators, in order. A translator's answer is
  *  skipped if it is undefined, or equals the untranslated text (raw or with its placeholders
@@ -35,4 +36,17 @@ export function t(untranslated: string | '', values?: PhraseValues, key?: string
  *  untranslated text. Widgets that have rendered keep their text until they re-render. */
 export function setTranslators(...next: Translator[]): void {
     translators = next;
+}
+
+/** Gets the user's language, a BCP 47 code such as 'de-AT' ('en' until `setLanguage` is called).
+ *  It is not the locale of numbers, which stays the browser's. */
+export function getLanguage(): string {
+    return language;
+}
+
+/** Sets the user's language, which `getLanguage` gives. `makeTranslator` returns a translator that
+ *  uses the current language if it is not given a `language` argument; other code can use it to
+ *  adapt in other ways, e.g. an LLM's system prompt. Like `setTranslators`, it re-renders nothing. */
+export function setLanguage(next: string): void {
+    language = next;
 }
