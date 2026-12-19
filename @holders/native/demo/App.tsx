@@ -45,7 +45,7 @@ export default function App() {
                 <e.NumberBox label="Volume" value={volume} unit={liters} step={0.1} min={0}/>
                 <e.Stepper label="Inlets" value={inlets} min={0} max={8}/>
                 <e.CheckBox label="Heated" value={heated}/>
-                <e.Switch label="Alarms" value={alarms} labelAfter/>
+                <e.Switch label="Alarms" value={alarms}/>
                 <e.Select label="Fluid" value={fluid} options={['oil', 'water', 'brine']}/>
                 <e.Select label="Country" value={country} options={countries}/>
                 <e.TextBox label="Notes" value={notes} placeholder="Anything to report?"

@@ -24,12 +24,13 @@ const barThickness = 20; // of HScrollBar and VScrollBar
 // With `labelPlacement="border"`, editors whose control sits in a bordered frame draw the top of
 // the frame's border through the label's middle: the label spans the first two rows of the
 // control's grid and the frame the last two, so the first row is half as tall as the label,
-// whatever the label holds. The label's opaque background starts 2px above its middle to hide
-// both the border and the focus ring. Text editors use --h-background for read-only and disabled
-// labels to match their transparent frames.
+// whatever the label holds. The label is indented past the frame's rounded corner, and its opaque
+// background starts 2px above its middle to hide both the border and the focus ring. Text editors
+// use --h-background for read-only and disabled labels to match their transparent frames.
 const labelOnBorder = {
     '&:label-border > control > label': {
-        gridRow: '1 / 3', zIndex: 1, background: `linear-gradient(transparent calc(50% - 2px), ${field} 0)`,
+        gridRow: '1 / 3', margin: '0 0 0 6px', padding: '0 3px', zIndex: 1,
+        background: `linear-gradient(transparent calc(50% - 2px), ${field} 0)`,
     },
 } as const;
 
@@ -60,8 +61,7 @@ export const defaultSheet: StyleSheet = {
             rowGap: 0,
         },
         '&:label-border > control > label': {
-            gridColumn: 1, gridRow: 1, alignSelf: 'start', justifySelf: 'start', margin: '0 0 0 6px',
-            padding: '0 3px', fontSize: '0.88em',
+            gridColumn: 1, gridRow: 1, alignSelf: 'start', justifySelf: 'start', fontSize: '0.88em',
         },
         '&:label-border > control > frame': { gridColumn: 1, gridRow: '2 / 4' },
         '&:label-border > control > InfoTip': { gridColumn: 2, gridRow: '2 / 4' },

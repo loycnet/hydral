@@ -3,7 +3,7 @@ import {
     type FieldState, type SwitchProps,
 } from '@holders/core/react';
 import type { ReactNode } from 'react';
-import { Pressable, Switch as NativeSwitch, Text, View, type PressableProps } from 'react-native';
+import { Pressable, Text, View, type PressableProps } from 'react-native';
 
 import { PartText, usePart } from './styling.js';
 import { claimTap } from './events.js';
@@ -17,13 +17,12 @@ export const CheckBox = reactive(function CheckBox(p: CheckBoxProps) {
     return renderBoolField('CheckBox', p, field, checked, 'checkbox', toggle, <Box checked={checked}/>);
 });
 
-/** An on/off switch: React Native's Switch, whose track takes the color of the part `track`
- *  while on, and whose thumb takes the color of `thumb` (in `track`; otherwise Android paints it
- *  in the app theme's accent color). Its label goes where a CheckBox's goes. */
+/** An on/off switch: the part `track`, holding the part `thumb`, drawn like the HTML head's switch
+ *  rather than by the platform. Its label goes where a CheckBox's goes. */
 export const Switch = reactive(function Switch(p: SwitchProps) {
     const { editing, field, checked } = useBoolEditor(p);
     const toggle = () => editing.change(() => p.value.set?.(!checked));
-    return renderBoolField('Switch', p, field, checked, 'switch', toggle, <Track checked={checked}/>);
+    return renderBoolField('Switch', p, field, checked, 'switch', toggle, <Track/>);
 });
 
 function useBoolEditor(p: BoolEditorProps) {
@@ -62,10 +61,7 @@ export function Box(p: { checked: boolean }) {
     return <View style={box.view}>{p.checked && <Text style={box.part('mark').text} aria-hidden>✓</Text>}</View>;
 }
 
-// The Pressable around it handles touches, so that the label after it toggles it too
-function Track(p: { checked: boolean }) {
+function Track() {
     const track = usePart('track');
-    return <NativeSwitch value={p.checked} style={{ pointerEvents: 'none' }} importantForAccessibility="no"
-                         trackColor={{ false: undefined, true: track.view.backgroundColor as string }}
-                         thumbColor={track.part('thumb').view.backgroundColor as string | undefined}/>;
+    return <View style={track.view}><View style={track.part('thumb').view}/></View>;
 }

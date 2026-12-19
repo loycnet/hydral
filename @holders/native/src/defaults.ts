@@ -34,7 +34,7 @@ export const scrollBarThickness = 20;
 // hides the border behind it. Text editors use --h-background for read-only and disabled labels
 // to match their transparent frames.
 const labelOnBorder = {
-    '&:label-border label': { zIndex: 1, backgroundColor: field },
+    '&:label-border label': { marginLeft: 8, paddingLeft: 3, paddingRight: 3, zIndex: 1, backgroundColor: field },
 } as const;
 
 /** Defines the native widgets' colors, parts and touch sizes. Themes override these rules. */
@@ -61,9 +61,7 @@ export const defaultSheet: StyleSheet = {
         // With `labelPlacement="border"`, the label is above the frame (see the editors with a
         // bordered frame, below)
         '&:label-border outline': { flex: '1 1 0' },
-        '&:label-border label': {
-            alignSelf: 'flex-start', marginLeft: 8, paddingLeft: 3, paddingRight: 3, fontSize: '0.88em', color: text,
-        },
+        '&:label-border label': { alignSelf: 'flex-start', fontSize: '0.88em', color: text },
         '&:label-border frame': { flex: '0 0 auto' },
         '& > message': { fontSize: 13, color: error },
         '&:warning > message': { color: warning },
@@ -114,8 +112,15 @@ export const defaultSheet: StyleSheet = {
 
     'CheckBox, Switch': {
         '& check': { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: touchSize },
-        '& track': { backgroundColor: accent },
-        '& track > thumb': { backgroundColor: field },
+    },
+    // Matches the HTML switch's shape, with its height increased to match the native CheckBox's box
+    Switch: {
+        '& track': {
+            flexDirection: 'row', width: 40, height: 22, padding: 2, borderRadius: 11, backgroundColor: line,
+        },
+        '& thumb': { width: 18, height: 18, borderRadius: 9, backgroundColor: field },
+        '&:checked track': { backgroundColor: accent, justifyContent: 'flex-end' },
+        '&:disabled track': { opacity: 0.5 },
     },
     CheckBox: {
         '& box': {

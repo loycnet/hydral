@@ -182,6 +182,19 @@ describe('T22 the React Native head', () => {
         expect([heated.get(), alarms.get()]).toEqual([true, false]);
     });
 
+    test('Regression_2026_12_SwitchTrack: the thumb moves to the end while on and returns while off', () => {
+        const alarms = holdValue(false);
+        render(<e.Switch label="Alarms" value={alarms}/>);
+        const track = () => screen.getByRole('switch').firstElementChild!;
+        expect(getComputedStyle(track()).justifyContent).not.toBe('flex-end');
+        fireEvent.click(screen.getByRole('switch'));
+        expect(getComputedStyle(track()).justifyContent).toBe('flex-end');
+        expect(track().children).toHaveLength(1);
+        fireEvent.click(track().firstElementChild!);
+        expect(alarms.get()).toBe(false);
+        expect(getComputedStyle(track()).justifyContent).not.toBe('flex-end');
+    });
+
     test('Select lists its options in a popup and stores the one pressed', () => {
         const fluid = holdValue('oil');
         render(<e.Select label="Fluid" value={fluid} options={['oil', 'water']}/>);

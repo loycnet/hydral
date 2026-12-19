@@ -92,6 +92,21 @@ describe('T53 React Native layout widgets and Slider', () => {
         expect(getParent(screen.getByRole('textbox')).style.marginTop).toBe('');
     });
 
+    test('Bug_2026_12_BorderLabelIndent: only labels on a bordered frame are indented', () => {
+        render(<>
+            <e.TextBox label="Name" labelPlacement="border" value={holdValue('Ann')}/>
+            <e.Stepper label="Inlets" labelPlacement="border" value={holdValue(2)}/>
+            <e.CheckBox label="Heated" labelPlacement="border" value={holdValue(false)}/>
+        </>);
+        expect(getComputedStyle(screen.getByText('Name')).marginLeft).toBe('8px');
+        expect(getComputedStyle(screen.getByText('Name')).paddingLeft).toBe('3px');
+        for (const name of ['Inlets', 'Heated']) {
+            const label = getComputedStyle(screen.getByText(name));
+            expect(label.marginLeft).toMatch(/^(0px)?$/);
+            expect(label.paddingLeft).toMatch(/^(0px)?$/);
+        }
+    });
+
     test.each([{ readOnly: true }, { disabled: true }])(
         'Regression_2026_12_BorderLabelBackground: labels match their frame backgrounds with %j', states => {
             render(<c.FlexCol style={{ '--h-background': '#123456', '--h-field': '#abcdef' }}>
