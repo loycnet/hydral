@@ -358,8 +358,8 @@ In the repo root:
 npm run demo
 ```
 
-On Windows, you can double-click `Run-demo.cmd` instead. The demo runs from the packages'
-sources, so it needs no `npm run build`.
+You can also double-click `Run-demo.cmd` on Windows, or run `./Run-demo.sh` on macOS or Linux.
+The demo runs from the packages' sources, so it needs no `npm run build`.
 
 When it succeeds, visit the address that Vite prints (usually `http://localhost:5173`) in a
 browser.
@@ -378,9 +378,9 @@ npm run android -- --avd Pixel_9 # start this emulator
 Unless a device is already connected, it starts an emulator (if you have several and don't pass
 `--avd`, it asks which, and then whether to build a release APK). It finds the SDK through
 `ANDROID_HOME` or Android Studio's default folder, and Java through `JAVA_HOME` or Android
-Studio's own Java. On Windows, you can double-click `Run-demo-Android.cmd` instead. Metro
-stays in the same terminal; when another checkout's Metro holds port 8081,
-it uses the next free port. Like the HTML demo, the app runs from the packages' sources (see
+Studio's own Java. You can also double-click `Run-demo-Android.cmd` on Windows, or run
+`./Run-demo-Android.sh` on macOS or Linux. Metro stays in the same terminal; when another
+checkout's Metro holds port 8081, it uses the next free port. Like the HTML demo, the app runs from the packages' sources (see
 `@holders/native/demo/scripts/android.mts`). For iOS, run `npx react-native run-ios` inside
 `@holders/native/demo` on a Mac.
 
