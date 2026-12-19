@@ -38,6 +38,15 @@ describe('T60 widget events in the HTML head', () => {
         }
     });
 
+    test('touch events list every finger', () => {
+        render(<c.FlexRow onTouchStart={ev => log.push(`${ev.touches.length} ${ev.changedTouches[0].identifier}`)}>
+            <span>Map</span>
+        </c.FlexRow>);
+        const first = { identifier: 1, clientX: 0 }, second = { identifier: 2, clientX: 9 };
+        fireEvent.touchStart(screen.getByText('Map'), { touches: [first, second], changedTouches: [second] });
+        expect(log).toEqual(['2 2']);
+    });
+
     test('Button passes the click event to onClick once, after its htmlButton handler', () => {
         render(<m.Button htmlButton={{ onClick: () => log.push('html') }}
                          onClick={ev => log.push(`click ${ev?.clientX}`)}>OK</m.Button>);

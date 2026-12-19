@@ -53,6 +53,9 @@ export interface WidgetPointerEvent extends WidgetMouseEvent {
     readonly pointerId: number;
     /** 'mouse', 'pen' or 'touch'. */
     readonly pointerType: string;
+    /** True for the first active pointer of its type, such as the first finger down. Code can
+     *  follow one finger by ignoring the others' events. */
+    readonly isPrimary: boolean;
 }
 
 export interface WidgetWheelEvent extends WidgetMouseEvent {
@@ -72,6 +75,35 @@ export interface WidgetKeyEvent extends WidgetEvent, ModifierKeys {
 }
 
 export type WidgetFocusEvent = WidgetEvent;
+
+/** One finger of a touch event. */
+export interface WidgetTouch {
+    /** Identifies the finger while it is down. Browsers need not use its pointer event's
+     *  `pointerId`. */
+    readonly identifier: number;
+    readonly clientX: number;
+    readonly clientY: number;
+    readonly pageX: number;
+    readonly pageY: number;
+}
+
+/** A list of fingers, such as the DOM's `TouchList` or an array: use `Array.from` to map it. */
+export interface WidgetTouchList {
+    readonly length: number;
+    readonly [index: number]: WidgetTouch;
+}
+
+/** A change in the fingers on a touch screen, with all of them, as the DOM's `TouchEvent` has:
+ *  for gestures of several fingers, such as pinching, which pointer events report one finger at
+ *  a time. */
+export interface WidgetTouchEvent extends WidgetEvent, ModifierKeys {
+    /** Every finger on the screen. */
+    readonly touches: WidgetTouchList;
+    /** The fingers that started on the same element as this event's. */
+    readonly targetTouches: WidgetTouchList;
+    /** The fingers that went down, moved or lifted in this event. */
+    readonly changedTouches: WidgetTouchList;
+}
 
 /** Pointer events that bubble, and so have capture-phase variants. */
 interface BubblingPointerHandlers {
@@ -98,6 +130,16 @@ interface BubblingKeyHandlers {
     onKeyUp?(event: WidgetKeyEvent): void;
 }
 
+/** Touch events, which come only from fingers. Each finger's events go to the element where it
+ *  went down, even after it leaves it. Browsers do not let `preventDefault()` stop scrolling from
+ *  React's touch handlers, which are passive. */
+interface BubblingTouchHandlers {
+    onTouchStart?(event: WidgetTouchEvent): void;
+    onTouchMove?(event: WidgetTouchEvent): void;
+    onTouchEnd?(event: WidgetTouchEvent): void;
+    onTouchCancel?(event: WidgetTouchEvent): void;
+}
+
 /** Focus events bubble, as `focusin` and `focusout` do in the DOM: a widget's handlers see the
  *  focus enter and leave any of its parts. */
 interface BubblingFocusHandlers {
@@ -117,9 +159,11 @@ export type PointerHandlers = WithCapture<BubblingPointerHandlers> & {
 };
 export type KeyHandlers = WithCapture<BubblingKeyHandlers>;
 export type FocusHandlers = WithCapture<BubblingFocusHandlers>;
+/** Handlers of touch events, including their capture-phase variants. */
+export type TouchHandlers = WithCapture<BubblingTouchHandlers>;
 
 /** The event handlers of every widget's root. */
-export type WidgetEvents = PointerHandlers & KeyHandlers & FocusHandlers;
+export type WidgetEvents = PointerHandlers & TouchHandlers & KeyHandlers & FocusHandlers;
 
 /** Merges an element's props as spreading them in order would, except that all handlers of an
  *  event (props named `on...`) run, in order, returning the last result. Pass the user's props
@@ -150,7 +194,8 @@ export const longPressMs = 500;
 export const tapSlop = 10;
 
 const bubblingNames = ['onPointerDown', 'onPointerMove', 'onPointerUp', 'onPointerCancel', 'onPointerOver',
-    'onPointerOut', 'onClick', 'onContextMenu', 'onWheel', 'onKeyDown', 'onKeyUp', 'onFocus', 'onBlur'] as const;
+    'onPointerOut', 'onClick', 'onContextMenu', 'onWheel', 'onTouchStart', 'onTouchMove', 'onTouchEnd',
+    'onTouchCancel', 'onKeyDown', 'onKeyUp', 'onFocus', 'onBlur'] as const;
 
 /** The names of the props in `WidgetEvents`. */
 export const widgetEventNames: ReadonlySet<string> = new Set<keyof WidgetEvents>([

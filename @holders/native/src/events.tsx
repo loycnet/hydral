@@ -1,6 +1,6 @@
 import {
     longPressMs, pickWidgetEvents, tapSlop, type PointerCaptureTarget, type WidgetEvents,
-    type WidgetKeyEvent, type WidgetMouseEvent, type WidgetPointerEvent,
+    type WidgetKeyEvent, type WidgetMouseEvent, type WidgetPointerEvent, type WidgetTouch, type WidgetTouchEvent,
 } from '@holders/core/react';
 import { useRef } from 'react';
 import {
@@ -104,7 +104,8 @@ const w3cNames: readonly string[] = [
 ];
 type W3CName = `onPointer${PointerKind}${'' | 'Capture'}` | typeof w3cOtherNames[number];
 /** Handlers that make an entry take part in touches. */
-const touchHandlerNames = new Set<string>([...w3cNames, 'onContextMenu', 'onContextMenuCapture']);
+const touchHandlerNames = new Set<string>([...w3cNames, 'onContextMenu', 'onContextMenuCapture',
+    ...pointerKinds.flatMap(kind => [`onTouch${touchNames[kind]}`, `onTouch${touchNames[kind]}Capture`])]);
 const otherNames = ['onFocus', 'onFocusCapture', 'onBlur', 'onBlurCapture', 'onKeyDown', 'onKeyDownCapture', 'onKeyUp',
     'onKeyUpCapture'];
 
@@ -126,6 +127,8 @@ interface Gesture {
     /** The native event being dispatched and the widget event made from it, which every handler of
      *  that native event shares, as in the DOM. */
     dispatching?: { native: object; kind: PointerKind; event: EmulatedEvent };
+    /** Whether no other touch was down when it started. */
+    isPrimary: boolean;
     moved: boolean;
     longPressed: boolean;
     hovering: boolean;
@@ -148,6 +151,7 @@ class EmulatedEvent implements WidgetPointerEvent {
     readonly metaKey = false;
     defaultPrevented = false;
     isStopped = false;
+    isPrimary = true;
     currentTarget: PointerCaptureTarget = noCapture;
 
     constructor(readonly pointerId: number, at: Point, readonly button: number, readonly buttons: number,
@@ -239,7 +243,9 @@ function onTouch(entry: EventEntry, inner: InnerEntries | undefined, e: GestureR
     const native = e.nativeEvent;
     const touches: readonly Touch[] = native.changedTouches?.length ? native.changedTouches : [native];
     for (const touch of touches) {
-        const gesture = kind === 'Down' ? startGesture(touch, native) : gestures.get(touch.identifier);
+        const gesture = kind === 'Down'
+            ? startGesture(touch, native, isFirstFinger(touch, native))
+            : gestures.get(touch.identifier);
         if (gesture) {
             updateGesture(gesture, touch, kind);
             const steps = [...inner?.find(e.target) ?? [], entry];
@@ -262,6 +268,43 @@ function onTouch(entry: EventEntry, inner: InnerEntries | undefined, e: GestureR
                 finishGestureSoon(gesture, kind === 'Cancel');
         }
     }
+    // Each root delivers its touch handler after its pointer handler; roots run as the native
+    // event propagates, so the two event types interleave across roots.
+    const name = `onTouch${touchNames[kind]}${isCapture ? 'Capture' : ''}` as const;
+    const handler = entry.events[name];
+    if (handler) {
+        const event = getSharedTouchEvent(e);
+        if (!event.isStopped)
+            handler(event);
+    }
+}
+
+/** Shares propagation and cancellation state across a native touch event's handlers. */
+const touchEvents = new WeakMap<object, WidgetTouchEvent & BasicEvent>();
+
+/** Gets the touch event shared by capture and bubble handlers on every root. */
+function getSharedTouchEvent(e: GestureResponderEvent) {
+    const n = e.nativeEvent;
+    let event = touchEvents.get(n);
+    if (!event) {
+        event = {
+            ...wrapBasicEvent(e),
+            touches: toWidgetTouches(n.touches), changedTouches: toWidgetTouches(n.changedTouches),
+            targetTouches: toWidgetTouches(n.touches.filter(touch => touch.target === n.target)),
+            shiftKey: false, ctrlKey: false, altKey: false, metaKey: false,
+            stopPropagation() {
+                // Let the native event reach every root for pointer dispatch and touch paths.
+                this.isStopped = true;
+            },
+        };
+        touchEvents.set(n, event);
+    }
+    return event;
+}
+
+function toWidgetTouches(touches: readonly Touch[] = []): WidgetTouch[] {
+    return touches.map(({ identifier, pageX, pageY }) =>
+        ({ identifier, clientX: pageX, clientY: pageY, pageX, pageY }));
 }
 
 /** Delivers one of React Native's W3C pointer events to `entry`, and first (or, in the capture
@@ -311,7 +354,19 @@ function getInnerCapture(step: EventEntry, root: EventEntry, host: PointerCaptur
     };
 }
 
-function startGesture(touch: Touch, startEvent: object): Gesture {
+/** Whether a touch that went down is the primary pointer, as in the DOM: no other finger is on the
+ *  screen (React Native's `touches` lists them all, including those on other views), or it is the
+ *  first of several that went down at once. Without `touches` (as in tests), the head's own
+ *  gestures stand in for them. */
+function isFirstFinger(touch: Touch, native: { touches?: readonly Touch[]; changedTouches?: readonly Touch[] }) {
+    const changed = native.changedTouches ?? [];
+    if (!native.touches?.length)
+        return ![...gestures.values()].some(other => !other.finishing && other.pointerId !== touch.identifier);
+    return touch.identifier === (changed[0] ?? touch).identifier
+        && native.touches.every(other => changed.some(t => t.identifier === other.identifier));
+}
+
+function startGesture(touch: Touch, startEvent: object, isPrimary: boolean): Gesture {
     let gesture = gestures.get(touch.identifier);
     if (gesture?.startEvent !== startEvent) {
         if (gesture)
@@ -321,6 +376,7 @@ function startGesture(touch: Touch, startEvent: object): Gesture {
         endTapHover();
         const started: Gesture = gesture = {
             pointerId: touch.identifier, startEvent, start: at, last: at, path: [],
+            isPrimary,
             moved: false, longPressed: false, hovering: false, finishing: false,
         };
         started.timer = setTimeout(() => pressLong(started), longPressMs);
@@ -345,7 +401,7 @@ function getSharedEvent(gesture: Gesture, e: GestureResponderEvent, kind: Pointe
     const buttons = kind === 'Up' || kind === 'Cancel' ? 0 : 1;
     // Every root's touch handlers share this event, whose isStopped skips the later handlers. The
     // native event goes on, so that the roots it reaches still join the touch's path.
-    const event = new EmulatedEvent(gesture.pointerId, gesture.last, 0, buttons, 'touch');
+    const event = makeGestureEvent(gesture, 0, buttons);
     gesture.dispatching = { native: e.nativeEvent, kind, event };
     return event;
 }
@@ -436,7 +492,7 @@ type PathEventName = 'onClick' | 'onContextMenu' | 'onPointerOver' | 'onPointerO
 /** Runs the capture-phase handlers along the path, outermost first, then the others, innermost
  *  first, until a handler stops propagation. */
 function dispatchAlongPath(gesture: Gesture, name: PathEventName, button: number, buttons: number): EmulatedEvent {
-    const event = new EmulatedEvent(gesture.pointerId, gesture.last, button, buttons, 'touch');
+    const event = makeGestureEvent(gesture, button, buttons);
     const steps = gesture.path.filter(entry => !isBelowCaptor(gesture, entry));
     const calls = [...steps.map(entry => [entry, `${name}Capture`] as const),
         ...[...steps].reverse().map(entry => [entry, name] as const)];
@@ -450,7 +506,7 @@ function dispatchAlongPath(gesture: Gesture, name: PathEventName, button: number
 }
 
 function makePathEvent(gesture: Gesture, entry: EventEntry, buttons: number) {
-    const event = new EmulatedEvent(gesture.pointerId, gesture.last, 0, buttons, 'touch');
+    const event = makeGestureEvent(gesture, 0, buttons);
     event.currentTarget = entry.capture;
     return event;
 }
@@ -462,7 +518,7 @@ function wrapW3C(e: PointerEvent)
     return {
         ...wrapBasicEvent(e), clientX: n.clientX, clientY: n.clientY, pageX: n.pageX, pageY: n.pageY,
         button: n.button, buttons: n.buttons, shiftKey: n.shiftKey, ctrlKey: n.ctrlKey, altKey: n.altKey,
-        metaKey: n.metaKey, pointerId: n.pointerId, pointerType: n.pointerType,
+        metaKey: n.metaKey, pointerId: n.pointerId, pointerType: n.pointerType, isPrimary: n.isPrimary,
         currentTarget: typeof target === 'object' && 'setPointerCapture' in target ? target : noCapture,
     };
 }
@@ -501,4 +557,10 @@ function wrapBasicEvent(e: NativeSyntheticEvent<unknown>): BasicEvent {
         },
         defaultPrevented: !!e.defaultPrevented,
     };
+}
+
+function makeGestureEvent(gesture: Gesture, button: number, buttons: number): EmulatedEvent {
+    const event = new EmulatedEvent(gesture.pointerId, gesture.last, button, buttons, 'touch');
+    event.isPrimary = gesture.isPrimary;
+    return event;
 }

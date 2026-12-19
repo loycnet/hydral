@@ -335,3 +335,12 @@ be cancelled this way.
 In the React Native head, a tap whose path has no `onClick` handler hovers until the next touch.
 The tell is `pointerType` 'touch', which a real hover never has and which browsers already give
 the hover events of touches; so context menu events now carry `pointerType` too.
+
+> "Could we ensure that at least one of the fingers report the state of the others so that
+> developers could get the convenience of all fingers in one event? [...] It's good to retain
+> compatibility with the DOM so that code is easy to port, but yeah, all fingers together is
+> obviously convenient"
+
+So widgets take the DOM's touch events (`onTouchStart`... with `touches`, `targetTouches` and
+`changedTouches`), which both React DOM and React Native have, and pointer events gained the DOM's
+`isPrimary`, for following only the first finger.

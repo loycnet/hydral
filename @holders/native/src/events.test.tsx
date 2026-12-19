@@ -1,5 +1,7 @@
 /// <reference lib="dom" />
-import { c, e, installHead, m, s, type DrawingHandle, type WidgetEvents } from '@holders/core/react';
+import {
+    c, e, installHead, m, s, type DrawingHandle, type WidgetEvents, type WidgetTouchList,
+} from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef, type ReactNode } from 'react';
 import { Platform, type GestureResponderEvent, type PointerEvent, type ViewProps } from 'react-native';
@@ -124,7 +126,8 @@ describe('T70 native widget events', () => {
         async () => {
         const log: string[] = [];
         render(<>
-            <c.FlexRow onPointerEnter={e => log.push(`enter ${e.pointerType}`)} onPointerLeave={() => log.push('leave')}>
+            <c.FlexRow onPointerEnter={e => log.push(`enter ${e.pointerType}`)}
+                       onPointerLeave={() => log.push('leave')}>
                 <m.Span>Tank</m.Span>
             </c.FlexRow>
             <c.FlexRow onPointerEnter={() => log.push('pump enter')} onClick={() => log.push('pump click')}>
@@ -171,6 +174,55 @@ describe('T70 native widget events', () => {
         expect(paragraph.textContent).toBe('Tank 7 is full');
         await tap(paragraph);
         expect(log).toEqual(['div']);
+    });
+
+    test('touch events list every finger; pointer events mark the first finger primary', async () => {
+        const log: string[] = [];
+        render(<c.FlexRow onPointerDown={e => log.push(`down ${e.pointerId} ${e.isPrimary}`)} onTouchStart={e => {
+            const ids = (list: WidgetTouchList) => Array.from(list, touch => touch.identifier).join(',');
+            log.push(`touches ${ids(e.touches)} changed ${ids(e.changedTouches)}`);
+        }}><m.Span>Map</m.Span></c.FlexRow>);
+        const map = screen.getByText('Map');
+        const first = { identifier: 101, pageX: 10, pageY: 10 }, second = { identifier: 102, pageX: 50, pageY: 10 };
+        fireEvent.touchStart(map, { touches: [first], changedTouches: [first] });
+        fireEvent.touchStart(map, { touches: [first, second], changedTouches: [second] });
+        fireEvent.touchEnd(map, { touches: [], changedTouches: [first, second] });
+        await flushMicrotasks();
+        expect(log).toEqual(['down 101 true', 'touches 101 changed 101', 'down 102 false',
+            'touches 101,102 changed 102']);
+    });
+
+    test('Regression_2026_12_touch_handlers_share_preventDefault', async () => {
+        const prevented: boolean[] = [];
+        render(<c.FlexCol onTouchStartCapture={e => e.preventDefault()}
+                         onTouchStart={e => prevented.push(e.defaultPrevented)}>
+            <c.FlexRow onTouchStart={e => prevented.push(e.defaultPrevented)}><m.Span>Map</m.Span></c.FlexRow>
+        </c.FlexCol>);
+        await tap(screen.getByText('Map'));
+        expect(prevented).toEqual([true, true]);
+    });
+
+    test('touch stopPropagation leaves pointer events and their paths intact', async () => {
+        const log: string[] = [];
+        render(<c.FlexCol onTouchStart={() => log.push('outer touch')}
+                         onPointerDown={() => log.push('outer pointer')} onClick={() => log.push('outer click')}>
+            <c.FlexRow onTouchStart={e => {
+                log.push('inner touch');
+                e.stopPropagation();
+            }}><m.Span>Map</m.Span></c.FlexRow>
+        </c.FlexCol>);
+        await tap(screen.getByText('Map'));
+        expect(log).toEqual(['inner touch', 'outer pointer', 'outer click']);
+    });
+
+    test('Regression_2026_12_7: a finger on a widget is not primary while another is on a plain view', async () => {
+        const log: boolean[] = [];
+        render(<c.FlexRow onPointerDown={e => log.push(e.isPrimary)}><m.Span>Map</m.Span></c.FlexRow>);
+        const elsewhere = { identifier: 201, pageX: 90, pageY: 90 }, mine = { identifier: 202, pageX: 10, pageY: 10 };
+        fireEvent.touchStart(screen.getByText('Map'), { touches: [elsewhere, mine], changedTouches: [mine] });
+        fireEvent.touchEnd(screen.getByText('Map'), { touches: [elsewhere], changedTouches: [mine] });
+        await flushMicrotasks();
+        expect(log).toEqual([false]);
     });
 
     test('pointer capture sends moves to the captor, which claims the touch from other responders', async () => {

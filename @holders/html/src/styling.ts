@@ -71,9 +71,8 @@ export function useWidgetStyle(types: string | readonly string[], p: WidgetProps
 type ContextMenuName = 'onContextMenu' | 'onContextMenuCapture';
 type ContextMenuHandlers = { [K in ContextMenuName]?: MouseEventHandler };
 
-/** Gives a widget's or shape's context menu handlers the `pointerType` and `pointerId` that
- *  React's mouse event lacks: 'touch' for a long press (see longPress.ts), else the browser's own,
- *  or 'mouse'. */
+/** Gives a widget's or shape's context menu handlers the pointer fields React's mouse event
+ *  lacks: `pointerId`, `isPrimary` and `pointerType` ('touch' for a long press; see longPress.ts). */
 export function addPointerFields<T extends Pick<WidgetEvents, ContextMenuName>>(events: T)
     : Omit<T, ContextMenuName> & ContextMenuHandlers {
     const { onContextMenu, onContextMenuCapture, ...rest } = events;
@@ -86,7 +85,10 @@ export function addPointerFields<T extends Pick<WidgetEvents, ContextMenuName>>(
     function wrap(handler: NonNullable<WidgetEvents['onContextMenu']>): MouseEventHandler {
         return e => {
             const native: Partial<PointerEvent> = e.nativeEvent;
-            handler(Object.assign(e, { pointerId: native.pointerId ?? 1, pointerType: native.pointerType || 'mouse' }));
+            handler(Object.assign(e, {
+                pointerId: native.pointerId ?? 1, pointerType: native.pointerType || 'mouse',
+                isPrimary: native.isPrimary ?? true,
+            }));
         };
     }
 }

@@ -59,6 +59,11 @@ browser events through, adding `pointerType` and `pointerId` to React's context 
   The event (`WidgetPointerEvent`, `WidgetMouseEvent`, `WidgetWheelEvent`) has client and page
   coordinates, `button`, `buttons`, the modifier keys, `pointerId`, `pointerType` and a
   `currentTarget` with the pointer capture methods.
+- Touches: `onTouchStart`, `onTouchMove`, `onTouchEnd` and `onTouchCancel`, whose event
+  (`WidgetTouchEvent`) lists every finger, as the DOM's `TouchEvent` does: `touches` (all fingers
+  down), `targetTouches` (those that started on the same element) and `changedTouches`. Use them
+  for gestures of several fingers, such as pinching; pointer events report one finger at a time,
+  and their `isPrimary` is true only for the first finger.
 - Keys: `onKeyDown` and `onKeyUp` (`key`, `code`, `repeat` and the modifier keys).
 - Focus: `onFocus` and `onBlur`, which bubble, as `focusin` and `focusout` do: an editor's
   handlers see its control get and lose the focus.
@@ -103,6 +108,7 @@ touches, with `pointerType` 'touch', which tells them from a mouse's or pen's:
 | Wheel | yes | never |
 | `button`, `buttons`, modifier keys | yes | 0, 1 and false for touches |
 | Keys | yes | only on Android with the experimental flag `enableKeyEvents` |
+| Touch events (all fingers) | yes | yes |
 | Focus and blur | yes | yes |
 
 ## SVG drawings
