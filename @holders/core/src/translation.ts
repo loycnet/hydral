@@ -14,7 +14,7 @@ export type Translator = (untranslated: string | '', values: PhraseValues | unde
     => string | undefined;
 
 let translators: readonly Translator[] = [];
-let language = 'en';
+let language = Intl.DateTimeFormat().resolvedOptions().locale;
 
 /** Gets a phrase in the user's language from the translators, in order. A translator's answer is
  *  skipped if it is undefined, or equals the untranslated text (raw or with its placeholders
@@ -38,8 +38,9 @@ export function setTranslators(...next: Translator[]): void {
     translators = next;
 }
 
-/** Gets the user's language, a BCP 47 code such as 'de-AT' ('en' until `setLanguage` is called).
- *  It is not the locale of numbers, which stays the browser's. */
+/** Gets the user's language, a BCP 47 code such as 'de-AT'. Until `setLanguage` is called, it is
+ *  the default language of `Intl`: the browser's, or outside a browser, the OS's or device's. It
+ *  is not the locale of numbers, which stays the browser's. */
 export function getLanguage(): string {
     return language;
 }

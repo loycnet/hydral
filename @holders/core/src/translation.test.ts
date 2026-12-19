@@ -4,6 +4,8 @@ import { getLanguage, setLanguage, setTranslators, t, type Translator } from './
 import { chooseLanguage, choosePlural, fillPlaceholders, splitLanguageCode } from './translationHelpers.js';
 import { makeTranslator, mergeTranslationMaps, type TranslationMap } from './translationMaps.js';
 
+const defaultLanguage = getLanguage();
+
 describe('T54 t', () => {
     afterEach(() => setTranslators());
 
@@ -39,10 +41,10 @@ describe('T54 t', () => {
 });
 
 describe('T54 getLanguage', () => {
-    afterEach(() => setLanguage('en'));
+    afterEach(() => setLanguage(defaultLanguage));
 
-    test('is \'en\' by default, then whatever setLanguage set', () => {
-        expect(getLanguage()).toBe('en');
+    test('is Intl\'s default language (the browser\'s or OS\'s), then whatever setLanguage set', () => {
+        expect(getLanguage()).toBe(Intl.DateTimeFormat().resolvedOptions().locale);
         setLanguage('de-AT');
         expect(getLanguage()).toBe('de-AT');
     });
@@ -98,13 +100,14 @@ describe('T54 makeTranslator', () => {
     test('without a language, follows the current language on each call', () => {
         const translate = makeTranslator(map);
         try {
+            setLanguage('en');
             expect(translate('Cancel', undefined, undefined)).toBeUndefined();
             setLanguage('de-AT');
             expect(translate('Stop', undefined, undefined)).toBe('Anhalten');
             setLanguage('fr');
             expect(translate('Cancel', undefined, undefined)).toBe('Annuler');
         } finally {
-            setLanguage('en');
+            setLanguage(defaultLanguage);
         }
     });
 

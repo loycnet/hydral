@@ -51,8 +51,9 @@ Install translators with `setTranslators(...)`, or with the `translators` settin
 `translators` replaces the earlier translators; `translators: []` clears them. Omitting the setting
 keeps the earlier translators.
 
-`setLanguage` sets the user's language, a BCP 47 code ('en' until it is called), and
-`getLanguage` gets it. `t` does not use it, but `makeTranslator` returns a translator that uses
+`setLanguage` sets the user's language, a BCP 47 code, and `getLanguage` gets it. Until
+`setLanguage` is called, it is the default language of `Intl`: the browser's, or outside a
+browser, the OS's or device's. `t` does not use it, but `makeTranslator` returns a translator that uses
 the current language if it is not given a `language` argument, and other code can use it to adapt
 in other ways, e.g. an LLM's system prompt. It is not the locale of numbers, which stays the
 browser's. `initUi`'s `language` setting calls `setLanguage` before installing translators.

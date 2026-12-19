@@ -12,6 +12,8 @@ import {
 } from './reactivity.js';
 import { e, initUi, m, s, type Editors } from './registry.js';
 
+const defaultLanguage = getLanguage();
+
 describe('T16 registry', () => {
     const saved = { e: { ...e }, s: { ...s } };
     afterEach(() => initUi({ heads: saved }));
@@ -50,7 +52,7 @@ describe('T16 registry', () => {
             expect(t('Cancel')).toBe('Cancel');
         } finally {
             installReactivityAdapter(plainReactivityAdapter);
-            setLanguage('en');
+            setLanguage(defaultLanguage);
             setTranslators();
         }
     });
