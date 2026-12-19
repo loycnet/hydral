@@ -5,10 +5,11 @@ import { Platform } from 'react-native';
 // The look of the React Native head: the HTML head's colors and plain style, with controls at
 // least 44 pixels tall, the smallest comfortable touch target on iOS and Android. Colors come
 // from custom properties, so a theme can change them all: --h-text, --h-muted, --h-line,
-// --h-field, --h-accent, --h-accent-text, --h-error, --h-warning, --h-label-width (the width of
-// the label column). Buttons, steppers and scroll bar arrows take the colors of a button color
-// set (see `getButtonColorProperties`): --h-btn-<set> and --h-btn-<set>-text, where <set> is
-// default, primary, secondary, error, warning, info, success or a theme's own.
+// --h-field, --h-accent, --h-accent-text, --h-error, --h-warning, --h-background (the color
+// behind the widgets), --h-label-width (the width of the label column). Buttons, steppers and
+// scroll bar arrows take the colors of a button color set (see `getButtonColorProperties`):
+// --h-btn-<set> and --h-btn-<set>-text, where <set> is default, primary, secondary, error,
+// warning, info, success or a theme's own.
 //
 // An editor's root is its Field frame, which counts as both a `Field` and the editor's type (as
 // if it had `extends: ['Field']`). The parts of a Field are `line` (the label and the control,
@@ -23,31 +24,17 @@ const accent = 'var(--h-accent, #0b63c5)';
 const accentText = 'var(--h-accent-text, #ffffff)';
 const error = 'var(--h-error, #c4221b)';
 const warning = 'var(--h-warning, #9a6700)';
+const background = 'var(--h-background, #ffffff)';
 /** The minimum width or height of a comfortable touch target, in pixels. */
 export const touchSize = 44;
 /** The thickness of HScrollBar and VScrollBar, and the size of their arrows. */
 export const scrollBarThickness = 20;
-// With `labelPlacement="border"`, on editors whose control sits in a bordered frame, the `edge`s
-// on either side of the label draw the top of the frame's border through the label's middle (each
-// is the lower half of its `edgeStart` or `edgeEnd`; Yoga resolves `top: '50%'` there, but not
-// `height: '50%'`, since the height of `notch` comes from the label)
+// With `labelPlacement="border"`, on editors whose control sits in a bordered frame, the frame
+// moves up under the label by half the label's height (see Field), and the label's background
+// hides the border behind it. Text editors use --h-background for read-only and disabled labels
+// to match their transparent frames.
 const labelOnBorder = {
-    '&:label-border label': { paddingLeft: 3, paddingRight: 3, backgroundColor: field },
-    '&:label-border edgeStart': { width: 8 },
-    '&:label-border edgeEnd': { flex: '1 1 0' },
-    '&:label-border edge': {
-        position: 'absolute', top: '50%', left: 0, right: 0, bottom: 0, borderTop: `1px solid ${line}`,
-        backgroundColor: field,
-    },
-    '&:label-border edgeStart > edge': { borderLeft: `1px solid ${line}`, borderTopLeftRadius: 6 },
-    '&:label-border edgeEnd > edge': { borderRight: `1px solid ${line}`, borderTopRightRadius: 6 },
-    // The frame slides under the lower half of the label (at least 0.3em tall), so that the
-    // value isn't far below the label
-    '&:label-border notch': { zIndex: 1 },
-    '&:label-border frame': {
-        marginTop: '-0.3em', borderTopWidth: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0,
-    },
-    '&:invalid edge': { borderColor: error },
+    '&:label-border label': { zIndex: 1, backgroundColor: field },
 } as const;
 
 /** Defines the native widgets' colors, parts and touch sizes. Themes override these rules. */
@@ -71,11 +58,12 @@ export const defaultSheet: StyleSheet = {
         '&:label-left > line > control': { flex: '1 1 0' },
         '& frame': { flexDirection: 'row', alignItems: 'center', flex: '1 1 0', minHeight: touchSize },
         '& adornment': { color: muted, paddingLeft: 6, paddingRight: 6 },
-        // With `labelPlacement="border"`, the label sits in `notch`, above the frame (see the
-        // editors with a bordered frame, below)
+        // With `labelPlacement="border"`, the label is above the frame (see the editors with a
+        // bordered frame, below)
         '&:label-border outline': { flex: '1 1 0' },
-        '&:label-border notch': { flexDirection: 'row' },
-        '&:label-border label': { fontSize: '0.88em', color: text },
+        '&:label-border label': {
+            alignSelf: 'flex-start', marginLeft: 8, paddingLeft: 3, paddingRight: 3, fontSize: '0.88em', color: text,
+        },
         '&:label-border frame': { flex: '0 0 auto' },
         '& > message': { fontSize: 13, color: error },
         '&:warning > message': { color: warning },
@@ -89,10 +77,7 @@ export const defaultSheet: StyleSheet = {
         '&:invalid frame': { borderColor: error },
         '&:read-only frame, &:disabled frame': { backgroundColor: 'transparent' },
         ...labelOnBorder,
-        '&:focus edge': { borderColor: accent },
-        '&:read-only edge, &:disabled edge, &:read-only:label-border label, &:disabled:label-border label': {
-            backgroundColor: 'transparent',
-        },
+        '&:read-only:label-border label, &:disabled:label-border label': { backgroundColor: background },
         '& input': { flex: '1 1 0', padding: '8px 10px', color: text, fontSize: 16 },
         '& placeholder': { color: muted },
     },
@@ -216,7 +201,7 @@ export const defaultSheet: StyleSheet = {
         borderRadius: 6, color: text, fontSize: 16,
         '& > title': {
             position: 'absolute', top: -11, left: 6, padding: '0 4px', lineHeight: '20px', color: muted, fontSize: 14,
-            backgroundColor: 'var(--h-background, #ffffff)',
+            backgroundColor: background,
         },
     },
     Expander: {

@@ -5,6 +5,7 @@ body {
   font: 15px/1.4 system-ui, sans-serif;
   color: #1f2328;
   background: #f6f8fa;
+  --h-background: #f6f8fa;
 }
 
 .main {

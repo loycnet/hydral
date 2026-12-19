@@ -1,5 +1,5 @@
 import { m, reactive, type FullFieldFrameProps } from '@holders/core/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { getStyleExtending, useWidgetStyle } from './styling.js';
@@ -11,21 +11,23 @@ import { useWidgetEvents } from './events.js';
  *  Parts: `line` (holding `label` and `control`), `control` (the frame and the InfoTip), `frame`,
  *  `adornment`, `message`. A hidden label (`labelPlacement="none"`) is not rendered: the editor
  *  names its control with `FieldState.labelText` instead. With `labelPlacement="border"`, the
- *  control holds `outline`, a column of `notch` and the frame. `notch` holds the label between
- *  `edgeStart` and `edgeEnd`, whose `edge`s can draw the top of the frame's border on either side
- *  of the label, through its middle. */
+ *  control holds `outline`, a column of the label and the frame. If the frame has a top border,
+ *  it moves up by half the label's measured height, so that its border runs through the label's
+ *  middle (the label is drawn above it, with a background that hides the border). */
 export const Field = reactive(function Field(p: FullFieldFrameProps) {
     const placement = p.labelPlacement ?? 'left';
     const states = [...p.states ?? [], 'label-' + placement];
     const root = useWidgetStyle(p.type, { ...p, style: getStyleExtending('Field', p.style) }, states);
     const line = root.part('line'), control = line.part('control'), message = root.part('message');
     const isOnBorder = placement === 'border';
-    const outline = control.part('outline'), notch = outline.part('notch');
-    const edgeStart = notch.part('edgeStart'), edgeEnd = notch.part('edgeEnd');
+    const outline = control.part('outline');
     const frame = (isOnBorder ? outline : control).part('frame'), adornment = frame.part('adornment');
-    const label = (isOnBorder ? notch : line).part('label'), below = root.part('below');
+    const label = (isOnBorder ? outline : line).part('label'), below = root.part('below');
+    const [labelHeight, setLabelHeight] = useState(0);
+    const isFrameUnderLabel = isOnBorder && p.label !== undefined && !!frame.computed.borderTopWidth;
     const labelText = p.label !== undefined && placement !== 'none' &&
-        <Text style={label.text} {...label.lines} nativeID={p.controlId && p.controlId + '-label'}>
+        <Text style={label.text} {...label.lines} nativeID={p.controlId && p.controlId + '-label'}
+              onLayout={isFrameUnderLabel ? e => setLabelHeight(e.nativeEvent.layout.height) : undefined}>
             {label.provideToText(p.label)}
         </Text>;
     // With labels on the left, the message (and the control, if there is no label) line up with
@@ -34,7 +36,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
     const columnGap = typeof line.computed.columnGap === 'number' ? line.computed.columnGap : 0;
     const indent = labelWidth ? { marginLeft: labelWidth + columnGap } : undefined;
     const frameView = (
-        <View style={frame.view}>
+        <View style={isFrameUnderLabel ? [frame.view, { marginTop: -labelHeight / 2 }] : frame.view}>
             {renderAdornment(p.atStart)}
             {frame.provideToView(p.children)}
             {renderAdornment(p.atEnd)}
@@ -46,16 +48,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
             <View style={line.view}>
                 {!isOnBorder && labelText}
                 <View style={labelText ? control.view : [control.view, indent]}>
-                    {isOnBorder
-                        ? <View style={outline.view}>
-                            <View style={notch.view}>
-                                <View style={edgeStart.view}><View style={edgeStart.part('edge').view}/></View>
-                                {labelText}
-                                <View style={edgeEnd.view}><View style={edgeEnd.part('edge').view}/></View>
-                            </View>
-                            {frameView}
-                        </View>
-                        : frameView}
+                    {isOnBorder ? <View style={outline.view}>{labelText}{frameView}</View> : frameView}
                     {p.tooltip !== undefined && control.provideToView(<m.InfoTip>{p.tooltip}</m.InfoTip>)}
                 </View>
             </View>

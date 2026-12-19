@@ -33,7 +33,8 @@ export default function App() {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: (StatusBar.currentHeight ?? 40) + 16 }}
                     keyboardShouldPersistTaps="handled">
-            <c.FlexCol gap={12}>
+            {/* --h-background is the color of the window behind the widgets, from the Android theme */}
+            <c.FlexCol gap={12} style={{ '--h-background': '#fafafa' }}>
                 <m.Span style={{ fontSize: 22, fontWeight: 700 }}>holders on React Native</m.Span>
                 <e.SegmentedControl label="Labels" labelPlacement="top" value={placement}
                                     options={['left', 'top', 'border', 'none'] as const}/>

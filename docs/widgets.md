@@ -400,8 +400,10 @@ accidental use of these props.
   compiled once into a generated class (`h_<id>`) that is not in a layer, so it beats the sheets.
   `style={{ '& > control': { gap: 0 } }}` styles one widget's part.
 - **Colors** come from CSS variables with fallbacks: `--h-text`, `--h-muted`, `--h-line`,
-  `--h-field`, `--h-accent`, `--h-accent-text`, `--h-error`, `--h-warning`, and
-  `--h-label-width` sets the width of the label column (9em by default). Like any CSS variable,
+  `--h-field`, `--h-accent`, `--h-accent-text`, `--h-error`, `--h-warning`, `--h-background`
+  (the color behind the widgets, which a label on a border shows when its frame is transparent,
+  as when read-only), and `--h-label-width` sets the width of the label column (9em by default).
+  Like any CSS variable,
   it is inherited, so setting it on a container, e.g. `<c.FlexCol style={{ '--h-label-width':
   '14em' }}>`, changes only the fields inside that container.
 - **Apps must set** `* { box-sizing: border-box; }`.

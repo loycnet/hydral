@@ -12,6 +12,22 @@ The root package.json is a private workspace root that is never published. In th
 
 Planned direction: `@holders/core` becomes renderer-neutral (holder types, reactivity adapter, validation, units, widget prop contracts and logic hooks), and "heads" render the widgets, starting with `@holders/html` and `@holders/mui`.
 
+## Checking the native head on Android
+
+jsdom tests can't show layout, so check visual changes on the emulator, headless (paths for this PC; `adb` and
+`emulator` are in `%LOCALAPPDATA%/Android/Sdk`):
+
+1. Start the emulator in the background: `emulator -avd Pixel_9_API_36 -no-window -no-audio -gpu swiftshader_indirect
+   -no-snapshot-save`, then wait for `adb shell getprop sys.boot_completed` to print 1.
+2. Build from sources, in `@holders/native/demo/android`, with `JAVA_HOME` set to
+   `%LOCALAPPDATA%/mise/installs/java/21.0.2`: `./gradlew createBundleReleaseJsAndAssets --rerun assembleRelease -q`
+   (`--rerun` forces a new JS bundle).
+3. Install and launch: `adb install -r app/build/outputs/apk/release/app-release.apk`, then
+   `adb shell monkey -p com.holdersdemo -c android.intent.category.LAUNCHER 1`.
+4. Screenshot with `adb exec-out screencap -p > shot.png` (1080x2424 pixels), crop it, and read it; tap with
+   `adb shell input tap X Y` in screenshot pixels; read logs with `adb logcat -d -s ReactNativeJS:V`. The demo's
+   SegmentedControl "Labels" switches label placement; tap the "Read-only" text, not its switch.
+
 ## The Programming Process (TPP)
 
 Follow the skill `the-programming-process`

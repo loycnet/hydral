@@ -68,6 +68,42 @@ describe('T53 React Native layout widgets and Slider', () => {
         }
     });
 
+    test('A bordered frame moves up by half the height of the label on its border, so that its top border runs '
+         + 'through the label\'s middle; a Slider stays below its label', () => {
+        render(<>
+            <e.TextBox label="Name" labelPlacement="border" value={holdValue('Ann')}/>
+            <e.Slider label="Level" labelPlacement="border" value={holdValue(10)} min={0} max={50}/>
+        </>);
+        const frame = getParent(screen.getByLabelText('Name'));
+        expect(frame.style.marginTop).toBe('0px');
+        layOut(screen.getByText('Name'), 40, 22);
+        expect(frame.style.marginTop).toBe('-11px');
+        expect(Reflect.get(screen.getByText('Level'), '__reactLayoutHandler')).toBeUndefined();
+    });
+
+    test('Regression_2026_12_RemovedBorderLabel: removing a measured label removes the frame overlap', () => {
+        const value = holdValue('Ann');
+        const { rerender } = render(<e.TextBox label="Name" labelPlacement="border" value={value}/>);
+        layOut(screen.getByText('Name'), 40, 22);
+        expect(getParent(screen.getByRole('textbox')).style.marginTop).toBe('-11px');
+        layOut(screen.getByText('Name'), 40, 40);
+        expect(getParent(screen.getByRole('textbox')).style.marginTop).toBe('-20px');
+        rerender(<e.TextBox labelPlacement="border" value={value}/>);
+        expect(getParent(screen.getByRole('textbox')).style.marginTop).toBe('');
+    });
+
+    test.each([{ readOnly: true }, { disabled: true }])(
+        'Regression_2026_12_BorderLabelBackground: labels match their frame backgrounds with %j', states => {
+            render(<c.FlexCol style={{ '--h-background': '#123456', '--h-field': '#abcdef' }}>
+                <e.TextBox label="Name" labelPlacement="border" value={holdValue('Ann')} {...states}/>
+                <e.ListBox label="Fluid" labelPlacement="border" value={holdValue('oil')}
+                           options={['oil', 'water']} {...states}/>
+            </c.FlexCol>);
+            expect(getComputedStyle(screen.getByText('Name')).backgroundColor).toBe('rgb(18, 52, 86)');
+            expect(getComputedStyle(screen.getByText('Fluid')).backgroundColor).toBe('rgb(171, 205, 239)');
+        },
+    );
+
     test('Draggable follows the touch that started a drag, ignoring other fingers', () => {
         const x = holdValue(10), stop = vi.fn();
         render(<m.Draggable xValue={x} onStopDrag={stop} nativeView={{ testID: 'handle' }}/>);

@@ -4,10 +4,10 @@ import { getButtonColorProperties, getRaisedStyle, spanTagSheet } from '@holders
 // The look of the HTML head: plain and compact, with labels on the left, thin borders, little
 // rounding and no animation. Colors come from CSS variables, so a theme can change them all:
 // --h-text, --h-muted, --h-line, --h-field, --h-accent, --h-accent-text, --h-error, --h-warning,
-// --h-label-width (the width of the label column). Buttons, steppers and scroll bar arrows take
-// the colors of a button color set (see `getButtonColorProperties`): --h-btn-<set> and
-// --h-btn-<set>-text, where <set> is default, primary, secondary, error, warning, info, success or
-// a theme's own.
+// --h-background (the color behind the widgets), --h-label-width (the width of the label column).
+// Buttons, steppers and scroll bar arrows take the colors of a button color set (see
+// `getButtonColorProperties`): --h-btn-<set> and --h-btn-<set>-text, where <set> is default,
+// primary, secondary, error, warning, info, success or a theme's own.
 
 const text = 'var(--h-text, #1f2328)';
 const muted = 'var(--h-muted, #656d76)';
@@ -16,45 +16,21 @@ const field = 'var(--h-field, #ffffff)';
 const accent = 'var(--h-accent, #0b63c5)';
 const accentText = 'var(--h-accent-text, #ffffff)';
 const error = 'var(--h-error, #c4221b)';
+const background = 'var(--h-background, #ffffff)';
 const warning = 'var(--h-warning, #9a6700)';
 const focusRing = { '&:focus-visible': { outline: `2px solid ${accent}`, outlineOffset: 1 } };
 const box = { display: 'flex', minWidth: 0, minHeight: 0, position: 'relative', boxSizing: 'border-box' } as const;
 const barThickness = 20; // of HScrollBar and VScrollBar
-// With `labelPlacement="border"`, the label sits in `notch`, above the control (see Field). On
-// editors whose control sits in a bordered frame, the `edge`s on either side of the label draw
-// the top of the frame's border through the label's middle (each is the lower half of its
-// `edgeStart` or `edgeEnd`). They stay in the layout, so the frame moves down to make room for a
-// bigger label.
+// With `labelPlacement="border"`, editors whose control sits in a bordered frame draw the top of
+// the frame's border through the label's middle: the label spans the first two rows of the
+// control's grid and the frame the last two, so the first row is half as tall as the label,
+// whatever the label holds. The label's opaque background starts 2px above its middle to hide
+// both the border and the focus ring. Text editors use --h-background for read-only and disabled
+// labels to match their transparent frames.
 const labelOnBorder = {
-    '&:label-border notch > label': {
-        padding: '0 3px', background: `linear-gradient(transparent 50%, ${field} 0)`,
+    '&:label-border > control > label': {
+        gridRow: '1 / 3', zIndex: 1, background: `linear-gradient(transparent calc(50% - 2px), ${field} 0)`,
     },
-    '&:label-border notch > edgeStart, &:label-border notch > edgeEnd': {
-        display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
-    },
-    '&:label-border notch > edgeStart': { width: 6 },
-    '&:label-border notch > edgeEnd': { flex: '1 1 0' },
-    '&:label-border notch edge': { height: '50%', borderTop: `1px solid ${line}`, backgroundColor: field },
-    '&:label-border edgeStart > edge': { borderLeft: `1px solid ${line}`, borderTopLeftRadius: 3 },
-    '&:label-border edgeEnd > edge': { borderRight: `1px solid ${line}`, borderTopRightRadius: 3 },
-    // The frame slides under the lower half of the label (at least 0.3em tall), so that the
-    // value isn't far below the label
-    '&:label-border > control > frame': {
-        marginTop: '-0.3em', borderTop: 'none', borderTopLeftRadius: 0, borderTopRightRadius: 0,
-    },
-    // Focus thickens the border outward, as the box shadow does without a notch: a box shadow
-    // here would also mark the sides with no border (clipping it leaves faint lines where the
-    // notch ends at a fractional position)
-    '&:focus:label-border notch edge': { borderColor: accent, borderTopWidth: 2 },
-    '&:focus:label-border edgeStart > edge': { borderLeftWidth: 2, marginLeft: -1 },
-    '&:focus:label-border edgeEnd > edge': { borderRightWidth: 2, marginRight: -1 },
-    '&:focus:label-border > control > frame': {
-        boxShadow: 'none', borderWidth: '0 2px 2px', margin: '-0.3em -1px -1px',
-    },
-    '&:invalid:label-border notch edge': { borderColor: error },
-    // Like the frame, the label's background and the edges are transparent when read-only
-    '&:read-only:label-border notch > label, &:disabled:label-border notch > label': { background: 'none' },
-    '&:read-only:label-border notch edge, &:disabled:label-border notch edge': { backgroundColor: 'transparent' },
 } as const;
 
 export const defaultSheet: StyleSheet = {
@@ -77,12 +53,18 @@ export const defaultSheet: StyleSheet = {
         '& > control': { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 },
         '& > control > frame': { display: 'flex', alignItems: 'center', flex: '1 1 auto', minWidth: 0,
                                  position: 'relative' },
-        // The notch is above the frame, and the InfoTip beside the frame
-        '&:label-border > control': { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', rowGap: 0 },
-        '&:label-border > control > notch': { gridColumn: 1, gridRow: 1, display: 'flex', zIndex: 1 },
-        '&:label-border notch > label': { fontSize: '0.88em' },
-        '&:label-border > control > frame': { gridColumn: 1, gridRow: 2 },
-        '&:label-border > control > InfoTip': { gridColumn: 2, gridRow: 2 },
+        // The label is above the frame, and the InfoTip beside the frame, in a grid of three rows
+        // (see labelOnBorder)
+        '&:label-border > control': {
+            display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gridTemplateRows: 'auto auto auto',
+            rowGap: 0,
+        },
+        '&:label-border > control > label': {
+            gridColumn: 1, gridRow: 1, alignSelf: 'start', justifySelf: 'start', margin: '0 0 0 6px',
+            padding: '0 3px', fontSize: '0.88em',
+        },
+        '&:label-border > control > frame': { gridColumn: 1, gridRow: '2 / 4' },
+        '&:label-border > control > InfoTip': { gridColumn: 2, gridRow: '2 / 4' },
         '& > message': { fontSize: '0.85em', color: error },
         '&:warning > message': { color: warning },
         '& adornment': { display: 'flex', alignItems: 'center', color: muted, padding: '0 4px' },
@@ -96,6 +78,9 @@ export const defaultSheet: StyleSheet = {
         '&:focus > control > frame': { borderColor: accent, boxShadow: `0 0 0 1px ${accent}` },
         '&:invalid > control > frame': { borderColor: error },
         '&:read-only > control > frame, &:disabled > control > frame': { backgroundColor: 'transparent' },
+        '&:read-only:label-border > control > label, &:disabled:label-border > control > label': {
+            background: `linear-gradient(transparent calc(50% - 2px), ${background} 0)`,
+        },
         '& input': {
             flex: '1 1 auto', minWidth: 0, padding: '4px 6px', border: 'none', outline: 'none',
             background: 'transparent', font: 'inherit', color: 'inherit',

@@ -2,7 +2,7 @@ import { holdValue } from '@holders/core';
 import { e, installHead, m, type FullFieldFrameProps } from '@holders/core/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 
 import { describeHeadConformance } from '../../../test-kit/headConformance.js';
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
@@ -13,6 +13,7 @@ describeHeadConformance('HTML head', htmlHead);
 describeSvgConformance(htmlHead);
 
 describe('HTML head', () => {
+    beforeAll(() => installHead(htmlHead));
     afterEach(() => {
         cleanup();
         installHead(htmlHead);
@@ -30,6 +31,13 @@ describe('HTML head', () => {
         const root = container.firstElementChild!;
         expect(root.className).toBe('h-Field h-TextBox wide');
         expect(root.getAttribute('data-state')).toBe('read-only label-left');
+    });
+
+    test('a label on the border comes first in the control, before the frame whose border runs through it', () => {
+        render(<e.NumberBox label="Temperature" labelPlacement="border" value={holdValue(20)} step={1}/>);
+        const label = screen.getByText('Temperature');
+        expect(label.parentElement!.className).toBe('h-control');
+        expect(label.nextElementSibling!.className).toBe('h-frame');
     });
 
     test('class adds classes after className; Spans with the class of an HTML tag get its style', () => {

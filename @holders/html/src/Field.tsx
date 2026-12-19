@@ -6,9 +6,8 @@ import { partClass, useWidgetStyle } from './styling.js';
  *  frame around the control, the tooltip, and the message. The root has the classes `h-Field`
  *  and `h-<editor type>`, and the state `label-<placement>` besides the editor's states.
  *  Parts: `label`, `control` (the frame and the InfoTip), `frame`, `adornment`, `message`.
- *  With `labelPlacement="border"`, `control` also holds `notch`, above the frame: the label
- *  between `edgeStart` and `edgeEnd`, whose `edge`s can draw the top of the frame's border on
- *  either side of the label, through its middle. */
+ *  With `labelPlacement="border"`, the label is in `control` too, before the frame, and editors
+ *  whose frame has a border draw it through the label's middle (see defaults.ts). */
 export const Field = reactive(function Field(p: FullFieldFrameProps) {
     const placement = p.labelPlacement ?? 'left';
     const tooltipIsTitle = p.tooltipMode === 'title' && typeof p.tooltip === 'string';
@@ -21,12 +20,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
         <div {...root} title={tooltipIsTitle ? String(p.tooltip) : undefined}>
             {placement !== 'border' && label}
             <div className={partClass('control')}>
-                {placement === 'border' &&
-                    <div className={partClass('notch')}>
-                        <div className={partClass('edgeStart')}><div className={partClass('edge')}/></div>
-                        {label}
-                        <div className={partClass('edgeEnd')}><div className={partClass('edge')}/></div>
-                    </div>}
+                {placement === 'border' && label}
                 <div className={partClass('frame')}>
                     {p.atStart !== undefined && <span className="h-adornment h-start">{p.atStart}</span>}
                     {p.children}
