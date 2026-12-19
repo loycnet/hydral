@@ -2,6 +2,7 @@ import { reactive, useDragging, type FullDraggableProps } from '@holders/core/re
 import { View } from 'react-native';
 
 import { useWidgetStyle } from './styling.js';
+import { mergeViewProps, useWidgetEvents } from './events.js';
 import { getStepActions, useDragResponder } from './touch.js';
 
 /** A View that a finger drags to change `xValue` and `yValue`. It follows the touch that started
@@ -10,7 +11,7 @@ import { getStepActions, useDragResponder } from './touch.js';
  *  drag, and `horizontal` or `vertical` if it has only an `xValue` or only a `yValue`. With
  *  `keyStep`, it is an adjustable control (role `slider`) whose screen-reader actions `increment`
  *  and `decrement` move it right or left (down or up if it has only a `yValue`). `nativeView`
- *  passes props to the View, but not its responder handlers. */
+ *  passes props to the View; its handlers, including responder handlers, run before the Draggable's. */
 export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
     const dragging = useDragging(p);
     const root = useWidgetStyle('Draggable', p, dragging.states);
@@ -19,8 +20,10 @@ export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
     const adjustable = p.keyStep !== undefined
         && { role: 'slider' as const, ...getStepActions(steps => dragging.onKey(steps > 0 ? forward : back)) };
     const view = p.nativeView;
+    const events = useWidgetEvents(p, ['onClick']);
     return (
-        <View {...adjustable} {...view} {...responder} nativeID={p.id} style={[root.view, view?.style]}>
+        <View {...adjustable} {...mergeViewProps(view, events, responder)} nativeID={p.id}
+              style={[root.view, view?.style]}>
             {root.provideToView(p.children)}
         </View>
     );

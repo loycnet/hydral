@@ -8,14 +8,16 @@ import { Pressable, ScrollView, Text, View, type HostInstance, type KeyDownEvent
 
 import { getStates, useFocused, usePressed } from './Button.js';
 import { PartText, PartView, usePart, useWidgetStyle } from './styling.js';
+import { mergeViewProps, useWidgetEvents } from './events.js';
 
 /** An `m.TabStrip` followed by the `c.TabPanels` of its tabs, in a View with the type `Tabs` and,
  *  if `vertical`, the state `vertical` (which puts the strip on the left). */
 export const Tabs = reactive(function Tabs(p: FullTabsProps) {
     const idPrefix = useId();
     const root = useWidgetStyle('Tabs', p, p.vertical ? ['vertical'] : undefined);
+    const events = useWidgetEvents(p);
     return (
-        <View {...p.nativeView} nativeID={p.id} style={root.view}>
+        <View {...mergeViewProps(p.nativeView, events)} nativeID={p.id} style={root.view}>
             {root.provideToView(<>
                 <m.TabStrip tabs={p.tabs} selected={p.selected} vertical={p.vertical} onClose={p.onClose}
                             idPrefix={idPrefix}/>
@@ -34,8 +36,9 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
     const root = useWidgetStyle('TabStrip', p, p.vertical ? ['vertical'] : undefined);
     const tabElements = useRef<Array<HostInstance | null>>([]);
     const selected = p.selected.get();
+    const events = useWidgetEvents(p);
     return (
-        <View nativeID={p.id} role="tablist" style={root.view}>
+        <View {...events} nativeID={p.id} role="tablist" style={root.view}>
             <ScrollView horizontal={!p.vertical} showsHorizontalScrollIndicator={false}
                         keyboardShouldPersistTaps="handled">
                 {root.provideToView(p.tabs.map((tab, i) =>
@@ -67,8 +70,9 @@ export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
     const root = useWidgetStyle('TabPanels', p);
     const panel = root.part('panel');
     const selected = p.selected.get();
+    const events = useWidgetEvents(p);
     return (
-        <View nativeID={p.id} style={root.view}>
+        <View {...events} nativeID={p.id} style={root.view}>
             {p.tabs.map((tab, i) => (p.keepMounted || tab.id === selected) &&
                 // iOS cannot refer to the tab, so the tab's text names the panel
                 <View key={tab.id} role="tabpanel" nativeID={getTabId(p.idPrefix, 'panel', i)}

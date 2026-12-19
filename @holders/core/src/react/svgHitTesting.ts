@@ -8,6 +8,24 @@ export interface DrawingHandle {
     hitTestAll(x: number, y: number, options?: HitTestOptions): DrawingHit[];
     /** Tests a named shape even when other shapes cover it. */
     contains(id: string, x: number, y: number): boolean;
+    /** Gets the matrix that converts viewBox coordinates to client coordinates (those of pointer
+     *  events), as `SVGGraphicsElement.getScreenCTM()` does; null before layout. Its inverse
+     *  converts a pointer's position into the viewBox:
+     *  `drawing.getScreenCTM()?.inverse().transformPoint({ x: e.clientX, y: e.clientY })`. */
+    getScreenCTM(): DrawingMatrix | null;
+}
+
+/** The parts of a `DOMMatrix` that convert between coordinate systems: the affine matrix
+ *  [a c e; b d f; 0 0 1], which takes (x, y) to (ax + cy + e, bx + dy + f). */
+export interface DrawingMatrix {
+    readonly a: number;
+    readonly b: number;
+    readonly c: number;
+    readonly d: number;
+    readonly e: number;
+    readonly f: number;
+    inverse(): DrawingMatrix;
+    transformPoint(point: { x: number; y: number }): { x: number; y: number };
 }
 
 /** Controls which shapes participate in a point query. */
@@ -41,11 +59,13 @@ export interface SvgHitNode<T> {
 
 /** Builds a live handle. Reading the tree on demand also sees independently updated children. */
 export function createSvgDrawing<T>(getRoot: () => SvgHitNode<T> | undefined,
-                                    read: (child: T) => SvgHitNode<T> | undefined): DrawingHandle {
+                                    read: (child: T) => SvgHitNode<T> | undefined,
+                                    getScreenCTM: () => DrawingMatrix | null): DrawingHandle {
     return {
         hitTest: (x, y, options) => hits(x, y, options).next().value,
         hitTestAll: (x, y, options) => Array.from(hits(x, y, options)),
         contains: (id, x, y) => !!id && !hits(x, y, undefined, id).next().done,
+        getScreenCTM,
     };
 
     function* hits(x: number, y: number, options?: HitTestOptions, id?: string): Generator<DrawingHit, undefined> {
@@ -113,6 +133,7 @@ interface Element {
 /** The SVG root can look up a clip without searching other drawings on the page. */
 export interface SvgHitSurface extends Element {
     getElementById(id: string): Element | null;
+    getScreenCTM?(): DrawingMatrix | null;
 }
 
 const tags: Record<string, SvgHitNode<Element>['type'] | undefined> = {
@@ -125,7 +146,7 @@ export function createWebSvgDrawing(getRoot: () => SvgHitSurface | null): Drawin
     return createSvgDrawing(() => {
         const root = getRoot();
         return root ? read(root) : undefined;
-    }, read);
+    }, read, () => getRoot()?.getScreenCTM?.() ?? null);
 
     function read(element: Element): SvgHitNode<Element> | undefined {
         const type = tags[element.localName];
@@ -162,6 +183,37 @@ export function createWebSvgDrawing(getRoot: () => SvgHitSurface | null): Drawin
             return local && shape.isPointInFill?.(local);
         });
     }
+}
+
+/** Makes the matrix that maps viewBox coordinates into `area`, the surface's box in client
+ *  coordinates, as the surface's `viewBox` and `preserveAspectRatio` do (for heads without a
+ *  browser's `getScreenCTM()`). Without a valid viewBox, the matrix only moves to the area. */
+export function getViewBoxMatrix(area: Bounds, viewBox?: string, preserveAspectRatio = 'xMidYMid meet')
+    : DrawingMatrix {
+    const [minX, minY, width, height] = viewBox?.trim().split(/[\s,]+/).map(Number) ?? [];
+    if (!(width > 0 && height > 0))
+        return makeMatrix(1, 0, 0, 1, area.x, area.y);
+    let sx = area.width / width, sy = area.height / height;
+    const [align, meetOrSlice] = preserveAspectRatio.trim().split(/\s+/);
+    if (align !== 'none')
+        sx = sy = meetOrSlice === 'slice' ? Math.max(sx, sy) : Math.min(sx, sy);
+    const alignX = align?.match(/^x(Min|Mid|Max)/)?.[1], alignY = align?.match(/Y(Min|Mid|Max)$/)?.[1];
+    const tx = area.x - minX * sx + (area.width - width * sx) * fractions[alignX ?? 'Mid'];
+    const ty = area.y - minY * sy + (area.height - height * sy) * fractions[alignY ?? 'Mid'];
+    return makeMatrix(sx, 0, 0, sy, tx, ty);
+}
+
+const fractions: Record<string, number> = { Min: 0, Mid: 0.5, Max: 1 };
+
+function makeMatrix(a: number, b: number, c: number, d: number, e: number, f: number): DrawingMatrix {
+    return {
+        a, b, c, d, e, f,
+        inverse() {
+            const det = a * d - b * c;
+            return makeMatrix(d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det);
+        },
+        transformPoint: ({ x, y }) => ({ x: a * x + c * y + e, y: b * x + d * y + f }),
+    };
 }
 
 function inBounds({ x, y }: Point, box?: Bounds) {

@@ -7,7 +7,7 @@ import {
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
 import { createRef, useState } from 'react';
-import { Dimensions, Platform, type GestureResponderEvent } from 'react-native';
+import { Dimensions, Platform } from 'react-native';
 import { G, Image, Path, Polygon, Svg, Text } from 'react-native-svg';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
@@ -126,90 +126,6 @@ describe('T22 the React Native head', () => {
             render(<m.Svg ref={drawing}><s.Polygon id="triangle" points="0,0 5,0 0,5"/></m.Svg>);
             Object.assign(path.mock.contexts[0] as Path, { isPointInFill: () => true });
             expect(drawing.current!.hitTest(1, 1)).toEqual({ id: 'triangle', type: 'Polygon' });
-        } finally {
-            Platform.OS = os;
-        }
-    });
-
-    test('native capture follows one touch, supports release and cancels on termination', () => {
-        const os = Platform.OS;
-        const path = mockNativeDrawing();
-        const events: string[] = [];
-        try {
-            Platform.OS = 'ios';
-            render(<m.Svg onPointerCancel={() => events.push('cancel')} onClick={e => events.push(`tap ${e.pageX}`)}>
-                <s.G onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
-                     onPointerUp={e => e.stopPropagation()}
-                     onPointerMove={e => {
-                         events.push(`${e.pointerType} ${e.pointerId} ${e.pageX}`);
-                         e.currentTarget.releasePointerCapture(e.pointerId);
-                     }}>
-                    <s.Path d="M0 0L20 10" onPointerMove={() => events.push('path')}
-                            onPointerUp={() => events.push('up')} onClick={() => events.push('click')}/>
-                </s.G>
-            </m.Svg>);
-            const p = (path.mock.contexts[0] as Path).props;
-            const down = touch(5);
-            p.onResponderGrant!(down);
-            expect(p.onResponderTerminationRequest!(down)).toBe(false);
-            p.onResponderMove!(touch(30));
-            expect(p.onResponderTerminationRequest!(down)).toBe(true);
-            p.onResponderRelease!(touch(30));
-            p.onResponderGrant!(down);
-            p.onResponderEnd!(down);
-            p.onResponderTerminate!(down);
-            p.onResponderGrant!(down);
-            p.onResponderEnd!(down);
-            p.onResponderRelease!(touch(99, 2));
-            // On the final tap the group still holds capture, so the path doesn't get pointerup.
-            expect(events).toEqual(['touch 3 30', 'up', 'cancel', 'click', 'tap 5']);
-
-            function touch(pageX: number, identifier = 3) {
-                const finger = { identifier, pageX, pageY: 10 } as GestureResponderEvent['nativeEvent'];
-                const nativeEvent: GestureResponderEvent['nativeEvent'] = {
-                    ...finger, touches: [{ ...finger, identifier: 2, pageX: 99 }, finger],
-                };
-                let stopped = false;
-                return { nativeEvent, stopPropagation: () => { stopped = true; },
-                    isPropagationStopped: () => stopped } as GestureResponderEvent;
-            }
-        } finally {
-            Platform.OS = os;
-        }
-    });
-
-    test('one native press dispatches clicks from the hit path through its ancestors', () => {
-        const os = Platform.OS;
-        const path = mockNativeDrawing();
-        const clicks: string[] = [];
-        try {
-            Platform.OS = 'android';
-            const draw = (groupClick?: () => void) => <m.Svg onClick={() => clicks.push('surface')}>
-                <s.G onClick={groupClick}>
-                    <s.Path d="M0 0L20 10" onClick={e => {
-                        clicks.push(`${e.pageX},${e.pageY}`);
-                        if (e.pageX < 10)
-                            e.stopPropagation();
-                    }}/>
-                </s.G>
-            </m.Svg>;
-            const { container, rerender } = render(draw(() => clicks.push('group')));
-            const element = container.querySelector('path')!;
-            press(12);
-            press(5);
-            rerender(draw());
-            expect(container.querySelector('path')).toBe(element);
-            press(15);
-            expect(clicks).toEqual(['12,34', 'group', 'surface', '5,34', '15,34', 'surface']);
-
-            function press(pageX: number) {
-                let stopped = false;
-                (path.mock.contexts[0] as Path).props.onPress!({
-                    nativeEvent: { pageX, pageY: 34 },
-                    stopPropagation: () => { stopped = true; },
-                    isPropagationStopped: () => stopped,
-                } as GestureResponderEvent);
-            }
         } finally {
             Platform.OS = os;
         }

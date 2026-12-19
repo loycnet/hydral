@@ -8,6 +8,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { getStates, usePressed } from './Button.js';
 import { useWidgetStyle } from './styling.js';
+import { mergeViewProps, useWidgetEvents } from './events.js';
 
 /** A frame around its children, which form a column, with its title (part `title`) in the top
  *  border. React Native has no `<legend>`, so the title is positioned absolutely over the border,
@@ -15,9 +16,10 @@ import { useWidgetStyle } from './styling.js';
 export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
     const root = useWidgetStyle('GroupBox', { ...p, style: useGapStyle(p) });
     const title = root.part('title');
+    const events = useWidgetEvents(p);
     return (
-        <View role="group" aria-label={getNodeText(p.title) || undefined} {...p.nativeView} nativeID={p.id}
-              style={root.view}>
+        <View role="group" aria-label={getNodeText(p.title) || undefined} {...mergeViewProps(p.nativeView, events)}
+              nativeID={p.id} style={root.view}>
             {p.title !== undefined && <Text style={title.text} {...title.lines}>{title.provideToText(p.title)}</Text>}
             {root.provideToView(p.children)}
         </View>
@@ -35,8 +37,9 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
                                 isOpen ? ['open'] : undefined);
     const header = root.part('header', getStates({ pressed })), icon = header.part('icon');
     const title = header.part('title'), content = root.part('content');
+    const events = useWidgetEvents(p);
     return (
-        <View {...p.nativeView} nativeID={p.id} style={root.view}>
+        <View {...mergeViewProps(p.nativeView, events)} nativeID={p.id} style={root.view}>
             <Pressable {...pressEvents} role="button" aria-label={getNodeText(p.title) || undefined}
                        aria-expanded={isOpen} style={header.view} onPress={() => open.set(!isOpen)}>
                 <View style={icon.view} aria-hidden><Text style={icon.font}>›</Text></View>
@@ -50,7 +53,8 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
 /** A line across a column, or down a row, between widgets. */
 export const Separator = reactive(function Separator(p: FullSeparatorProps) {
     const root = useWidgetStyle('Separator', p);
-    return <View role="separator" {...p.nativeView} nativeID={p.id} style={root.view}/>;
+    const events = useWidgetEvents(p);
+    return <View role="separator" {...mergeViewProps(p.nativeView, events)} nativeID={p.id} style={root.view}/>;
 });
 
 /** Adds `gap` to a widget's own style, for the root or, as a nested rule, for the part that

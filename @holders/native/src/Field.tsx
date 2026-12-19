@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { getStyleExtending, useWidgetStyle } from './styling.js';
+import { useWidgetEvents } from './events.js';
 
 /** The frame around an editor's control: the label, the adornments (`atStart`, `atEnd`) in a
  *  frame around the control, the tooltip, and the message. The root counts as a `Field` and as
@@ -39,8 +40,9 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
             {renderAdornment(p.atEnd)}
         </View>
     );
+    const events = useWidgetEvents(p);
     return (
-        <View style={root.view} nativeID={p.id}>
+        <View {...events} style={root.view} nativeID={p.id}>
             <View style={line.view}>
                 {!isOnBorder && labelText}
                 <View style={labelText ? control.view : [control.view, indent]}>

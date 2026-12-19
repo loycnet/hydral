@@ -267,3 +267,47 @@ Also settled:
 `m.Svg` participates in widget layout. Its children use the `s` registry so names such as
 `Text` and `Image` remain available for ordinary widgets. Keeping the attributes close to
 React's SVG lets the HTML head install tag names directly, avoiding a wrapper per shape.
+
+## 2026-12-18: widget events in every head
+
+The SVG drawing work had added DOM-named pointer events (`DrawingEvents`) to shapes only, built on
+React Native's responder. They became `WidgetEvents` (`events.ts`), which every widget's root takes.
+
+> **P8.** Make the head-neutral events a superset (hover, wheel, buttons, modifier keys), with each
+> head documenting what it never delivers, or only what React Native delivers by default (P9)?
+>
+> "P8"
+
+> **P10.** Move the event types out of SVG (`WidgetPointerEvent`, `PointerHandlers` with capture
+> variants, `button`, `buttons`, modifier keys, `preventDefault()`) and the native dispatcher out of
+> `svgEvents.tsx`, adding a capture phase and long press as a context menu request?
+>
+> "sgtm"
+
+> **P11.** Which widgets get the handlers: a drawing surface, its shapes and a plain `Box`, or all?
+>
+> "Box? Not sure. [...] near HTML most events happen on most elements and so we'd want as much
+> coverage as is reasonable I figure"
+
+So every widget's root takes them, and there is no `Box`.
+
+> **P12.** Add `DrawingHandle.toViewBox(pageX, pageY)`?
+>
+> "is there a DOM API we could polyfill?"
+
+So `DrawingHandle.getScreenCTM()` returns a `DOMMatrix`-like `DrawingMatrix` (the browser's own in
+the HTML head; `getViewBoxMatrix` computes it elsewhere), whose `inverse().transformPoint()`
+converts a pointer's client coordinates into the viewBox.
+
+> Also: "some way to translate long presses into right click events, and hover events if no right
+> click handler takes it."
+
+A long press of a touch is an `onContextMenu` request in both heads; in the React Native head, an
+unprevented one gives hover events until the finger lifts (browsers already send hover events
+for touches). React Native's own W3C pointer events, which are off unless the app turns them on,
+are supported as an option ("may as well write the code for it").
+
+Decided without asking: the React Native head builds pointer events from React Native's bubbling
+`onTouch*` events, which every View gets by default, rather than from the responder, which only one
+View holds; a widget's own handlers run after the user's on the same element; `preventDefault()`
+does not stop a widget's own handling; a Draggable's `onClick` stays semantic.

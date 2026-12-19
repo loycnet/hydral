@@ -4,11 +4,11 @@ import {
     storeScrollPosition, useRepeatWhileHeld, useScrollBar, type AdornmentPosition, type FullScrollBarProps,
     type FullScrollerProps, type HeldRepeater, type ScrollAxis, type ScrollerInfo,
 } from '@holders/core/react';
-import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
 
 import { getHoldEvents } from './holding.js';
 import { assignRef, useMeasurement } from './measuring.js';
-import { joinClasses, partClass, useWidgetStyle } from './styling.js';
+import { joinClasses, mergeProps, partClass, useWidgetStyle } from './styling.js';
 
 /** What a Scroller measures after rendering, scrolling and resizing. */
 interface ScrollerMeasurement {
@@ -147,15 +147,16 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     const root = useWidgetStyle(type, p, bar.canScroll ? undefined : ['disabled']);
     const style = { '--h-scrollbar-length': `${bar.length}px`, ...root.style };
     return (
-        <div {...root} style={style} id={p.id} role="scrollbar" aria-controls={bar.viewId}
+        <div {...mergeProps(root, {
+                 onKeyDown: (e: KeyboardEvent) => {
+                     if (bar.onKey(e.key))
+                         e.preventDefault();
+                 },
+             })} style={style} id={p.id} role="scrollbar" aria-controls={bar.viewId}
              aria-label={horizontal ? t('Scroll horizontally') : t('Scroll vertically')}
              aria-orientation={horizontal ? 'horizontal' : 'vertical'} aria-valuenow={Math.round(bar.axis.position)}
              aria-valuemin={0} aria-valuemax={Math.max(0, Math.round(bar.axis.contentSize - bar.axis.viewSize))}
-             tabIndex={bar.canScroll ? 0 : undefined}
-             onKeyDown={e => {
-                 if (bar.onKey(e.key))
-                     e.preventDefault();
-             }}>
+             tabIndex={bar.canScroll ? 0 : undefined}>
             {renderArrow('start-arrow', back)}
             <div ref={trackRef} className={partClass('track')}
                  onPointerDown={e => {

@@ -10,6 +10,7 @@ import { ScrollView, View, type ScrollViewInstance, type ViewStyle } from 'react
 import { scrollBarThickness } from './defaults.js';
 import { getLength, noSize, useLayoutSizes, type Size } from './measuring.js';
 import { useWidgetStyle } from './styling.js';
+import { useWidgetEvents } from './events.js';
 import { getStepActions } from './touch.js';
 
 /** A scrolling area: a vertical ScrollView (the part `viewport`) holding a horizontal one, which
@@ -58,9 +59,10 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
         },
     };
     const native = p.nativeScrollView;
+    const events = useWidgetEvents(p);
     return (
         <ScrollerContext.Provider value={info}>
-            <View nativeID={p.id} style={root.view}>
+            <View {...events} nativeID={p.id} style={root.view}>
                 <ScrollView {...native} ref={mergeRefs(viewRefs.y, native?.ref)}
                             style={[viewport.view, native?.style]} nestedScrollEnabled
                             scrollEventThrottle={16} showsVerticalScrollIndicator={!hidesIndicators}
@@ -137,8 +139,10 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     const [pressedArrow, setPressedArrow] = useState<string>();
     const root = useWidgetStyle(type, p, bar.canScroll ? undefined : ['disabled']), track = root.part('track');
     const length = bar.length + 2 * scrollBarThickness;
+    const events = useWidgetEvents(p);
     return (
-        <View nativeID={p.id} style={[{ [horizontal ? 'width' : 'height']: length }, root.view]} role="scrollbar"
+        <View {...events} nativeID={p.id} style={[{ [horizontal ? 'width' : 'height']: length }, root.view]}
+              role="scrollbar"
               aria-label={horizontal ? t('Scroll horizontally') : t('Scroll vertically')}
               aria-valuenow={Math.round(bar.axis.position)} aria-valuemin={0}
               aria-valuemax={Math.max(0, Math.round(bar.axis.contentSize - bar.axis.viewSize))}

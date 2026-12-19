@@ -4,7 +4,7 @@ import {
 } from '@holders/core/react';
 import { Fragment, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 
-import { joinClasses, partClass, useWidgetStyle } from './styling.js';
+import { joinClasses, partClass, mergeProps, useWidgetStyle } from './styling.js';
 
 /** A popup menu. Inside its `c.Popup` is an element with the class `h-Menu` and the role
  *  `menu`, whose parts are `separator` and `item` (with the states `disabled`, `checked` and
@@ -58,16 +58,15 @@ export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps
         },
     };
     return (
-        <div {...p.htmlDiv} {...root} id={p.id}
-             onContextMenu={e => {
-                 p.htmlDiv?.onContextMenu?.(e);
+        <div {...mergeProps(p.htmlDiv, root, {
+                 onContextMenu: (e: MouseEvent) => {
                  if (!e.defaultPrevented) {
                      e.preventDefault();
                      // A context menu asked for from the keyboard has no position
                      const target = e.target instanceof Element ? e.target : undefined;
                      at.set(e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : target);
                  }
-             }}>
+             } })} id={p.id}>
             {p.children}
             <m.Menu open={open} anchor={at.get()} items={p.items}/>
         </div>
@@ -109,7 +108,7 @@ const MenuList = reactive(function MenuList(p: MenuListProps) {
             perform(getMenuKeyAction(p.items, -1, 'Home', p.isSubmenu));
     }, [p.autoFocus]);
     return (
-        <div {...root} id={p.id} role="menu" onContextMenu={stopContextMenu}>
+        <div {...mergeProps(root, { onContextMenu: stopContextMenu })} id={p.id} role="menu">
             {p.items.map((item, i) => item === '-'
                 ? <div key={i} role="separator" className={partClass('separator')}/>
                 : <Fragment key={i}>

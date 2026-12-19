@@ -1,18 +1,20 @@
 import {
     compileNodeStyle, compileStyleSheets, type LayeredStyleSheet, type StyleProperties, type StyleSheet,
 } from '@holders/core/css';
-import { getClassNames, type WidgetProps } from '@holders/core/react';
+import { getClassNames, pickWidgetEvents, type WidgetEvents, type WidgetProps } from '@holders/core/react';
 import type { CSSProperties } from 'react';
 
 import { defaultSheet } from './defaults.js';
+import { handleLongPressesOnce } from './longPress.js';
 
 // How the HTML head styles its widgets. The head's default style sheet and the app's themes are
 // compiled to CSS (see `compileStyleSheets`) and put in a <style> element the first time a widget
 // renders. A widget's own flat CSS properties become an inline style (unless overridden by a
 // nested rule on the node itself); nested rules and `extends` are compiled into a generated class.
 
-/** What `useWidgetStyle` gives a widget's root element. */
-export interface RootProps {
+/** What `useWidgetStyle` gives a widget's root element: its class, style and state, and the user's
+ *  event handlers. */
+export interface RootProps extends WidgetEvents {
     className: string;
     style?: CSSProperties;
     'data-state'?: string;
@@ -39,10 +41,13 @@ export function installTheme(sheet: StyleSheet): () => void {
 }
 
 /** Computes the class, style and `data-state` of a widget's root: `h-<type>` (and `h-<other>` for
- *  each other type in `types`), the classes from its `style`, then its `className` and `class`. */
-export function useWidgetStyle(types: string | readonly string[], p: WidgetProps, states?: readonly string[])
-    : RootProps {
+ *  each other type in `types`), the classes from its `style`, then its `className` and `class`.
+ *  Adds the event handlers in `p` except `ownEvents`, which the widget calls itself, such as a
+ *  Draggable's `onClick`. */
+export function useWidgetStyle(types: string | readonly string[], p: WidgetProps, states?: readonly string[],
+    ownEvents?: readonly (keyof WidgetEvents)[]): RootProps {
     installSheetsOnce();
+    handleLongPressesOnce();
     const typeClasses = typeof types === 'string' ? 'h-' + types : types.map(type => 'h-' + type).join(' ');
     let style: CSSProperties | undefined, styleClasses = '';
     if (p.style) {
@@ -54,10 +59,31 @@ export function useWidgetStyle(types: string | readonly string[], p: WidgetProps
         }
     }
     return {
+        ...pickWidgetEvents(p, ownEvents),
         className: joinClasses(typeClasses, styleClasses, getClassNames(p)),
         style,
         'data-state': states?.length ? states.join(' ') : undefined,
     };
+}
+
+/** Merges an element's props as spreading them in order would, except that all handlers of an
+ *  event (props named `on...`) run, in order. Pass the user's props (such as `p.htmlDiv` and the
+ *  root's), then the widget's own handlers, which thus run after the user's. */
+export function mergeProps<A extends object, B extends object, C extends object = object>(a: A | undefined, b: B,
+    c?: C): A & B & C {
+    const merged: Record<string, unknown> = { ...a };
+    for (const source of [b, c]) {
+        for (const [name, value] of Object.entries(source ?? {})) {
+            const earlier = merged[name];
+            merged[name] = typeof earlier === 'function' && typeof value === 'function' && name.startsWith('on')
+                ? (...args: unknown[]) => {
+                    earlier(...args);
+                    value(...args);
+                }
+                : value;
+        }
+    }
+    return merged as A & B & C;
 }
 
 /** Joins class names, skipping empty ones. */

@@ -9,6 +9,7 @@ import type {
     ChoiceEditorProps, FieldFrameProps, LabelPlacement, NumberEditorProps, StringEditorProps, TooltipMode,
     UntypedEditorProps,
 } from './contracts.js';
+import { pickWidgetEvents } from './events.js';
 import { runInAction } from './reactivity.js';
 import { getClassNames } from './styling.js';
 import { getNodeText } from './text.js';
@@ -56,10 +57,12 @@ export function useField(p: UntypedEditorProps, ownError?: Message): FieldState 
              labelPlacement, labelText: getNodeText(p.label) || undefined, tooltipMode, message, states };
 }
 
-/** Gets the props of `m.Field` for an editor of the given type. */
+/** Gets the props of `m.Field` for an editor of the given type, including the editor's event
+ *  handlers, which go on the frame (the editor's root). */
 export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: FieldState)
     : Omit<FieldFrameProps, 'children'> {
     return {
+        ...pickWidgetEvents(p),
         type, className: getClassNames(p), style: p.style, label: p.label, tooltip: p.tooltip, atStart: p.atStart,
         atEnd: p.atEnd, labelPlacement: field.labelPlacement, tooltipMode: field.tooltipMode,
         message: field.message, states: field.states, controlId: field.controlId,

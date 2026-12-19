@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from 'react';
 
 import { useOverlay } from './overlays.js';
 import { placePopover } from './placePopover.js';
-import { useWidgetStyle } from './styling.js';
+import { mergeProps, useWidgetStyle } from './styling.js';
 
 export { getAnchorRect } from '@holders/core/react';
 
@@ -46,7 +46,7 @@ function OpenPopup(p: FullPopupProps) {
         };
     }, []);
     return (
-        <div {...p.htmlDiv} {...root} id={p.id} ref={mergeRefs(ref, p.htmlDiv?.ref)}
+        <div {...mergeProps(p.htmlDiv, root)} id={p.id} ref={mergeRefs(ref, p.htmlDiv?.ref)}
              popover={hasPopoverApi() ? 'manual' : undefined}>
             {isShown && p.children}
         </div>

@@ -1,5 +1,6 @@
 import {
-    createSvgDrawing, createWebSvgDrawing, type SvgHitNode, type SvgHitSurface, type SvgProps, type SvgShapeProps,
+    createSvgDrawing, createWebSvgDrawing, getViewBoxMatrix, type SvgHitNode, type SvgHitSurface, type SvgProps,
+    type SvgShapeProps,
 } from '@holders/core/react';
 import { createContext, useContext, useImperativeHandle, useRef, type ReactNode, type RefObject } from 'react';
 import { Platform, type HostInstance } from 'react-native';
@@ -37,7 +38,11 @@ export function useDrawing(handle: SvgProps['ref']) {
                              pointerEvents: pointerEvents === 'none' ? 'none' : undefined },
                 };
             }
-        }, child => shapes.get(child));
+        }, child => shapes.get(child), () => {
+            // getBoundingClientRect is in root-view coordinates, as are touches' clientX and pageX
+            const svg = ref.current, rect = svg?.root?.getBoundingClientRect();
+            return svg && rect ? getViewBoxMatrix(rect, svg.props.viewBox, svg.props.preserveAspectRatio) : null;
+        });
     }, [shapes, web]);
     return {
         ref,

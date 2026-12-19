@@ -5,7 +5,7 @@ import {
 } from '@holders/core/react';
 import { useId, useRef, type KeyboardEvent } from 'react';
 
-import { partClass, useWidgetStyle } from './styling.js';
+import { partClass, mergeProps, useWidgetStyle } from './styling.js';
 
 /** An `m.TabStrip` followed by the `c.TabPanels` of its tabs, in an element with the class
  *  `h-Tabs` and, if `vertical`, the state `vertical` (which puts the strip on the left). */
@@ -13,7 +13,7 @@ export const Tabs = reactive(function Tabs(p: FullTabsProps) {
     const idPrefix = useId();
     const root = useWidgetStyle('Tabs', p, p.vertical ? ['vertical'] : undefined);
     return (
-        <div {...p.htmlDiv} {...root} id={p.id}>
+        <div {...mergeProps(p.htmlDiv, root)} id={p.id}>
             <m.TabStrip tabs={p.tabs} selected={p.selected} vertical={p.vertical} onClose={p.onClose}
                         idPrefix={idPrefix}/>
             <c.TabPanels tabs={p.tabs} selected={p.selected} keepMounted={p.keepMounted} idPrefix={idPrefix}/>

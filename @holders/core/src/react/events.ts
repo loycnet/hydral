@@ -1,0 +1,143 @@
+// Head-neutral input events. Their names and fields are a subset of the DOM's, so that the HTML
+// head hands the browser's events to handlers unchanged, while other heads build them from their
+// platform's events. Every widget accepts these handlers on its root (`WidgetProps`), and SVG
+// shapes accept the pointer handlers. A head that cannot deliver an event never calls its handler;
+// docs/widgets.md lists what each head delivers.
+
+/** Fields of every widget event. */
+export interface WidgetEvent {
+    /** Skips the handlers of enclosing widgets (in the capture phase, also those of the target). */
+    stopPropagation(): void;
+    /** Cancels the event's default action, such as the browser's context menu or the hover that
+     *  an unhandled long press shows (see `onContextMenu`). It does not stop the widget's own
+     *  handling of the event, which runs after the user's handlers on the widget's root. */
+    preventDefault(): void;
+    readonly defaultPrevented: boolean;
+}
+
+/** The modifier keys held during an event; all false on a touch screen without a keyboard. */
+export interface ModifierKeys {
+    readonly shiftKey: boolean;
+    readonly ctrlKey: boolean;
+    readonly altKey: boolean;
+    readonly metaKey: boolean;
+}
+
+/** The pointer capture operations of the element whose handler is running (`currentTarget`).
+ *  While an element has captured a pointer, that pointer's events go to it, even after the
+ *  pointer leaves it. */
+export interface PointerCaptureTarget {
+    setPointerCapture(pointerId: number): void;
+    releasePointerCapture(pointerId: number): void;
+    hasPointerCapture(pointerId: number): boolean;
+}
+
+/** A click, a context menu request or a wheel turn. Coordinates are in layout pixels: client
+ *  coordinates from the top left of the viewport (the root view, outside browsers) and page
+ *  coordinates from the top left of the document (equal to client coordinates outside browsers). */
+export interface WidgetMouseEvent extends WidgetEvent, ModifierKeys {
+    readonly clientX: number;
+    readonly clientY: number;
+    readonly pageX: number;
+    readonly pageY: number;
+    /** The button that changed: 0 is the main button (or a touch), 1 the middle and 2 the right. */
+    readonly button: number;
+    /** The buttons held, as bits: 1 is the main button (or a touch), 2 the right, 4 the middle. */
+    readonly buttons: number;
+    readonly currentTarget: PointerCaptureTarget;
+}
+
+/** An event of one pointer: a mouse, a pen or a finger. */
+export interface WidgetPointerEvent extends WidgetMouseEvent {
+    readonly pointerId: number;
+    /** 'mouse', 'pen' or 'touch'. */
+    readonly pointerType: string;
+}
+
+export interface WidgetWheelEvent extends WidgetMouseEvent {
+    readonly deltaX: number;
+    readonly deltaY: number;
+    /** The unit of the deltas: 0 for pixels, 1 for lines, 2 for pages. */
+    readonly deltaMode: number;
+}
+
+export interface WidgetKeyEvent extends WidgetEvent, ModifierKeys {
+    /** The key's meaning, as in `KeyboardEvent.key`: 'a', 'A', 'Enter', 'ArrowLeft'... */
+    readonly key: string;
+    /** The physical key, as in `KeyboardEvent.code`: 'KeyA', 'Enter', 'ArrowLeft'... */
+    readonly code: string;
+    /** True when the key is held down long enough to repeat. */
+    readonly repeat: boolean;
+}
+
+export type WidgetFocusEvent = WidgetEvent;
+
+/** Pointer events that bubble, and so have capture-phase variants. */
+interface BubblingPointerHandlers {
+    onPointerDown?(event: WidgetPointerEvent): void;
+    onPointerMove?(event: WidgetPointerEvent): void;
+    onPointerUp?(event: WidgetPointerEvent): void;
+    /** The platform took the pointer away, as when a scroll view scrolls instead. */
+    onPointerCancel?(event: WidgetPointerEvent): void;
+    /** The pointer moved onto the element or one of its descendants (see `onPointerEnter`). */
+    onPointerOver?(event: WidgetPointerEvent): void;
+    onPointerOut?(event: WidgetPointerEvent): void;
+    onClick?(event: WidgetMouseEvent): void;
+    /** A right click, or a long press on a touch screen. If no handler calls `preventDefault()`
+     *  for a long press, the element under the finger gets hover events (`onPointerOver`,
+     *  `onPointerEnter`) until the finger lifts, so that hovering works on touch screens. */
+    onContextMenu?(event: WidgetMouseEvent): void;
+    onWheel?(event: WidgetWheelEvent): void;
+}
+
+interface BubblingKeyHandlers {
+    onKeyDown?(event: WidgetKeyEvent): void;
+    onKeyUp?(event: WidgetKeyEvent): void;
+}
+
+/** Focus events bubble, as `focusin` and `focusout` do in the DOM: a widget's handlers see the
+ *  focus enter and leave any of its parts. */
+interface BubblingFocusHandlers {
+    onFocus?(event: WidgetFocusEvent): void;
+    onBlur?(event: WidgetFocusEvent): void;
+}
+
+/** Adds the capture-phase variant `onXCapture` of each handler `onX`. Capture-phase handlers run
+ *  from the outermost element inward, before the bubbling handlers run from the target outward. */
+type WithCapture<T> = T & { [K in keyof T as `${K & string}Capture`]: T[K] };
+
+/** Handlers of pointer events. */
+export type PointerHandlers = WithCapture<BubblingPointerHandlers> & {
+    /** The pointer moved onto the element; unlike `onPointerOver`, does not bubble. */
+    onPointerEnter?(event: WidgetPointerEvent): void;
+    onPointerLeave?(event: WidgetPointerEvent): void;
+};
+export type KeyHandlers = WithCapture<BubblingKeyHandlers>;
+export type FocusHandlers = WithCapture<BubblingFocusHandlers>;
+
+/** The event handlers of every widget's root. */
+export type WidgetEvents = PointerHandlers & KeyHandlers & FocusHandlers;
+
+/** How long a touch must stay down, in milliseconds, to be a long press (see `onContextMenu`). */
+export const longPressMs = 500;
+/** How far, in layout pixels, a touch may move and still be a tap or a long press. */
+export const tapSlop = 10;
+
+const bubblingNames = ['onPointerDown', 'onPointerMove', 'onPointerUp', 'onPointerCancel', 'onPointerOver',
+    'onPointerOut', 'onClick', 'onContextMenu', 'onWheel', 'onKeyDown', 'onKeyUp', 'onFocus', 'onBlur'] as const;
+
+/** The names of the props in `WidgetEvents`. */
+export const widgetEventNames: ReadonlySet<string> = new Set<keyof WidgetEvents>([
+    ...bubblingNames, ...bubblingNames.map(name => `${name}Capture` as const), 'onPointerEnter', 'onPointerLeave',
+]);
+
+/** Gets the event handlers among a widget's props, leaving out those in `except`, such as an
+ *  `onClick` that the widget calls itself. Returns undefined if there are none. */
+export function pickWidgetEvents(p: object, except?: readonly (keyof WidgetEvents)[]): WidgetEvents | undefined {
+    let events: Record<string, unknown> | undefined;
+    for (const [name, handler] of Object.entries(p)) {
+        if (handler && widgetEventNames.has(name) && !except?.includes(name as keyof WidgetEvents))
+            (events ??= {})[name] = handler;
+    }
+    return events;
+}

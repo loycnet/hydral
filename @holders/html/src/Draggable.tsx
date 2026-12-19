@@ -1,7 +1,7 @@
 import { reactive, useDragging, type FullDraggableProps } from '@holders/core/react';
-import { useEffect, useRef, type PointerEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 
-import { useWidgetStyle } from './styling.js';
+import { mergeProps, useWidgetStyle } from './styling.js';
 
 /** A `<div>` that the pointer drags to change `xValue` and `yValue`. It captures the pointer
  *  while its button is down, and Escape cancels a drag, restoring the values. Its states are
@@ -13,41 +13,35 @@ export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
     const pointer = useRef<{ element: HTMLDivElement; id: number } | undefined>(undefined);
     const removeEscapeListener = useRef<() => void>(undefined);
     useEffect(() => () => removeEscapeListener.current?.(), []);
-    const root = useWidgetStyle('Draggable', p, dragging.states);
+    const root = useWidgetStyle('Draggable', p, dragging.states, ['onClick']);
     const html = p.htmlDiv;
     return (
-        <div tabIndex={p.keyStep === undefined ? undefined : 0} {...html} {...root} id={p.id}
-             style={html?.style ? { ...html.style, ...root.style } : root.style}
-             onPointerDown={e => {
-                 html?.onPointerDown?.(e);
-                 if (e.button === 0 && !pointer.current)
-                     startDrag(e);
-             }}
-             onPointerMove={e => {
-                 html?.onPointerMove?.(e);
-                 if (e.pointerId === pointer.current?.id)
-                     dragging.move(e.clientX, e.clientY);
-             }}
-             onPointerUp={e => {
-                 html?.onPointerUp?.(e);
-                 if (e.pointerId === pointer.current?.id)
-                     stopDrag();
-             }}
-             onPointerCancel={e => {
-                 html?.onPointerCancel?.(e);
-                 if (e.pointerId === pointer.current?.id)
-                     stopDrag(true);
-             }}
-             onLostPointerCapture={e => {
-                 html?.onLostPointerCapture?.(e);
-                 if (e.pointerId === pointer.current?.id)
-                     stopDrag(true);
-             }}
-             onKeyDown={e => {
-                 html?.onKeyDown?.(e);
-                 if (dragging.onKey(e.key))
-                     e.preventDefault();
-             }}>
+        <div tabIndex={p.keyStep === undefined ? undefined : 0} {...mergeProps(html, root, {
+                 onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+                     if (e.button === 0 && !pointer.current)
+                         startDrag(e);
+                 },
+                 onPointerMove: (e: PointerEvent) => {
+                     if (e.pointerId === pointer.current?.id)
+                         dragging.move(e.clientX, e.clientY);
+                 },
+                 onPointerUp: (e: PointerEvent) => {
+                     if (e.pointerId === pointer.current?.id)
+                         stopDrag();
+                 },
+                 onPointerCancel: (e: PointerEvent) => {
+                     if (e.pointerId === pointer.current?.id)
+                         stopDrag(true);
+                 },
+                 onLostPointerCapture: (e: PointerEvent) => {
+                     if (e.pointerId === pointer.current?.id)
+                         stopDrag(true);
+                 },
+                 onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+                     if (dragging.onKey(e.key))
+                         e.preventDefault();
+                 },
+             })} id={p.id} style={html?.style ? { ...html.style, ...root.style } : root.style}>
             {p.children}
         </div>
     );
@@ -64,7 +58,7 @@ export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
         dragging.start(e.clientX, e.clientY);
         // Escape works even if the Draggable cannot have the keyboard focus. The listener captures
         // the event, so that Escape cancels the drag before closing, say, a dialog.
-        const onKeyDown = (event: KeyboardEvent) => {
+        const onKeyDown = (event: globalThis.KeyboardEvent) => {
             if (event.key === 'Escape' && dragging.onKey(event.key)) {
                 event.preventDefault();
                 event.stopPropagation();

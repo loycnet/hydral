@@ -119,18 +119,31 @@ describe('T35 native menus, modals and tabs', () => {
         expect([runs, screen.queryByRole('menu')]).toEqual([['delete'], null]);
     });
 
-    test('ContextMenu shows its menu after a long press, while the widgets inside still get presses', () => {
-        vi.useFakeTimers();
+    test('ContextMenu shows its menu on a context menu request unless the user\'s handler prevents it, '
+        + 'while the widgets inside still get presses', () => {
         const presses: string[] = [];
-        render(<m.ContextMenu items={[{ label: 'Rename' }]}>
-            <m.Span>Tank 7</m.Span>
-            <m.Button onClick={() => presses.push('go')}>Go</m.Button>
-        </m.ContextMenu>);
+        const { rerender } = render(<Menu prevent/>);
         fireEvent.click(screen.getByRole('button', { name: 'Go' }));
         expect([presses, screen.queryByRole('menu')]).toEqual([['go'], null]);
-        fireEvent.touchStart(screen.getByText('Tank 7'), { touches: [{ pageX: 50, pageY: 60 }] });
-        act(() => vi.advanceTimersByTime(1000));
+        // On the web, the browser sends the request; on devices, a long press does (events.test.tsx)
+        fireEvent.contextMenu(screen.getByText('Tank 7'), { clientX: 50, clientY: 60 });
+        expect([presses, screen.queryByRole('menu')]).toEqual([['go', 'context'], null]);
+        rerender(<Menu prevent={false}/>);
+        fireEvent.contextMenu(screen.getByText('Tank 7'), { clientX: 50, clientY: 60 });
         expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeTruthy();
+
+        function Menu({ prevent }: { prevent: boolean }) {
+            return (
+                <m.ContextMenu items={[{ label: 'Rename' }]} onContextMenu={e => {
+                    presses.push('context');
+                    if (prevent)
+                        e.preventDefault();
+                }}>
+                    <m.Span>Tank 7</m.Span>
+                    <m.Button onClick={() => presses.push('go')}>Go</m.Button>
+                </m.ContextMenu>
+            );
+        }
     });
 
     test('Tabs show the selected tab\'s panel; a press selects a tab; the close button calls onClose', () => {

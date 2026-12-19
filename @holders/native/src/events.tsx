@@ -1,0 +1,487 @@
+import {
+    longPressMs, pickWidgetEvents, tapSlop, type PointerCaptureTarget, type WidgetEvents,
+    type WidgetKeyEvent, type WidgetMouseEvent, type WidgetPointerEvent,
+} from '@holders/core/react';
+import { useRef } from 'react';
+import {
+    Platform, type GestureResponderEvent, type KeyDownEvent, type NativeSyntheticEvent, type PointerEvent,
+    type ViewProps,
+} from 'react-native';
+
+// How the React Native head delivers the widget events of the core (`WidgetEvents`). React Native
+// sends no pointer events unless the app turns them on, so by default the head makes them from its
+// touch events, which bubble from the touched view through its ancestors and have capture-phase
+// variants, as DOM events do. Each touch records its path: the roots (and SVG elements) with
+// handlers that its touchstart passed through. Along that path the head emulates the events that
+// touches lack: a click for a tap, and for a long press a context menu request, or hover until the
+// finger lifts if no handler prevents the request's default. After `setW3CPointerEvents(true)`,
+// pointer events come from React Native's own W3C pointer events instead, and only the long
+// presses of touches are emulated.
+
+let isW3C = false;
+
+/** Tells the head that the app turned on React Native's W3C pointer events (on Android with
+ *  `ReactFeatureFlags.dispatchPointerEvents = true`, on iOS with `RCTSetDispatchW3CPointerEvents(YES)`),
+ *  so that widgets get real pointer events, including a mouse's or pen's hover and buttons, instead
+ *  of events made from touches. Call it before rendering widgets. */
+export function setW3CPointerEvents(enabled: boolean): void {
+    isW3C = enabled;
+}
+
+/** A widget root or SVG element with handlers: one step in the path of a touch. */
+export interface EventEntry {
+    events: WidgetEvents;
+    readonly capture: PointerCaptureTarget;
+    /** For an inner entry, the root whose View delivers its touches, once one has. */
+    root?: EventEntry;
+}
+
+/** The entries inside a root that a touch can target, such as the shapes of a drawing: `find`
+ *  returns the target's entry and its ancestors inside the root, innermost first. A root with
+ *  inner entries always handles touches. */
+export interface InnerEntries {
+    find(target: unknown): readonly EventEntry[];
+}
+
+/** Makes the View props that deliver the event handlers in `p` (except `ownEvents`, which the
+ *  widget calls itself, such as a Button's `onClick`), and those of `inner` entries. */
+export function useWidgetEvents(p: WidgetEvents, ownEvents?: readonly (keyof WidgetEvents)[], inner?: InnerEntries)
+    : ViewProps {
+    const ref = useRef<{ entry: EventEntry; props: Record<string, unknown> }>(undefined);
+    ref.current ??= makeEntryProps(inner);
+    const { entry, props } = ref.current;
+    entry.events = pickWidgetEvents(p, ownEvents) ?? {};
+    return Platform.OS === 'web' ? toViewProps({ ...entry.events }) : pickViewProps(entry.events, props, inner);
+}
+
+/** Makes an entry for an element inside a root, such as an SVG shape (see `InnerEntries`). */
+export function makeEntry(): EventEntry {
+    const entry: EventEntry = {
+        events: {},
+        capture: {
+            setPointerCapture(id) {
+                const gesture = gestures.get(id);
+                if (gesture)
+                    gesture.captor = entry;
+            },
+            releasePointerCapture(id) {
+                const gesture = gestures.get(id);
+                if (gesture?.captor === entry)
+                    gesture.captor = undefined;
+            },
+            hasPointerCapture: id => gestures.get(id)?.captor === entry,
+        },
+    };
+    return entry;
+}
+
+/** Merges View props as spreading them in order would, except that all handlers of an event (props
+ *  named `on...`) run, in order, returning the last one's result. Pass the user's props (such as
+ *  `p.nativeView` and those of `useWidgetEvents`), then the widget's own handlers. */
+export function mergeViewProps<A extends object, B extends object, C extends object = object>(a: A | undefined,
+    b: B, c?: C): A & B & C {
+    const merged: Record<string, unknown> = { ...a };
+    for (const source of [b, c]) {
+        for (const [name, value] of Object.entries(source ?? {})) {
+            const earlier = merged[name];
+            merged[name] = typeof earlier === 'function' && typeof value === 'function' && name.startsWith('on')
+                ? (...args: unknown[]) => {
+                    earlier(...args);
+                    return value(...args);
+                }
+                : value;
+        }
+    }
+    return merged as A & B & C;
+}
+
+/** Whether a touch is down or just lifted (its click not yet dispatched): then the head's touch
+ *  emulation (or React Native's W3C click) delivers clicks, so a widget that calls `onClick` from
+ *  a Pressable's `onPress` should leave it to them, calling it only for activations without a
+ *  touch, such as a screen reader's double tap. */
+export function isTouchInProgress(): boolean {
+    return gestures.size > 0;
+}
+
+/** Makes a click event for a widget that calls `onClick` itself, such as a Button from `onPress`. */
+export function makeClickEvent(e?: GestureResponderEvent): WidgetMouseEvent {
+    const at = e?.nativeEvent ?? { pageX: 0, pageY: 0 };
+    return new EmulatedEvent(-1, at, 0, 0, 'touch', e);
+}
+
+type PointerKind = 'Down' | 'Move' | 'Up' | 'Cancel';
+const pointerKinds: readonly PointerKind[] = ['Down', 'Move', 'Up', 'Cancel'];
+const touchNames = { Down: 'Start', Move: 'Move', Up: 'End', Cancel: 'Cancel' } as const;
+/** Handlers that React Native's W3C pointer events serve directly, besides down, move, up and cancel. */
+const w3cOtherNames = ['onClick', 'onClickCapture', 'onPointerOver', 'onPointerOverCapture', 'onPointerOut',
+    'onPointerOutCapture', 'onPointerEnter', 'onPointerLeave'] as const;
+const w3cNames: readonly string[] = [
+    ...pointerKinds.flatMap(kind => [`onPointer${kind}`, `onPointer${kind}Capture`]), ...w3cOtherNames,
+];
+type W3CName = `onPointer${PointerKind}${'' | 'Capture'}` | typeof w3cOtherNames[number];
+/** Handlers that make an entry take part in touches. */
+const touchHandlerNames = new Set<string>([...w3cNames, 'onContextMenu', 'onContextMenuCapture']);
+const otherNames = ['onFocus', 'onFocusCapture', 'onBlur', 'onBlurCapture', 'onKeyDown', 'onKeyDownCapture', 'onKeyUp',
+    'onKeyUpCapture'];
+
+interface Point {
+    pageX: number;
+    pageY: number;
+}
+type Touch = Point & { identifier: number };
+
+/** A touch in progress (or a W3C touch pointer, for its long press). */
+interface Gesture {
+    pointerId: number;
+    /** The touchstart's native event, which identifies the gesture while it is being dispatched. */
+    startEvent: object;
+    start: Point;
+    last: Point;
+    /** The entries with handlers that the touchstart passed through, outermost first. */
+    path: EventEntry[];
+    /** The native event being dispatched and the widget event made from it, which every handler of
+     *  that native event shares, as in the DOM. */
+    dispatching?: { native: object; kind: PointerKind; event: EmulatedEvent };
+    moved: boolean;
+    longPressed: boolean;
+    hovering: boolean;
+    finishing: boolean;
+    captor?: EventEntry;
+    timer?: ReturnType<typeof setTimeout>;
+}
+
+const gestures = new Map<number, Gesture>();
+
+/** A pointer event made by the head, with currentTarget set for each handler. */
+class EmulatedEvent implements WidgetPointerEvent {
+    readonly clientX: number;
+    readonly clientY: number;
+    readonly pageX: number;
+    readonly pageY: number;
+    readonly shiftKey = false;
+    readonly ctrlKey = false;
+    readonly altKey = false;
+    readonly metaKey = false;
+    defaultPrevented = false;
+    isStopped = false;
+    currentTarget: PointerCaptureTarget = noCapture;
+
+    constructor(readonly pointerId: number, at: Point, readonly button: number, readonly buttons: number,
+        readonly pointerType: string, private readonly native?: { stopPropagation(): void }) {
+        this.clientX = this.pageX = at.pageX;
+        this.clientY = this.pageY = at.pageY;
+    }
+    stopPropagation() {
+        this.isStopped = true;
+        this.native?.stopPropagation();
+    }
+    preventDefault() {
+        this.defaultPrevented = true;
+    }
+}
+
+const noCapture: PointerCaptureTarget = {
+    setPointerCapture() {},
+    releasePointerCapture() {},
+    hasPointerCapture: () => false,
+};
+
+function makeEntryProps(inner: InnerEntries | undefined) {
+    const entry = makeEntry();
+    const props: Record<string, unknown> = {
+        // Pointer capture claims the touch from other responders, including native scroll views
+        onMoveShouldSetResponderCapture: () => isCaptor(entry),
+        onResponderGrant: () => true,
+        onResponderTerminationRequest: () => !isCaptor(entry),
+        onFocus: wrapBasic(entry, 'onFocus'), onFocusCapture: wrapBasic(entry, 'onFocusCapture'),
+        onBlur: wrapBasic(entry, 'onBlur'), onBlurCapture: wrapBasic(entry, 'onBlurCapture'),
+        onKeyDown: wrapKey(entry, 'onKeyDown'), onKeyDownCapture: wrapKey(entry, 'onKeyDownCapture'),
+        onKeyUp: wrapKey(entry, 'onKeyUp'), onKeyUpCapture: wrapKey(entry, 'onKeyUpCapture'),
+    };
+    for (const kind of pointerKinds) {
+        for (const isCapture of [false, true]) {
+            const suffix = isCapture ? 'Capture' : '';
+            props[`onTouch${touchNames[kind]}${suffix}`] = (e: GestureResponderEvent) =>
+                onTouch(entry, inner, e, kind, isCapture);
+            props[`onPointer${kind}${suffix}`] = (e: PointerEvent) =>
+                onW3CPointer(entry, inner, e, `onPointer${kind}${suffix}`, isCapture);
+        }
+    }
+    for (const name of w3cOtherNames) {
+        // Enter and leave do not bubble, so they never reach inner entries
+        props[name] = (e: PointerEvent) =>
+            onW3CPointer(entry, name === 'onPointerEnter' || name === 'onPointerLeave' ? undefined : inner, e, name,
+                         name.endsWith('Capture'));
+    }
+    return { entry, props };
+}
+
+/** Picks the props that `events` (and `inner`) need. */
+function pickViewProps(events: WidgetEvents, props: Record<string, unknown>, inner: InnerEntries | undefined)
+    : ViewProps {
+    const picked: Record<string, unknown> = {};
+    const names = Object.keys(events);
+    for (const name of otherNames) {
+        if (names.includes(name))
+            picked[name] = props[name];
+    }
+    if (inner || names.some(name => touchHandlerNames.has(name))) {
+        // Touches always come as touch events. W3C pointer events are added for every pointer.
+        for (const name of Object.keys(props)) {
+            if (name.startsWith('onTouch') || name.startsWith('onResponder') || name.startsWith('onMoveShould'))
+                picked[name] = props[name];
+        }
+        if (isW3C) {
+            // A root with inner entries cannot tell which handlers they have before they render
+            for (const name of w3cNames) {
+                if (inner || names.includes(name))
+                    picked[name] = props[name];
+            }
+        }
+    }
+    return toViewProps(picked);
+}
+
+// The handlers take events of the core's types, which the browser's events (on the web) and the
+// head's wrappers satisfy, rather than React Native's types.
+function toViewProps(props: Record<string, unknown>): ViewProps {
+    return props;
+}
+
+/** Delivers a touch event's changed touches as pointer events to `entry` and its inner entries. In
+ *  W3C mode it only tracks touches for their long presses, since pointer events come separately. */
+function onTouch(entry: EventEntry, inner: InnerEntries | undefined, e: GestureResponderEvent, kind: PointerKind,
+    isCapture: boolean) {
+    const native = e.nativeEvent;
+    const touches: readonly Touch[] = native.changedTouches?.length ? native.changedTouches : [native];
+    for (const touch of touches) {
+        const gesture = kind === 'Down' ? startGesture(touch, native) : gestures.get(touch.identifier);
+        if (gesture) {
+            updateGesture(gesture, touch, kind);
+            const steps = [...inner?.find(e.target) ?? [], entry];
+            if (isCapture)
+                steps.reverse();
+            const event = getSharedEvent(gesture, e, kind);
+            const name = `onPointer${kind}${isCapture ? 'Capture' : ''}` as const;
+            for (const step of steps) {
+                if (step !== entry)
+                    step.root = entry;
+                // The capture phase reaches every entry of the path first, outermost first
+                if (isCapture && kind === 'Down' && !gesture.path.includes(step))
+                    gesture.path.push(step);
+                if (!isW3C && !event.isStopped && !isBelowCaptor(gesture, step)) {
+                    event.currentTarget = step.capture;
+                    step.events[name]?.(event);
+                }
+            }
+            if (kind === 'Up' || kind === 'Cancel')
+                finishGestureSoon(gesture, kind === 'Cancel');
+        }
+    }
+}
+
+/** Delivers one of React Native's W3C pointer events to `entry`, and first (or, in the capture
+ *  phase, after it) to the inner entries of its target. */
+function onW3CPointer(entry: EventEntry, inner: InnerEntries | undefined, e: PointerEvent, name: W3CName,
+    isCapture: boolean) {
+    const event = wrapW3C(e), id = event.pointerId;
+    // A long press of a touch was a context menu request, not a click
+    if (!(isClickAfterLongPress && (name === 'onClick' || name === 'onClickCapture'))) {
+        // An inner entry that captured the pointer gets its events, wherever the pointer is
+        const captor = w3cCaptors.get(id);
+        const steps = [...captor?.root === entry ? [captor] : inner?.find(e.target) ?? [], entry];
+        if (isCapture)
+            steps.reverse();
+        const root = event.currentTarget;
+        for (const step of steps) {
+            if (!event.isStopped) {
+                event.currentTarget = step === entry ? root : getInnerCapture(step, entry, root);
+                step.events[name]?.(event);
+            }
+        }
+        if (name === 'onPointerUp' || name === 'onPointerCancel')
+            w3cCaptors.delete(id);
+    }
+}
+
+/** The inner entries that captured W3C pointers. Their root's host holds the native capture, so
+ *  that React Native keeps sending it the pointer's events. */
+const w3cCaptors = new Map<number, EventEntry>();
+/** Set by a long press and cleared by the next touch, so that the W3C click after it is skipped. */
+let isClickAfterLongPress = false;
+
+function getInnerCapture(step: EventEntry, root: EventEntry, host: PointerCaptureTarget): PointerCaptureTarget {
+    return {
+        setPointerCapture(id) {
+            host.setPointerCapture(id);
+            step.root = root;
+            w3cCaptors.set(id, step);
+        },
+        releasePointerCapture(id) {
+            if (w3cCaptors.get(id) === step) {
+                w3cCaptors.delete(id);
+                host.releasePointerCapture(id);
+            }
+        },
+        hasPointerCapture: id => w3cCaptors.get(id) === step,
+    };
+}
+
+function startGesture(touch: Touch, startEvent: object): Gesture {
+    let gesture = gestures.get(touch.identifier);
+    if (gesture?.startEvent !== startEvent) {
+        if (gesture)
+            clearTimeout(gesture.timer);
+        const at = { pageX: touch.pageX, pageY: touch.pageY };
+        isClickAfterLongPress = false;
+        const started: Gesture = gesture = {
+            pointerId: touch.identifier, startEvent, start: at, last: at, path: [],
+            moved: false, longPressed: false, hovering: false, finishing: false,
+        };
+        started.timer = setTimeout(() => pressLong(started), longPressMs);
+        gestures.set(touch.identifier, started);
+    }
+    return gesture;
+}
+
+function updateGesture(gesture: Gesture, touch: Touch, kind: PointerKind) {
+    gesture.last = { pageX: touch.pageX, pageY: touch.pageY };
+    if (kind !== 'Down' && !gesture.moved
+        && Math.hypot(touch.pageX - gesture.start.pageX, touch.pageY - gesture.start.pageY) > tapSlop) {
+        gesture.moved = true;
+        clearTimeout(gesture.timer);
+    }
+}
+
+function getSharedEvent(gesture: Gesture, e: GestureResponderEvent, kind: PointerKind): EmulatedEvent {
+    const current = gesture.dispatching;
+    if (current?.native === e.nativeEvent && current.kind === kind)
+        return current.event;
+    const buttons = kind === 'Up' || kind === 'Cancel' ? 0 : 1;
+    // Every root's touch handlers share this event, whose isStopped skips the later handlers. The
+    // native event goes on, so that the roots it reaches still join the touch's path.
+    const event = new EmulatedEvent(gesture.pointerId, gesture.last, 0, buttons, 'touch');
+    gesture.dispatching = { native: e.nativeEvent, kind, event };
+    return event;
+}
+
+/** Whether `entry` is inside the element that captured the gesture's pointer, so that it misses
+ *  the pointer's events, which go to the captor. */
+function isBelowCaptor(gesture: Gesture, entry: EventEntry) {
+    const captor = gesture.captor;
+    return !!captor && captor !== entry && gesture.path.indexOf(entry) > gesture.path.indexOf(captor);
+}
+
+/** Whether `entry`, or an inner entry whose touches it delivers, has captured a touch. */
+function isCaptor(entry: EventEntry) {
+    for (const gesture of gestures.values()) {
+        if (gesture.captor === entry || gesture.captor?.root === entry)
+            return true;
+    }
+    return false;
+}
+
+/** Ends a gesture after the native event that ended it has reached every handler: clicks for a
+ *  tap, and ends hover. */
+function finishGestureSoon(gesture: Gesture, cancelled: boolean) {
+    if (!gesture.finishing) {
+        gesture.finishing = true;
+        clearTimeout(gesture.timer);
+        void Promise.resolve().then(() => {
+            if (gestures.get(gesture.pointerId) === gesture)
+                gestures.delete(gesture.pointerId);
+            if (gesture.hovering) {
+                dispatchAlongPath(gesture, 'onPointerOut', 0, 0);
+                for (const entry of [...gesture.path].reverse())
+                    entry.events.onPointerLeave?.(makePathEvent(gesture, entry, 0));
+            } else if (!cancelled && !gesture.moved && !gesture.longPressed && !isW3C)
+                dispatchAlongPath(gesture, 'onClick', 0, 0);
+        });
+    }
+}
+
+/** A long press asks for a context menu, as a right click (`button` 2) does; if no handler
+ *  prevents that, the path hovers until the finger lifts. */
+function pressLong(gesture: Gesture) {
+    if (!gesture.finishing && !gesture.moved) {
+        gesture.longPressed = isClickAfterLongPress = true;
+        if (!dispatchAlongPath(gesture, 'onContextMenu', 2, 2).defaultPrevented) {
+            gesture.hovering = true;
+            dispatchAlongPath(gesture, 'onPointerOver', 0, 1);
+            for (const entry of gesture.path)
+                entry.events.onPointerEnter?.(makePathEvent(gesture, entry, 1));
+        }
+    }
+}
+
+type PathEventName = 'onClick' | 'onContextMenu' | 'onPointerOver' | 'onPointerOut';
+
+/** Runs the capture-phase handlers along the path, outermost first, then the others, innermost
+ *  first, until a handler stops propagation. */
+function dispatchAlongPath(gesture: Gesture, name: PathEventName, button: number, buttons: number): EmulatedEvent {
+    const event = new EmulatedEvent(gesture.pointerId, gesture.last, button, buttons, 'touch');
+    const steps = gesture.path.filter(entry => !isBelowCaptor(gesture, entry));
+    const calls = [...steps.map(entry => [entry, `${name}Capture`] as const),
+        ...[...steps].reverse().map(entry => [entry, name] as const)];
+    for (const [entry, handler] of calls) {
+        if (!event.isStopped) {
+            event.currentTarget = entry.capture;
+            entry.events[handler]?.(event);
+        }
+    }
+    return event;
+}
+
+function makePathEvent(gesture: Gesture, entry: EventEntry, buttons: number) {
+    const event = new EmulatedEvent(gesture.pointerId, gesture.last, 0, buttons, 'touch');
+    event.currentTarget = entry.capture;
+    return event;
+}
+
+/** Wraps a W3C pointer event of React Native, whose fields are in `nativeEvent`. */
+function wrapW3C(e: PointerEvent)
+    : Omit<WidgetPointerEvent, 'currentTarget'> & BasicEvent & { currentTarget: PointerCaptureTarget } {
+    const n = e.nativeEvent, target = e.currentTarget;
+    return {
+        ...wrapBasicEvent(e), clientX: n.clientX, clientY: n.clientY, pageX: n.pageX, pageY: n.pageY,
+        button: n.button, buttons: n.buttons, shiftKey: n.shiftKey, ctrlKey: n.ctrlKey, altKey: n.altKey,
+        metaKey: n.metaKey, pointerId: n.pointerId, pointerType: n.pointerType,
+        currentTarget: typeof target === 'object' && 'setPointerCapture' in target ? target : noCapture,
+    };
+}
+
+function wrapBasic(entry: EventEntry, name: 'onFocus' | 'onFocusCapture' | 'onBlur' | 'onBlurCapture') {
+    return (e: NativeSyntheticEvent<unknown>) => entry.events[name]?.(wrapBasicEvent(e));
+}
+
+function wrapKey(entry: EventEntry, name: 'onKeyDown' | 'onKeyDownCapture' | 'onKeyUp' | 'onKeyUpCapture') {
+    return (e: KeyDownEvent) => {
+        const { key, code, shiftKey, ctrlKey, altKey, metaKey } = e.nativeEvent;
+        const event: WidgetKeyEvent = {
+            ...wrapBasicEvent(e), key, code, shiftKey, ctrlKey, altKey, metaKey, repeat: false,
+        };
+        entry.events[name]?.(event);
+    };
+}
+
+interface BasicEvent {
+    stopPropagation(): void;
+    preventDefault(): void;
+    defaultPrevented: boolean;
+    isStopped: boolean;
+}
+
+function wrapBasicEvent(e: NativeSyntheticEvent<unknown>): BasicEvent {
+    return {
+        stopPropagation() {
+            this.isStopped = true;
+            e.stopPropagation();
+        },
+        isStopped: false,
+        preventDefault() {
+            this.defaultPrevented = true;
+            e.preventDefault();
+        },
+        defaultPrevented: !!e.defaultPrevented,
+    };
+}

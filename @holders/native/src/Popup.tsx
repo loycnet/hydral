@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 import { useWidgetStyle } from './styling.js';
+import { mergeViewProps, useWidgetEvents } from './events.js';
 
 /** Content shown next to its anchor while `open` holds true, in a transparent Modal, which is
  *  React Native's way to draw above everything else. A press outside it or Android's back button
@@ -38,13 +39,14 @@ function OpenPopup(p: FullPopupProps) {
     // exceed that limit by a fraction of a pixel, which would make it seem not to fit below its anchor
     const limit = Math.min(Math.max(0, window.height - 16),
                            typeof root.view.maxHeight === 'number' ? root.view.maxHeight : Infinity);
+    const events = useWidgetEvents(p);
     const placement = size && placePopup(anchor, { width: size.width, height: Math.min(size.height, limit) }, window,
                                          { beside: p.beside });
     return (
         <View style={StyleSheet.absoluteFill}>
             <Pressable style={StyleSheet.absoluteFill} importantForAccessibility="no"
                        onPress={() => p.open.set(false)}/>
-            <View {...p.nativeView} nativeID={p.id}
+            <View {...mergeViewProps(p.nativeView, events)} nativeID={p.id}
                   style={[root.view, {
                       position: 'absolute', left: placement?.left ?? 0, top: placement?.top ?? 0,
                       maxHeight: Math.min(placement?.maxHeight ?? limit, limit),
@@ -67,8 +69,10 @@ export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
     const [open, setOpen] = useState(false);
     const anchor = useRef<HostInstance>(null);
     const bubble = root.part('bubble');
+    const events = useWidgetEvents(p);
     return (
-        <Pressable ref={anchor} nativeID={p.id} role="button" aria-label={t('More information')} style={root.view}
+        <Pressable {...events} ref={anchor} nativeID={p.id} role="button" aria-label={t('More information')}
+                   style={root.view}
                    onPress={() => setOpen(true)}>
             <Text style={root.font}>i</Text>
             {root.provideToView(

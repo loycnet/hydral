@@ -1,6 +1,7 @@
 import type { JSXElementConstructor, ReactElement, ReactNode, Ref } from 'react';
 
 import type { WidgetProps } from './contracts.js';
+import type { PointerHandlers } from './events.js';
 import type { SvgGradient } from './svgGradients.js';
 import type { DrawingHandle } from './svgHitTesting.js';
 
@@ -20,41 +21,7 @@ type Endpoints = { x1?: SvgLength; y1?: SvgLength; x2?: SvgLength; y2?: SvgLengt
 /** A color, a reference such as `url(#water)`, or an inline gradient. */
 export type SvgPaint = string | SvgGradient;
 
-/** A click or tap. Coordinates are relative to the document or native root, in layout pixels. */
-export interface SvgClickEvent {
-    readonly pageX: number;
-    readonly pageY: number;
-    /** Skip the remaining handlers on enclosing groups and the surface. */
-    stopPropagation(): void;
-}
-
-/** The pointer capture operations on the shape, group or surface handling the event. */
-export interface DrawingPointerTarget {
-    setPointerCapture(pointerId: number): void;
-    releasePointerCapture(pointerId: number): void;
-    hasPointerCapture(pointerId: number): boolean;
-}
-
-/** A browser pointer or a touch tracked by the Native responder. */
-export interface DrawingPointerEvent extends SvgClickEvent {
-    readonly pointerId: number;
-    readonly pointerType: string;
-    /** The browser's button index (0 for the primary button); native touch events omit it. */
-    readonly button?: number;
-    readonly currentTarget: DrawingPointerTarget;
-}
-
-/** Pointer handlers bubble from the hit shape or the element holding capture. */
-export interface DrawingEvents {
-    onPointerDown?(event: DrawingPointerEvent): void;
-    onPointerMove?(event: DrawingPointerEvent): void;
-    onPointerUp?(event: DrawingPointerEvent): void;
-    onPointerCancel?(event: DrawingPointerEvent): void;
-    /** Called on click or tap, starting at the hit element and bubbling up to the surface. */
-    onClick?(event: SvgClickEvent): void;
-}
-
-interface Paint extends DrawingEvents {
+interface Paint extends PointerHandlers {
     color?: string;
     fill?: SvgPaint;
     fillOpacity?: SvgLength;

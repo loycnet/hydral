@@ -1,12 +1,14 @@
 import {
     c, getMenuKeyAction, m, mergeRefs, reactive, runMenuCommand, useHeldState, type FullContextMenuProps,
     type FullMenuButtonProps, type FullMenuProps, type MenuCommand, type MenuKeyAction, type PopupAnchor,
+    type WidgetMouseEvent,
 } from '@holders/core/react';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, type HostInstance, type KeyDownEvent } from 'react-native';
 
 import { getStates, useFocused, usePressed } from './Button.js';
 import { getStyleExtending, PartText, PartView, usePart, useWidgetStyle } from './styling.js';
+import { mergeViewProps, useWidgetEvents } from './events.js';
 
 /** A popup menu. Inside its `c.Popup` is a ScrollView (the root, with the type `Menu` and the
  *  role `menu`) whose parts are `separator` and `item` (with the states `disabled`, `checked`,
@@ -46,6 +48,14 @@ export const MenuButton = reactive(function MenuButton(p: FullMenuButtonProps) {
 export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps) {
     const at = useHeldState<PopupAnchor>();
     const root = useWidgetStyle('ContextMenu', p);
+    // The user's onContextMenu runs first and can keep the menu closed, as in the HTML head
+    const events = useWidgetEvents({ ...p, onContextMenu: (e: WidgetMouseEvent) => {
+        p.onContextMenu?.(e);
+        if (!e.defaultPrevented) {
+            e.preventDefault(); // no hover instead
+            at.set({ x: e.pageX, y: e.pageY });
+        }
+    } });
     const open = {
         get: () => at.get() !== undefined,
         set(isOpen: boolean) {
@@ -54,12 +64,7 @@ export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps
         },
     };
     return (
-        <Pressable {...p.nativePressable} nativeID={p.id} style={root.view} accessible={false} focusable={false}
-                   onLongPress={e => {
-                       p.nativePressable?.onLongPress?.(e);
-                       if (!e.defaultPrevented)
-                           at.set({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY });
-                   }}>
+        <Pressable {...mergeViewProps(p.nativePressable, events)} nativeID={p.id} style={root.view} accessible={false} focusable={false}>
             {root.provideToView(p.children)}
             <m.Menu open={open} anchor={at.get()} items={p.items}/>
         </Pressable>
@@ -85,6 +90,7 @@ function MenuPopup(p: MenuListProps) {
 /** The items of an open menu, and the submenu of one of them. */
 const MenuList = reactive(function MenuList(p: MenuListProps) {
     const root = useWidgetStyle('Menu', p);
+    const events = useWidgetEvents(p);
     const itemElements = useRef<Array<HostInstance | null>>([]);
     const [submenu, setSubmenu] = useState<{ index: number; autoFocus: boolean }>();
     const submenuOpen = {
@@ -101,7 +107,7 @@ const MenuList = reactive(function MenuList(p: MenuListProps) {
             perform(getMenuKeyAction(p.items, -1, 'Home', p.isSubmenu));
     }, [p.autoFocus]);
     return (
-        <ScrollView nativeID={p.id} role="menu" style={root.view} keyboardShouldPersistTaps="handled">
+        <ScrollView {...events} nativeID={p.id} role="menu" style={root.view} keyboardShouldPersistTaps="handled">
             {root.provideToView(p.items.map((item, i) => item === '-'
                 ? <PartView key={i} part="separator" role="separator"/>
                 : <Fragment key={i}>

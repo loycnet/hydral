@@ -5,6 +5,7 @@ import type { Holder, HolderGet } from '../holders.js';
 import type { Unit } from '../units.js';
 import type { Message } from '../validation.js';
 import type { ButtonColor } from './buttonColors.js';
+import type { WidgetEvents } from './events.js';
 
 // Props of the widgets that every head provides. They are defined by the type of data a widget
 // edits, not by how it looks, so that e.g. a Slider and a NumberBox take the same props.
@@ -18,8 +19,8 @@ export type LabelPlacement = 'left' | 'top' | 'border' | 'none';
 /** How a widget shows its `tooltip`: in an InfoTip after the widget, or as a plain `title`. */
 export type TooltipMode = 'infotip' | 'title';
 
-/** Props of every widget. */
-export interface WidgetProps {
+/** Props of every widget. Its event handlers go on the widget's root element. */
+export interface WidgetProps extends WidgetEvents {
     /** Classes added to the widget's root, after its default classes. */
     className?: string;
     /** More classes, after those of `className`, for code written as HTML (see `getClassNames`). */
@@ -123,7 +124,6 @@ export interface ChoiceEditorProps<T> extends EditorProps<T> {
 
 export interface ButtonProps extends WidgetProps {
     children?: ReactNode;
-    onClick?(): void;
     disabled?: boolean;
     tooltip?: ReactNode;
     tooltipMode?: TooltipMode;

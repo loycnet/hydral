@@ -48,6 +48,50 @@ mobxReactivityAdapter, makeTranslator(widgetTranslations, language))`.
   defining its props type. Another head offers a compatible widget by importing that props type
   (types only) and registering its own implementation. Neutral code checks that the entry exists.
 
+## Events
+
+Every widget takes the handlers of `WidgetEvents` (in `events.ts`) on its root, and SVG shapes
+take the pointer handlers. Their names, fields and order are the DOM's, so that the HTML head
+passes the browser's events through unchanged:
+
+- Pointers: `onPointerDown`, `onPointerMove`, `onPointerUp`, `onPointerCancel`, `onPointerOver`,
+  `onPointerOut`, `onPointerEnter`, `onPointerLeave`, `onClick`, `onContextMenu` and `onWheel`.
+  The event (`WidgetPointerEvent`, `WidgetMouseEvent`, `WidgetWheelEvent`) has client and page
+  coordinates, `button`, `buttons`, the modifier keys, `pointerId`, `pointerType` and a
+  `currentTarget` with the pointer capture methods.
+- Keys: `onKeyDown` and `onKeyUp` (`key`, `code`, `repeat` and the modifier keys).
+- Focus: `onFocus` and `onBlur`, which bubble, as `focusin` and `focusout` do: an editor's
+  handlers see its control get and lose the focus.
+
+Every bubbling event also has a capture-phase handler, such as `onPointerDownCapture`. Capture
+handlers run from the outermost widget inward, then bubbling handlers from the target outward;
+`stopPropagation()` skips the rest. An editor's handlers go on its frame (`m.Field`). Where a
+widget handles an event itself, the user's handler runs first; `preventDefault()` cancels only
+platform defaults, such as the browser's context menu. Some widgets keep a semantic handler under
+the same name: a Draggable's `onClick` takes no event and is called only for a press that did not
+drag, and `MenuButton` has no `onClick`.
+
+**Long press.** On a touch screen, a long press (`longPressMs`, 500 ms, moving at most `tapSlop`,
+10 layout pixels) is a context menu request in both heads: `onContextMenu` runs with `button` 2,
+and the press is not also a click. In the React Native head, if no handler calls
+`preventDefault()`, the pressed element and its ancestors get `onPointerOver` and `onPointerEnter`
+instead, and `onPointerOut` and `onPointerLeave` when the finger lifts, so that hover effects work
+on touch screens. Browsers already send those hover events whenever a finger touches an element,
+so the HTML head adds only the context menu request, which Safari on iOS does not send
+(`longPress.ts`).
+
+**What each head delivers.** A head that cannot deliver an event never calls its handler:
+
+| Events | HTML head | React Native head |
+|---|---|---|
+| Pointer down, move, up, cancel; click | yes | yes, from touches |
+| Hover (over, out, enter, leave) | yes (for a touch, while the finger is down) | after an unprevented long press; from a mouse or pen only with W3C pointer events (see The React Native head) |
+| Context menu | yes (right click; long press) | from a long press |
+| Wheel | yes | never |
+| `button`, `buttons`, modifier keys | yes | 0, 1 and false for touches |
+| Keys | yes | only on Android with the experimental flag `enableKeyEvents` |
+| Focus and blur | yes | yes |
+
 ## SVG drawings
 
 `m.Svg` is a widget with the usual `className`, `class`, `style` and `id`. Inside the surface,
@@ -129,15 +173,14 @@ Keep explicit IDs unique across the page, including repeated instances of a draw
 
 ### Clicks and taps
 
-The browser or `react-native-svg` decides which shape was hit. Its `onClick(event: SvgClickEvent)`
-handler runs first, followed by handlers on enclosing groups and the surface. Call
-`event.stopPropagation()` to skip the remaining handlers. React Native selects one responder
-for a press, so the Native head forwards the event to the enclosing handlers.
+Shapes, groups and the surface take the pointer handlers of every widget (see Events). The
+browser or `react-native-svg` decides which shape was hit; its handlers run first, then those of
+enclosing groups and the surface, then those of enclosing widgets. A handler can also take no
+arguments, as in the tank example.
 
-`event.pageX` and `event.pageY` are layout coordinates measured from the top left of the
-document on the web or the root view on Native. They stay in that coordinate system even
-when you scale the drawing with a `viewBox` or transform a group. A handler can still take
-no arguments, as in the tank example.
+`event.clientX` and `event.clientY` stay in layout pixels even when a `viewBox` or a transform
+scales the drawing. To get a point in the viewBox, invert the drawing's screen matrix (see Point
+queries).
 
 ### Point queries
 
@@ -188,32 +231,24 @@ the clip's bounding rectangle for text, so a curved clip can leave a hittable co
 On Android, `react-native-svg` can also return the original bounds when the clip misses the
 entire label or group.
 
-### Pointer events and capture
+### Pointer capture
 
-Shapes, groups and the surface accept `onPointerDown`, `onPointerMove`, `onPointerUp` and
-`onPointerCancel`. Each receives a `DrawingPointerEvent` with `pageX`, `pageY`, `pointerId`,
-`pointerType`, `currentTarget` and `stopPropagation()`. Capture keeps sending moves to the
-element that started a drag, even after the pointer leaves its bounds.
+Capture keeps sending a pointer's events to the element that captured it, even after the pointer
+leaves its bounds, as in the DOM:
 
 ```tsx
 <s.Circle r={10}
     onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
     onPointerMove={e => {
         if (e.currentTarget.hasPointerCapture(e.pointerId))
-            dragTo(e.pageX, e.pageY);
+            dragTo(drawing.current!.getScreenCTM()!.inverse().transformPoint({ x: e.clientX, y: e.clientY }));
     }}
     onPointerUp={e => e.currentTarget.releasePointerCapture(e.pointerId)}
     onPointerCancel={() => cancelDrag()}/>
 ```
 
-Browsers use standard pointer capture. For touch dragging on the web, set
-`style={{ touchAction: 'none' }}` on `m.Svg` if the browser should leave scrolling to the drawing.
-Native follows the initiating touch until responder release or termination. It reports
-`pointerType="touch"`, with no hover or independent multitouch streams. Capture asks other
-JavaScript responders to leave the touch alone. Releasing capture returns dispatch to the
-original responder. An OS interruption or native scroll view can still cancel a drag.
-On Native, a gesture with pointer handlers also counts as a click if it ends normally and
-stays within 10 layout pixels of its starting point.
+For touch dragging on the web, set `style={{ touchAction: 'none' }}` on `m.Svg` if the browser
+should leave scrolling to the drawing.
 
 #### API decisions
 
@@ -387,6 +422,20 @@ build it as any React Native app (e.g. `npx react-native run-android` in `demo/`
   `enableKeyEvents`, and even then Android's focus navigation also handles the arrow keys. A
   ComboBox reads keys from its TextInput's `onKeyPress`, which on Android gets only the soft
   keyboard's keys, so a hardware keyboard's arrows do not move its cursor.
+- **Widget events** (`events.tsx`): pointer events come from React Native's touch events, which
+  bubble from the touched View and have capture-phase handlers, as DOM events do; every View gets
+  them by default, unlike the responder, which only one View holds. Each touch records the roots
+  with handlers that its touchstart passes through, and the head emulates clicks, long presses and
+  hover along that path. A drawing's surface finds the touched shape by `event.target` and
+  dispatches to it and its groups first. Pointer capture claims the touch from other responders
+  and from native scroll views. Several touches that move at once share one React Native event,
+  so `stopPropagation()` for one stops them all. An app can turn on React Native's own W3C pointer
+  events, which also report a mouse's or pen's hover and buttons: on Android, set
+  `ReactFeatureFlags.dispatchPointerEvents = true` (`com.facebook.react.config`) in
+  `MainApplication.onCreate()` before React Native loads; on iOS, call
+  `RCTSetDispatchW3CPointerEvents(YES)` (untested); then call `setW3CPointerEvents(true)` from
+  `@holders/native` before rendering. Long presses of touches are still emulated, and SVG shapes
+  get no enter and leave events in that mode.
 - **Popup** is a transparent `Modal` (React Native's way to draw above everything else) with a
   backdrop that closes it when pressed; Android's back button closes it too. It measures its
   anchor when it opens and when the window changes size, and places itself with `placePopup`

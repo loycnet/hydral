@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useWidgetStyle } from './styling.js';
+import { isTouchInProgress, makeClickEvent, mergeViewProps, useWidgetEvents } from './events.js';
 
 /** A push button, colored by its `color` set (see `getButtonStyle`), with the states `pressed`,
  *  `primary` and `disabled`. Bare text among its children goes in a <Text> with the button's text
@@ -13,9 +14,16 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     const [pressed, pressEvents] = usePressed();
     const root = useWidgetStyle('Button', { ...p, style: getButtonStyle(p) },
                                 getStates({ pressed, primary: p.primary, disabled: p.disabled }));
+    // A touch's click comes along its path, which lets handlers stop it or capture it; onPress
+    // also serves screen readers and keyboards, whose activations come without a touch
+    const events = useWidgetEvents(p);
     return (
-        <Pressable {...p.nativePressable} {...pressEvents} nativeID={p.id} role="button" style={root.view}
-                   disabled={p.disabled} aria-disabled={p.disabled} onPress={() => p.onClick?.()}>
+        <Pressable {...mergeViewProps(p.nativePressable, events, pressEvents)} nativeID={p.id} role="button"
+                   style={root.view} disabled={p.disabled} aria-disabled={p.disabled}
+                   onPress={e => {
+                       if (!isTouchInProgress())
+                           p.onClick?.(makeClickEvent(e));
+                   }}>
             {root.provideToView(p.children)}
         </Pressable>
     );
@@ -34,7 +42,8 @@ export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
 /** A run of text, as a <Text>. */
 export const Span = reactive(function Span(p: FullSpanProps) {
     const root = useWidgetStyle('Span', p);
-    return <Text {...root.lines} {...p.nativeText} nativeID={p.id} style={root.text}>
+    const events = useWidgetEvents(p);
+    return <Text {...root.lines} {...mergeViewProps(p.nativeText, events)} nativeID={p.id} style={root.text}>
         {root.provideToText(p.children)}
     </Text>;
 });
@@ -54,8 +63,9 @@ export function getStates(states: Record<string, boolean | undefined>): string[]
 function renderFlex(type: string, p: FullFlexProps) {
     const style = useMemo(() => p.gap === undefined ? p.style : { ...p.style, gap: p.gap }, [p.style, p.gap]);
     const root = useWidgetStyle(type, { ...p, style });
+    const events = useWidgetEvents(p);
     return (
-        <View {...p.nativeView} nativeID={p.id} style={root.view}>
+        <View {...mergeViewProps(p.nativeView, events)} nativeID={p.id} style={root.view}>
             {root.provideToView(p.children)}
         </View>
     );

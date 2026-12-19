@@ -1,8 +1,8 @@
 import { m, mergeRefs, reactive, type FullModalProps } from '@holders/core/react';
-import { useId, useRef } from 'react';
+import { useId, useRef, type MouseEvent, type SyntheticEvent } from 'react';
 
 import { useOverlay } from './overlays.js';
-import { partClass, useWidgetStyle } from './styling.js';
+import { partClass, mergeProps, useWidgetStyle } from './styling.js';
 
 /** A modal dialog: a `<dialog>` shown with `showModal()`, which keeps the focus inside it and
  *  makes the rest of the page inert (where `showModal` is missing, as in jsdom, it is merely
@@ -24,24 +24,21 @@ function OpenModal(p: FullModalProps) {
         // The dialog's padding is in its parts, so a click whose target is the dialog itself is on
         // the backdrop. It counts if the mouse was pressed there too, unlike one that ends a text
         // selection.
-        <dialog {...p.htmlDialog} {...root} id={p.id} ref={mergeRefs(ref, p.htmlDialog?.ref)}
-                aria-labelledby={hasTitle ? titleId : undefined}
-                onCancel={e => {
-                    p.htmlDialog?.onCancel?.(e);
-                    if (!e.defaultPrevented)
-                        close();
-                    e.preventDefault();
-                }}
-                onMouseDown={e => {
-                    p.htmlDialog?.onMouseDown?.(e);
-                    isPressOnBackdrop.current = !e.defaultPrevented && e.target === e.currentTarget;
-                }}
-                onClick={e => {
-                    p.htmlDialog?.onClick?.(e);
-                    if (!e.defaultPrevented && p.closeOnBackdropClick && isPressOnBackdrop.current
-                        && e.target === e.currentTarget)
-                        close();
-                }}>
+        <dialog {...mergeProps(p.htmlDialog, root, {
+                    onCancel: (e: SyntheticEvent) => {
+                        if (!e.defaultPrevented)
+                            close();
+                        e.preventDefault();
+                    },
+                    onMouseDown: (e: MouseEvent) => {
+                        isPressOnBackdrop.current = !e.defaultPrevented && e.target === e.currentTarget;
+                    },
+                    onClick: (e: MouseEvent) => {
+                        if (!e.defaultPrevented && p.closeOnBackdropClick && isPressOnBackdrop.current
+                            && e.target === e.currentTarget)
+                            close();
+                    },
+                })} id={p.id} ref={mergeRefs(ref, p.htmlDialog?.ref)} aria-labelledby={hasTitle ? titleId : undefined}>
             {isShown && <>
                 {hasTitle && <div className={partClass('title')} id={titleId}>{p.title}</div>}
                 <div className={partClass('content')}>{p.children}</div>

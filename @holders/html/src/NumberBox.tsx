@@ -2,10 +2,10 @@ import {
     getStepsForKey, m, reactive, StepperDrawing, useField, useNumberEditing, type FullStepperButtonsProps,
     type NumberBoxProps, type SliderProps,
 } from '@holders/core/react';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
-import { partClass, useWidgetStyle } from './styling.js';
+import { mergeProps, partClass, useWidgetStyle } from './styling.js';
 import { getTextEvents, renderUnit } from './TextBox.js';
 
 /** A text box for numbers. Arrow keys step the value, and so does an `m.StepperButtons` after the
@@ -43,18 +43,19 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
             span.current?.focus();
     }, []);
     return (
-        <span {...root} ref={span} id={c?.id ?? p.id} {...controlAttributes}
+        <span {...mergeProps(root, {
+                  onKeyDown: (e: KeyboardEvent) => {
+                      const steps = isFocusable ? getStepsForKey(e.key) : 0;
+                      if (steps) {
+                          p.stepBy(steps);
+                          e.preventDefault();
+                      }
+                  },
+              })} ref={span} id={c?.id ?? p.id} {...controlAttributes}
               onMouseDown={e => {
                   e.preventDefault();
                   if (isFocusable)
                       e.currentTarget.focus();
-              }}
-              onKeyDown={e => {
-                  const steps = isFocusable ? getStepsForKey(e.key) : 0;
-                  if (steps) {
-                      p.stepBy(steps);
-                      e.preventDefault();
-                  }
               }}>
             <StepperDrawing stepBy={p.stepBy} disabled={p.disabled}/>
         </span>

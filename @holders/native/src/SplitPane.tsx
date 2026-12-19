@@ -6,6 +6,7 @@ import { View } from 'react-native';
 
 import { getLength, useLayoutSizes } from './measuring.js';
 import { PartView, useWidgetStyle } from './styling.js';
+import { useWidgetEvents } from './events.js';
 
 /** Two panes and a separator between them. The panes are parts named `pane`, with the class of
  *  their side (`left`, `right`, `top` or `bottom`) and the classes and style of their side's
@@ -28,6 +29,7 @@ export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
     const root = useWidgetStyle('SplitPane', p, [horizontal ? 'horizontal' : 'vertical',
                                                  ...overlap?.overlapping ? ['overlapping'] : []]);
     const separator = p.inSeparator;
+    const events = useWidgetEvents(p);
     const content = <>
         {renderPane(0)}
         <m.Draggable {...separator} className={joinClasses('separator', separator?.className)}
@@ -46,7 +48,9 @@ export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
         {renderPane(1)}
     </>;
     return p.noContainer && !overlap ? content
-        : <View nativeID={p.id} style={root.view} onLayout={onLayoutOf(0)}>{root.provideToView(content)}</View>;
+        : <View {...events} nativeID={p.id} style={root.view} onLayout={onLayoutOf(0)}>
+            {root.provideToView(content)}
+        </View>;
 
     // A touch on a pane brings it to the top, without taking the touch from the widgets in it
     function renderPane(i: PaneIndex) {

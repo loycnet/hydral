@@ -3,7 +3,7 @@ import {
 } from '@holders/core/react';
 import { useContext } from 'react';
 
-import { useWidgetStyle } from './styling.js';
+import { mergeProps, useWidgetStyle } from './styling.js';
 
 /** A push button, colored by its `color` set (see `getButtonStyle`). A `primary` button has the
  *  state `primary`. Its tooltip is an InfoTip after the button, or its `title`. */
@@ -14,12 +14,8 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     const root = useWidgetStyle('Button', { ...p, style: getButtonStyle(p) }, states);
     const tooltipIsTitle = tooltipMode === 'title' && typeof p.tooltip === 'string';
     const button =
-        <button type="button" {...p.htmlButton} {...root} id={p.id} disabled={p.disabled} autoFocus={p.autoFocus}
-                title={tooltipIsTitle ? String(p.tooltip) : p.htmlButton?.title}
-                onClick={e => {
-                    p.htmlButton?.onClick?.(e);
-                    p.onClick?.();
-                }}>
+        <button type="button" {...mergeProps(p.htmlButton, root)} id={p.id} disabled={p.disabled} autoFocus={p.autoFocus}
+                title={tooltipIsTitle ? String(p.tooltip) : p.htmlButton?.title}>
             {p.children}
         </button>;
     return p.tooltip === undefined || tooltipIsTitle ? button : <>{button}<m.InfoTip>{p.tooltip}</m.InfoTip></>;
@@ -45,7 +41,7 @@ function renderFlex(type: string, p: FullFlexProps) {
     const root = useWidgetStyle(type, p);
     const gap = typeof p.gap === 'number' ? `${p.gap}px` : p.gap;
     return (
-        <div {...p.htmlDiv} {...root} id={p.id} style={gap === undefined ? root.style : { ...root.style, gap }}>
+        <div {...mergeProps(p.htmlDiv, root)} id={p.id} style={gap === undefined ? root.style : { ...root.style, gap }}>
             {p.children}
         </div>
     );
