@@ -49,7 +49,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
             if (target !== undefined && Math.abs(position.current[axis] - target) >= 1)
                 scrollView(axis, target);
         }
-    }, [wanted.x, wanted.y, content.width, content.height]);
+    }, [wanted.x, wanted.y, content.width, content.height, view.width, view.height]);
     const hidesIndicators = arePlatformScrollBarsHidden(p);
     const root = useWidgetStyle('Scroller', p, getScrollerStates(p));
     const [scrollsX, scrollsY] = [p.direction !== 'vertical', p.direction !== 'horizontal'];

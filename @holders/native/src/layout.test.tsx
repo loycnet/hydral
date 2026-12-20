@@ -225,6 +225,19 @@ describe('T53 React Native layout widgets and Slider', () => {
         expect([content.style.width, content.style.minWidth]).toEqual(['300px', '']);
     });
 
+    test('Regression_2026_12_ScrollerResize: a bottom request follows viewport height changes', () => {
+        render(<c.Scroller direction="vertical" scrollY={holdValue(Infinity)}
+                           nativeScrollView={{ testID: 'viewport' }}>
+            <m.Span>Content</m.Span>
+        </c.Scroller>);
+        const viewport = screen.getByTestId('viewport');
+        layOut(viewport, 400, 300);
+        layOutContent(screen.getByText('Content'), 400, 1000);
+        expect(viewport.scrollTop).toBe(700);
+        layOut(viewport, 400, 500);
+        expect(viewport.scrollTop).toBe(500);
+    });
+
     test('Regression_2026_12_AdornmentSpace: a narrow viewport leaves zero room past the corner', () => {
         render(<c.Scroller scrollBars="stumpy" nativeScrollView={{ testID: 'viewport' }}>
             <m.Span>Content</m.Span>
