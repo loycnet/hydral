@@ -547,3 +547,27 @@ Decided without asking (revisit if wrong):
   widget.
 - Other lowercase tags reach the underlying runtime unchanged rather than throwing, so HTML heads
   still render them; the types reject them.
+
+## 2026-12-20: `globallyReplaceElementCreation`
+
+`@holders/core/jsx` converts only the JSX of files that opt in, so elements that libraries create
+with lowercase tags still crash heads that cannot render HTML. Questions are condensed; answers
+are quoted.
+
+> **P18.** Patch React's own element creation functions, for the whole app?
+>
+> "P18 yeah that could be an option of initUi (globallyReplaceElementCreation)? What are the
+> pitfalls? So far what comes to mind is a library may rely on Being able to scan the In memory
+> object form of JSX, and If an app only uses @holders for a portion of the app Then everything
+> could go horribly wrong in the rest of it. Well, document the pitfalls in source."
+>
+> "Next: do P18 in one commit"
+
+So `UiSettings.globallyReplaceElementCreation` replaces `createElement`, `jsx`, `jsxs` and
+`jsxDEV` on the CommonJS module objects of React's modules (`jsx/global.ts`), which compiled code
+reads them from at each call; false restores them. Its doc comment lists the pitfalls. Decided
+without asking (revisit if wrong): `initUi` throws if the head renders HTML (pitfall 2), and the
+replaced `jsxDEV` ignores props that a widget lacks instead of throwing, since the app cannot fix
+a library's elements. `convertCreateElementTags` became public, so a custom import source can
+also convert its `createElement` fallback (F4 of the review of `@holders/core/jsx`).
+

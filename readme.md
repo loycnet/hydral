@@ -334,6 +334,8 @@ Most of these come from React Native, which has no browser underneath.
   HTML head renders it as `<b>`), `<m.Heading level={1}>` for `<h1>`, and containers such as
   `c.FlexCol` in place of `<div>`, or opt in to HTML-like JSX (`@holders/core/jsx`), which
   converts the JSX of your own files, but not elements made by packages or `createElement`.
+  `initUi({ globallyReplaceElementCreation: true })` converts those too, with pitfalls listed
+  in `UiSettings`.
 - **Use `c.Html` with a `fallback` for HTML-only features.** For example, a floated note becomes
   a right-aligned note under its paragraph: `<c.Html fallback={<c.FlexRow style={{ justifyContent:
   'flex-end' }}>{note}</c.FlexRow>}><div style={{ float: 'right' }}>{note}</div></c.Html>`.

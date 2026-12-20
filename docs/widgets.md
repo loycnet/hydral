@@ -398,6 +398,11 @@ accidental use of these props.
   `jsxImportSource` (see the function's comment). `@holders/core/jsx` also exports
   `createElement`, which compiled JSX calls when a `key` follows a spread (`<b {...p} key="k"/>`),
   so it must be the import source rather than `@holders/core`, which does not depend on React.
+  In heads that do not render HTML, `initUi({ globallyReplaceElementCreation: true })` goes
+  further: it replaces React's `createElement`, `jsx`, `jsxs` and `jsxDEV` for the whole app, so
+  that the same tags become widgets even where libraries create them (without checking props).
+  `UiSettings.globallyReplaceElementCreation` lists its pitfalls, such as code that inspects
+  `element.type` and code that copied React's functions before `initUi` ran.
 - **Blocks:** a container with `display: 'block'` lays out its children as a CSS block does: they
   stack, each as wide as the container, and its flex container properties (`flexDirection`,
   `alignItems`, `gap`...) have no effect. Text and `m.Span`s among its children flow together

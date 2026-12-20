@@ -10,7 +10,8 @@ import { KeyboardAvoidingView, ScrollView, StatusBar, View } from 'react-native'
 import { Benchmark } from './Benchmark';
 import { HtmlLikeSection } from './HtmlLike';
 
-initUi({ heads: nativeHead });
+// globallyReplaceElementCreation lets libraries' HTML-like elements render (see HtmlLike.tsx)
+initUi({ heads: nativeHead, globallyReplaceElementCreation: true });
 
 const liters = new Unit('L', 1000, { decimals: 1 });
 const countries = ['Argentina', 'Australia', 'Austria', 'Belgium', 'Brazil', 'Canada', 'Chile', 'China',

@@ -50,12 +50,23 @@ export type JsxProps = Record<string, unknown>;
 export type JsxFunction<Element = ReactElement> = NonNullable<JsxRuntime<Element>['jsx']>;
 /** Makes an element through a development JSX runtime, including its source location. */
 export type JsxDevFunction<Element = ReactElement> = NonNullable<JsxRuntime<Element>['jsxDEV']>;
+/** A function like `React.createElement`. */
+export type CreateElementFunction<Element = ReactElement>
+    = (type: JsxType, props?: JsxProps | null, ...children: ReactNode[]) => Element;
+
+/** Controls development-time validation in `convertJsxTagsToWidgets`. */
+export interface JsxConversionOptions {
+    /** Whether `jsxDEV` throws if a converted tag has a prop that its widget lacks
+     *  (default: true). */
+    checkProps?: boolean;
+}
 
 /** Wraps a JSX runtime, whose functions must accept React components, so that its JSX can use the
  *  lowercase tags of `JSX.IntrinsicElements`: they become widgets, such as `m.Span` for `<b>`,
  *  before `underlying` makes the elements. Other types reach `underlying` unchanged. It wraps
  *  the functions that `underlying` has; only `jsxDEV`, which development builds call, checks that
- *  the props of a converted tag are props of its widget, and throws if not.
+ *  the props of a converted tag are props of its widget, and throws if not (unless
+ *  `options.checkProps` is false).
  *
  *  `@holders/core/jsx/jsx-runtime` and `jsx-dev-runtime` wrap React's runtimes. An app whose JSX
  *  goes to another runtime, such as Emotion's, can make its own folder for `jsxImportSource`:
@@ -66,17 +77,20 @@ export type JsxDevFunction<Element = ReactElement> = NonNullable<JsxRuntime<Elem
  *      export type { JSX } from '@holders/core/jsx';
  *
  *  likewise `jsx-dev-runtime.ts` with `jsxDEV`, and an `index.ts` with `createElement` for the
- *  compiler's key-after-spread fallback. That fallback must use the same underlying runtime;
- *  the `createElement` exported here uses React.
+ *  compiler's key-after-spread fallback, which `convertCreateElementTags` can make from the
+ *  underlying runtime's (the `createElement` exported here uses React's).
  *
  *  Like React's `jsx()`, the functions take ownership of `props`, which they may change: compiled
  *  JSX makes a new object for each element. */
-export function convertJsxTagsToWidgets<Element>(underlying: JsxProductionRuntime<Element>)
-    : JsxProductionRuntime<Element>;
-export function convertJsxTagsToWidgets<Element>(underlying: JsxDevelopmentRuntime<Element>)
-    : JsxDevelopmentRuntime<Element>;
-export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>): JsxRuntime<Element>;
-export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>): JsxRuntime<Element> {
+export function convertJsxTagsToWidgets<Element>(underlying: JsxProductionRuntime<Element>,
+                                                 options?: JsxConversionOptions): JsxProductionRuntime<Element>;
+export function convertJsxTagsToWidgets<Element>(underlying: JsxDevelopmentRuntime<Element>,
+                                                 options?: JsxConversionOptions): JsxDevelopmentRuntime<Element>;
+export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>, options?: JsxConversionOptions)
+    : JsxRuntime<Element>;
+export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>,
+                                                 { checkProps = true }: JsxConversionOptions = {})
+    : JsxRuntime<Element> {
     const { jsx, jsxs, jsxDEV, Fragment } = underlying;
     const conversions = makeConversions(Fragment);
     return {
@@ -85,7 +99,7 @@ export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>
         ...jsxs && { jsxs: convertTagsFor(jsxs) },
         ...jsxDEV && {
             jsxDEV: (type, props, key, isStaticChildren, source, self) => jsxDEV(
-                typeof type === 'string' ? convertTag(type, props, true) : type,
+                typeof type === 'string' ? convertTag(type, props, checkProps) : type,
                 props, key, isStaticChildren, source, self),
         } satisfies Partial<JsxRuntime<Element>>,
     };
@@ -104,17 +118,22 @@ export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>
     }
 }
 
-/** `React.createElement`, converting the tags that `convertJsxTagsToWidgets` converts. Compiled
- *  JSX calls it instead of `jsx` when a `key` follows a spread (`<b {...p} key="k"/>`). */
-export function createElement(type: JsxType, props?: JsxProps | null, ...children: ReactNode[]): ReactElement {
-    if (typeof type === 'string') {
-        const convert = defaultConversions.get(type);
-        if (convert) {
-            props = { ...props };
-            type = convert(props);
+/** Wraps a function like `React.createElement` so that it converts the tags that
+ *  `convertJsxTagsToWidgets` converts, without changing the props object it is given. `fragment`
+ *  is the type of `<>...</>` (React's `Fragment` by default). */
+export function convertCreateElementTags<Element>(create: CreateElementFunction<Element>,
+                                                  fragment: JsxType = ReactFragment): CreateElementFunction<Element> {
+    const conversions = fragment === ReactFragment ? defaultConversions : makeConversions(fragment);
+    return (type, props, ...children) => {
+        if (typeof type === 'string') {
+            const convert = conversions.get(type);
+            if (convert) {
+                props = { ...props };
+                type = convert(props);
+            }
         }
-    }
-    return createReactElement(type, props, ...children);
+        return create(type, props, ...children);
+    };
 }
 
 /** The types of JSX in files compiled with `@holders/core/jsx`: React's, except that the lowercase
@@ -148,6 +167,10 @@ type KeyedProps<P> = P & ReactJSX.IntrinsicAttributes;
 type Conversion = (props: JsxProps) => JsxType;
 
 const defaultConversions = makeConversions(ReactFragment);
+
+/** `React.createElement`, converting the tags that `convertJsxTagsToWidgets` converts. Compiled
+ *  JSX calls it instead of `jsx` when a `key` follows a spread (`<b {...p} key="k"/>`). */
+export const createElement: CreateElementFunction = convertCreateElementTags(createReactElement);
 /** The props of `WidgetProps`, and `children`, except the events and the `aria-*` props. */
 const plainWidgetProps = new Set(['children', 'className', 'class', 'style', 'id', 'role', 'title']);
 

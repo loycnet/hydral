@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { isElementCreationReplaced, replaceElementCreation } from '../jsx/global.js';
 import { setLanguage, setTranslators, type Translator } from '../translation.js';
 import { installReactivityAdapter, type ReactivityAdapter } from './reactivity.js';
 
@@ -144,6 +145,35 @@ export interface UiSettings {
     /** The translators that `t` asks, in order, replacing those installed before (see
      *  `setTranslators`). */
     translators?: readonly Translator[];
+    /** Replaces React's `createElement`, `jsx`, `jsxs` and `jsxDEV`, for the whole app, with
+     *  functions that turn the lowercase tags of `@holders/core/jsx` (`<b>`, `<div>`, `<br/>`...)
+     *  into widgets, so that HTML-like elements work in heads that cannot render HTML even where
+     *  libraries create them; false puts React's functions back. Only for heads that do not render
+     *  HTML: `initUi` rejects an HTML head while this is enabled (see `isHtmlHead`). Unlike
+     *  `@holders/core/jsx`, it leaves unsupported props unchecked, even in development builds.
+     *  Pitfalls:
+     *
+     *  1. Code that inspects elements, such as a library that checks `element.type === 'b'`,
+     *     sees widgets instead of tags.
+     *  2. It is for apps whose UI is made of these widgets: in the HTML head, it would turn the
+     *     `<div>`s of other components into `c.Div`s. It also breaks React Native for Web, whose
+     *     `View` renders a `<div>`.
+     *  3. It reaches calls through React's CommonJS exports and default imports. Node ESM named
+     *     imports, Babel wildcard imports, destructuring and some bundlers copy the functions:
+     *     copies made before `initUi` keep the originals; copies made while enabled stay wrapped
+     *     after disabling. Read-only exports make `initUi` throw. Separate copies of React or
+     *     its JSX runtime are unaffected.
+     *  4. Elements created before `initUi` runs, such as JSX at the top level of a module, keep
+     *     their tags.
+     *  5. Every element of the app costs a type check, and each tag (including React Native's
+     *     host components, such as `'RCTView'`) a `Map` lookup.
+     *  6. React DevTools show the widgets instead of the tags.
+     *  7. Tests that turn it on must turn it off (`false`) afterwards, since React's module is
+     *     shared by the tests that run after them.
+     *  8. Only the tags of `JSX.IntrinsicElements` become widgets. Other HTML tags still cannot
+     *     render in a native head, and widgets do not reproduce DOM refs or every HTML prop,
+     *     style or event behavior. Unsupported props are passed through, not removed. */
+    globallyReplaceElementCreation?: boolean;
 }
 
 /** Sets up the widgets: puts the widgets of heads in the registries and installs a reactivity
@@ -158,7 +188,13 @@ export interface UiSettings {
  *  keep their text until they re-render. Do not destructure a registry (e.g.
  *  `const { TextBox } = e`) before `initUi()` runs, or you will capture the throwing stubs. */
 export function initUi(settings: UiSettings): void {
-    for (const head of [settings.heads ?? []].flat()) {
+    const heads = [settings.heads ?? []].flat();
+    const nextRendersHtml = heads.reduce((value, head) => head.rendersHtml ?? value, rendersHtml);
+    if ((settings.globallyReplaceElementCreation ?? isElementCreationReplaced()) && nextRendersHtml)
+        throw new Error('globallyReplaceElementCreation is only for heads that do not render HTML');
+    if (settings.globallyReplaceElementCreation !== undefined)
+        replaceElementCreation(settings.globallyReplaceElementCreation);
+    for (const head of heads) {
         Object.assign(e, head.e);
         Object.assign(c, head.c);
         Object.assign(m, head.m);
