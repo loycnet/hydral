@@ -736,12 +736,21 @@ geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
   fills the gaps between cells, unlike a CSS grid's cells), borders, `alignItems`, events. Its
   padding and borders inset its first and last cells. Style the cells with a nested rule such as
   `'& > *': { padding: 4 }`. Without columns, a grid has as many `auto` columns as its widest
-  GridRow has cells, as a table would. Unlike in CSS, `1fr` means `minmax(0, 1fr)`, so that one
-  long word cannot make the grid wider than its container. Columns are sized as in a browser (see
-  `computeGridColumns`): `auto` columns fit their content when there is room, narrow ones keep
-  their content's width when there is not, and without `fr` columns they share the leftover.
+  GridRow occupies (counting spans), or one column if it has no GridRows. Unlike in CSS, `1fr`
+  means `minmax(0, 1fr)`, so that one long word cannot make the grid wider than its container.
+  Columns are sized as in a browser (see `computeGridColumns`): `auto` columns fit their content
+  when there is room, narrow ones keep their content's width when there is not, and they share
+  any leftover after sizing `fr` columns.
+  In React Native, an `auto` minimum is 0; in HTML it can be the content's minimum width, so an
+  unbreakable word can make an `auto` column overflow instead of shrink.
   The HTML head renders a CSS grid, whose GridRows are subgrids spanning it (`display: grid;
-  grid-column: 1 / -1; grid-template-columns: subgrid`).
+  grid-column: 1 / -1; grid-template-columns: subgrid`). The React Native head lays out each
+  row as a flex row of cells as wide as their columns. To size `auto` columns, it renders their cells without a
+  width, reads their widths in a layout effect, and renders again, before the frame is painted;
+  it does that whenever the Grid renders, but not when a cell renders by itself, after which its
+  column keeps its width. It reads a cell's span from the cell's own `style` prop only, and
+  narrows a span wider than the grid to the grid's width (HTML adds columns). Values set
+  through variables are not rewritten for HTML, so write `minmax(0, 1fr)` in a variable.
 - **Draggable** changes `xValue`/`yValue` by the distance dragged times `xPerPixel`/`yPerPixel`.
   `hasMovedEnough` delays the drag (releasing before then calls `onClick`), Escape cancels a drag
   and restores the values, and with `keyStep` it is focusable and arrow keys move it.

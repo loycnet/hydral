@@ -69,6 +69,7 @@ export default function App() {
                 <OverlaysDemo/>
                 <ListsSection/>
                 <HtmlLikeSection/>
+                <TableSection/>
                 <m.Span style={{ fontSize: 18, fontWeight: 700 }}>Layout</m.Span>
                 <e.Slider label="Level" value={level} step={5} unit="%"/>
                 <LevelGauge level={level.get()} setLevel={value => level.set(value)}/>
@@ -88,6 +89,37 @@ export default function App() {
         </ScrollView>
         </KeyboardAvoidingView>
         </MessageBoxProvider>
+    );
+}
+
+const tanks = [
+    { name: 'Tank 7', level: '81%', notes: 'Inlet valve sticks; check it before the next fill' },
+    { name: 'Tank 12', level: '9%', notes: 'Empty' },
+    { name: 'Overflow basin', level: '45%', notes: 'Cleaned on Monday' },
+];
+
+/** A table made of c.Grid: the auto columns fit their content, and the 1fr column takes the rest
+ *  and wraps. Rows style their cells with '& > *'. */
+function TableSection() {
+    const row = { borderBottom: '1px solid #ccd5e0', '& > *': { padding: 6 } };
+    return (
+        <c.FlexCol gap={6}>
+            <m.Span style={{ fontSize: 18, fontWeight: 700 }}>Table</m.Span>
+            <c.Grid columns="auto auto 1fr" style={{ border: '1px solid #99a5b5' }}>
+                <c.GridRow style={{ ...row, backgroundColor: '#dde6f0', '& > *': { padding: 6, fontWeight: 700 } }}>
+                    <m.Span>Tank</m.Span><m.Span>Level</m.Span><m.Span>Notes</m.Span>
+                </c.GridRow>
+                {tanks.map(tank =>
+                    <c.GridRow key={tank.name} style={row}>
+                        <m.Span>{tank.name}</m.Span><m.Span>{tank.level}</m.Span><m.Span>{tank.notes}</m.Span>
+                    </c.GridRow>)}
+                <c.GridRow style={{ '& > *': { padding: 6 } }}>
+                    <m.Span style={{ gridColumn: 'span 3', fontStyle: 'italic' }}>
+                        3 tanks, in a cell that spans 3 columns
+                    </m.Span>
+                </c.GridRow>
+            </c.Grid>
+        </c.FlexCol>
     );
 }
 

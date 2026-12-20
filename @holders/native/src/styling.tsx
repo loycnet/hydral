@@ -232,10 +232,11 @@ function makeStyledPart(node: StyledNode, computed: ComputedStyle): StyledPart {
 
 /** Turns the layout and box properties of a computed style into a React Native View style,
  *  leaving out values that match React Native's defaults. A block (`display: 'block'`) ignores
- *  the flex container properties, as in CSS, so that it is a column whose children stretch. */
+ *  the flex container properties, as in CSS, so that it is a column whose children stretch, and so
+ *  does a grid, which lays out its cells itself. */
 export function toViewStyle(c: ComputedStyle): ViewStyle {
     const style: Record<string, unknown> = {};
-    const ignored = c.display === 'block' ? flexContainerProperties : undefined;
+    const ignored = c.display === 'block' || c.display === 'grid' ? flexContainerProperties : undefined;
     for (const name of viewProperties) {
         const value = c[name];
         if (value !== undefined && !ignored?.has(name) && !isSameValue(value, initialStyle[name]))

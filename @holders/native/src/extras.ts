@@ -21,6 +21,8 @@ declare module '@holders/core/react' {
     interface ButtonExtras { nativePressable?: PressableProps & { ref?: Ref<HostInstance> } }
     interface FlexExtras { nativeView?: ViewProps }
     interface DivExtras { nativeView?: ViewProps }
+    interface GridExtras { nativeView?: ViewProps }
+    interface GridRowExtras { nativeView?: ViewProps }
     interface SpanExtras { nativeText?: TextProps }
     interface HeadingExtras { nativeText?: TextProps }
     interface PopupExtras { nativeView?: ViewProps }

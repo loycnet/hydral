@@ -16,7 +16,9 @@ describe('T80 placing the cells of a grid', () => {
     });
 
     test('placeGridCells starts a new row when a cell\'s span does not fit', () => {
-        const nodes = getGridChildren(<>a<Cell style={{ gridColumn: 'span 2' }}/>b<Cell style={{ gridColumn: 'span 9' }}/></>);
+        const nodes = getGridChildren(<>
+            a<Cell style={{ gridColumn: 'span 2' }}/>b<Cell style={{ gridColumn: 'span 9' }}/>
+        </>);
         expect(placeGridCells(nodes, 3).map(row => row.map(({ column, span }) => [column, span])))
             .toEqual([[[0, 1], [1, 2]], [[0, 1]], [[0, 3]]]);
     });

@@ -48,6 +48,7 @@ export const defaultSheet: StyleSheet = {
     ...Platform.OS === 'ios' ? { 'Span.code': { fontFamily: 'Menlo' } } : {},
     'FlexRow, FlexCol': { gap: 8, color: text, fontSize: 16 },
     Div: { display: 'block', color: text, fontSize: 16 },
+    Grid: { display: 'grid', color: text, fontSize: 16 },
     FlexRow: { flexDirection: 'row', alignItems: 'center' },
 
     Field: {
