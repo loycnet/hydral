@@ -239,6 +239,28 @@ describe('T34 HTML popups, menus and modals', () => {
         fireEvent.keyDown(icon, { key: 'Escape' });
         expect(screen.queryByRole('tooltip')).toBeNull();
     });
+
+    test('InfoTip keeps its bubble while the pointer moves into it, and while the focus is in it', () => {
+        vi.useFakeTimers();
+        try {
+            const { container } = render(<m.InfoTip><button type="button">Retry</button></m.InfoTip>);
+            const tip = container.querySelector('.h-InfoTip')!;
+            fireEvent.mouseEnter(tip);
+            fireEvent.mouseLeave(tip);
+            act(() => vi.advanceTimersByTime(100));
+            fireEvent.mouseEnter(screen.getByRole('button', { name: 'Retry' }));
+            act(() => vi.advanceTimersByTime(200));
+            const retry = screen.getByRole('button', { name: 'Retry' });
+            act(() => retry.focus());
+            fireEvent.mouseLeave(tip);
+            act(() => vi.advanceTimersByTime(200));
+            expect(screen.getByRole('tooltip')).toBeTruthy();
+            act(() => retry.blur());
+            expect(screen.queryByRole('tooltip')).toBeNull();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });
 
 function PopupAt(p: { anchor: PopupAnchor; children: ReactNode }) {

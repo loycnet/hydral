@@ -1,22 +1,29 @@
 import { t } from '@holders/core';
 import { reactive, type FullInfoTipProps } from '@holders/core/react';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 import { createPortal } from 'react-dom';
 
 import { hasPopoverApi, hidePopover, placePopover, showPopover } from './placePopover.js';
 import { partClass, useWidgetStyle } from './styling.js';
 
-/** An ⓘ icon (part `icon`) that shows help in a bubble (part `bubble`) while it is hovered or
- *  focused. Uses the Popover API when available (and portals to `document.body` otherwise) so the
- *  bubble escapes overflow-clipped or transformed ancestors, and repositions on scroll/resize.
- *  Escape hides the bubble. */
+/** How long the bubble stays after the pointer leaves, so that it can move into the bubble. */
+const hideDelayMs = 150;
+
+/** An ⓘ icon (part `icon`) that shows help in a bubble (part `bubble`) while it or the bubble is
+ *  hovered or has the focus; the bubble stays for a moment after the pointer leaves, so that the
+ *  pointer can move into it, e.g. to click a button there. Uses the Popover API when available
+ *  (and portals to `document.body` otherwise) so the bubble escapes overflow-clipped or
+ *  transformed ancestors, and repositions on scroll/resize. Escape hides the bubble. */
 export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
     const bubbleId = useId();
+    const rootRef = useRef<HTMLSpanElement>(null);
     const iconRef = useRef<HTMLSpanElement>(null);
     const bubbleRef = useRef<HTMLSpanElement>(null);
     const active = useRef({ hovered: false, focused: false });
+    const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const [open, setOpen] = useState(false);
     const root = useWidgetStyle('InfoTip', p);
+    useEffect(() => () => clearTimeout(hideTimer.current), []);
 
     useLayoutEffect(() => {
         const bubble = bubbleRef.current;
@@ -63,18 +70,20 @@ export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
         : bubble;
 
     return (
-        <span {...root} id={p.id} onMouseEnter={() => setActive('hovered', true)}
-              onMouseLeave={() => setActive('hovered', false)}>
-            <span ref={iconRef} className={partClass('icon')} role="img" tabIndex={0} aria-label={t('More information')}
-                  aria-describedby={open ? bubbleId : undefined} onFocus={() => setActive('focused', true)}
-                  onBlur={() => setActive('focused', false)}
+        <span ref={rootRef} {...root} id={p.id} onMouseEnter={() => setActive('hovered', true)}
+              onMouseLeave={() => setActive('hovered', false)} onFocus={() => setActive('focused', true)}
+              onBlur={(e: FocusEvent) => setActive('focused', isInside(e.relatedTarget))}>
+            <span ref={iconRef} className={partClass('icon')} role="img" tabIndex={0}
+                  aria-label={p.iconLabel ?? t('More information')} aria-describedby={open ? bubbleId : undefined}
                   onKeyDown={e => {
                       if (e.key === 'Escape' && open) {
                           e.preventDefault();
+                          active.current = { hovered: false, focused: false };
+                          clearTimeout(hideTimer.current);
                           setOpen(false);
                       }
                   }}>
-                {infoIcon}
+                {p.icon ?? infoIcon}
             </span>
             {renderedBubble}
         </span>
@@ -82,7 +91,19 @@ export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
 
     function setActive(kind: keyof typeof active.current, isActive: boolean) {
         active.current[kind] = isActive;
-        setOpen(active.current.hovered || active.current.focused);
+        clearTimeout(hideTimer.current);
+        if (isActive) {
+            setOpen(true);
+        } else if (!active.current.hovered && !active.current.focused) {
+            if (kind === 'hovered')
+                hideTimer.current = setTimeout(() => setOpen(false), hideDelayMs);
+            else
+                setOpen(false);
+        }
+    }
+    // Whether the focus moved to the icon or the bubble, which may be portaled outside the root
+    function isInside(target: EventTarget | null) {
+        return target instanceof Node && !!(rootRef.current?.contains(target) || bubbleRef.current?.contains(target));
     }
 });
 

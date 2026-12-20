@@ -380,7 +380,11 @@ accidental use of these props.
   `alignItems`, `gap`...) have no effect. Text and `m.Span`s among its children flow together
   as one paragraph, so `a <m.Span class="b">bold</m.Span> c` wraps as one line of text would.
 - **Tooltips:** `tooltip` shows as an InfoTip after the widget, or as a plain `title` when
-  `TooltipModeContext` (or `tooltipMode`) is `'title'` and the tooltip is a string.
+  `TooltipModeContext` (or `tooltipMode`) is `'title'` and the tooltip is a string. An InfoTip
+  shows ⓘ (an "i" in React Native) unless given an `icon`, such as an error icon, which
+  `iconLabel` names for screen readers. In the HTML head, its bubble shows while the icon or the
+  bubble is hovered or has the focus, and stays 150 ms after the pointer leaves, so that the
+  pointer can move into it to click a button there.
 - **Text editing** (`useTextEditing`): valid text is stored immediately. Text that does not parse
   stays in the box with an error, and reverts when the box loses focus unless `keepBadText`.
   Escape reverts. An error thrown by the holder's `set` is shown like a parse error. While the

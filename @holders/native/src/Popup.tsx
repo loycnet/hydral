@@ -63,7 +63,7 @@ function OpenPopup(p: FullPopupProps) {
     );
 }
 
-/** An "i" that shows its children in a Popup (part `bubble`) when pressed. */
+/** An "i" (or its `icon`) that shows its children in a Popup (part `bubble`) when pressed. */
 export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
     const root = useWidgetStyle('InfoTip', p);
     const [open, setOpen] = useState(false);
@@ -71,10 +71,11 @@ export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
     const bubble = root.part('bubble');
     const events = useWidgetEvents(p);
     return (
-        <Pressable {...events} ref={anchor} nativeID={p.id} role="button" aria-label={t('More information')}
+        <Pressable {...events} ref={anchor} nativeID={p.id} role="button"
+                   aria-label={p.iconLabel ?? t('More information')}
                    style={root.view}
                    onPress={claimTap(() => setOpen(true))}>
-            <Text style={root.font}>i</Text>
+            {p.icon === undefined ? <Text style={root.font}>i</Text> : root.provideToView(p.icon)}
             {root.provideToView(
                 <c.Popup open={{ get: () => open, set: setOpen }} anchor={anchor}>
                     <View style={bubble.view}>{bubble.provideToView(p.children)}</View>

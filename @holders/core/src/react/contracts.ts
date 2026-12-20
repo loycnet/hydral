@@ -160,6 +160,10 @@ export interface FlexProps extends WidgetProps {
 
 export interface InfoTipProps extends WidgetProps {
     children: ReactNode;
+    /** Replaces the ⓘ icon, e.g. with an error icon (an `m.Svg`, or text in an `m.Span`). */
+    icon?: ReactNode;
+    /** Names the icon for screen readers (default: "More information", translated). */
+    iconLabel?: string;
 }
 
 /** Props of `m.Span`: a run of text, such as part of a label. Head-neutral code uses it instead of

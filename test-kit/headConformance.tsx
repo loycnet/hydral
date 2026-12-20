@@ -161,6 +161,11 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect([heated.get(), clicks]).toEqual([false, 1]);
         });
 
+        test('an InfoTip shows its own icon and names it with iconLabel', () => {
+            render(<m.InfoTip icon={<m.Span>!</m.Span>} iconLabel="Error">Failed</m.InfoTip>);
+            expect(screen.getByLabelText('Error').textContent).toBe('!');
+        });
+
         test('tooltips become an InfoTip, or a title in title mode', () => {
             const name = holdValue('');
             render(<e.TextBox label="Name" value={name} tooltip="Your full name"/>);
