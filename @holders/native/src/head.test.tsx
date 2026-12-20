@@ -2,7 +2,7 @@
 import { holdValue, makeTranslator, setTranslators, Unit, widgetTranslations } from '@holders/core';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
 import {
-    c, e, initUi, installReactivityAdapter, m, plainReactivityAdapter, s, type DrawingHandle,
+    c, e, initUi, installReactivityAdapter, isHtmlHead, m, plainReactivityAdapter, s, type DrawingHandle,
 } from '@holders/core/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
@@ -12,6 +12,7 @@ import { G, Image, Path, Polygon, Svg, Text } from 'react-native-svg';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
+import { toNativeAccessibilityProps } from './events.js';
 import { nativeHead } from './head.js';
 import { installTheme } from './styling.js';
 
@@ -20,6 +21,41 @@ import { installTheme } from './styling.js';
 // throws one.
 
 describeSvgConformance(nativeHead);
+
+describe('T71 React Native head: c.Html and accessibility props', () => {
+    beforeAll(() => initUi({ heads: nativeHead }));
+    afterEach(cleanup);
+
+    test('c.Html renders its fallback, not its HTML children, and isHtmlHead is false', () => {
+        render(<c.FlexCol>
+            <c.Html fallback={<m.Span>Fallback</m.Span>}><iframe title="Frame"/></c.Html>
+        </c.FlexCol>);
+        expect(screen.getByText('Fallback')).toBeTruthy();
+        expect(screen.queryByTitle('Frame')).toBeNull();
+        expect(isHtmlHead()).toBe(false);
+    });
+
+    test('widgets put role and the aria-* props that React Native supports on their roots, but not title', () => {
+        render(<c.FlexCol role="region" aria-label="Pumps" title="All pumps">
+            <m.Span aria-hidden="true">*</m.Span>
+            <m.Button aria-label="Save the form" aria-describedby="help">Save</m.Button>
+            <e.TextBox label="Name" value={holdValue('a')} aria-busy/>
+        </c.FlexCol>);
+        const region = screen.getByRole('region', { name: 'Pumps' });
+        expect(region.hasAttribute('title')).toBe(false);
+        expect(screen.getByText('*').getAttribute('aria-hidden')).toBe('true');
+        const button = screen.getByRole('button', { name: 'Save the form' });
+        expect(button.hasAttribute('aria-describedby')).toBe(false);
+        expect(screen.getByLabelText('Name').closest('[aria-busy="true"]')).toBeTruthy();
+    });
+
+    test('toNativeAccessibilityProps keeps the supported props, with booleans for "true" and "false"', () => {
+        expect(toNativeAccessibilityProps({ role: 'region', 'aria-hidden': 'true', 'aria-expanded': 'false',
+                                            'aria-checked': 'mixed', 'aria-valuenow': 3, 'aria-describedby': 'x' }))
+            .toEqual({ role: 'region', 'aria-hidden': true, 'aria-expanded': false, 'aria-checked': 'mixed',
+                       'aria-valuenow': 3 });
+    });
+});
 
 describe('T22 the React Native head', () => {
     beforeAll(() => initUi({ heads: nativeHead }));

@@ -1,6 +1,6 @@
 import {
     getButtonStyle, m, reactive, TooltipModeContext, type FullButtonProps, type FullDivProps, type FullFlexProps,
-    type FullSpanProps,
+    type FullHtmlProps, type FullSpanProps,
 } from '@holders/core/react';
 import { useContext } from 'react';
 
@@ -12,12 +12,11 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     const tooltipModeContext = useContext(TooltipModeContext);
     const tooltipMode = p.tooltipMode ?? tooltipModeContext;
     const states = [...p.primary ? ['primary'] : [], ...p.disabled ? ['disabled'] : []];
-    const root = useWidgetStyle('Button', { ...p, style: getButtonStyle(p) }, states);
+    const root = mergeProps(p.htmlButton, useWidgetStyle('Button', { ...p, style: getButtonStyle(p) }, states));
     const tooltipIsTitle = tooltipMode === 'title' && typeof p.tooltip === 'string';
     const button =
-        <button type="button" {...mergeProps(p.htmlButton, root)} id={p.id} disabled={p.disabled}
-                autoFocus={p.autoFocus}
-                title={tooltipIsTitle ? String(p.tooltip) : p.htmlButton?.title}>
+        <button type="button" {...root} id={p.id} disabled={p.disabled} autoFocus={p.autoFocus}
+                title={tooltipIsTitle ? String(p.tooltip) : root.title}>
             {p.children}
         </button>;
     return p.tooltip === undefined || tooltipIsTitle ? button : <>{button}<m.InfoTip>{p.tooltip}</m.InfoTip></>;
@@ -42,6 +41,11 @@ export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
 export const Span = reactive(function Span(p: FullSpanProps) {
     return <span {...p.htmlSpan} {...useWidgetStyle('Span', p)} id={p.id}>{p.children}</span>;
 });
+
+/** The escape hatch to HTML: renders its children, which may hold HTML elements. */
+export function Html(p: FullHtmlProps) {
+    return p.children;
+}
 
 // Called unconditionally by FlexRow and FlexCol, so it may use hooks
 function renderFlex(type: string, p: FullFlexProps) {

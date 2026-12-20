@@ -11,7 +11,7 @@ import type {
 } from './contracts.js';
 import { pickWidgetEvents } from './events.js';
 import { runInAction } from './reactivity.js';
-import { getClassNames } from './styling.js';
+import { getClassNames, pickAccessibilityProps } from './styling.js';
 import { getNodeText } from './text.js';
 
 // Head-neutral behavior of editors. A head's widget calls one of these hooks, forwards the
@@ -63,6 +63,7 @@ export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: F
     : Omit<FieldFrameProps, 'children'> {
     return {
         ...pickWidgetEvents(p),
+        ...pickAccessibilityProps(p),
         type, className: getClassNames(p), style: p.style, label: p.label, tooltip: p.tooltip, atStart: p.atStart,
         atEnd: p.atEnd, labelPlacement: field.labelPlacement, tooltipMode: field.tooltipMode,
         message: field.message, states: field.states, controlId: field.controlId,

@@ -5,7 +5,8 @@ import { installReactivityAdapter, type ReactivityAdapter } from './reactivity.j
 
 import type {
     CheckBoxProps, FullButtonBarProps, FullButtonProps, FullContextMenuProps, FullFieldFrameProps, FullFlexProps,
-    FullDivProps, FullInfoTipProps, FullMenuButtonProps, FullSpanProps, FullMenuProps, FullModalProps, FullPopupProps,
+    FullDivProps, FullHtmlProps, FullInfoTipProps, FullMenuButtonProps, FullSpanProps, FullMenuProps, FullModalProps,
+    FullPopupProps,
     FullStepperButtonsProps, FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps, StepperProps,
     RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
     CheckBoxGroupProps, ComboBoxProps, ListBoxProps, MultiListBoxProps, ToggleButtonsProps,
@@ -68,6 +69,11 @@ export interface Containers {
     Scroller(props: FullScrollerProps): ReactNode;
     GroupBox(props: FullGroupBoxProps): ReactNode;
     Expander(props: FullExpanderProps): ReactNode;
+
+    /** The escape hatch to HTML features outside the widgets, such as floats, iframes, terminals
+     *  and DOM refs: renders its `children` in heads that render to the DOM (see `isHtmlHead`),
+     *  and its `fallback` in others. */
+    Html(props: FullHtmlProps): ReactNode;
 }
 
 /** Other widgets. */
@@ -100,6 +106,9 @@ export interface Head {
     c?: Partial<Containers>;
     m?: Partial<Misc>;
     s?: Partial<SvgImplementations>;
+    /** Whether the head renders to the DOM, so that its `c.Html` renders HTML elements (see
+     *  `isHtmlHead`). Leave it out in a set of add-on widgets or overrides. */
+    rendersHtml?: boolean;
 }
 
 export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox', 'Slider', 'Stepper', 'CheckBox',
@@ -107,7 +116,7 @@ export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox',
                                              'ListBox', 'ComboBox', 'ToggleButtons', 'CheckBoxGroup']);
 export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
-                                                'SplitPane', 'Scroller', 'GroupBox', 'Expander']);
+                                                'SplitPane', 'Scroller', 'GroupBox', 'Expander', 'Html']);
 export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span', 'Svg', 'StepperButtons',
                                          'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
                                          'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']);
@@ -117,6 +126,8 @@ export const s: SvgElements = makeRegistry('s', [
     'G', 'Path', 'Circle', 'Rect', 'Ellipse', 'Line', 'Polyline', 'Polygon', 'Text', 'TSpan', 'TextPath', 'Image',
     'Defs', 'Symbol', 'Use', 'ClipPath', 'Mask', 'Pattern', 'LinearGradient', 'RadialGradient', 'Stop',
 ]);
+
+let rendersHtml = false;
 
 /** What `initUi` sets up. Each setting left out stays as it was. */
 export interface UiSettings {
@@ -150,6 +161,7 @@ export function initUi(settings: UiSettings): void {
         Object.assign(c, head.c);
         Object.assign(m, head.m);
         Object.assign(s, head.s);
+        rendersHtml = head.rendersHtml ?? rendersHtml;
     }
     if (settings.reactivity)
         installReactivityAdapter(settings.reactivity);
@@ -157,6 +169,13 @@ export function initUi(settings: UiSettings): void {
         setLanguage(settings.language);
     if (settings.translators)
         setTranslators(...settings.translators);
+}
+
+/** Whether the installed head renders to the DOM, so that `c.Html` renders its children: true
+ *  if the last head given to `initUi` that has `rendersHtml` has it true. Head-neutral code can
+ *  call it to skip work that only HTML needs. */
+export function isHtmlHead(): boolean {
+    return rendersHtml;
 }
 
 /** Makes a registry whose entries throw until a head is installed. */

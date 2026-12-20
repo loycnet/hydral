@@ -21,7 +21,8 @@ export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
         : p.surface3d !== undefined ? p.surface3d : stage.containerDefaults.groupBox;
     useSurface3d(rootRef, surface);
     const hasSurface = Boolean(stage && surface);
-    const root = useWidgetStyle('GroupBox', p);
+    // The title is a heading, not a tooltip (`WidgetProps.title`)
+    const root = useWidgetStyle('GroupBox', { ...p, title: undefined });
     const style: CSSProperties | undefined = hasSurface || p.gap !== undefined
         ? { ...hasSurface ? { backgroundColor: 'transparent' } : undefined, ...root.style,
             ...p.gap !== undefined ? { gap: p.gap } : undefined }

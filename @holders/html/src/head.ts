@@ -1,6 +1,6 @@
 import { Stepper, type Head } from '@holders/core/react';
 
-import { Button, Div, FlexCol, FlexRow, Span } from './Button.js';
+import { Button, Div, FlexCol, FlexRow, Html, Span } from './Button.js';
 import { ButtonBar } from './ButtonBar.js';
 import { CheckBox, Switch } from './CheckBox.js';
 import { RadioGroup, SegmentedControl, Select } from './Choices.js';
@@ -28,8 +28,9 @@ export const htmlHead = {
          ListBox, ComboBox, ToggleButtons, CheckBoxGroup },
     c: { FlexRow, FlexCol, Div,
          Popup, Modal, Tabs, TabPanels, ButtonBar,
-         SplitPane, Scroller, GroupBox, Expander },
+         SplitPane, Scroller, GroupBox, Expander, Html },
     m: { Button, Field, InfoTip, Span, Svg, StepperButtons,
          Menu, MenuButton, ContextMenu, TabStrip,
          Draggable, Separator, HScrollBar, VScrollBar },
+    rendersHtml: true,
 } satisfies Head;

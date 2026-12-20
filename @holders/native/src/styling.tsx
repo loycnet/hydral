@@ -82,7 +82,8 @@ export function installTheme(sheet: StyleSheet): () => void {
 
 /** Computes the style of a widget's root using its `type`, `className`, `class`, `style` and states
  *  (including those from `givePositionStates`). Its parent is the nearest enclosing styled node. */
-export function useWidgetStyle(type: string, p: WidgetProps, states?: readonly string[]): StyledPart {
+export function useWidgetStyle(type: string, p: Pick<WidgetProps, 'className' | 'class' | 'style'>,
+    states?: readonly string[]): StyledPart {
     const parent = useContext(NodeContext);
     const position = useContext(PositionContext);
     const { width, height } = useWindowDimensions();

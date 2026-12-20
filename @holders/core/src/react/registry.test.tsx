@@ -11,7 +11,7 @@ import {
     box, getReactivityAdapter, installReactivityAdapter, makeReactiveState, plainReactivityAdapter, reactive,
     runInAction as runInAdapterAction,
 } from './reactivity.js';
-import { e, initUi, m, s, type Editors } from './registry.js';
+import { e, initUi, isHtmlHead, m, s, type Editors } from './registry.js';
 
 const defaultLanguage = getLanguage();
 
@@ -30,6 +30,14 @@ describe('T16 registry', () => {
         expect(screen.getByText('M2 3')).toBeTruthy();
         // @ts-expect-error Browser-only events must not leak through the tag name into shared JSX.
         <s.Path d="M2 3" onMouseEnter={() => {}}/>;
+    });
+
+    test('isHtmlHead follows the last head that says whether it renders HTML', () => {
+        expect(isHtmlHead()).toBe(false);
+        initUi({ heads: [{ rendersHtml: true }, { e: {} }] });
+        expect(isHtmlHead()).toBe(true);
+        initUi({ heads: [{ rendersHtml: false }] });
+        expect(isHtmlHead()).toBe(false);
     });
 
     test('initUi merges heads in order, and installs the reactivity adapter, language and translators', () => {

@@ -1,5 +1,6 @@
 import {
-    getButtonStyle, reactive, type FullButtonProps, type FullDivProps, type FullFlexProps, type FullSpanProps,
+    getButtonStyle, reactive, type FullButtonProps, type FullDivProps, type FullFlexProps, type FullHtmlProps,
+    type FullSpanProps,
 } from '@holders/core/react';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -52,6 +53,12 @@ export const Span = reactive(function Span(p: FullSpanProps) {
         {root.provideToText(p.children)}
     </Text>;
 });
+
+/** The escape hatch to HTML, which React Native cannot render: renders the `fallback` instead of
+ *  the children. */
+export function Html(p: FullHtmlProps) {
+    return p.fallback;
+}
 
 /** Tracks whether a Pressable is pressed, for the `pressed` state. */
 export function usePressed() {

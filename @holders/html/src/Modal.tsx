@@ -17,7 +17,7 @@ function OpenModal(p: FullModalProps) {
     const titleId = useId();
     const isPressOnBackdrop = useRef(false);
     const root = {
-        ...useWidgetStyle('Modal', p),
+        ...useWidgetStyle('Modal', { ...p, title: undefined }),
         // Backdrop bookkeeping must run even when a user's capture handler prevents the press.
         onMouseDownCapture: (e: MouseEvent) => {
             isPressOnBackdrop.current = e.target === e.currentTarget;

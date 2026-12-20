@@ -49,6 +49,28 @@ Each setting left out keeps its current value.
   defining its props type. Another head offers a compatible widget by importing that props type
   (types only) and registering its own implementation. Neutral code checks that the entry exists.
 
+### HTML outside the widgets: `c.Html`
+
+`c.Html` is the escape hatch for HTML features that the widgets lack, such as floats, iframes,
+terminals, raw `<svg>` markup and DOM refs. Heads that render to the DOM (the HTML head and
+`@holders/html-3d`) render its `children`, which may hold HTML elements; other heads, such as React
+Native's, render its `fallback`, which must be head-neutral (a bare string in it needs a text
+ancestor, as for any component). It adds no element of its own.
+
+```tsx
+<c.Div>
+    <c.Html fallback={<c.FlexRow style={{ justifyContent: 'flex-end' }}><m.Span>{note}</m.Span></c.FlexRow>}>
+        <div style={{ float: 'right' }}>{note}</div>
+    </c.Html>
+    {paragraph}
+</c.Div>
+```
+
+`isHtmlHead()` says whether the installed head renders HTML, so that head-neutral code can skip
+work that only HTML needs. A head says so with `rendersHtml` (`htmlHead` has `rendersHtml: true`
+and `nativeHead` `rendersHtml: false`); `initUi` keeps the value of the last head that has one,
+so overrides such as `{ e: { TextBox: MyTextBox } }` leave it as it was.
+
 ## Events
 
 Every widget takes the handlers of `WidgetEvents` (in `events.ts`) on its root, and SVG shapes
@@ -297,8 +319,19 @@ same type are interchangeable (see `contracts.ts`):
 Every editor's props include `EditorProps<T>` (`value: HolderGet<T>`, `readOnly`, `disabled`,
 `autoFocus`), `FieldProps` (`label`, `tooltip`, the adornments `atStart` and `atEnd`,
 `labelPlacement`, `tooltipMode`, `messages`) and `WidgetProps` (`className`, `class`, `style`,
-`id`). `className` and `class` add to the widget's default classes; `class` exists for code
-written as HTML, and a head reads both with `getClassNames`.
+`id`, the events, and `WidgetAccessibilityProps`). `className` and `class` add to the widget's
+default classes; `class` exists for code written as HTML, and a head reads both with
+`getClassNames`.
+
+**Accessibility props.** Every widget takes `WidgetAccessibilityProps`: React's `aria-*` props
+(`AriaAttributes`), `role` and `title` (advisory text, such as a tooltip), which go on its root
+(`pickAccessibilityProps` picks them). An editor's root is its frame, so they do not replace the
+name that its label gives its control. GroupBox, Expander and Modal have a `title` of their own,
+their heading, instead. Where a widget sets an attribute itself, such as a Menu's role `menu`,
+its own value may win. The HTML head passes them all; the React Native head passes `role` and the
+`aria-*` props that React Native supports (`aria-label`, `aria-labelledby`, `aria-hidden`,
+`aria-busy`, `aria-checked`, `aria-disabled`, `aria-expanded`, `aria-selected`, `aria-live`,
+`aria-modal` and `aria-valuemin`, `-max`, `-now` and `-text`), and ignores `title`.
 
 **Head-specific props.** Each widget's props type includes an empty `...Extras` interface
 (`TextBoxExtras`...). A head augments it with props whose names start with the head's name, such

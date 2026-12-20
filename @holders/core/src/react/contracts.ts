@@ -1,4 +1,4 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { AriaAttributes, AriaRole, FunctionComponent, ReactNode } from 'react';
 
 import type { StyleProperties } from '../css/types.js';
 import type { Holder, HolderGet } from '../holders.js';
@@ -19,8 +19,9 @@ export type LabelPlacement = 'left' | 'top' | 'border' | 'none';
 /** How a widget shows its `tooltip`: in an InfoTip after the widget, or as a plain `title`. */
 export type TooltipMode = 'infotip' | 'title';
 
-/** Props of every widget. Its event handlers go on the widget's root element. */
-export interface WidgetProps extends WidgetEvents {
+/** Props of every widget. Its event handlers and `WidgetAccessibilityProps` go on the widget's
+ *  root element. */
+export interface WidgetProps extends WidgetEvents, WidgetAccessibilityProps {
     /** Classes added to the widget's root, after its default classes. */
     className?: string;
     /** More classes, after those of `className`, for code written as HTML (see `getClassNames`). */
@@ -29,6 +30,15 @@ export interface WidgetProps extends WidgetEvents {
      *  states and parts. */
     style?: StyleProperties;
     id?: string;
+}
+
+/** The ARIA attributes, `role` and `title` of a widget's root, which each head passes on as far as
+ *  its platform supports them (see `pickAccessibilityProps`). An editor's root is its frame
+ *  (`m.Field`), so these do not replace the name that its label gives its control. */
+export interface WidgetAccessibilityProps extends AriaAttributes {
+    role?: AriaRole;
+    /** Advisory text, such as a tooltip that the browser shows on hover. */
+    title?: string;
 }
 
 /** Props that a field frame (`m.Field`) shows around an editor's control. */
@@ -158,6 +168,15 @@ export interface SpanProps extends WidgetProps {
     children?: ReactNode;
 }
 
+/** Props of `c.Html`, the escape hatch to HTML: heads that render to the DOM (see `isHtmlHead`)
+ *  render its `children`, which may hold HTML elements such as `<iframe>` or `<div style={{ float:
+ *  'right' }}>`, and other heads render its `fallback`. */
+export interface HtmlProps {
+    children?: ReactNode;
+    /** What heads that cannot render HTML show instead of `children`. */
+    fallback?: ReactNode;
+}
+
 /** Props of `m.Field`, the frame that editors put around their controls. */
 export interface FieldFrameProps extends WidgetProps, FieldProps {
     /** The editor's type, such as `'TextBox'`, for styling. */
@@ -186,6 +205,7 @@ export interface DivExtras {}
 export interface InfoTipExtras {}
 export interface FieldExtras {}
 export interface SpanExtras {}
+export interface HtmlExtras {}
 export interface StepperExtras {}
 export interface StepperButtonsExtras {}
 
@@ -212,6 +232,7 @@ export type FullDivProps = DivProps & DivExtras;
 export type FullInfoTipProps = InfoTipProps & InfoTipExtras;
 export type FullFieldFrameProps = FieldFrameProps & FieldExtras;
 export type FullSpanProps = SpanProps & SpanExtras;
+export type FullHtmlProps = HtmlProps & HtmlExtras;
 export type FullStepperButtonsProps = StepperButtonsProps & StepperButtonsExtras;
 
 /** Props of a Stepper besides those of every number editor. */
@@ -322,8 +343,9 @@ export interface ModalButton extends Omit<ButtonProps, 'children' | 'onClick'> {
     onClick?(): unknown;
 }
 
-/** Props of a modal dialog, which blocks the rest of the page while it is open. */
-export interface ModalProps extends WidgetProps {
+/** Props of a modal dialog, which blocks the rest of the page while it is open. Its `title` is
+ *  its heading, not `WidgetProps.title`. */
+export interface ModalProps extends Omit<WidgetProps, 'title'> {
     /** Whether the modal is shown. The modal sets it to false when the user presses Escape or
      *  clicks one of `buttons`. */
     open: Holder<boolean>;

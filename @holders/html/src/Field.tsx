@@ -17,7 +17,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
             {p.label}
         </label>;
     return (
-        <div {...root} title={tooltipIsTitle ? String(p.tooltip) : undefined}>
+        <div {...root} title={tooltipIsTitle ? String(p.tooltip) : root.title}>
             {placement !== 'border' && label}
             <div className={partClass('control')}>
                 {placement === 'border' && label}

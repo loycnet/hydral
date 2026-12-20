@@ -1,6 +1,6 @@
 import {
-    pickWidgetEvents, reactive, useSvgPaint, widgetEventNames, type SvgElements, type SvgProps,
-    type SvgShapeProps, type WidgetEvents,
+    pickAccessibilityProps, pickWidgetEvents, reactive, useSvgPaint, widgetEventNames, type SvgElements,
+    type SvgProps, type SvgShapeProps, type WidgetAccessibilityProps, type WidgetEvents,
 } from '@holders/core/react';
 import {
     createContext, useContext, useMemo, useRef, type JSXElementConstructor, type ReactNode, type Ref,
@@ -21,7 +21,8 @@ export const Svg = reactive(function Svg(p: SvgProps) {
     const drawingEvents = useRef<DrawingEvents>(undefined);
     drawingEvents.current ??= makeDrawingEvents();
     const events = useWidgetEvents(p, web ? ['onClick'] : undefined, web ? undefined : drawingEvents.current);
-    const { class: _, className, style, ref, id, 'aria-label': label, 'aria-hidden': hidden, ...attrs } = omitEvents(p);
+    const { class: _, className, style, ref, id, ...attrs } = omitRootProps(p);
+    const label = p['aria-label'], hidden = p['aria-hidden'];
     // Svg renders a native component directly, bypassing the translation that View does for us.
     const accessibility: ViewProps = web ? { id, 'aria-label': label, 'aria-hidden': hidden } : {
         nativeID: id, accessibilityLabel: label, accessible: !!label && !hidden,
@@ -50,7 +51,8 @@ export const nativeSvg: SvgElements = {
     LinearGradient: S.LinearGradient, RadialGradient: S.RadialGradient, Stop: S.Stop,
 };
 
-type NativeShapeProps<P> = Omit<Omit<P, keyof WidgetEvents>, 'fill' | 'stroke' | 'part' | 'partStates'> & {
+type NativeShapeProps<P> = Omit<Omit<P, keyof WidgetEvents | keyof WidgetAccessibilityProps>,
+    'fill' | 'stroke' | 'part' | 'partStates'> & {
     ref?: Ref<Geometry>;
     color?: string;
     fill?: string;
@@ -83,7 +85,7 @@ function makeShape<P extends SvgShapeProps>(Shape: JSXElementConstructor<NativeS
         self.entry.events = pickWidgetEvents(p) ?? {};
         self.parent = context?.parent;
         self.hasHandlers = Object.keys(self.entry.events).length > 0 || !!self.parent?.hasHandlers;
-        const { fill, stroke, part, partStates, ...attrs } = omitEvents(p);
+        const { fill, stroke, part, partStates, ...attrs } = omitRootProps(p);
         const styled = usePartIfNamed(part, partStates);
         const hitRef = useShapeRef(type, p);
         const children = useMemo(() => context && { drawing: context.drawing, parent: self }, [context, self]);
@@ -131,14 +133,15 @@ function onStartShouldSetResponderCapture() {
     return false;
 }
 
-/** Leaves out a widget's event handlers, which `useWidgetEvents` or the shape handles. */
-function omitEvents<P extends object>(p: P): Omit<P, keyof WidgetEvents> {
-    const rest: Partial<P> = {};
+/** Leaves out a widget's event handlers, which `useWidgetEvents` or the shape handles, and its
+ *  accessibility props, which `useWidgetEvents` and the surface handle. */
+function omitRootProps<P extends object>(p: P): Omit<P, keyof WidgetEvents | keyof WidgetAccessibilityProps> {
+    const rest: Partial<P> = {}, accessibility = pickAccessibilityProps(p);
     for (const [name, value] of Object.entries(p)) {
-        if (!widgetEventNames.has(name))
+        if (!widgetEventNames.has(name) && !(name in accessibility))
             Object.assign(rest, { [name]: value });
     }
-    return rest as Omit<P, keyof WidgetEvents>;
+    return rest as Omit<P, keyof WidgetEvents | keyof WidgetAccessibilityProps>;
 }
 
 /** On the web, the browser dispatches events. react-native-svg reports clicks through `onPress`. */

@@ -60,7 +60,7 @@ export const Separator = reactive(function Separator(p: FullSeparatorProps) {
 /** Adds `gap` to a widget's own style, for the root or, as a nested rule, for the part that
  *  `selector` names. The result stays the same object while `style` and `gap` do, so that the
  *  root keeps its cached style. */
-function useGapStyle(p: FlexProps, selector?: '& > content'): StyleProperties | undefined {
+function useGapStyle(p: Pick<FlexProps, 'style' | 'gap'>, selector?: '& > content'): StyleProperties | undefined {
     return useMemo(() => p.gap === undefined ? p.style
         : selector ? { ...p.style, [selector]: { ...p.style?.[selector], gap: p.gap } } : { ...p.style, gap: p.gap },
     [p.style, p.gap, selector]);

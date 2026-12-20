@@ -122,13 +122,13 @@ export interface ScrollBarProps extends WidgetProps {
 }
 
 /** Props of a GroupBox: a frame around its children, with a title in its top edge. */
-export interface GroupBoxProps extends FlexProps {
+export interface GroupBoxProps extends Omit<FlexProps, 'title'> {
     /** The title, which also names the group for screen readers. */
     title?: ReactNode;
 }
 
 /** Props of an Expander: a header that the user clicks to show or hide the children. */
-export interface ExpanderProps extends FlexProps {
+export interface ExpanderProps extends Omit<FlexProps, 'title'> {
     /** What the header shows. */
     title: ReactNode;
     /** Whether the children are shown: a holder that the caller controls, or whether they are

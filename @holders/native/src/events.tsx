@@ -1,5 +1,6 @@
 import {
-    longPressMs, pickWidgetEvents, tapSlop, type PointerCaptureTarget, type WidgetEvents,
+    longPressMs, pickAccessibilityProps, pickWidgetEvents, tapSlop, type PointerCaptureTarget,
+    type WidgetAccessibilityProps, type WidgetEvents,
     type WidgetKeyEvent, type WidgetMouseEvent, type WidgetPointerEvent, type WidgetTouch, type WidgetTouchEvent,
 } from '@holders/core/react';
 import { useRef } from 'react';
@@ -47,16 +48,41 @@ export interface InnerEntries {
     find(target: unknown): readonly EventEntry[];
 }
 
-/** Makes the View props that deliver the event handlers in `p` (except `ownEvents`, which the
- *  widget calls itself, such as a Button's `onClick`), and those of `inner` entries. */
-export function useWidgetEvents(p: WidgetEvents, ownEvents?: readonly (keyof WidgetEvents)[], inner?: InnerEntries)
-    : ViewProps {
+/** Makes the props of a widget's root View: those that deliver the event handlers in `p` (except
+ *  `ownEvents`, which the widget calls itself, such as a Button's `onClick`) and those of `inner`
+ *  entries, and the accessibility props in `p` that React Native supports (see
+ *  `toNativeAccessibilityProps`). `p.title` is ignored. */
+export function useWidgetEvents(p: WidgetEvents & Omit<WidgetAccessibilityProps, 'title'>,
+    ownEvents?: readonly (keyof WidgetEvents)[], inner?: InnerEntries): ViewProps {
     const ref = useRef<{ entry: EventEntry; props: Record<string, unknown> }>(undefined);
     ref.current ??= makeEntryProps(inner);
     const { entry, props } = ref.current;
     entry.events = pickWidgetEvents(p, ownEvents) ?? {};
-    return Platform.OS === 'web' ? toViewProps({ ...entry.events }) : pickViewProps(entry.events, props, inner);
+    // TODO: show `title` as a tooltip on a long press
+    const accessibility = toNativeAccessibilityProps(pickAccessibilityProps({ ...p, title: undefined }));
+    return { ...Platform.OS === 'web' ? toViewProps({ ...entry.events }) : pickViewProps(entry.events, props, inner),
+             ...accessibility };
 }
+
+/** Converts `WidgetAccessibilityProps` to the View props of React Native, which takes `role` and
+ *  some `aria-*` props (`nativeAriaNames`), with booleans instead of `'true'` and `'false'`. A
+ *  role that React Native does not know does nothing. */
+export function toNativeAccessibilityProps(p: Omit<WidgetAccessibilityProps, 'title'>): ViewProps {
+    const props: Record<string, unknown> = {};
+    if (p.role !== undefined)
+        props.role = p.role;
+    for (const name of nativeAriaNames) {
+        const value = p[name];
+        if (value !== undefined)
+            props[name] = value === 'true' ? true : value === 'false' ? false : value;
+    }
+    return props;
+}
+
+/** The `aria-*` props that React Native's Views and Texts take. */
+const nativeAriaNames = ['aria-busy', 'aria-checked', 'aria-disabled', 'aria-expanded', 'aria-hidden', 'aria-label',
+    'aria-labelledby', 'aria-live', 'aria-modal', 'aria-selected', 'aria-valuemax', 'aria-valuemin', 'aria-valuenow',
+    'aria-valuetext'] as const satisfies readonly (keyof ViewProps & keyof WidgetAccessibilityProps)[];
 
 /** Makes an entry for an element inside a root, such as an SVG shape (see `InnerEntries`). */
 export function makeEntry(): EventEntry {

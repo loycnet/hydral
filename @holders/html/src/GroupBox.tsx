@@ -8,7 +8,8 @@ import { partClass, useWidgetStyle } from './styling.js';
 /** A `<fieldset>` around its children, which form a column, with its title in a `<legend>`
  *  (part `title`) in the top border. */
 export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
-    const root = useWidgetStyle('GroupBox', p);
+    // The title is a heading, not a tooltip (`WidgetProps.title`)
+    const root = useWidgetStyle('GroupBox', { ...p, title: undefined });
     return (
         <fieldset {...root} id={p.id} style={addGap(root.style, p.gap)}>
             {p.title !== undefined && <legend className={partClass('title')}>{p.title}</legend>}
@@ -24,7 +25,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
     const contentId = useId();
     const open = useHeldStateIfNotHolder(p.open ?? false);
     const isOpen = open.get();
-    const root = useWidgetStyle('Expander', p, isOpen ? ['open'] : undefined);
+    const root = useWidgetStyle('Expander', { ...p, title: undefined }, isOpen ? ['open'] : undefined);
     return (
         <div {...root} id={p.id}>
             <button type="button" className={partClass('header')} aria-expanded={isOpen}

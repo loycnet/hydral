@@ -1,7 +1,10 @@
 import {
     compileNodeStyle, compileStyleSheets, type LayeredStyleSheet, type StyleProperties, type StyleSheet,
 } from '@holders/core/css';
-import { getClassNames, pickWidgetEvents, type WidgetEvents, type WidgetProps } from '@holders/core/react';
+import {
+    getClassNames, pickAccessibilityProps, pickWidgetEvents, type WidgetAccessibilityProps, type WidgetEvents,
+    type WidgetProps,
+} from '@holders/core/react';
 import type { CSSProperties, MouseEventHandler } from 'react';
 
 import { defaultSheet } from './defaults.js';
@@ -15,8 +18,8 @@ export { mergeProps } from '@holders/core/react';
 // nested rule on the node itself); nested rules and `extends` are compiled into a generated class.
 
 /** What `useWidgetStyle` gives a widget's root element: its class, style and state, and the user's
- *  event handlers. */
-export interface RootProps extends Omit<WidgetEvents, ContextMenuName>, ContextMenuHandlers {
+ *  event handlers and accessibility props. */
+export interface RootProps extends Omit<WidgetEvents, ContextMenuName>, ContextMenuHandlers, WidgetAccessibilityProps {
     className: string;
     style?: CSSProperties;
     'data-state'?: string;
@@ -45,7 +48,7 @@ export function installTheme(sheet: StyleSheet): () => void {
 /** Computes the class, style and `data-state` of a widget's root: `h-<type>` (and `h-<other>` for
  *  each other type in `types`), the classes from its `style`, then its `className` and `class`.
  *  Adds the event handlers in `p` except `ownEvents`, which the widget calls itself, such as a
- *  Draggable's `onClick`. */
+ *  Draggable's `onClick`, and the accessibility props in `p` (`role`, `title`, `aria-*`). */
 export function useWidgetStyle(types: string | readonly string[], p: WidgetProps, states?: readonly string[],
     ownEvents?: readonly (keyof WidgetEvents)[]): RootProps {
     installSheetsOnce();
@@ -62,6 +65,7 @@ export function useWidgetStyle(types: string | readonly string[], p: WidgetProps
     }
     return {
         ...addPointerFields(pickWidgetEvents(p, ownEvents) ?? {}),
+        ...pickAccessibilityProps(p),
         className: joinClasses(typeClasses, styleClasses, getClassNames(p)),
         style,
         'data-state': states?.length ? states.join(' ') : undefined,

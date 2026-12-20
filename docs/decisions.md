@@ -423,3 +423,30 @@ As a result:
 - Pending Phase 2: exporting 3D light coordinates/directions as CSS custom properties
   (`--light-0-x/y`, `--light-0-dx/dy`, `--light-0-angle`) for specular bevels and glowing borders
   on HTML foreground controls.
+
+## 2026-12-20: `c.Html` and accessibility props, for agentic-react-chat
+
+agentic-react-chat, rebuilt on the registries, needs HTML features outside the widgets (floats,
+iframes, xterm terminals, raw `<svg>` markup, DOM refs) and ARIA attributes and tooltips on every
+widget, in every head. Decided without the user (who was asleep); revisit if wrong:
+
+- **D40.** `c.Html` (`HtmlProps { children?, fallback? }`, plus `HtmlExtras`) renders `children` in
+  heads that render to the DOM and `fallback` in others. It has no root element and does not
+  extend `WidgetProps`, so that it adds nothing around the HTML; it is not `reactive()`, since it
+  reads no state.
+- **D41.** A `Head` says whether it renders HTML with `rendersHtml?: boolean`, and `initUi`
+  records the value of the last head that has one, which `isHtmlHead()` returns (false until
+  then). A flag on the head, rather than on its `c.Html` component, survives overrides such as
+  `{ e: { TextBox } }` and spreading (`html3dHead = { ...htmlHead, ... }`). `nativeHead` says
+  `rendersHtml: false`, so that installing it after `htmlHead` resets the flag.
+- **D42.** `WidgetProps` extends `WidgetAccessibilityProps`: React's `AriaAttributes`, `role?:
+  AriaRole` and `title?: string`. GroupBox, Expander and Modal already had a `title` (a heading,
+  a `ReactNode`), so their props omit `WidgetProps.title`, and they keep their headings.
+- **D43.** `pickAccessibilityProps` (core) picks the defined ones. The HTML head adds them in
+  `useWidgetStyle`, and the React Native head in `useWidgetEvents`, since every widget spreads
+  those hooks' results on its root; an editor's root is its frame (`m.Field`, through
+  `getFieldFrameProps`), which leaves the label naming the control. Where a widget sets an
+  attribute after spreading its root props, such as a Menu's role `menu`, the widget's value wins.
+- **D44.** The React Native head passes `role` and the `aria-*` props that React Native's Views
+  take (`toNativeAccessibilityProps`), turning `'true'` and `'false'` into booleans, and ignores
+  `title` (a TODO: show it on a long press).

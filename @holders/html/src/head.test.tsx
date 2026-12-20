@@ -1,5 +1,5 @@
 import { holdValue } from '@holders/core';
-import { e, initUi, m, type FullFieldFrameProps } from '@holders/core/react';
+import { c, e, initUi, isHtmlHead, m, type FullFieldFrameProps } from '@holders/core/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
@@ -11,6 +11,47 @@ import { installTheme } from './styling.js';
 
 describeHeadConformance('HTML head', htmlHead);
 describeSvgConformance(htmlHead);
+
+describe('T71 HTML head: c.Html and accessibility props', () => {
+    beforeAll(() => initUi({ heads: htmlHead }));
+    afterEach(cleanup);
+
+    test('c.Html renders its HTML children, not its fallback, and isHtmlHead is true', () => {
+        const { container } = render(<c.FlexCol>
+            <c.Html fallback={<m.Span>Fallback</m.Span>}>
+                <iframe title="Frame"/><div style={{ float: 'right' }}/>
+            </c.Html>
+        </c.FlexCol>);
+        expect(screen.getByTitle('Frame').tagName).toBe('IFRAME');
+        expect(container.querySelector('div[style*="float"]')).toBeTruthy();
+        expect(screen.queryByText('Fallback')).toBeNull();
+        expect(isHtmlHead()).toBe(true);
+    });
+
+    test('widgets put role, aria-* and title on their roots, without replacing labels or headings', () => {
+        render(<>
+            <c.FlexCol role="region" aria-label="Pumps" title="All pumps" aria-busy>
+                <m.Span aria-hidden title="Hint">*</m.Span>
+                <m.Button title="Saves" aria-describedby="help">Save</m.Button>
+                <c.ButtonBar role="toolbar" aria-label="Tools"/>
+                <e.TextBox label="Name" value={holdValue('a')} aria-describedby="help" title="Your name"/>
+                <c.GroupBox title="Group" aria-label="Grouped"/>
+            </c.FlexCol>
+        </>);
+        const region = screen.getByRole('region', { name: 'Pumps' });
+        expect([region.title, region.getAttribute('aria-busy')]).toEqual(['All pumps', 'true']);
+        expect(screen.getByText('*').getAttribute('aria-hidden')).toBe('true');
+        expect(screen.getByText('*').title).toBe('Hint');
+        const button = screen.getByRole('button', { name: 'Save' });
+        expect([button.title, button.getAttribute('aria-describedby')]).toEqual(['Saves', 'help']);
+        expect(screen.getByRole('toolbar', { name: 'Tools' })).toBeTruthy();
+        const input = screen.getByLabelText('Name');
+        const field = input.closest('.h-Field')!;
+        expect([field.getAttribute('aria-describedby'), field.getAttribute('title')]).toEqual(['help', 'Your name']);
+        const group = screen.getByRole('group', { name: 'Grouped' });
+        expect(group.hasAttribute('title')).toBe(false);
+    });
+});
 
 describe('HTML head', () => {
     beforeAll(() => initUi({ heads: htmlHead }));

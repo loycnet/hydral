@@ -103,7 +103,7 @@ inline text, since non-HTML heads such as React Native cannot render HTML elemen
 | Registry | Widgets |
 |---|---|
 | `e` (editors) | `TextBox`, `TextArea`, `NumberBox`, `Slider`, `CheckBox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Select`, `ListBox`, `ComboBox`, `ToggleButtons`, `CheckBoxGroup` |
-| `c` (containers) | `FlexRow`, `FlexCol`, `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar`, `SplitPane`, `Scroller`, `GroupBox`, `Expander` |
+| `c` (containers) | `FlexRow`, `FlexCol`, `Div`, `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar`, `SplitPane`, `Scroller`, `GroupBox`, `Expander`, and `Html`, the [escape hatch to HTML](docs/widgets.md#html-outside-the-widgets-chtml) |
 | `m` (misc) | `Button`, `Field`, `InfoTip`, `Span`, `Svg`, `Menu`, `MenuButton`, `ContextMenu`, `TabStrip`, `Draggable`, `Separator`, `HScrollBar`, `VScrollBar` |
 | `s` (SVG) | [Elements inside `m.Svg`](docs/widgets.md#svg-drawings), including `G`, `Path`, `Circle`, `Rect`, `Text`, gradients, clips and masks |
 
@@ -126,6 +126,8 @@ Key properties of the registry design:
   augment with prefixed props — such as `htmlInput={{ autoComplete: 'off' }}` in `@holders/html` or
   `nativeTextInput={{ ... }}` in `@holders/native` — so head-specific attributes cannot collide and
   other heads safely ignore them.
+- **Accessibility props:** every widget takes `role`, the `aria-*` props and `title` on its root;
+  the React Native head passes `role` and the `aria-*` props that React Native supports.
 - **Shared contexts:** `LabelPlacementContext` (`'left' | 'top' | 'border' | 'none'`),
   `TooltipModeContext` (`'infotip' | 'title'`), `ReadOnlyContext`, and `IssuesContext` (with
   `IssueScope`) configure whole subtrees across any head.
@@ -325,6 +327,10 @@ Most of these come from React Native, which has no browser underneath.
   component `span` must be a function". That includes elements rendered by third-party npm
   packages. In head-neutral code, write `<m.Span>` (`<m.Span class="b">` looks like `<b>`), and
   use containers such as `c.FlexCol` in place of `<div>`.
+- **Use `c.Html` with a `fallback` for HTML-only features.** For example, a floated note becomes
+  a right-aligned note under its paragraph: `<c.Html fallback={<c.FlexRow style={{ justifyContent:
+  'flex-end' }}>{note}</c.FlexRow>}><div style={{ float: 'right' }}>{note}</div></c.Html>`.
+  `isHtmlHead()` tells head-neutral code whether `c.Html` renders its children.
 - **A component that returns a bare string needs a text ancestor in `@holders/native`.**
   Containers wrap strings supplied directly as children, but cannot reach strings returned by
   child components. Return `<m.Span>Hi</m.Span>`, or put the component inside `m.Span` (or a
