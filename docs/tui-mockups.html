@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal head mockups</title>
+<style>
+    :root { --page: #f4f4f2; --ink: #22252a; --muted: #5d636d; }
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) { --page: #16181c; --ink: #e4e6ea; --muted: #9aa1ac; }
+    }
+    :root[data-theme="dark"] { --page: #16181c; --ink: #e4e6ea; --muted: #9aa1ac; }
+    body { margin: 0; padding: 24px 16px 48px; background: var(--page); color: var(--ink);
+           font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 1180px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    h2 { font-size: 17px; margin: 32px 0 4px; }
+    p { margin: 4px 0 10px; color: var(--muted); max-width: 820px; }
+    .pair { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+    figure { margin: 0; }
+    figcaption { font-size: 13px; color: var(--muted); margin: 6px 0 0; max-width: 560px; }
+    canvas { display: block; border-radius: 6px; max-width: 100%; }
+</style>
+</head>
+<body>
+<main>
+<h1>Terminal head mockups</h1>
+<p>Drawn cell by cell, as a terminal draws them: block and box-drawing characters fill their
+cells, so rows meet without gaps. Each mockup is a guess at the default look; see
+docs/tui-head.md for the rules behind them.</p>
+
+<h2>M-A. The demo form with the terminal head's own style sheet</h2>
+<p>Compact: fields are a background color with one column of padding at each end, and no rows
+between them. "Name" has the focus (lighter field, terminal cursor). Body text is about 80%
+bright; the heading and the checked marks are full brightness.</p>
+<div class="pair" id="formPair"></div>
+
+<h2>M-B. Text and headings</h2>
+<p>h1 is three rows (double lines above and below), h2 and h3 two rows (a heavy and a light line
+below), h4 to h6 differ by color only. Bold is brighter as well as bold, italic is tinted as well
+as italic.</p>
+<div class="pair" id="headings"></div>
+
+<h2>M-C. One pair of fields under four style sheets (the run rules)</h2>
+<p>The quantizer adds up the margins, borders, paddings and gaps between two rows of text, rounds
+to whole rows, and gives the rows to borders first, then to padding with a background.</p>
+<div class="pair" id="runs"></div>
+
+<h2>M-D. Overlays</h2>
+<p>A menu is a layer drawn over the page. A modal's backdrop darkens the colors of the cells
+below it (the painter knows every cell's colors).</p>
+<div class="pair" id="overlays"></div>
+</main>
+
+<script>
+// ---- Mockup content -------------------------------------------------------------------------
+
+// A segment is [text, styleCode]; a row is a list of segments.
+const S = (text, code = ' ') => [text, code];
+const P = (text, width, code = ' ') => [text.padEnd(width), code];
+const rep = (ch, n, code) => [ch.repeat(n), code];
+const R = (...segs) => segs;
+
+const labelW = 13;
+function field(label, value, { focus = false, unit = '', extra = null, width = 30 } = {}) {
+    const code = focus ? 'F' : 'f';
+    const segs = [P(label, labelW, 'm'), S(' ', code)];
+    if (focus) {
+        segs.push(S(value, code), S(' ', 'c'));
+        width -= 1;
+    } else
+        segs.push(S(value, code));
+    const tail = (unit ? unit + ' ' : '') + (extra ? '' : '');
+    const used = 1 + value.length + tail.length + (extra ? extra[0].length : 0) + 1;
+    segs.push(rep(' ', Math.max(0, width - used), code));
+    if (unit)
+        segs.push(S(unit + ' ', focus ? 'U' : 'u'));
+    if (extra)
+        segs.push(extra);
+    segs.push(S(' ', code));
+    return segs;
+}
+
+function form() {
+    return [
+        R(rep('═', 60, 'H')),
+        R(S(' Tank 7', 'b')),
+        R(rep('═', 60, 'H')),
+        R(),
+        R(...field('Name', 'Tank 7', { focus: true }), S('  ⓘ', 'a')),
+        R(P('', labelW), S('Tank names must be unique; "Tank 7" is taken', 'e')),
+        R(...field('Notes', 'Inspected 2026-11-02')),
+        R(...field('Volume', '1,500', { unit: 'L', extra: S('▴▾', 'k') })),
+        R(...field('Temperature', '20.0', { unit: '°C' })),
+        R(P('Shape', labelW, 'm'), S('(', 'm'), S('•', 'b'), S(')', 'm'), S(' cylinder  '), S('( )', 'm'),
+          S(' sphere  '), S('( )', 'm'), S(' box')),
+        R(...field('Fluid', 'water', { unit: '▾' })),
+        R(P('Fill', labelW, 'm'), rep('━', 11, 's'), S('●', 'b'), rep('─', 18, 'l'), S(' 40%', 'w')),
+        R(P('Heated', labelW, 'm'), S('[ ]', 'm')),
+        R(P('Alarms', labelW, 'm'), S('[', 'm'), S('x', 'b'), S(']', 'm')),
+        R(P('Auto-refresh', labelW, 'm'), S('  ●', 'o')),
+        R(),
+        R(P('', labelW), S(' Save ', 'K'), S('  '), S(' Cancel ', 'k')),
+    ];
+}
+
+function headings() {
+    const w = 50;
+    return [
+        R(rep('═', w, 'H')),
+        R(S('Heading 1', 'b')),
+        R(rep('═', w, 'H')),
+        R(),
+        R(S('Body text is about 80% bright, so that '), S('bold', 'b'), S(' text')),
+        R(S('and headings stand out; '), S('italic', 'i'), S(' is tinted; '), S(' code ', 'g'), S(' has a')),
+        R(S('background.')),
+        R(),
+        R(S('Heading 2', 'b')),
+        R(rep('━', w, 'H')),
+        R(S('A paragraph under the second heading.')),
+        R(),
+        R(S('Heading 3', 'b')),
+        R(rep('─', w, 'H')),
+        R(S('A paragraph under the third heading.')),
+        R(),
+        R(S('Heading 4', 'b')),
+        R(S('Heading 5', 'a')),
+        R(S('Heading 6', 'm')),
+    ];
+}
+
+// Two text boxes under different style sheets
+const boxW = 24, lw = 9;
+function boxed(label, value, unit, top, bottom) {
+    const inner = boxW - 2;
+    const content = value.padEnd(inner - unit.length) + unit;
+    const rows = [];
+    if (top)
+        rows.push(R(P('', lw), S(top[0], 'l'), rep('─', inner, 'l'), S(top[1], 'l')));
+    rows.push(R(P(label, lw, 'm'), S('│', 'L'), S(content.slice(0, inner - unit.length), 'f'), S(unit, 'u'),
+                S('│', 'L')));
+    if (bottom)
+        rows.push(R(P('', lw), S(bottom[0], 'l'), rep('─', inner, 'l'), S(bottom[1], 'l')));
+    return rows;
+}
+function runs() {
+    const compact = [
+        R(...field('Name', 'Tank 7', { width: 24 }).map(s => s[1] === 'm' ? [s[0].slice(0, lw).padEnd(lw), 'm'] : s)),
+        R(...field('Volume', '1,500', { unit: 'L', width: 24 }).map(s => s[1] === 'm' ? [s[0].slice(0, lw).padEnd(lw), 'm'] : s)),
+    ];
+    const html = [...boxed('Name', 'Tank 7', '', '┌┐', '└┘'), ...boxed('Volume', '1,500', 'L', '┌┐', '└┘')];
+    const joined = [...boxed('Name', 'Tank 7', '', '┌┐', '├┤'), ...boxed('Volume', '1,500', 'L', null, '└┘')];
+    const tight = [];
+    for (const [label, value, unit] of [['Name', 'Tank 7', ''], ['Volume', '1,500', 'L']]) {
+        const inner = boxW - 2;
+        tight.push(R(P('', lw + 1), rep('▁', inner, 'l')));
+        tight.push(R(P(label, lw, 'm'), S('▕', 'T'), S(value.padEnd(inner - unit.length), 'f'), S(unit, 'u'),
+                     S('▏', 'T')));
+        tight.push(R(P('', lw + 1), rep('▔', inner, 'l')));
+    }
+    const card = [
+        R(S('A box with a background and 10px')),
+        R(S('of padding, after a paragraph:')),
+        R(rep('▄', 32, 'X')),
+        R(P(' Pump P-101 is running', 32, 'y')),
+        R(P(' Flow 12.5 m³/h', 32, 'y')),
+        R(rep('▀', 32, 'X')),
+        R(S('The padding is half a row each way.')),
+    ];
+    return [
+        [compact, 'Terminal head defaults: no borders, the field is a background (0 rows between).'],
+        [html, 'HTML head values: borders 1px, padding 8px, gap 16px. 8+1+16+1+8 = 34px rounds to 2 rows, one per border.'],
+        [joined, 'Gap 8px instead: 26px rounds to 1 row, which the two borders share and the painter joins (├ ┤).'],
+        [tight, '"tight" borders, gap 30px: 32px rounds to 2 rows; eighth blocks hug the text.'],
+        [card, 'Padding of 10px with a background gets a row drawn with half blocks ▄ ▀, so it looks like half a row.'],
+    ];
+}
+
+function overlays() {
+    // The form with a menu open under a MenuButton
+    const menuPage = [
+        R(S(' File ', 'k'), S(' '), S(' Edit ', 'k'), S(' '), S(' View ', 'k')),
+        R(S('┌──────────────────────┐', 'q'), P('', 6), S('Volume', 'm')),
+        R(S('│', 'q'), P(' New tank     Ctrl+N ', 22, 'P'), S('│', 'q'), P('', 6), S(' 1,500         L ', 'f')),
+        R(S('│', 'q'), P(' Open…        Ctrl+O ', 22, 'p'), S('│', 'q')),
+        R(S('│', 'q'), P(' Recent             ▸', 22, 'p'), S('│', 'q'), P('', 6), S('Temperature', 'm')),
+        R(S('├──────────────────────┤', 'q'), P('', 6), S(' 20.0         °C ', 'f')),
+        R(S('│', 'q'), P(' Exit         Ctrl+Q ', 22, 'p'), S('│', 'q')),
+        R(S('└──────────────────────┘', 'q')),
+        R(),
+    ];
+    // A modal over a darkened form
+    const dim = (row) => row.map(([t, c]) => [t, c === 'f' || c === 'F' || c === 'u' || c === 'c' ? 'D' : 'd']);
+    const base = form().slice(3, 15).map(dim);
+    const w = 36, left = 12;
+    const modal = [
+        [left, 'TITLE', 'q'],
+        [left, '│' + ''.padEnd(w - 2) + '│', 'q'],
+        [left, '│' + ' Delete "Tank 7" and its history?'.padEnd(w - 2) + '│', 'q'],
+        [left, '│' + ' This cannot be undone.'.padEnd(w - 2) + '│', 'q'],
+        [left, '│' + ''.padEnd(w - 2) + '│', 'q'],
+        [left, 'BUTTONS', 'q'],
+        [left, '└' + '─'.repeat(w - 2) + '┘', 'q'],
+    ];
+    const page = base.map(row => flatten(row));
+    modal.forEach(([x, text, code], i) => {
+        const y = i + 2;
+        if (text === 'TITLE')
+            overlay(page[y], x, [['┌─', 'q'], [' Delete tank? ', 'Q'], ['─'.repeat(w - 17) + '┐', 'q']]);
+        else if (text === 'BUTTONS') {
+            const segs = [['│', 'q'], [''.padEnd(w - 21), 'p'], [' Delete ', 'E'], ['  ', 'p'], [' Cancel ', 'k'],
+                          [' ', 'p'], ['│', 'q']];
+            overlay(page[y], x, segs);
+        } else {
+            const inner = text.slice(1, -1);
+            const segs = text.startsWith('│')
+                ? [['│', 'q'], [inner, 'p'], ['│', 'q']] : [[text, 'q']];
+            overlay(page[y], x, segs);
+        }
+    });
+    return [
+        [menuPage, 'Menu: a layer with a border, under its MenuButton; the highlighted item is in the accent color.'],
+        [page.map(cells => unflatten(cells)), 'Modal: a centered layer over a darkened page (cell colors blended toward the background).'],
+    ];
+}
+
+function flatten(row) {
+    const cells = [];
+    for (const [text, code] of row)
+        for (const ch of text)
+            cells.push([ch, code]);
+    while (cells.length < 60)
+        cells.push([' ', 'd']);
+    return cells;
+}
+function overlay(cells, x, segs) {
+    for (const [text, code] of segs)
+        for (const ch of text)
+            cells[x++] = [ch, code];
+}
+function unflatten(cells) {
+    return cells.map(([ch, code]) => [ch, code]);
+}
+
+// ---- Palettes and styles --------------------------------------------------------------------
+
+const dark = {
+    page: '#1b1d23', text: '#c3c7cf', bright: '#ffffff', muted: '#848b98', field: '#2b313c',
+    fieldFocus: '#3b4454', accent: '#4aa3ff', accentText: '#0b1320', button: '#3a404c', buttonText: '#f2f4f8',
+    line: '#5d6573', error: '#f0706a', warning: '#e5c07b', italic: '#b9c7e0', code: '#2a2e37', codeText: '#e5c07b',
+    popup: '#262b35', card: '#23324a', dimText: '#585c64', dimBg: '#121418', dimField: '#1a1e25', danger: '#c0453f',
+};
+const light = {
+    page: '#fbfbf9', text: '#3b4049', bright: '#000000', muted: '#6b7280', field: '#e8ebf0',
+    fieldFocus: '#d4e3fa', accent: '#0b63c5', accentText: '#ffffff', button: '#dde1e8', buttonText: '#1a1d22',
+    line: '#9aa3b0', error: '#c4221b', warning: '#9a6700', italic: '#3d4f74', code: '#eceef2', codeText: '#9a3d00',
+    popup: '#ffffff', card: '#e3edfb', dimText: '#a9adb4', dimBg: '#e9e9e6', dimField: '#d9dce1', danger: '#c4221b',
+};
+
+function styleOf(code, c) {
+    switch (code) {
+        case ' ': return { fg: c.text, bg: c.page };
+        case 'b': return { fg: c.bright, bg: c.page, bold: true };
+        case 'm': return { fg: c.muted, bg: c.page };
+        case 'H': return { fg: c.accent, bg: c.page };
+        case 'a': return { fg: c.accent, bg: c.page };
+        case 'e': return { fg: c.error, bg: c.page };
+        case 'w': return { fg: c.text, bg: c.page };
+        case 'i': return { fg: c.italic, bg: c.page, italic: true };
+        case 'g': return { fg: c.codeText, bg: c.code };
+        case 'f': return { fg: c.text, bg: c.field };
+        case 'F': return { fg: c.bright, bg: c.fieldFocus };
+        case 'c': return { fg: c.fieldFocus, bg: c.bright };
+        case 'u': return { fg: c.muted, bg: c.field };
+        case 'U': return { fg: c.muted, bg: c.fieldFocus };
+        case 'k': return { fg: c.buttonText, bg: c.button, bold: true };
+        case 'K': return { fg: c.accentText, bg: c.accent, bold: true };
+        case 'E': return { fg: '#ffffff', bg: c.danger, bold: true };
+        case 'l': return { fg: c.line, bg: c.page };
+        case 'L': return { fg: c.line, bg: c.field };
+        case 'T': return { fg: c.line, bg: c.page };
+        case 's': return { fg: c.accent, bg: c.page };
+        case 'o': return { fg: c.accentText, bg: c.accent };
+        case 'p': return { fg: c.text, bg: c.popup };
+        case 'P': return { fg: c.accentText, bg: c.accent };
+        case 'q': return { fg: c.line, bg: c.popup };
+        case 'Q': return { fg: c.bright, bg: c.popup, bold: true };
+        case 'X': return { fg: c.card, bg: c.page };
+        case 'y': return { fg: c.bright, bg: c.card };
+        case 'd': return { fg: c.dimText, bg: c.dimBg };
+        case 'D': return { fg: c.dimText, bg: c.dimField };
+        default: return { fg: c.text, bg: c.page };
+    }
+}
+
+// ---- Drawing, cell by cell, as a terminal does -----------------------------------------------
+
+const CW = 9, CH = 19;
+// Arms of box-drawing characters: [up, down, left, right]; 1 light, 2 heavy, 3 double
+const arms = {
+    '─': [0, 0, 1, 1], '│': [1, 1, 0, 0], '┌': [0, 1, 0, 1], '┐': [0, 1, 1, 0], '└': [1, 0, 0, 1],
+    '┘': [1, 0, 1, 0], '├': [1, 1, 0, 1], '┤': [1, 1, 1, 0], '┬': [0, 1, 1, 1], '┴': [1, 0, 1, 1],
+    '┼': [1, 1, 1, 1], '━': [0, 0, 2, 2], '┃': [2, 2, 0, 0], '═': [0, 0, 3, 3], '║': [3, 3, 0, 0],
+};
+// Block elements: [x, y, w, h] as fractions of the cell
+const blocks = {
+    '▀': [0, 0, 1, .5], '▄': [0, .5, 1, .5], '▁': [0, .875, 1, .125], '▔': [0, 0, 1, .125],
+    '▏': [0, 0, .125, 1], '▕': [.875, 0, .125, 1], '▌': [0, 0, .5, 1], '▐': [.5, 0, .5, 1], '█': [0, 0, 1, 1],
+};
+
+function drawMockup(rows, palette, minCols = 0) {
+    const lines = rows.map(row => {
+        const cells = [];
+        for (const [text, code] of row)
+            for (const ch of text)
+                cells.push([ch, code]);
+        return cells;
+    });
+    const cols = Math.max(minCols, ...lines.map(l => l.length));
+    const dpr = window.devicePixelRatio || 1, pad = 1;
+    const canvas = document.createElement('canvas');
+    const w = (cols + 2 * pad) * CW, h = (lines.length + 2 * pad) * CH;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = palette.page;
+    ctx.fillRect(0, 0, w, h);
+    lines.forEach((cells, y) => cells.forEach(([ch, code], x) =>
+        drawCell(ctx, ch, styleOf(code, palette), (x + pad) * CW, (y + pad) * CH)));
+    return canvas;
+}
+
+function drawCell(ctx, ch, st, x, y) {
+    ctx.fillStyle = st.bg;
+    ctx.fillRect(x, y, CW + 0.5, CH + 0.5);
+    ctx.fillStyle = st.fg;
+    ctx.strokeStyle = st.fg;
+    if (blocks[ch]) {
+        const [bx, by, bw, bh] = blocks[ch];
+        ctx.fillRect(x + bx * CW, y + by * CH, bw * CW + 0.3, bh * CH + 0.3);
+    } else if (arms[ch]) {
+        drawArms(ctx, arms[ch], x, y);
+    } else if (ch !== ' ') {
+        ctx.font = `${st.italic ? 'italic ' : ''}${st.bold ? 'bold ' : ''}15px "Cascadia Mono", Consolas, ` +
+                   `"DejaVu Sans Mono", Menlo, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ch, x + CW / 2, y + CH / 2 + 1);
+    }
+}
+
+function drawArms(ctx, [up, down, left, right], x, y) {
+    const cx = x + CW / 2, cy = y + CH / 2;
+    const seg = (x1, y1, x2, y2, width) => {
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+    };
+    const arm = (weight, dx, dy) => {
+        if (!weight)
+            return;
+        const ex = dx ? (dx < 0 ? x : x + CW) : cx, ey = dy ? (dy < 0 ? y : y + CH) : cy;
+        // extend to the center's far side of a crossing line so that junctions close
+        const sx = cx - dx * 0.75, sy = cy - dy * 0.75;
+        if (weight === 3) {
+            const o = 1.6;
+            if (dx) {
+                seg(sx, cy - o, ex, cy - o, 1);
+                seg(sx, cy + o, ex, cy + o, 1);
+            } else {
+                seg(cx - o, sy, cx - o, ey, 1);
+                seg(cx + o, sy, cx + o, ey, 1);
+            }
+        } else
+            seg(sx, sy, ex, ey, weight === 2 ? 2.6 : 1.1);
+    };
+    arm(up, 0, -1);
+    arm(down, 0, 1);
+    arm(left, -1, 0);
+    arm(right, 1, 0);
+}
+
+function show(containerId, items) {
+    const container = document.getElementById(containerId);
+    for (const [rows, caption, palette = dark, minCols = 0] of items) {
+        const figure = document.createElement('figure');
+        figure.append(drawMockup(rows, palette, minCols));
+        const cap = document.createElement('figcaption');
+        cap.textContent = caption;
+        figure.append(cap);
+        container.append(figure);
+    }
+}
+
+show('formPair', [
+    [form(), 'Dark terminal (the palette chosen when the terminal reports a dark background).', dark],
+    [form(), 'Light terminal (chosen from the background color that OSC 11 reports).', light],
+]);
+show('headings', [
+    [headings(), 'Dark terminal.', dark],
+    [headings(), 'Light terminal.', light],
+]);
+show('runs', runs().map(([rows, caption]) => [rows, caption, dark, 34]));
+show('overlays', overlays().map(([rows, caption]) => [rows, caption, dark, 44]));
+</script>
+</body>
+</html>
