@@ -1,0 +1,27 @@
+import { Stepper, type Head } from '@holders/core/react';
+
+import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js';
+import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Switch, ToggleButtons } from './CheckBox.js';
+import { Field } from './Field.js';
+import { layoutWidgets } from './layoutWidgets.js';
+import { NumberBox, Slider, StepperButtons } from './NumberBox.js';
+import { overlayWidgets } from './overlayWidgets.js';
+import { InfoTip, Popup } from './Popup.js';
+import { TextArea, TextBox } from './TextBox.js';
+
+/** The basic widgets: containers, text, buttons and editors. */
+const basicWidgets = {
+    e: { TextBox, TextArea, NumberBox, Stepper, Slider, CheckBox, Switch, RadioGroup, SegmentedControl, ToggleButtons,
+         CheckBoxGroup },
+    c: { FlexRow, FlexCol, Div, Popup, Html },
+    m: { Button, Field, InfoTip, Span, Heading, StepperButtons },
+} satisfies Head;
+
+/** The widgets of the terminal head, for `initUi({ heads: tuiHead })` from `@holders/core/react`. */
+export const tuiHead = {
+    e: { ...basicWidgets.e, ...overlayWidgets.e, ...layoutWidgets.e },
+    c: { ...basicWidgets.c, ...overlayWidgets.c, ...layoutWidgets.c },
+    m: { ...basicWidgets.m, ...overlayWidgets.m, ...layoutWidgets.m },
+    s: layoutWidgets.s,
+    rendersHtml: false,
+} satisfies Head;

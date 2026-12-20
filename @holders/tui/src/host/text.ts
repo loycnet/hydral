@@ -1,0 +1,198 @@
+import type { Rgba } from '@holders/core/css';
+
+import { toRgba } from '../ansi/colors.js';
+import { Attr } from '../cells/buffer.js';
+import { getTextWidth, splitGraphemes } from '../cells/width.js';
+import type { HostNode, HostStyle } from './nodes.js';
+
+// Text in the host tree: an outermost <Text> holds strings and nested <Text>s (spans), which flow
+// together as one paragraph. Newlines break lines; otherwise lines wrap between words, and a word
+// longer than a line breaks between characters. Spaces are kept as written.
+
+/** How a run of text looks. */
+export interface TextRunStyle {
+    color: Rgba | undefined;
+    background: Rgba | undefined;
+    attrs: number;
+    underlineColor: Rgba | undefined;
+}
+
+/** A string of a paragraph, with its style and the node it came from (for hit testing). */
+export interface TextPiece {
+    text: string;
+    node: HostNode;
+    style: TextRunStyle;
+}
+
+/** A piece's text placed on a line, `x` cells from the line's start. */
+export interface PlacedText {
+    text: string;
+    x: number;
+    width: number;
+    piece: TextPiece;
+}
+
+export interface TextLine {
+    parts: PlacedText[];
+    width: number;
+}
+
+/** Gets the strings of a paragraph with their styles, in order. Nested text takes its parent's
+ *  text style where its own does not say otherwise. */
+export function collectTextPieces(paragraph: HostNode): TextPiece[] {
+    const pieces: TextPiece[] = [];
+    collect(paragraph, getRunStyle(paragraph.style, undefined));
+    return pieces;
+
+    function collect(node: HostNode, style: TextRunStyle) {
+        for (const child of node.children) {
+            if (child.hidden)
+                continue;
+            if (child.type === 'raw') {
+                if (child.text)
+                    pieces.push({ text: child.text, node, style });
+            } else if (child.type === 'text' && child.style.display !== 'none')
+                collect(child, getRunStyle(child.style, style));
+        }
+    }
+}
+
+/** Gets the run style of a text node's style; properties it leaves undefined come from `parent`. */
+export function getRunStyle(style: HostStyle, parent: TextRunStyle | undefined): TextRunStyle {
+    const weight = style.fontWeight, fontStyle = style.fontStyle, decoration = style.textDecorationLine;
+    let attrs = parent?.attrs ?? 0;
+    if (weight !== undefined)
+        attrs = Number(weight) >= 600 || weight === 'bold' ? attrs | Attr.Bold : attrs & ~Attr.Bold;
+    if (fontStyle !== undefined)
+        attrs = fontStyle === 'italic' || fontStyle === 'oblique' ? attrs | Attr.Italic : attrs & ~Attr.Italic;
+    if (decoration !== undefined) {
+        const text = String(decoration);
+        attrs &= ~(Attr.Underline | Attr.Strike | Attr.Overline);
+        attrs |= (text.includes('underline') ? Attr.Underline : 0) | (text.includes('line-through') ? Attr.Strike : 0)
+            | (text.includes('overline') ? Attr.Overline : 0);
+    }
+    const background = toRgba(style.backgroundColor);
+    return {
+        color: toRgba(style.color) ?? parent?.color,
+        // A nested span paints its own background; the paragraph's is painted as its box's
+        background: parent && background && background.a > 0 ? background : undefined,
+        attrs,
+        underlineColor: toRgba(style.textDecorationColor) ?? parent?.underlineColor,
+    };
+}
+
+/** Lays out a paragraph's pieces in lines at most `maxWidth` cells wide (unless `noWrap`, which
+ *  breaks lines only at newlines). With `ellipsis`, a line too long ends in "…". */
+export function layoutText(pieces: readonly TextPiece[], maxWidth: number, noWrap = false, ellipsis = false)
+    : TextLine[] {
+    const lines: TextLine[] = [];
+    if (!pieces.length)
+        return lines;
+    let line: TextLine = { parts: [], width: 0 }, softBreak = false;
+    for (const piece of pieces) {
+        for (const token of piece.text.match(/\n|[ \t]+|[^ \t\n]+/g) ?? []) {
+            if (token === '\n') {
+                newLine(false);
+                continue;
+            }
+            const isSpace = token[0] === ' ' || token[0] === '\t';
+            if (isSpace && softBreak && line.width === 0)
+                continue; // a wrapped line does not start with the spaces it wrapped at
+            let text = token, width = getTextWidth(text);
+            if (!noWrap && !isSpace && line.width + width > maxWidth) {
+                if (line.width > 0)
+                    newLine(true);
+                while (width > maxWidth && maxWidth > 0) {
+                    const [head, rest] = splitAtWidth(text, maxWidth);
+                    add(head, piece);
+                    newLine(true);
+                    text = rest;
+                    width = getTextWidth(rest);
+                }
+            }
+            add(text, piece);
+        }
+    }
+    lines.push(trimEnd(line));
+    return ellipsis ? lines.map(l => truncate(l, maxWidth)) : lines;
+
+    function add(text: string, piece: TextPiece) {
+        if (!text)
+            return;
+        const width = getTextWidth(text), last = line.parts[line.parts.length - 1];
+        if (last && last.piece === piece) {
+            last.text += text;
+            last.width += width;
+        } else
+            line.parts.push({ text, x: line.width, width, piece });
+        line.width += width;
+    }
+    function newLine(soft: boolean) {
+        lines.push(trimEnd(line));
+        line = { parts: [], width: 0 };
+        softBreak = soft;
+    }
+}
+
+/** Gets the width of the widest line. */
+export function getLinesWidth(lines: readonly TextLine[]): number {
+    return lines.reduce((max, line) => Math.max(max, line.width), 0);
+}
+
+/** Gets the horizontal offset used to paint and hit test an aligned line in its content box. */
+export function getTextLineOffset(line: TextLine, width: number, align: HostStyle['textAlign']): number {
+    return align === 'center' ? Math.floor((width - line.width) / 2)
+        : align === 'right' || align === 'end' ? width - line.width : 0;
+}
+
+/** Removes the spaces at a line's end, which a wrapped line ends with. */
+function trimEnd(line: TextLine): TextLine {
+    for (let last = line.parts[line.parts.length - 1]; last && /[ \t]$/.test(last.text);
+         last = line.parts[line.parts.length - 1]) {
+        const trimmed = last.text.replace(/[ \t]+$/, '');
+        line.width -= last.width - getTextWidth(trimmed);
+        if (trimmed) {
+            last.width = getTextWidth(trimmed);
+            last.text = trimmed;
+            break;
+        }
+        line.parts.pop();
+    }
+    return line;
+}
+
+/** Shortens a line to `maxWidth` cells, ending it with "…". */
+function truncate(line: TextLine, maxWidth: number): TextLine {
+    if (line.width <= maxWidth || maxWidth <= 0)
+        return line;
+    const parts: PlacedText[] = [];
+    let width = 0;
+    for (const part of line.parts) {
+        if (width + part.width <= maxWidth - 1) {
+            parts.push(part);
+            width += part.width;
+        } else {
+            const [head] = splitAtWidth(part.text, maxWidth - 1 - width, false);
+            const headWidth = getTextWidth(head);
+            parts.push({ ...part, text: head + '…', width: headWidth + 1 });
+            width += headWidth + 1;
+            break;
+        }
+    }
+    return { parts, width };
+}
+
+/** Splits text after as many graphemes as fit in `width` cells. Wrapping takes at least one
+ *  grapheme to make progress; truncation can leave the head empty. */
+function splitAtWidth(text: string, width: number, takeAtLeastOne = true): [string, string] {
+    const graphemes = splitGraphemes(text);
+    let used = 0, count = 0;
+    for (const grapheme of graphemes) {
+        const w = getTextWidth(grapheme);
+        if (used + w > width && (!takeAtLeastOne || count > 0))
+            break;
+        used += w;
+        count++;
+    }
+    return [graphemes.slice(0, count).join(''), graphemes.slice(count).join('')];
+}

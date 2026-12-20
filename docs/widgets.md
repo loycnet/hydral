@@ -665,6 +665,79 @@ initUi({ heads: htmlMuiHead });
 - **Demo:** `npm run demo:mui` shows the HTML head's demo page (`DemoPage`) with this head and a
   light/dark switch.
 
+## The terminal head
+
+`@holders/tui` renders the widgets in a text terminal, from Node.js 22.12 or later, also over SSH
+(docs/tui-head.md has the design). `renderTui` takes any pair of streams, so one process can serve
+many terminals, each a `TuiSession` with its own size, focus and overlays:
+
+```tsx
+import { initUi } from '@holders/core/react';
+import { renderTui, tuiHead } from '@holders/tui';
+
+initUi({ heads: tuiHead });
+const app = await renderTui(<App/>, { input: process.stdin, output: process.stdout });
+await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
+```
+
+- **Host layer:** the head is its own React renderer (react-reconciler 0.34 and Yoga) with host
+  components `Box`, `Text` and `TextInput`, which play the roles of React Native's. Bare text in a
+  container goes in a `Text`, as in the React Native head.
+- **Cells:** style sheets stay in pixels; one cell is 10px wide and 20px tall. Before Yoga lays
+  out the tree in cells, a quantizer rounds each run of margins, borders, paddings and gaps between
+  two rows (or columns) of content as a whole, giving visible borders a cell first; two borders with
+  only a margin between them may share a cell, where the painter joins their box-drawing
+  characters (`└` over `┌` makes `├`). Padding with a background under 0.75 cell becomes a half
+  block (`▄▀▐▌`). Event coordinates, `getBoundingClientRect()` and scroll positions are in pixels.
+- **Styles:** `StyleEngine` computes each node's style, through the core's `makeEngineStyler`, as
+  in the React Native head; the engine depends on the terminal's size and on whether its background
+  is dark (asked with OSC 11), which picks one of two palettes. Normal text is not at full
+  brightness, so that bold text and headings (`--h-bright`) stand out; h1 to h3 have lines instead
+  of bigger letters (`═` above and below, `━` and `─` below).
+- **Forms:** with labels on the left, a field takes one row; on top, three (label, control and a
+  blank row); in the border, two, and adjacent frames join into one grid. Every control in a form is
+  as wide as the widest, as in the HTML head.
+- **Selectors:** as in the React Native head (an editor's root counts as both `Field` and its own
+  type), with the states `focus`, `hover` and `pressed`.
+- **Keys:** Tab and Shift+Tab follow `tabIndex` order (a modal keeps the focus inside); F1, Ctrl+H
+  or Alt+H toggle hover on the focused element, so a Field shows its tooltip or InfoTip; Shift+F10
+  or the Menu key ask for its context menu; F12 turns mouse reporting off, so that the terminal can
+  select text; Ctrl+C exits unless a handler prevents it; Escape closes the last overlay. The
+  `keys` option of `renderTui` changes these. A text box takes Ctrl+H as Backspace.
+- **Mouse:** clicks, drags with pointer capture, the wheel and, where the terminal reports moves
+  (mode 1003), real hover (`pointerType` 'mouse'). Elsewhere, hover is emulated as in the React
+  Native head: a long press asks for a context menu and, if nothing prevents it, hovers; a click
+  that nothing handles hovers until the next click. Emulated and keyboard hover have `pointerType`
+  '' and `pointerId` -1.
+- **Text editing:** `TextInput` keeps the caret and selection, handles the editing keys and the
+  mouse, copies with OSC 52 (which works over SSH) and takes bracketed pastes. Where the app sets
+  the text, the caret goes to its end.
+- **Overlays and lists:** popups, menus and modals are `Box`es with `layer="popup"` or `"modal"`,
+  painted over the page; a modal darkens the page and keeps the focus and clicks inside. A Modal's
+  title sits in its top border. A submenu opens beside its item, one row higher, so that their
+  borders join. For Shift+F10, `m.ContextMenu` opens its menu under the focused node. TabPanels
+  scroll their panel in a `c.Scroller` when it is taller than their room. A ListBox shows one row
+  per option and at most 10 rows. In a searchable Select, keys typed while the list has the focus
+  go to the search box.
+- **Layout widgets:** `c.Scroller` offsets its content by whole cells (scroll positions are
+  multiples of 10px and 20px), scrolls by 3 rows a wheel notch, and with the keys that the focused
+  widget leaves alone. A terminal has no scroll bars of its own, so `scrollBars="platform"` draws
+  the head's `m.VScrollBar` and `m.HScrollBar` (one cell thick, with arrows and a thumb drawn in
+  eighths of a cell) while the content overflows. SplitPane's separator is a one-cell line that
+  drags by whole cells; GroupBox puts its title in its top border; Expander's header is a
+  focusable `▸`/`▾`; `m.Separator` is a `─` row in a column and a `│` column in a row. `m.Svg`
+  draws nothing yet. Escape cancels a drag only while the dragged widget has the focus.
+- **Inline mode** (`inline: true`) draws below the shell prompt in as many rows as the app needs,
+  instead of on the alternate screen, and leaves the last frame there on exit. The app grows no
+  taller than the screen; a `c.Scroller` with `sizing="fit"` scrolls what does not fit.
+- **Head-specific props** start with `tui`: `tuiInput` (a TextInput's props), `tuiBox`, `tuiText`,
+  `tuiOpen` (an InfoTip's bubble stays open) and `tuiIcon` (`false` hides an InfoTip's icon).
+- **Tests** render into an in-memory terminal with `renderForTest` and compare its screen as text,
+  without jsdom; `@xterm/headless` checks that the escape sequences produce the same screen. The
+  DOM-based conformance kit cannot run against this head.
+- **Demo:** `npm run demo:tui` shows the HTML head's demo page (`DemoPage`) in the current terminal,
+  after an introduction to the keys; `-- --inline` runs it below the prompt.
+
 ## Popups, menus, dialogs and tabs
 
 | Registry | Widgets |

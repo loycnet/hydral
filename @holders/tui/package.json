@@ -1,0 +1,63 @@
+{
+  "name": "@holders/tui",
+  "version": "0.1.0",
+  "description": "The terminal head of @holders: widgets bound to holders (TextBox, NumberBox, Select...), rendered in a text terminal by Node.js, also over SSH",
+  "license": "ISC",
+  "author": "David Piepgrass",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qwertie/holders.git",
+    "directory": "@holders/tui"
+  },
+  "bugs": "https://github.com/qwertie/holders/issues",
+  "homepage": "https://github.com/qwertie/holders#readme",
+  "keywords": [
+    "tui",
+    "terminal",
+    "cli",
+    "ssh",
+    "react",
+    "forms",
+    "validation"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "typecheck": "tsc --noEmit",
+    "demo": "tsx --tsconfig demo/tsconfig.json demo/demo.tsx",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@holders/core": "^1.0.0",
+    "get-east-asian-width": "^1.7.0",
+    "react-reconciler": "^0.34.0",
+    "yoga-layout": "^3.2.1"
+  },
+  "devDependencies": {
+    "@types/react-reconciler": "^0.34.1"
+  },
+  "peerDependencies": {
+    "react": ">=19.3"
+  }
+}

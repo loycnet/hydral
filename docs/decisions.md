@@ -617,3 +617,44 @@ So:
   own `style` props only. `@holders/core/jsx` maps `table`, `tr`, `td`, `th` (bold, through
   `blockTagSheet`, formerly `paragraphSheet`), `thead`, `tbody` and `tfoot`.
 
+## 2026-12-20: `@holders/tui`, the terminal head
+
+The user asked for a head for text terminals that works in Node.js 24 over SSH, with one "pixel"
+per character for text but layouts in pixels (10px by 20px per character), between-widget rows
+decided from the sum of margins, paddings and borders, decorated headings, and ways to hover and
+right-click without a mouse. The design, its findings and its decisions are in
+[tui-head.md](tui-head.md) (S10 has the user's answers); in short:
+
+> **D1.** Our own renderer on react-reconciler and Yoga (P1), Ink 8 (P2), or a React Native shim
+> (P3)? **D2.** Lay out in pixels and then round (P4), or round the edges to cells and then lay out
+> in cells (P5)? **D3.** F1 (or Alt+H) hovers the focused element, Shift+F10 or the Menu key asks
+> for its context menu, and a hint mode comes later?
+>
+> "I pick P1 and P5." ... "It would be great to show the current widget's tooltip or InfoTip when
+> the user presses F1 [...] Can we allow Ctrl+H instead of Alt+H or is it reserved for backspace?
+> Otherwise your D3 proposal sounds sgtm."
+
+So F1, Ctrl+H and Alt+H hover the focused element, and a Field shows its tooltip or InfoTip while
+the keyboard hovers it; a text box takes Ctrl+H as Backspace, since legacy terminals send the same
+byte for both. The user also asked for every label placement (labels on top in three rows, border
+mode in two with box-drawing characters), for a form's controls to share one width as in the HTML
+head, and for no module-level state about a terminal, and dropped the request to use colors
+instead of bold and italic once shown that terminals have them. Decided without asking (revisit if
+wrong):
+
+- **D4.** The half of the native head's styling that does not depend on React Native moved into
+  the core as `makeEngineStyler` (P6); sharing the event emulation (P7) was dropped, since the
+  terminal's differs (real hover from some terminals, hover keys).
+- **D5.** Two borders separated only by margins share a row or column when the run between them
+  rounds to too few cells for both: the margin gets -1 cells, the boxes overlap, and the painter
+  joins the box-drawing characters. That is what turns border-mode fields into one grid.
+- **D6.** In a `display: block` container, the margins between children collapse as in CSS
+  before rounding, and the head's headings have 28px margins, which make one blank row both after
+  text and after a heading's line. The core's `borderStyles` gained `double` and `hidden`.
+- **D7.** Each input event is a discrete React update that renders before the next, since a chunk
+  of input can hold several keys. Where the app sets a text box's text, the caret goes to its end;
+  focus does not select the text (Tab does in browsers, but a text box cannot tell how the focus
+  came, and a Select's search box and a ComboBox get the focus after their first key).
+- **D8.** Inline mode (M5) is an option of `renderTui` (`inline: true`): the app draws in as many
+  rows as it needs below the prompt, scrolling the screen to grow, and leaves its last frame there
+  on exit. The SSH demo server, hint mode and `m.Svg` (M4) are not built yet.

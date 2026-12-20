@@ -9,7 +9,8 @@
     "@holders/native",
     "@holders/native/demo",
     "@holders/html-3d",
-    "@holders/html-mui"
+    "@holders/html-mui",
+    "@holders/tui"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
@@ -20,13 +21,15 @@
     "demo": "npm run demo -w @holders/html --",
     "demo:3d": "npm run demo -w @holders/html-3d --",
     "android": "npm run android -w @holders/native-demo --",
-    "demo:mui": "npm run demo -w @holders/html-mui --"
+    "demo:mui": "npm run demo -w @holders/html-mui --",
+    "demo:tui": "npm run demo -w @holders/tui --"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@xterm/headless": "^6.0.0",
     "jsdom": "^31.3.0",
     "mobx": "^6.16.1",
     "mobx-react-lite": "^4.1.1",
@@ -34,6 +37,7 @@
     "react-dom": "19.3.0",
     "react-native": "0.89.1",
     "react-native-web": "^0.22.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

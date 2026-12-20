@@ -1,0 +1,875 @@
+import { longPressMs } from '@holders/core/react';
+import { createContext, createElement, useContext, type ReactNode } from 'react';
+
+import { isDark, packRgb, toRgba, type ColorDepth } from '../ansi/colors.js';
+import { InputParser, type KeyInput, type MouseInput, type TerminalInput } from '../ansi/input.js';
+import {
+    alternateScreenOff, alternateScreenOn, backgroundQuery, cursorHide, cursorPositionQuery, cursorShow,
+    deviceAttributesQuery, eraseBelow, kittyPop, kittyPush, kittyQuery, mouseOff, mouseOn, moveTo, pasteOff, pasteOn,
+    resetStyle, setClipboard, syncEnd, syncStart, truecolorQuery,
+} from '../ansi/sequences.js';
+import { CellBuffer, isInside } from '../cells/buffer.js';
+import { diffFrames } from '../cells/diff.js';
+import { dispatchEvent, getPath, hasHandler, makeEvent } from './dispatch.js';
+import { getTextLines, layOut, loadLayoutEngine } from './layout.js';
+import { cellHeight, cellWidth, HostNode, type NodeOwner } from './nodes.js';
+import { paintTree, sortByZIndex } from './paint.js';
+import { reconciler } from './reconciler.js';
+import { getTextLineOffset } from './text.js';
+
+// A terminal session: one React root shown in one terminal, through a pair of streams (the
+// process's stdin and stdout, or an SSH channel), so that one process can serve many terminals.
+// Nothing about a terminal is global: each session has its own size, capabilities, focus, hover,
+// overlays and frames. It turns the terminal's input into widget events (docs/tui-head.md, S6) and
+// paints a frame after React changes the tree, writing only the cells that changed.
+
+/** What the session reads input from: a stream such as `process.stdin` or an SSH channel. */
+export interface TerminalReadable {
+    on(event: 'data', listener: (data: string | Uint8Array) => void): unknown;
+    removeListener(event: 'data', listener: (data: string | Uint8Array) => void): unknown;
+    setRawMode?(mode: boolean): unknown;
+    isTTY?: boolean;
+    pause?(): unknown;
+    resume?(): unknown;
+}
+
+/** What the session writes the screen to. */
+export interface TerminalWritable {
+    write(data: string): unknown;
+    columns?: number;
+    rows?: number;
+    on?(event: 'resize', listener: () => void): unknown;
+    removeListener?(event: 'resize', listener: () => void): unknown;
+}
+
+/** Keys with jobs of their own, as 'F1', 'Ctrl+H', 'Alt+H', 'Shift+F10' or 'ContextMenu'. Each
+ *  works only if no widget used the key first (called `preventDefault()`). */
+export interface KeyBindings {
+    /** Hover the focused widget until the focus moves or the key is pressed again; a Field shows its
+     *  tooltip instead. */
+    hover: string[];
+    /** Ask the focused widget for its context menu, as a right click does. */
+    contextMenu: string[];
+    /** Turn mouse reporting off (so that the terminal can select text) or on again. */
+    mouse: string[];
+}
+
+export interface TuiOptions {
+    input?: TerminalReadable;
+    output?: TerminalWritable;
+    /** The terminal's size, if the output stream does not have `columns` and `rows` (call
+     *  `resize` when it changes). */
+    columns?: number;
+    rows?: number;
+    /** Renders below the shell's prompt, in as many rows as the content needs, instead of on the
+     *  whole (alternate) screen. Popups and dialogs stay inside those rows (which grow for them). */
+    inline?: boolean;
+    /** How many colors the terminal shows, if it cannot say. */
+    colors?: ColorDepth;
+    /** The terminal's background color, as CSS, if it cannot say (OSC 11). Chooses between the dark
+     *  and light styles. */
+    background?: string;
+    /** Whether to report the mouse (default true). */
+    mouse?: boolean;
+    /** Whether to ask the terminal about itself at startup (default true): its background color,
+     *  24-bit colors and the kitty keyboard protocol. */
+    query?: boolean;
+    keys?: Partial<KeyBindings>;
+    /** Whether Ctrl+C exits when no widget uses it (default true). */
+    exitOnCtrlC?: boolean;
+    /** Environment variables of the terminal's user, such as TERM and COLORTERM (default
+     *  `process.env`); an SSH server gets them from the client. */
+    env?: Record<string, string | undefined>;
+    /** How long to wait for the rest of an escape sequence before taking Escape as the key (ms). */
+    escapeTimeout?: number;
+    /** How long to wait for the terminal's answers at startup (ms). */
+    queryTimeout?: number;
+}
+
+/** A running terminal UI, returned by `renderTui`. */
+export interface TuiApp {
+    /** Settles when the app has exited and the terminal is restored. */
+    readonly exited: Promise<void>;
+    /** Shows another element. */
+    render(element: ReactNode): void;
+    /** Unmounts the app and restores the terminal. */
+    exit(): void;
+    /** Tells the app that the terminal's size changed (needed only without a resizing stream). */
+    resize(columns: number, rows: number): void;
+    /** Paints changes now instead of on the next tick. */
+    flush(): void;
+    /** Handles input as if the terminal had sent it. */
+    feed(data: string): void;
+    /** The screen's text, one string per row, without trailing spaces. */
+    getLines(): string[];
+    /** Puts text on the clipboard of the terminal's machine (OSC 52), where the terminal allows. */
+    setClipboard(text: string): void;
+    readonly columns: number;
+    readonly rows: number;
+}
+
+/** A popup or dialog that the session closes with Escape (the one opened last) and, for popups,
+ *  when the user presses the mouse outside it (see `TuiSession.openOverlay`). */
+export interface Overlay {
+    /** The overlay's root node, read when needed. */
+    getNode(): HostNode | null | undefined;
+    /** Asks the overlay's owner to close it. */
+    close(): void;
+    /** If given, a press outside the overlay and outside the node this returns (its anchor) closes
+     *  the overlay. */
+    closeOnPressOutside?(): HostNode | null | undefined;
+    /** Where the focus returns when the overlay closes; by default, where it was when the overlay
+     *  opened. Give it when the overlay's content took the focus before it opened (`autoFocus`). */
+    previousFocus?: HostNode;
+}
+
+/** What widgets learn about their terminal through `useTuiSession()`: a new object whenever the
+ *  size or the background changes. */
+export interface TuiSessionInfo {
+    readonly session: TuiSession;
+    readonly columns: number;
+    readonly rows: number;
+    /** Whether the terminal's background is dark. */
+    readonly isDark: boolean;
+}
+
+export const TuiContext = createContext<TuiSessionInfo | undefined>(undefined);
+
+/** Gets the terminal session of the widgets being rendered. */
+export function useTuiSession(): TuiSessionInfo {
+    const info = useContext(TuiContext);
+    if (!info)
+        throw new Error('@holders/tui: render the widgets with renderTui');
+    return info;
+}
+
+/** Renders `element` in a terminal: by default the process's, through stdin and stdout. Resolves
+ *  once the terminal has answered its startup questions and the first frame is drawn. */
+export async function renderTui(element: ReactNode, options: TuiOptions = {}): Promise<TuiApp> {
+    await loadLayoutEngine();
+    const session = new TuiSession(options);
+    await session.start();
+    session.render(element);
+    session.flush();
+    return session;
+}
+
+const defaultKeys: KeyBindings = { hover: ['F1', 'Ctrl+H', 'Alt+H'], contextMenu: ['Shift+F10', 'ContextMenu'], mouse: ['F12'] };
+/** The pointer id of the mouse; events that no pointing device made have -1, as in the DOM. */
+const mouseId = 1;
+
+export class TuiSession implements NodeOwner, TuiApp {
+    readonly root = new HostNode('root', {});
+    readonly exited: Promise<void>;
+    columns: number;
+    rows: number;
+    depth: ColorDepth = 'truecolor';
+    /** The terminal's background as 0xRRGGBB (assumed if the terminal did not say). */
+    background = 0x1e1e1e;
+    focused: HostNode | undefined;
+    private readonly input: TerminalReadable;
+    private readonly output: TerminalWritable;
+    private readonly options: TuiOptions;
+    private readonly keys: KeyBindings;
+    private readonly container: ReturnType<typeof reconciler.createContainer>;
+    private readonly parser: InputParser;
+    private readonly decoder = new TextDecoder();
+    private info: TuiSessionInfo;
+    private element: ReactNode = null;
+    private previous: CellBuffer | undefined;
+    private layers: HostNode[] = [];
+    /** Stable mount order for layers belonging to this terminal. */
+    private readonly layerOrder = new WeakMap<HostNode, number>();
+    private nextLayerOrder = 0;
+    private frameTimer: ReturnType<typeof setImmediate> | undefined;
+    private escapeTimer: ReturnType<typeof setTimeout> | undefined;
+    private isStarted = false;
+    private isExited = false;
+    private resolveExited!: () => void;
+    private isMouseOn: boolean;
+    private hasKitty = false;
+    private isCursorShown = false;
+    private setRaw = false;
+    /** Answers to startup questions, while they are awaited. */
+    private replies: { done(): void; truecolor?: boolean } | undefined;
+    /** Inline mode: the screen row of the app's first row, and how many rows it has. */
+    private regionTop = 0;
+    private regionHeight = 0;
+    // Pointer state
+    private hoverPath: HostNode[] = [];
+    private hoverType = 'mouse';
+    /** Hover that a click, a long press or the keyboard made, which ends at the next click (or when the
+     *  button is released, or the focus moves). */
+    private emulatedHover: 'click' | 'press' | 'keyboard' | undefined;
+    private hasRealHover = false;
+    private captor: HostNode | undefined;
+    private press: { target: HostNode; x: number; y: number; button: number; long: boolean; moved: boolean;
+                     timer?: ReturnType<typeof setTimeout> } | undefined;
+    private buttons = 0;
+    /** Open overlays, from the first opened to the last, with the focus when each opened. */
+    private overlays: { overlay: Overlay; previousFocus: HostNode | undefined }[] = [];
+
+    constructor(options: TuiOptions) {
+        this.options = options;
+        this.input = options.input ?? process.stdin;
+        this.output = options.output ?? process.stdout;
+        this.keys = { ...defaultKeys, ...options.keys };
+        this.columns = options.columns ?? this.output.columns ?? 80;
+        this.rows = options.rows ?? this.output.rows ?? 24;
+        this.isMouseOn = options.mouse ?? true;
+        this.root.owner = this;
+        this.info = this.makeInfo();
+        this.parser = new InputParser(input => this.handleInput(input));
+        this.exited = new Promise(resolve => this.resolveExited = resolve);
+        this.container = reconciler.createContainer(this.root, 0, null, false, null, 'tui', reportError, reportError,
+                                                    reportError, () => {}, null);
+    }
+
+    /** Puts the terminal in the modes the app needs and asks it about itself. */
+    async start(): Promise<void> {
+        const env = this.options.env ?? process.env;
+        if (this.input.isTTY && this.input.setRawMode) {
+            this.input.setRawMode(true);
+            this.setRaw = true;
+        }
+        this.input.on('data', this.onData);
+        this.input.resume?.();
+        this.output.on?.('resize', this.onResize);
+        // If the process exits without exit(), the terminal still gets its modes back (which works
+        // only for the process's own streams: an 'exit' listener cannot wait for others)
+        if (this.output === process.stdout || this.output === process.stderr)
+            process.on('exit', this.restoreTerminal);
+        const background = toRgba(this.options.background);
+        if (background)
+            this.background = packRgb(background);
+        let truecolor: boolean | undefined;
+        if (this.options.query ?? true) {
+            await new Promise<void>(resolve => {
+                const timer = setTimeout(done, this.options.queryTimeout ?? 1000);
+                this.replies = { done };
+                if (this.options.inline)
+                    this.parser.expectCursorPosition();
+                this.output.write(backgroundQuery + kittyQuery + truecolorQuery
+                                  + (this.options.inline ? cursorPositionQuery : '') + deviceAttributesQuery);
+                function done() {
+                    clearTimeout(timer);
+                    resolve();
+                }
+            });
+            truecolor = this.replies?.truecolor;
+            this.replies = undefined;
+        }
+        if (this.isExited)
+            return;
+        this.depth = this.options.colors ?? (truecolor || /truecolor|24bit/i.test(env.COLORTERM ?? '') ? 'truecolor'
+            : /256/.test(env.TERM ?? '') ? 256 : env.TERM && truecolor === false ? 16 : 'truecolor');
+        this.output.write((this.options.inline ? '' : alternateScreenOn) + cursorHide + (this.isMouseOn ? mouseOn : '')
+                          + pasteOn + (this.hasKitty ? kittyPush : ''));
+        this.isStarted = true;
+        this.info = this.makeInfo();
+    }
+
+    render(element: ReactNode): void {
+        this.element = element;
+        if (!this.isExited) {
+            reconciler.updateContainerSync(createElement(TuiContext.Provider, { value: this.info }, element),
+                                           this.container, null, null);
+            reconciler.flushSyncWork();
+        }
+    }
+
+    exit(): void {
+        if (this.isExited)
+            return;
+        // Paint what changed since the last frame (inline mode leaves it on the screen)
+        this.flush();
+        this.isExited = true;
+        this.replies?.done();
+        reconciler.updateContainerSync(null, this.container, null, null);
+        reconciler.flushSyncWork();
+        clearImmediate(this.frameTimer);
+        clearTimeout(this.escapeTimer);
+        clearTimeout(this.press?.timer);
+        this.restoreTerminal();
+        this.input.removeListener('data', this.onData);
+        this.output.removeListener?.('resize', this.onResize);
+        process.removeListener('exit', this.restoreTerminal);
+        if (this.setRaw)
+            this.input.setRawMode?.(false);
+        this.input.pause?.();
+        this.resolveExited();
+    }
+
+    resize(columns: number, rows: number): void {
+        if (columns === this.columns && rows === this.rows)
+            return;
+        this.columns = columns;
+        this.rows = rows;
+        this.previous = undefined;
+        if (!this.options.inline)
+            this.output.write('\x1b[2J');
+        else
+            this.output.write(moveTo(this.regionTop, 0) + eraseBelow);
+        this.info = this.makeInfo();
+        this.render(this.element);
+    }
+
+    flush(): void {
+        clearImmediate(this.frameTimer);
+        this.frameTimer = undefined;
+        this.paint();
+    }
+
+    feed(data: string): void {
+        clearTimeout(this.escapeTimer);
+        if (this.parser.feed(data)) {
+            this.escapeTimer = setTimeout(() => this.parser.flush(), this.options.escapeTimeout ?? 50);
+        }
+    }
+
+    getLines(): string[] {
+        return this.previous?.toLines() ?? [];
+    }
+
+    setClipboard(text: string): void {
+        this.output.write(setClipboard(text));
+    }
+
+    // ---- NodeOwner: called by host nodes -------------------------------------------------------
+
+    focus(node: HostNode): void {
+        if (node === this.focused || node.props.tabIndex === undefined || !this.root.contains(node))
+            return;
+        const old = this.focused;
+        this.focused = node;
+        this.endEmulatedHover('keyboard');
+        this.batch(() => {
+            if (old)
+                dispatchEvent(getPath(old), 'Blur', makeEvent(old, {}));
+            dispatchEvent(getPath(node), 'Focus', makeEvent(node, {}));
+        });
+        this.scheduleFrame();
+    }
+
+    blur(node: HostNode): void {
+        if (node === this.focused) {
+            this.focused = undefined;
+            this.batch(() => {
+                this.endEmulatedHover('keyboard');
+                dispatchEvent(getPath(node), 'Blur', makeEvent(node, {}));
+            });
+            this.scheduleFrame();
+        }
+    }
+
+    capturePointer(node: HostNode, pointerId: number): void {
+        if (pointerId === mouseId)
+            this.captor = node;
+    }
+
+    releasePointer(node: HostNode, pointerId: number): void {
+        if (pointerId === mouseId && this.captor === node)
+            this.captor = undefined;
+    }
+
+    hasPointerCapture(node: HostNode, pointerId: number): boolean {
+        return pointerId === mouseId && this.captor === node;
+    }
+
+    click(node: HostNode): void {
+        const [x, y] = getCenter(node);
+        this.batch(() => this.dispatchPointer(getPath(node), 'Click', x, y, 0, '', -1));
+    }
+
+    /** Registers an open overlay; returns a function to call when it closes, which returns the focus
+     *  to where it was when the overlay opened, if the focus is inside the overlay. */
+    openOverlay(overlay: Overlay): () => void {
+        const entry = { overlay, previousFocus: overlay.previousFocus ?? this.focused };
+        this.overlays.push(entry);
+        return () => {
+            const index = this.overlays.indexOf(entry);
+            if (index >= 0)
+                this.overlays.splice(index, 1);
+            const node = overlay.getNode();
+            if (entry.previousFocus && (!this.focused || node?.contains(this.focused) || !this.root.contains(this.focused)))
+                this.focus(entry.previousFocus);
+        };
+    }
+
+    afterCommit(): void {
+        this.layOut();
+        this.scheduleFrame();
+    }
+
+    // ---- Layout and painting -------------------------------------------------------------------
+
+    private layOut(): void {
+        const inline = !!this.options.inline;
+        // Inline, the app is as tall as its content, but no taller than the screen, where a Scroller
+        // in it (`sizing="fit"`) starts to scroll
+        if (inline)
+            this.root.props = { style: { maxHeight: this.rows * cellHeight } };
+        const changed = layOut(this.root, this.columns, inline ? undefined : this.rows);
+        const layers = collectLayers(this.root);
+        for (const layer of layers) {
+            if (!this.layerOrder.has(layer))
+                this.layerOrder.set(layer, this.nextLayerOrder++);
+        }
+        this.layers = sortByZIndex(layers.sort((a, b) => this.layerOrder.get(a)! - this.layerOrder.get(b)!));
+        for (const layer of this.layers) {
+            const s = layer.style;
+            const left = typeof s.left === 'number' ? Math.round(s.left / cellWidth) : 0;
+            const top = typeof s.top === 'number' ? Math.round(s.top / cellHeight) : 0;
+            changed.push(...layOut(layer, s.width === '100%' ? this.columns : undefined,
+                                   s.height === '100%' ? this.rows : undefined, left, top));
+        }
+        if (this.focused && (!this.root.contains(this.focused) || !this.focused.isShown()))
+            this.blur(this.focused);
+        if (this.captor && (!this.root.contains(this.captor) || !this.captor.isShown()))
+            this.captor = undefined;
+        if (this.press && (!this.root.contains(this.press.target) || !this.press.target.isShown())) {
+            clearTimeout(this.press.timer);
+            this.press = undefined;
+        }
+        this.hoverPath = this.hoverPath.filter(node => this.root.contains(node));
+        if (changed.length) {
+            queueMicrotask(() => {
+                for (const node of changed) {
+                    if (this.root.contains(node)) {
+                        const { x, y, width, height } = node.getBoundingClientRect();
+                        node.props.onLayout?.({ x, y, width, height });
+                    }
+                }
+            });
+        }
+    }
+
+    private scheduleFrame(): void {
+        if (!this.frameTimer && !this.isExited)
+            this.frameTimer = setImmediate(() => {
+                this.frameTimer = undefined;
+                this.paint();
+            });
+    }
+
+    private paint(): void {
+        if (this.isExited || !this.isStarted)
+            return;
+        const inline = !!this.options.inline;
+        const contentHeight = Math.max(this.root.height, ...this.layers.map(l => l.y + l.height));
+        const height = inline ? Math.max(1, Math.min(this.rows, contentHeight)) : this.rows;
+        const buffer = new CellBuffer(this.columns, height);
+        const clip = { x: 0, y: 0, width: this.columns, height };
+        paintTree(this.root, buffer, clip, this.background);
+        for (const layer of this.layers) {
+            if (layer.props.layer === 'modal')
+                buffer.dim(isDark(this.background) ? 0x000000 : 0xffffff, 0.45);
+            paintTree(layer, buffer, clip, this.background);
+        }
+        let out = '';
+        if (inline) {
+            const overflow = this.regionTop + height - this.rows;
+            if (overflow > 0) {
+                // Scroll the screen up to make room below the prompt
+                out += moveTo(this.rows - 1, 0) + '\n'.repeat(overflow);
+                this.regionTop -= overflow;
+                this.previous = undefined;
+            }
+            if (this.previous && this.previous.height > height)
+                out += moveTo(this.regionTop + height, 0) + eraseBelow;
+            this.regionHeight = height;
+        }
+        out += diffFrames(this.previous?.width === buffer.width ? this.previous : undefined, buffer, this.depth,
+                          inline ? this.regionTop : 0);
+        const caret = this.getCaret(height);
+        if (caret)
+            out += moveTo((inline ? this.regionTop : 0) + caret.y, caret.x) + (this.isCursorShown ? '' : cursorShow);
+        else if (this.isCursorShown)
+            out += cursorHide;
+        this.isCursorShown = !!caret;
+        if (out)
+            this.output.write(syncStart + out + syncEnd);
+        this.previous = buffer;
+    }
+
+    /** Gets where the terminal's cursor goes: the caret of the focused node, if it shows one. */
+    private getCaret(height: number): { x: number; y: number } | undefined {
+        const node = this.focused, caret = node?.props.caret;
+        if (!node || !caret || !node.isShown())
+            return undefined;
+        const box = node.getContentBox();
+        const x = box.x + caret.x, y = box.y + caret.y;
+        if (!isInside(x, y, { x: 0, y: 0, width: this.columns, height }) || !isInside(x, y, box))
+            return undefined;
+        for (let parent = node.parent; parent; parent = parent.parent) {
+            if (parent.style.overflow && parent.style.overflow !== 'visible'
+                && !isInside(x, y, parent.getContentBox()))
+                return undefined;
+            if (parent.props.layer)
+                break;
+        }
+        return { x, y };
+    }
+
+    private readonly restoreTerminal = () => {
+        if (!this.isStarted)
+            return;
+        // Inline, the cursor goes to the start of the row below the last frame (a newline scrolls
+        // the screen if the frame ends on the bottom row)
+        const end = !this.options.inline ? alternateScreenOff : !this.regionHeight ? moveTo(this.regionTop, 0)
+            : moveTo(this.regionTop + this.regionHeight - 1, 0) + '\r\n';
+        this.output.write(resetStyle + (this.hasKitty ? kittyPop : '') + (this.isMouseOn ? mouseOff : '') + pasteOff
+                          + cursorShow + end);
+        this.isStarted = false;
+    };
+
+    private makeInfo(): TuiSessionInfo {
+        return { session: this, columns: this.columns, rows: this.rows, isDark: isDark(this.background) };
+    }
+
+    // ---- Input ---------------------------------------------------------------------------------
+
+    private readonly onData = (data: string | Uint8Array) => {
+        this.feed(typeof data === 'string' ? data : this.decoder.decode(data, { stream: true }));
+    };
+
+    private readonly onResize = () => {
+        this.resize(this.output.columns ?? this.columns, this.output.rows ?? this.rows);
+    };
+
+    private handleInput(input: TerminalInput): void {
+        if (this.isExited)
+            return;
+        switch (input.type) {
+            case 'key':
+                return this.batch(() => this.handleKey(input));
+            case 'mouse':
+                return this.batch(() => this.handleMouse(input));
+            case 'paste':
+                return this.batch(() => {
+                    const path = getPath(this.focused);
+                    const handler = path.find(node => node.props.onPaste)?.props.onPaste;
+                    handler?.(input.text);
+                });
+            case 'background':
+                this.background = packRgb(input);
+                return;
+            case 'kitty-flags':
+                this.hasKitty = true;
+                return;
+            case 'sgr-state':
+                if (this.replies)
+                    this.replies.truecolor = /(48[:;]2[:;]+1[:;]2[:;]3)/.test(input.parameters);
+                return;
+            case 'cursor-position':
+                this.regionTop = input.row;
+                return;
+            case 'device-attributes':
+                this.replies?.done();
+                return;
+        }
+    }
+
+    private handleKey(input: KeyInput): void {
+        const target = this.focused ?? this.root;
+        const fields = {
+            key: input.key, code: input.code, repeat: input.event === 'repeat', shiftKey: input.shiftKey,
+            ctrlKey: input.ctrlKey, altKey: input.altKey, metaKey: input.metaKey,
+        };
+        const event = makeEvent(target, fields);
+        dispatchEvent(getPath(target), input.event === 'release' ? 'KeyUp' : 'KeyDown', event);
+        if (event.defaultPrevented || input.event === 'release')
+            return;
+        const name = getKeyName(input);
+        if (name === 'Escape' && this.overlays.length)
+            this.overlays[this.overlays.length - 1].overlay.close();
+        else if (name === 'Tab' || name === 'Shift+Tab')
+            this.moveFocus(name === 'Tab' ? 1 : -1);
+        else if (this.keys.hover.includes(name) && this.focused) {
+            if (this.emulatedHover === 'keyboard')
+                this.endEmulatedHover('keyboard');
+            else
+                this.startEmulatedHover(this.focused, 'keyboard');
+        } else if (this.keys.contextMenu.includes(name) && this.focused) {
+            const area = this.focused.getBoundingClientRect();
+            this.dispatchPointer(getPath(this.focused), 'ContextMenu', area.x, area.y, 2, '', -1);
+        } else if (this.keys.mouse.includes(name)) {
+            this.isMouseOn = !this.isMouseOn;
+            this.output.write(this.isMouseOn ? mouseOn : mouseOff);
+        } else if (name === 'Ctrl+C' && (this.options.exitOnCtrlC ?? true))
+            setImmediate(() => this.exit());
+    }
+
+    /** Moves the focus to the next (or previous) node in the Tab order, inside the top modal if any. */
+    private moveFocus(direction: 1 | -1): void {
+        const modal = [...this.layers].reverse().find(layer => layer.props.layer === 'modal');
+        const order = collectFocusable(modal ?? this.root);
+        if (!order.length)
+            return;
+        const index = this.focused ? order.indexOf(this.focused) : -1;
+        const next = index < 0 ? (direction > 0 ? 0 : order.length - 1) : (index + direction + order.length) % order.length;
+        this.focus(order[next]);
+    }
+
+    private handleMouse(input: MouseInput): void {
+        const y = input.y - (this.options.inline ? this.regionTop : 0);
+        const hit = this.hitTest(input.x, y);
+        const target = this.captor ?? hit;
+        const px = input.x * cellWidth + cellWidth / 2, py = y * cellHeight + cellHeight / 2;
+        const mods = { shiftKey: input.shiftKey, ctrlKey: input.ctrlKey, altKey: input.altKey, metaKey: input.metaKey };
+        if (input.action === 'wheel') {
+            const event = makeEvent(target, {
+                ...this.getPointerFields(px, py, 0, '', 0), ...mods,
+                deltaX: input.deltaX * 3 * cellWidth, deltaY: input.deltaY * 3 * cellHeight, deltaMode: 0,
+            });
+            dispatchEvent(getPath(target), 'Wheel', event);
+            return;
+        }
+        if (input.action === 'move') {
+            if (input.button < 0) {
+                this.hasRealHover = true;
+                if (this.emulatedHover === 'click')
+                    this.endEmulatedHover('click');
+            }
+            if (!this.captor && !this.emulatedHover && this.hasRealHover)
+                this.setHover(getPath(hit), 'mouse');
+            if (this.press && (input.x !== this.press.x || input.y !== this.press.y)) {
+                this.press.moved = true;
+                clearTimeout(this.press.timer);
+            }
+            this.dispatchPointer(getPath(target), 'PointerMove', px, py, Math.max(0, input.button), 'mouse', mouseId, mods);
+            return;
+        }
+        const button = input.button;
+        // A press or release where the mouse was not reported moving to: it moved there
+        if (!this.captor && !this.emulatedHover && this.hasRealHover)
+            this.setHover(getPath(hit), 'mouse');
+        if (input.action === 'down') {
+            if (this.emulatedHover === 'click' || this.emulatedHover === 'keyboard')
+                this.endEmulatedHover(this.emulatedHover);
+            this.buttons |= buttonBits[button] ?? 0;
+            this.closeOverlaysOutside(target);
+            const down = this.dispatchPointer(getPath(target), 'PointerDown', px, py, button, 'mouse', mouseId, mods);
+            if (!down.defaultPrevented)
+                this.focusFromClick(target);
+            if (button === 2)
+                this.dispatchPointer(getPath(target), 'ContextMenu', px, py, 2, 'mouse', mouseId, mods);
+            else if (button === 0) {
+                clearTimeout(this.press?.timer);
+                const press = { target, x: input.x, y: input.y, button, long: false, moved: false,
+                                timer: undefined as ReturnType<typeof setTimeout> | undefined };
+                press.timer = setTimeout(() => this.batch(() => this.pressLong(press, px, py)), longPressMs);
+                this.press = press;
+            }
+            return;
+        }
+        // A release
+        this.buttons &= ~(buttonBits[button] ?? 0);
+        this.dispatchPointer(getPath(target), 'PointerUp', px, py, button, 'mouse', mouseId, mods);
+        const press = this.press;
+        if (press && button === press.button) {
+            clearTimeout(press.timer);
+            this.press = undefined;
+            if (press.long) {
+                if (this.emulatedHover === 'press')
+                    this.endEmulatedHover('press');
+            } else {
+                const clicked = findCommonAncestor(press.target, target);
+                const path = getPath(clicked);
+                this.dispatchPointer(path, 'Click', px, py, 0, 'mouse', mouseId, mods);
+                // Without real hover, a click that nothing handles hovers until the next click
+                if (!this.hasRealHover && !hasHandler(path, 'Click'))
+                    this.startEmulatedHover(clicked, 'click');
+            }
+        }
+        this.captor = undefined;
+    }
+
+    /** Closes the overlays that a press is outside of, from the one opened last, until one that the
+     *  press is inside of, or that a press outside does not close (a dialog). Nested popups are
+     *  inside their parents' nodes, so a press in a menu closes only its submenus. */
+    private closeOverlaysOutside(target: HostNode): void {
+        for (let i = this.overlays.length - 1; i >= 0; i--) {
+            const { overlay } = this.overlays[i];
+            const anchor = overlay.closeOnPressOutside?.();
+            if (!overlay.closeOnPressOutside || overlay.getNode()?.contains(target) || anchor?.contains(target))
+                break;
+            overlay.close();
+        }
+    }
+
+    /** A press held long without moving asks for a context menu; unless a handler prevents that, the
+     *  pressed node hovers until the button is released. */
+    private pressLong(press: NonNullable<TuiSession['press']>, px: number, py: number): void {
+        if (this.press !== press || press.moved)
+            return;
+        press.long = true;
+        const event = this.dispatchPointer(getPath(press.target), 'ContextMenu', px, py, 2, 'mouse', mouseId);
+        if (!event.defaultPrevented)
+            this.startEmulatedHover(press.target, 'press');
+    }
+
+    /** Focuses the nearest focusable node at or above a clicked node, or blurs, as browsers do. */
+    private focusFromClick(target: HostNode): void {
+        const focusable = getPath(target).find(node => node.props.tabIndex !== undefined && !node.props['aria-disabled']);
+        if (focusable)
+            this.focus(focusable);
+        else if (this.focused)
+            this.blur(this.focused);
+    }
+
+    private startEmulatedHover(node: HostNode, kind: 'click' | 'press' | 'keyboard'): void {
+        this.emulatedHover = kind;
+        this.setHover(getPath(node), '');
+    }
+
+    private endEmulatedHover(kind: 'click' | 'press' | 'keyboard'): void {
+        if (this.emulatedHover === kind) {
+            this.emulatedHover = undefined;
+            this.setHover([], this.hoverType);
+        }
+    }
+
+    /** Moves hover to a new path (target first), sending out, leave, over and enter events. */
+    private setHover(path: HostNode[], pointerType: string): void {
+        const old = this.hoverPath;
+        const isNewPointer = pointerType !== this.hoverType;
+        if (old[0] === path[0] && !isNewPointer)
+            return;
+        const pointerId = pointerType === 'mouse' ? mouseId : -1;
+        const oldType = this.hoverType;
+        this.hoverPath = path;
+        this.hoverType = pointerType;
+        const [ox, oy] = getCenter(old[0]), [nx, ny] = getCenter(path[0]);
+        if (old.length) {
+            this.dispatchPointer(old, 'PointerOut', ox, oy, -1, oldType, oldType === 'mouse' ? mouseId : -1);
+            for (const node of old.filter(n => isNewPointer || !path.includes(n)))
+                this.dispatchPointer([node], 'PointerLeave', ox, oy, -1, oldType, oldType === 'mouse' ? mouseId : -1, undefined, false);
+        }
+        if (path.length) {
+            this.dispatchPointer(path, 'PointerOver', nx, ny, -1, pointerType, pointerId);
+            for (const node of path.filter(n => isNewPointer || !old.includes(n)).reverse())
+                this.dispatchPointer([node], 'PointerEnter', nx, ny, -1, pointerType, pointerId, undefined, false);
+        }
+    }
+
+    private dispatchPointer(path: HostNode[], name: string, px: number, py: number, button: number, pointerType: string,
+                            pointerId: number, mods?: object, bubbles = true) {
+        const event = makeEvent(path[0], { ...this.getPointerFields(px, py, button, pointerType, pointerId),
+                                           shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...mods });
+        if (path.length)
+            dispatchEvent(path, name, event, bubbles);
+        return event;
+    }
+
+    private getPointerFields(px: number, py: number, button: number, pointerType: string, pointerId: number) {
+        return { clientX: px, clientY: py, pageX: px, pageY: py, button, buttons: this.buttons, pointerType, pointerId,
+                 isPrimary: true };
+    }
+
+    /** Finds the node drawn at a cell: in the top layer that covers it, else in the page. */
+    private hitTest(x: number, y: number): HostNode {
+        for (const layer of [...this.layers].reverse()) {
+            const hit = hitTestNode(layer, x, y);
+            if (hit)
+                return hit;
+            if (layer.props.layer === 'modal')
+                return layer;
+        }
+        return hitTestNode(this.root, x, y) ?? this.root;
+    }
+
+    /** Runs input handling as a discrete event: its state changes render once, before the next
+     *  input is handled (two keys can arrive in one chunk, and the second needs the first's state). */
+    private batch(action: () => void): void {
+        reconciler.flushSyncFromReconciler(action);
+    }
+}
+
+function hitTestNode(node: HostNode, x: number, y: number): HostNode | undefined {
+    if (node.hidden || node.style.display === 'none' || node.style.pointerEvents === 'none' || node.type === 'raw')
+        return undefined;
+    const inside = x >= node.x && y >= node.y && x < node.x + node.width && y < node.y + node.height;
+    const clips = node.style.overflow !== undefined && node.style.overflow !== 'visible';
+    if (node.type === 'text')
+        return inside ? hitTestText(node, x, y) : undefined;
+    if (clips && !inside)
+        return undefined;
+    const children = sortByZIndex(node.children.filter(c => !c.props.layer && c.type !== 'raw'));
+    for (let i = children.length - 1; i >= 0; i--) {
+        const hit = hitTestNode(children[i], x, y);
+        if (hit)
+            return hit;
+    }
+    return inside && node.type !== 'root' ? node : undefined;
+}
+
+/** Finds the span (nested text) at a cell of an outermost text. */
+function hitTestText(node: HostNode, x: number, y: number): HostNode {
+    const box = node.getContentBox();
+    const line = getTextLines(node, box.width)[y - box.y];
+    const column = x - box.x - (line ? getTextLineOffset(line, box.width, node.style.textAlign) : 0);
+    const part = line?.parts.find(p => column >= p.x && column < p.x + p.width);
+    return part?.piece.node ?? node;
+}
+
+function collectLayers(node: HostNode, layers: HostNode[] = []): HostNode[] {
+    for (const child of node.children) {
+        if (child.type === 'raw' || !child.isShown())
+            continue;
+        if (child.props.layer)
+            layers.push(child);
+        collectLayers(child, layers);
+    }
+    return layers;
+}
+
+/** Lists the nodes inside `node` that Tab moves the focus to, in Tab order. */
+export function collectFocusable(node: HostNode): HostNode[] {
+    const order: HostNode[] = [];
+    collect(node);
+    return order.sort((a, b) => (a.props.tabIndex || Infinity) - (b.props.tabIndex || Infinity));
+
+    function collect(parent: HostNode) {
+        for (const child of parent.children) {
+            if (child.type === 'raw' || child.hidden || child.style.display === 'none')
+                continue;
+            if (child.props.tabIndex !== undefined && child.props.tabIndex >= 0 && !child.props['aria-disabled'])
+                order.push(child);
+            collect(child);
+        }
+    }
+}
+
+function findCommonAncestor(a: HostNode, b: HostNode): HostNode {
+    const path = getPath(a);
+    for (let node: HostNode | undefined = b; node; node = node.parent) {
+        if (path.includes(node))
+            return node;
+    }
+    return a;
+}
+
+function getCenter(node: HostNode | undefined): [number, number] {
+    if (!node)
+        return [0, 0];
+    const area = node.getBoundingClientRect();
+    return [area.x + area.width / 2, area.y + area.height / 2];
+}
+
+/** Names a key as key bindings do: 'Ctrl+Shift+F1', 'Alt+H', 'Tab'. Letters are upper case. */
+export function getKeyName(input: Pick<KeyInput, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>): string {
+    const key = input.key.length === 1 ? input.key.toUpperCase() : input.key;
+    const isLetter = /^[A-Z]$/.test(key);
+    return (input.ctrlKey ? 'Ctrl+' : '') + (input.altKey ? 'Alt+' : '') + (input.metaKey ? 'Meta+' : '')
+        + (input.shiftKey && (input.key.length > 1 || (isLetter && (input.ctrlKey || input.altKey))) ? 'Shift+' : '')
+        + (key === ' ' ? 'Space' : key);
+}
+
+/** The DOM's `buttons` bit of each button number. */
+const buttonBits: Record<number, number> = { 0: 1, 1: 4, 2: 2 };
+
+function reportError(error: unknown): void {
+    console.error(error);
+}
+

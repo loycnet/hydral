@@ -1,0 +1,72 @@
+import {
+    m, mergeProps, pickAccessibilityProps, pickWidgetEvents, reactive, type FullFieldFrameProps,
+    type WidgetPointerEvent,
+} from '@holders/core/react';
+import { useState, type ReactNode } from 'react';
+
+import { Box, Text } from '../host/components.js';
+import { getStates, getStyleExtending, useFocused, useWidgetStyle } from './styling.js';
+
+/** The frame around an editor's control: the label, the adornments (`atStart`, `atEnd`) in a frame
+ *  around the control, the tooltip, and the message. The root counts as a `Field` and as the
+ *  editor's type, and has the state `label-<placement>` besides the editor's states, and `focus`
+ *  while anything in it has the focus. Parts: `line` (holding `label` and `control`), `control`
+ *  (the frame and the InfoTip), `frame`, `adornment`, `message`. With `labelPlacement="border"`,
+ *  the label goes inside the frame, which the style sheet draws as a box with the label over its
+ *  top border. Hovering the field with the keyboard (F1) shows its tooltip, as hovering the ⓘ
+ *  does; a tooltip in `title` mode has no ⓘ and shows only that way, or while the mouse hovers. */
+export const Field = reactive(function Field(p: FullFieldFrameProps) {
+    const placement = p.labelPlacement ?? 'left';
+    const [focused, focusEvents] = useFocused();
+    // Hover from the keyboard (or a click that nothing handled) shows the tooltip
+    const [help, setHelp] = useState<'keyboard' | 'mouse'>();
+    const isTitle = p.tooltipMode === 'title' && typeof p.tooltip === 'string';
+    const states = [...p.states ?? [], 'label-' + placement, ...getStates({ focus: focused })];
+    const root = useWidgetStyle(p.type, { ...p, style: getStyleExtending('Field', p.style) }, states);
+    const line = root.part('line'), control = line.part('control'), message = root.part('message');
+    const frame = control.part('frame'), adornment = frame.part('adornment');
+    const isOnBorder = placement === 'border';
+    const label = (isOnBorder ? frame : line).part('label');
+    const labelNode = p.label !== undefined && placement !== 'none' &&
+        <Text id={p.controlId && p.controlId + '-label'} style={label.style}>{label.provideToText(p.label)}</Text>;
+    // With labels on the left, the message (and the control, if there is no label) line up with
+    // the controls of other fields
+    const labelWidth = placement === 'left' && typeof label.computed.width === 'number' ? label.computed.width : 0;
+    const columnGap = typeof line.computed.columnGap === 'number' ? line.computed.columnGap : 0;
+    const indent = labelWidth ? { marginLeft: labelWidth + columnGap } : undefined;
+    // In the border, the InfoTip goes inside the frame, so that the frames of fields one after another
+    // can join
+    const tip = p.tooltip !== undefined && <m.InfoTip tuiOpen={!!help} tuiIcon={!isTitle}>{p.tooltip}</m.InfoTip>;
+    const showHelp = (e: WidgetPointerEvent) => {
+        if (e.pointerType !== 'mouse' || isTitle)
+            setHelp(e.pointerType === 'mouse' ? 'mouse' : 'keyboard');
+    };
+    return (
+        <Box {...pickAccessibilityProps(p)} id={p.id} style={root.style}
+             {...mergeProps(pickWidgetEvents(p), { ...focusEvents, onPointerEnter: showHelp,
+                                                   onPointerLeave: () => setHelp(undefined) })}>
+            <Box style={line.style}>
+                {!isOnBorder && labelNode}
+                <Box style={labelNode ? control.style : { ...control.style, ...indent }}>
+                    <Box style={frame.style}>
+                        {isOnBorder && labelNode}
+                        {renderAdornment(p.atStart)}
+                        {frame.provideToBox(p.children)}
+                        {renderAdornment(p.atEnd)}
+                        {isOnBorder && tip && frame.provideToBox(tip)}
+                    </Box>
+                    {!isOnBorder && tip && control.provideToBox(tip)}
+                </Box>
+            </Box>
+            {p.message &&
+                <Text style={indent ? { ...message.style, ...indent } : message.style}
+                      role={p.message.severity === 'Error' ? 'alert' : undefined}>
+                    {p.message.shortMessage || p.message.message}
+                </Text>}
+        </Box>
+    );
+
+    function renderAdornment(content: ReactNode) {
+        return content !== undefined && <Box style={adornment.style}>{adornment.provideToBox(content)}</Box>;
+    }
+});

@@ -2,7 +2,8 @@
 
 A multi-headed React UI toolkit: write components once against renderer-neutral widget contracts,
 and swap **heads** at startup to render them as HTML (`@holders/html`), Material UI
-(`@holders/html-mui`), React Native (`@holders/native`), or another UI framework.
+(`@holders/html-mui`), React Native (`@holders/native`), a text terminal (`@holders/tui`), or
+another UI framework.
 
 > **Note:** `holders` 5.0.1 was the last release of the `holders` package (git tag `v5.0.1`). This
 > repository now holds its redesigned successors, which are not published to npm yet:
@@ -39,6 +40,7 @@ and swap **heads** at startup to render them as HTML (`@holders/html`), Material
 | `@holders/html` | HTML head (`htmlHead`), styled by compiling its `defaultSheet` and app themes to CSS. Requires React `>=18`. |
 | `@holders/html-mui` | MUI head (`htmlMuiHead`): `htmlHead` with its editors, buttons, menus, dialogs, tabs and lists made of Material UI 9 components, themed by MUI's `ThemeProvider`. Requires `@mui/material` `^9.6` and Emotion. |
 | `@holders/native` | React Native head (`nativeHead`), styled by `StyleEngine`. Requires React `>=19`, React Native `>=0.82` (New Architecture) and `react-native-svg` `^15.16.2`. |
+| `@holders/tui` | Terminal head (`tuiHead`): `renderTui()` renders the widgets in a text terminal from Node.js `>=22.12`, also over SSH, with the mouse, hover and joined box-drawing borders; styled by `StyleEngine`. Requires React `>=19.3`. See [docs/tui-head.md](docs/tui-head.md). |
 
 Every package is written in TypeScript and built to both ES modules (`dist/esm`) and CommonJS
 (`dist/cjs`) targeting ES2020, with `.d.ts` files for each, so they can be used equally well from

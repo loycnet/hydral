@@ -1,7 +1,8 @@
-# The terminal head (`@holders/tui`): design draft
+# The terminal head (`@holders/tui`): design
 
-Status: draft for review (2026-12-20). Nothing here is built yet. Decisions that need the user are
-marked **(open)**; the rest were decided without asking and can be revisited.
+Status (2026-12-20): milestones M1, M2, M3 and M5 are built; M4 (the SSH demo server, hint mode and
+`m.Svg`) is not. The user chose P1, P5 and the D3 proposal (S10); the rest was decided without
+asking and can be revisited.
 
 `@holders/tui` renders the widgets in a text terminal, from Node.js 24, including over SSH. It is a
 fifth head beside `@holders/html`, `@holders/html-mui`, `@holders/html-3d` and `@holders/native`:
@@ -34,9 +35,12 @@ escape sequences, and keys, mouse events and terminal replies as escape sequence
   parser keeps partial sequences and resolves a lone Escape after a short timeout.
 - **One process may serve many terminals.** `renderTui` takes any pair of streams plus a size, so
   an app can serve its UI from an SSH server built with the `ssh2` package, one root per connection
-  (the way Charm's Wish serves Go TUIs). Therefore nothing about a terminal is global: each root has
-  its own size, capabilities, focus, overlays and style engine (its viewport differs). I assume
-  this is wanted; it costs little if designed in from the start.
+  (the way Charm's Wish serves Go TUIs). Therefore nothing about a terminal is global: each
+  `TuiSession` has its own size, capabilities, screen buffer, focus, hover, overlays and input
+  parser, and nothing listens to `process.stdout`'s resize unless it is the session's output. What
+  sessions share is what every head shares (the widget registries, `installTheme`'s sheets) and the
+  style engines, which are cached by (columns, rows, dark or light), so terminals of the same size
+  reuse one.
 
 ## S2. Findings about terminals that change the plan
 
@@ -99,24 +103,25 @@ the core's hooks exactly as the other heads do.
   two buffers into the escape sequences between them.
 - `host/`: the React reconciler (`react-reconciler` 0.34) and its host nodes, each with a Yoga
   node; the px-to-cell quantizer (S4); layout; the painter (host tree to `CellBuffer`, with layers,
-  clipping and scroll offsets); focus; the event dispatcher (hit testing, capture and bubble, the
-  emulation in S6); `TuiRoot` (one terminal session). Host components: `Box` (a View), `Text`,
-  `TextInput`, `ScrollBox` and `Layer` (an overlay, for Popup, Menu and Modal).
+  clipping and scroll offsets); the event dispatcher (capture and bubble); `TuiSession` (one
+  terminal: focus, hit testing, the emulation in S6, overlays, painting); `renderForTest`. Host
+  components: `Box` (a View; `layer="popup"` or `"modal"` makes it an overlay, painted after the
+  page; `scrollTop`/`scrollLeft` offset its content), `Text` and `TextInput`.
 - `widgets/`: the head's style sheet (`defaults.ts`), `head.ts` (`tuiHead`), `extras.ts` (props
   starting with `tui`), and the widgets.
 
 ### S3.2 What it shares with the other heads
 
-- **Styles** come from the core's `StyleEngine`, as in the native head. Most of
-  `@holders/native/src/styling.tsx` does not depend on React Native (`StyledPart`, `useWidgetStyle`,
-  `usePart`, `givePositionStates`, the cache of styled children, `installTheme`). **P6:** move that
-  half into the core (for example `@holders/core/react`'s `useEngineStyle` family), with the engine
-  taken from a context so that each terminal root has its own, and leave the conversion to React
-  Native styles in the native head. Both heads then use one copy.
-- **Event emulation.** The native head's `events.tsx` emulates clicks, long presses (context menu
-  requests) and hover along a press's path. The terminal needs the same state machine fed by mouse
-  reports instead of touches. **P7:** move the state machine into the core and keep the React Native
-  plumbing in the native head, if the two turn out to need the same thing (I expect so).
+- **Styles** come from the core's `StyleEngine`, as in the native head. **P6 (done):** the half of
+  the native head's `styling.tsx` that does not depend on React Native moved into the core as
+  `makeEngineStyler` (`@holders/core/react`), which makes `useWidgetStyle`, `usePart`,
+  `usePartIfNamed` and `givePositionStates` for a head from its `useEngine()` and its part class.
+  The terminal head's `useEngine()` takes the engine for the session's size and darkness from
+  `useTuiSession()`.
+- **Event emulation.** The native head's `events.tsx` emulates clicks, long presses and hover from
+  touches. The terminal's emulation (S6.2) turned out to differ enough (it gets real hover from
+  some terminals, hover keys, and mouse reports rather than touches) that it lives in `TuiSession`;
+  P7, sharing one state machine, was dropped.
 - **Units.** Public numbers stay in layout pixels, as in every head: one cell is 10px wide and 20px
   tall (the user's proposal). Event coordinates are the pixel at the center of the cell under the
   mouse, `getBoundingClientRect()` returns pixels, `scrollX`/`scrollY` are pixels (snapped to whole
@@ -133,20 +138,19 @@ the core's hooks exactly as the other heads do.
 Style sheets and `style` props are written in pixels (and `em`, `%`, `vw`...), the same for every
 head. A terminal can only place things at whole cells. The question is when to round.
 
-The user's starting idea (P4) is to lay everything out in pixels first, with characters 10px wide
-and lines 20px tall, then reform the result to fit whole rows. The proposal here (P5) keeps the
-user's "between lines" rule but applies it *before* layout, to the styles: the quantizer turns the
-pixel lengths of margins, borders, paddings and gaps into whole rows and columns, and then Yoga
-(React Native's flexbox engine, which the native head already relies on) lays everything out once,
-in cells. See D2 for why.
+The user's starting idea (P4) was to lay everything out in pixels first, with characters 10px wide
+and lines 20px tall, then reform the result to fit whole rows. The head does P5 instead (D2): it
+keeps the user's "between lines" rule but applies it *before* layout, to the styles: the quantizer
+(`host/quantize.ts`) turns the pixel lengths of margins, borders, paddings and gaps into whole rows
+and columns, and then Yoga (React Native's flexbox engine) lays everything out once, in cells.
 
 Prior art, briefly. Text browsers have little to offer for pixel layout: Lynx ignores nearly all
 CSS, and turns vertical spacing into whole blank lines, collapsing several into one (as CSS
 collapses margins). Its useful ideas are elsewhere: form fields drawn as runs of `_` and
 brackets (`[X]`, `(*)`), colors standing in for attributes (F2), and numbered links for keyboard
 users (P8). The closest prior art is Textual, a Python TUI framework styled with CSS in cell
-units: its `tall` and `wide` border types draw thin lines with eighth blocks, which the `tight`
-border below borrows.
+units: its `tall` and `wide` border types draw thin lines with eighth blocks (an idea for a later
+"tight" border that hugs its content, which this head does not have yet).
 
 ### S4.1 Runs
 
@@ -164,17 +168,24 @@ input padding 8px, FlexCol gap 16px):
 The rules, which apply the same way across a row of widgets with 10px columns:
 
 - **Q1.** Add up the pixels of the whole run and round to whole rows, rounding halves up (so under
-  10px gives no row, as the user said, and 10px to 29px gives one).
-- **Q2.** Give the rows to the edges that most need to be seen: borders first, then padding that
-  shows a background different from what is behind it, then the rest (margins, gaps, plain
-  padding). Two line borders may share one row, which the painter joins (S4.3); two "tight"
-  borders (S4.2) cannot, since one is drawn at the top of its cell and the other at the bottom.
+  10px gives no row, as the user said, and 10px to 29px gives one). A visible border always gets a
+  row, since a border without one cannot be drawn as a line; if the run has too few rows for its
+  borders, two borders with only margins (or gaps) between them share a row: the margin between
+  gets -1 rows, so that the two boxes overlap by one row, and the painter joins the borders (S4.3).
+- **Q2.** Give the rows to the edges that most need to be seen: borders first, then boxes without
+  content that show a background (a 1px `m.Separator`), then padding that shows a background,
+  then the rest (margins, gaps, plain padding) in proportion to their pixels.
 - **Q3.** Where a run splits, because it enters a row of widgets side by side, round what comes
   before the split first and carry the leftover pixels (between -10 and +10) into each branch, so
-  that the container's own edges get the same rows for every child.
-- **Q4.** Widths, heights and flex bases given in pixels round to the nearest cell (`height: 100`
+  that the container's own edges get the same rows for every child. A container with one child
+  does not split a run, whichever way it lays out its children.
+- **Q4.** Negative margins round on their own, so that a box can move up over a label by a whole
+  row (as border-mode labels do).
+- **Q5.** In a `display: block` container (`c.Div`), the margins between two children collapse
+  first, as in CSS (the larger wins); in flex containers they add up, as in CSS.
+- **Q6.** Widths, heights and flex bases given in pixels round to the nearest cell (`height: 100`
   is 5 rows); percentages, `flex` and `auto` are left to Yoga, which then works in whole cells.
-- **Q5.** A text line is always one row, whatever its `fontSize` or `lineHeight`.
+- **Q7.** A text line is always one row, whatever its `fontSize` or `lineHeight`.
 
 Yoga then sees integers only: `marginTop: 1` (rows), `paddingLeft: 1` (columns) and so on.
 
@@ -189,18 +200,26 @@ than a row.
 |---|---|
 | Border, `solid` (thin, under 3px) | `─` `│` with corners `┌┐└┘` (`╭╮╰╯` if `borderRadius` > 0) |
 | Border, `solid` 3px or more | `━` `┃` (heavy) |
-| Border, `double` (to add to the core's border styles) | `═` `║` |
+| Border, `double` | `═` `║` |
 | Border, `dashed` / `dotted` | `╌` `╎` / `┈` `┊` |
-| Border with `tuiBorder: 'tight'` | `▁` above, `▔` below, `▕` left, `▏` right: a thin line hugging the content |
-| Padding with a background, under 15px (rows) or 7.5px (columns) | `▄` above, `▀` below, `▐` left, `▌` right, in the box's background color: half a row of background |
+| A box without content, 1 cell thick, with a border or background (a separator) | `─` or `│` |
+| Padding with a background, under 15px (rows) or 7.5px (columns), with no border on that side | `▄` above, `▀` below, `▐` left, `▌` right, in the box's background color: half a row of background |
 | Padding with a background, 15px or more | a whole row or column of background |
 | Margin, gap, padding without a background | blank |
 
-**Edges that get no row** are drawn inside the content's row where that is possible: a bottom
-border becomes an underline of the last row (in the border's color, with SGR 58 where supported),
-a top border an overline (SGR 53, where supported), and padding with a background is already shown
-by the content row's background. Left and right edges get columns more often, since a column is
-only 10px.
+**Edges that get no row** are drawn inside the content's row where that is possible. Q1 gives every
+visible border a row, so for borders this is a fallback: a bottom border without a row becomes an
+underline of the box's last row (in the border's color, with SGR 58 where supported), and a top
+border an overline (SGR 53, where supported). Padding with a background that gets no row is still
+shown by the content row's background.
+
+**Two colors per cell.** A cell has one foreground and one background, so a box's margin, border
+and padding cannot each show their own color in one cell. The head copes in three ways: a border
+always has its own row or column, drawn as a line in the border's color over the background behind
+it (`background-clip: border-box` would put the box's own background there instead; the painter
+keeps the lines that are already drawn in a border's ring when it paints a background, so that
+joined borders survive); padding under 0.75 cell becomes a half block, whose two halves show the
+padding's color and what is behind; margins are transparent, as in CSS.
 
 ### S4.3 Joining borders
 
@@ -220,34 +239,53 @@ Volume   │1,500              L│
 
 ### S4.4 Examples
 
-The same `<c.FlexCol>` of two TextBoxes under three style sheets:
+A form under the head's own style sheet, in the three label placements (from the tests in
+`widgets/basics.test.tsx`; fields have a background, which text cannot show here). As in the HTML
+head, every control in a form is as wide as the widest (the radio buttons here):
 
 ```
-Terminal head's defaults (compact; the field has a background, shown here as ░):
+Labels on the left (LabelPlacementContext 'left'): one row per field; FlexCol's 8px gap is no row
 
-Name     ░Tank 7             ░
-Volume   ░1,500             L░
+Name            Tank 7
+Volume          1,500           L ▴▾
+Shape          ( ) cylinder  (•) box
+Heated         [x]
 
-HTML head's values, quantized (borders 1px, padding 8px, gap 16px; 34px → 2 rows):
+Labels on top: the label, the control, and a blank row (marginBottom 12px + gap 8px = 1 row)
 
+Name
+ Tank 7
+
+Volume
+ 1,500              L ▴▾
+
+Labels in the border: each field's frame has a 1px border, and its label sits on the top border
+(position absolute, top -20px); the frames' borders share rows (Q1) and join (S4.3)
+
+┌─Name─────────────────┐
+│Tank 7                │
+├─Volume───────────────┤
+│1,500             L ▴▾│
+├─Shape────────────────┤
+│( ) cylinder  (•) box │
+├─Heated───────────────┤
+│[x]                   │
+└──────────────────────┘
+```
+
+The HTML head's values, quantized, would give each field a frame of its own (borders 1px, input
+padding 8px, gap 16px: 34px, so 2 rows between the text of two fields, one per border):
+
+```
          ┌────────────────────┐
 Name     │Tank 7              │
          └────────────────────┘
          ┌────────────────────┐
 Volume   │1,500              L│
          └────────────────────┘
-
-`tuiBorder: 'tight'`, no padding, gap 30px (1 + 30 + 1 = 32px → 2 rows, one per border):
-
-         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-Name     ▕Tank 7            ▏
-         ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
-         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-Volume   ▕1,500            L▏
-         ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
 ```
 
-(The rendered mockups, with colors, are in `tui-mockups.html`.)
+(The mockups drawn before the head was built, with colors, are in `tui-mockups.html`.)
 
 ### S4.5 Headings
 
@@ -256,14 +294,34 @@ terminal head's style sheet gives them borders instead, which the quantizer and 
 handle, so that a theme can restyle them like any border:
 
 ```ts
-'Heading.h1': { borderTop: '3px double', borderBottom: '3px double', margin: '20px 0', color: bright },
-'Heading.h2': { borderBottom: '3px solid', margin: '20px 0 10px', color: bright }, // ━━━ heavy
-'Heading.h3': { borderBottom: '1px solid', margin: '20px 0 10px', color: bright }, // ─── light
-'Heading.h4': { color: bright }, 'Heading.h5': { color: accent }, 'Heading.h6': { color: muted },
+Heading: { color: bright },
+'Heading.h2, Heading.h3, Heading.h4, Heading.h5, Heading.h6': { margin: '28px 0 0' },
+'Heading.h1': { margin: '28px 0', borderTop: `3px double ${accent}`, borderBottom: `3px double ${accent}` },
+'Heading.h2': { borderBottom: `3px solid ${accent}` }, // ━━━ heavy
+'Heading.h3': { borderBottom: `2px solid ${accent}` }, // ─── light (heavy starts at 3px)
+'Heading.h5': { color: accent }, 'Heading.h6': { color: muted },
 ```
 
-So an h1 is three rows (`═══` above and below the text), h2 and h3 two rows each, as proposed. A
-border spans its box, so a heading's line is as wide as its container unless the heading has
+So an h1 is three rows (`═══` above and below the text), h2 and h3 two rows each, as proposed. The
+28px margin is one blank row after text (1.4 rows) and also after a heading's line (2px + 28px is
+1.5 rows: the line's row and a blank one). In a `c.Div` the margins between headings collapse
+(Q5):
+
+```
+════════
+One
+════════
+
+Two
+━━━━━━━━
+
+Three
+────────
+
+Four
+```
+
+A border spans its box, so a heading's line is as wide as its container unless the heading has
 `alignSelf: 'flex-start'`.
 
 ### S4.6 Text, scrolling and overlays
@@ -271,15 +329,27 @@ border spans its box, so a heading's line is as wide as its container unless the
 - **Text** wraps at word boundaries by display width (a CJK character or most emoji take two
   cells). Characters of ambiguous East Asian width (box drawing, `●`, `ⓘ`) count as one cell, as
   nearly every TUI assumes; a terminal set to draw them two cells wide (an option in some CJK
-  setups) will misalign. Nested `m.Span`s flatten into styled runs of one paragraph, as in a `display: block`
-  container of the other heads. `whiteSpace: 'nowrap'` and `textOverflow: 'ellipsis'` work.
-- **Scrolling:** `ScrollBox` clips its content and offsets it by whole rows and columns. The wheel
-  scrolls 3 rows a notch. Scroll bars are one column (or row) of `│` with a `█`/`▐` thumb whose
-  ends use eighth blocks, so a thumb can be positioned in eighths of a cell.
-- **Overlays:** Popup, Menu, Modal and the like render into a `Layer`, painted after the page in
-  the order opened. A Modal's backdrop darkens the cells below it by blending their colors toward
-  the background, since the painter knows every cell's colors (cells in the terminal's default
-  colors get the faint attribute instead).
+  setups) will misalign. Nested `m.Span`s flatten into styled runs of one paragraph, as in a
+  `display: block` container of the other heads. `whiteSpace: 'nowrap'` and
+  `textOverflow: 'ellipsis'` work.
+- **Scrolling:** `c.Scroller`'s viewport is a `Box` with `overflow: 'hidden'` whose `scrollTop`
+  and `scrollLeft` offset its content by whole rows and columns (so its `scrollX` and `scrollY`
+  holders get multiples of 10px and 20px). The wheel scrolls 3 rows a notch (Shift scrolls
+  sideways); keys that the focused widget does not use (arrows, PageUp, PageDown, Home, End) scroll
+  the Scroller, as in a browser; focus moving inside scrolls the focused node into view. A terminal
+  has no scroll bars of its own, so `scrollBars="platform"` (the default) draws `m.VScrollBar` and
+  `m.HScrollBar` beside the viewport while the content overflows. Scroll bars are one cell thick:
+  `▲`/`▼` (`◀`/`▶`) arrows that repeat while held, a `│` (`─`) track that pages when pressed, and a
+  `█` thumb, at least one cell long, whose ends use eighth blocks (`▁▔▏▕`) so that it moves in
+  eighths of a cell.
+- **Overlays:** Popup, Menu, Modal and the like render a `Box` with `layer="popup"` or
+  `layer="modal"`, which is laid out on its own (at its `left` and `top`, from the core's
+  `placePopup`) and painted after the page, by `zIndex` and then in mount order. Events bubble from
+  a layer to its React parent, as through a portal. A modal layer's backdrop darkens the cells
+  below it by blending their colors toward the background, since the painter knows every cell's
+  colors (cells in the terminal's default colors get the faint attribute instead), and it keeps
+  clicks and the Tab key inside. Escape closes the last overlay opened, a press outside a popup
+  closes it, and closing an overlay gives the focus back to where it was.
 
 ## S5. Colors and attributes
 
@@ -302,8 +372,9 @@ colors.
 
 ### S6.1 Keyboard and focus
 
-Tab and Shift+Tab move the focus through focusable host nodes in tree order (`tabIndex` as in the
-DOM); a Modal traps the focus. Key events go to the focused node's path, capture then bubble, with
+Tab and Shift+Tab move the focus through focusable host nodes (`tabIndex` as in the DOM: positive
+values first in ascending order, then 0 in tree order); a Modal traps the focus. Key events go to
+the focused node's path, capture then bubble, with
 the DOM's `key` and `code` names. Ctrl+C exits unless a handler calls `preventDefault()` (a text
 box with a selection copies instead). The bindings below are defaults that `renderTui`'s `keys`
 option can change.
@@ -322,7 +393,11 @@ React Native head does:
 - **Keyboard:** Shift+F10 and the Menu key send `onContextMenu` to the focused element (at its top
   left corner); F1 hovers the focused element until the focus moves or F1 is pressed again (F1 is
   the traditional "help on this" key, and hover mostly shows help; GNOME Terminal keeps F1 for
-  itself, so Alt+H does the same).
+  itself, so Ctrl+H and Alt+H do the same). A Field shows its tooltip or InfoTip bubble while it is
+  hovered from the keyboard, so F1 on a TextBox shows its help, as the user asked. Ctrl+H is
+  ambiguous in a legacy terminal: it sends byte 8, which some terminals also send for Backspace
+  (and Windows Terminal for Ctrl+Backspace). So a text box takes Ctrl+H as "delete back", as
+  readline does, and elsewhere it hovers; with the kitty keyboard protocol the keys are distinct.
 - **The tell:** events that no pointing device made (keyboard context menus and keyboard or
   emulated hover) have `pointerType` '' and `pointerId` -1, as the DOM's Pointer Events
   specification gives a context menu opened from the keyboard. Code can tell a real hover by
@@ -336,10 +411,19 @@ the terminal itself.
 
 ### S6.3 Text editing
 
-`TextInput` (host layer) keeps the text, the caret and a selection, and handles the usual editing
-keys (arrows, Home, End, Ctrl+arrows by word, Backspace, Delete, Shift to select, Ctrl+A), mouse
-clicks and drags, bracketed paste and OSC 52 copy. The editors call the core's `useTextEditing`
-with it, as the other heads do with `<input>` and `TextInput`.
+`TextInput` (host layer) keeps the caret and a selection (in graphemes), and handles the usual
+editing keys (arrows, Home, End, Ctrl+arrows by word, Backspace and Ctrl+H, Delete, Shift to select,
+Ctrl+A, Ctrl+C and Ctrl+X through OSC 52), mouse clicks and drags, and bracketed paste. Where the
+app sets the text (rather than the user typing it), and when the box first gets the focus, the caret
+is at the end of the text, so that typing adds to it (a Select's search box and a ComboBox rely on
+this); a click puts the caret where it pressed. One line scrolls sideways to keep the caret in
+view; a TextArea wraps between characters at its width. The terminal's cursor sits at the caret.
+The editors call the core's `useTextEditing` with it, as the other heads do with `<input>` and
+`TextInput`.
+
+Input is handled one event at a time, each as a discrete React update that renders before the next
+event, since a terminal can send several keys in one chunk (fast typing, or a paste in a terminal
+without bracketed paste) and each key's handler needs the state that the previous key left.
 
 ## S7. Widgets
 
@@ -352,43 +436,61 @@ First guesses at looks, to settle while building:
 | TextBox, NumberBox, Select, ComboBox | a field background, one column of padding at each end; `▾` for drop-downs; a NumberBox's stepper is `▴▾` in a 2-column button |
 | CheckBox, Switch, RadioGroup | `[x]`, `[ ]`; a 3-column track with the knob at one end (`  ●` on the accent color when on); `(•)`, `( )` |
 | SegmentedControl, ToggleButtons | options side by side, the chosen one in `--h-accent` |
-| Button | ` Label ` on the button color, or `[ Label ]` in the 16-color mode; pressed is inverted |
+| Button | ` Label ` on the button color; hover and focus underline it, pressing darkens it |
 | Slider | `━━━━━●──────` |
-| GroupBox, Expander | a box with the title in its top border (`┌─ Title ───┐`); `▸`/`▾` |
-| Tabs | `Name │ Other │ Third` with the chosen tab bright and underlined by the strip's line |
-| Menu, Popup, Select's drop-down | a `Layer` with a border, under or beside its anchor (the core's `placePopup`) |
-| Modal | a centered `Layer` with a title in its border over a darkened page |
-| InfoTip | `ⓘ` (or `i` in the 16-color mode), bubble in a `Layer` on hover or focus |
-| SplitPane | a `│` or `─` separator that drags by whole cells |
-| m.Svg | later (M4): shapes drawn with half blocks (two pixels per cell, each in its own color) or braille dots (2×4 per cell, one color) |
+| GroupBox, Expander | a box with the title in its top border (`┌─ Title ───┐`); a focusable `▸`/`▾` header |
+| Tabs | `Name │ Other ×` over the strip's line, the chosen tab bright; the panels scroll in a `c.Scroller` when taller than their room |
+| ButtonBar | `Save │ Open │ Close` |
+| Menu, Popup, Select's drop-down | a popup layer with a border, under or beside its anchor (the core's `placePopup`); menus show `✓`, shortcuts and `▸`, and a submenu opens beside its item with joined borders |
+| Modal | a centered modal layer with its title in its top border (`┌─ Title ──┐`), at least 30 columns wide, over a darkened page |
+| ListBox | one row per option (cut with `…`), at most 10 rows, virtualized through the core's `useRowPlan` |
+| InfoTip | `ⓘ`, with a bubble in a popup layer on hover, focus or F1 |
+| SplitPane, Draggable | a one-cell `│` or `─` separator that drags by whole cells; arrow keys move it 10px |
+| Separator | a `─` row in a column, a `│` column in a row |
+| m.Svg | an empty box of the drawing's size for now; later (M4), shapes drawn with half blocks (two pixels per cell, each in its own color) or braille dots (2×4 per cell, one color) |
 
 ## S8. Demo
 
-`npm run demo:tui` runs the demo in the current terminal; `npm run demo:tui -- --ssh 2222` serves it
-over SSH with the `ssh2` package (`ssh -p 2222 localhost`), which also sidesteps how Node reads
-the Windows console while developing on this PC. The demo shows the HTML head's `DemoPage` (after
-replacing its few HTML elements with `m.Span` and `c.Div`, so it becomes head-neutral) and a few
-terminal-specific pages (headings, the run rules, overlays).
+`npm run demo:tui` runs the demo in the current terminal (`-- --inline` runs it below the prompt).
+It shows the HTML head's `DemoPage`, made head-neutral by replacing its few HTML elements with
+`m.Span`, `m.Heading` and `c.Div`, after a terminal-specific introduction (headings and the keys).
+Later (M4), `npm run demo:tui -- --ssh 2222` would serve it over SSH with the `ssh2` package
+(`ssh -p 2222 localhost`): an SSH server that runs the app for each connection instead of a shell.
 
-## S9. Milestones
+## S9. Milestones (M1, M2, M3 and M5 are built)
 
 - **M1. Host layer and the basics:** input parser, capabilities, `CellBuffer` and differ,
   reconciler, quantizer, Yoga layout, painter, focus, mouse events and the emulation of S6.2,
   `TextInput`; widgets: containers, `m.Span`, `m.Heading`, Button, Field, TextBox, TextArea,
   NumberBox (with stepper), CheckBox, Switch, RadioGroup, SegmentedControl; the demo in the current
   terminal. P6 (shared styling) lands here.
-- **M2. Overlays:** `Layer`, Popup, InfoTip, Menu, MenuButton, ContextMenu, Modal, MessageBox,
+- **M2. Overlays:** layers, Popup, InfoTip, Menu, MenuButton, ContextMenu, Modal, MessageBox,
   Tabs, Select, ListBox (virtualized through the core's `useRowPlan`), ComboBox, ToggleButtons,
   CheckBoxGroup.
 - **M3. Layout widgets:** Scroller and scroll bars, SplitPane, Draggable, Slider, GroupBox,
   Expander, Separator, Stepper.
 - **M4. Extras:** the SSH demo server, hint mode (P8), `m.Svg`.
 - **M5 (if wanted). Inline mode:** rendering in the normal screen below the shell prompt (as Ink
-  does, for CLI wizards) instead of the alternate screen; popups then stay inside the app's rows.
+  does, for CLI wizards) instead of the alternate screen; the app grows with its content, scrolling
+  the screen up, but no taller than the screen (the root gets a `maxHeight`), so that a
+  `c.Scroller` with `sizing="fit"` scrolls the rest.
 
 ## S10. Decisions
 
-**D1 (open). What the host layer is built on.**
+The user's answers (2026-12-20), quoted:
+
+> I pick P1 and P5.
+
+> It would be great to show the current widget's tooltip or InfoTip when the user presses F1, but
+> the latter wouldn't be a hover on the focused element per se. Can we allow Ctrl+H instead of
+> Alt+H or is it reserved for backspace? Otherwise your D3 proposal sounds sgtm.
+
+So F1 on a Field shows its tooltip or InfoTip (S6.2), and Ctrl+H joined F1 and Alt+H. The user also
+asked for the other label placements (labels on top take three rows, one blank; border mode two,
+with box-drawing characters), for the controls of a form to share one width as in the HTML head,
+and dropped the request to use colors instead of bold and italic (F2).
+
+**D1. What the host layer is built on.** Chosen: P1.
 
 - **P1. Our own renderer** on `react-reconciler` and `yoga-layout`, with the terminal handling
   above. *Pros:* full control of what the head needs and Ink lacks: mouse and hover, hit testing,
@@ -408,9 +510,7 @@ terminal-specific pages (headings, the run rules, overlays).
   hover), which is the opposite of what a keyboard-first terminal needs; React Native's API
   surface is large.
 
-Recommendation: P1.
-
-**D2 (open). When pixels become cells.**
+**D2. When pixels become cells.** Chosen: P5.
 
 - **P4. Lay out in pixels, then reform** (the user's idea). *Pros:* the layout engine sees the
   styles exactly as written; adjacency is known from the result. *Cons:* sizes that come from the
@@ -427,15 +527,14 @@ Recommendation: P1.
   layout decides it (wrapped flex rows, absolute positioning); there, each box's edges round on
   their own.
 
-Recommendation: P5.
-
-**D3 (open). How users without a mouse hover and right-click.** S6.2 proposes F1 (or Alt+H) to
-hover the focused element, Shift+F10 or the Menu key for its context menu, and hint mode later.
-The alternatives are making the focused element hover automatically (simple, but every tooltip
-would pop up while tabbing through a form), or a keyboard-driven pointer (arrow keys move a
-pointer; slow to use). Recommendation: the proposal.
+**D3. How users without a mouse hover and right-click.** Chosen: the proposal, with Ctrl+H. S6.2
+proposed F1 (or Alt+H) to hover the focused element, Shift+F10 or the Menu key for its context
+menu, and hint mode later. The alternatives were making the focused element hover automatically
+(simple, but every tooltip would pop up while tabbing through a form), or a keyboard-driven
+pointer (arrow keys move a pointer; slow to use).
 
 Decided without asking (revisit if wrong): the package name `@holders/tui`; an async `renderTui`
 (S1); one cell = 10×20 layout pixels in public APIs (S3.2); colors from CSS and `--h-*` variables
 with dark and light palettes (S5); the HTML head's keyboard behavior (S7); `double` added to the
-core's border styles; full-screen (alternate screen) first, inline mode last (M5).
+core's border styles (and `hidden`); full-screen (the alternate screen) by default, inline mode as
+an option (M5).
