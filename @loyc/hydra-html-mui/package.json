@@ -48,7 +48,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@loyc/hydra": "^1.0.0",
+    "@loyc/hydra": "^0.1.0",
     "@loyc/hydra-html": "^0.1.0"
   },
   "peerDependencies": {
