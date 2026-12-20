@@ -1,7 +1,0 @@
-// npm installs this workspace's packages in the repository's node_modules
-pluginManagement { includeBuild("../../../../node_modules/@react-native/gradle-plugin") }
-plugins { id("com.facebook.react.settings") }
-extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
-rootProject.name = 'HoldersDemo'
-include ':app'
-includeBuild('../../../../node_modules/@react-native/gradle-plugin')

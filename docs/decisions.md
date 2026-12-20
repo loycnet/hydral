@@ -1,9 +1,9 @@
 # Design decisions
 
-## 2026-12-16: the workspace layout, and `holders` starting over as `@holders/core`
+## 2026-12-16: the workspace layout, and `holders` starting over as `@loyc/hydra`
 
 The repo became an npm workspace so that one repository can hold the renderer-neutral core and
-the "heads" that render widgets with it (`@holders/html`, later `@holders/mui`).
+the "heads" that render widgets with it (`@loyc/hydra-html`, later `@loyc/hydra-mui`).
 
 > **D1.** Where do the packages go?
 >
@@ -14,7 +14,7 @@ the "heads" that render widgets with it (`@holders/html`, later `@holders/mui`).
 >
 > "P4: yes, except I'm inclined to do a "full reset" in order to reset the version number to
 > 1.0.0: retire the holders package (5.0.1 after bug fixes) and replace it with a reformed copy
-> in @holders/core"
+> in @loyc/hydra"
 >
 > **D4.** Ship ES modules only, or ES modules and CommonJS?
 >
@@ -26,15 +26,15 @@ the "heads" that render widgets with it (`@holders/html`, later `@holders/mui`).
 
 As a result:
 
-- `holders` 5.0.1 (git tag `v5.0.1`) is the last release of `holders`. `@holders/core` starts at
+- `holders` 5.0.1 (git tag `v5.0.1`) is the last release of `holders`. `@loyc/hydra` starts at
   1.0.0.
-- Each package's folder is named after the package: `@holders/core`, `@holders/html`.
+- Each package's folder is named after the package: `@loyc/hydra`, `@loyc/hydra-html`.
 - `scripts/build-package.mjs` compiles each package twice, into `dist/esm` and `dist/cjs`; nothing
   is written next to the sources.
 - D6 (decided without asking; revisit if wrong): `basic-forms.tsx` and its demo went to
-  `@holders/html` rather than `@holders/core`, because the core is meant to be renderer-neutral.
-  `@holders/html` starts at 0.1.0 because its contents will be replaced.
-- `@holders/html` uses React's automatic JSX runtime, which requires React 16.14 or later.
+  `@loyc/hydra-html` rather than `@loyc/hydra`, because the core is meant to be renderer-neutral.
+  `@loyc/hydra-html` starts at 0.1.0 because its contents will be replaced.
+- `@loyc/hydra-html` uses React's automatic JSX runtime, which requires React 16.14 or later.
 - The build uses TypeScript 5.9 with `moduleResolution: node10` for CommonJS output, because
   TypeScript 5.9 rejects bundler resolution with CommonJS output. TypeScript 7.0 is out, but it
   has removed node10 and accepts bundler instead (tested with 7.0.2), so upgrading means changing
@@ -117,7 +117,7 @@ Also settled in the same discussion:
 - `decimals` on a `Unit` means what Barreleye's `roundToDisplay` means, including fractional
   values.
 - Decided without asking (revisit if wrong): push buttons of which one is pressed are a
-  `SegmentedControl`, distinct from `RadioGroup`; `@holders/core/react` and the heads require
+  `SegmentedControl`, distinct from `RadioGroup`; `@loyc/hydra/react` and the heads require
   React 18 or later, for `useId`.
 
 ## 2026-12-16: lists, searchable selects, combo boxes and multiple choices (M4)
@@ -182,8 +182,8 @@ Also settled:
 - Long-press should open a `ContextMenu` on touch screens, including in the HTML head, and a
   tooltip should appear on long-press (or on a tap, for widgets whose tap does nothing). This
   belongs to the work on events, so the React Native head does not have it yet.
-- Decided without asking (revisit if wrong): the package is `@holders/native`; its demo is a
-  workspace (`@holders/native/demo`) so that the repository has one copy of React, which is
+- Decided without asking (revisit if wrong): the package is `@loyc/hydra-native`; its demo is a
+  workspace (`@loyc/hydra-native/demo`) so that the repository has one copy of React, which is
   pinned to the exact version that React Native requires (19.3.0 for React Native 0.89); its tests
   run with react-native-web in jsdom.
 
@@ -218,7 +218,7 @@ Also settled:
   (P14), while the HTML head keeps real floats.
 - Decided without asking (revisit if wrong): `display` gained only `block`, not `inline`, since
   `m.Span` is the inline element and a native View cannot flow inside text.
-- Pending: P9, a JSX runtime (`jsxImportSource: '@holders/native'`) that turns `<span>`, `<b>`,
+- Pending: P9, a JSX runtime (`jsxImportSource: '@loyc/hydra-native'`) that turns `<span>`, `<b>`,
   `<div>` and the like into `m.Span` and containers, so that code written as HTML runs on native.
 
 ## 2026-12-18: API refinements after design review
@@ -265,7 +265,7 @@ Also settled:
 
 As a result:
 
-- `Holder.name` and `HolderGet.name` are renamed to `$name` across `@holders/core` and
+- `Holder.name` and `HolderGet.name` are renamed to `$name` across `@loyc/hydra` and
   `IssuesContext` lookup (`useField`).
 - `holdTree(model, options?)` returns a Proxy whose root exposes child `HeldTreeNode` proxies (the
   root itself is not a `Holder`) and whose nested object nodes are both a `Holder<T>` and a parent
@@ -367,11 +367,11 @@ So widgets take the DOM's touch events (`onTouchStart`... with `touches`, `targe
 >
 > "Call it initUi instead of installHolders." (So: `initUi(settings: UiSettings)`.)
 
-## 2026-12-19: `@holders/html-3d` — 3D-backdrop + HTML-foreground head (Phase 1)
+## 2026-12-19: `@loyc/hydra-html-3d` — 3D-backdrop + HTML-foreground head (Phase 1)
 
 For non-game web apps, pure WebGL UI (`@react-three/uikit`) loses native OS text, copy-paste,
 Ctrl+F, and accessibility and duplicates all 38 widgets. We chose the synced 3-layer hybrid
-(`@holders/html-3d` composing with `@holders/html`, originally prototyped as `@holders/three`) in
+(`@loyc/hydra-html-3d` composing with `@loyc/hydra-html`, originally prototyped as `@loyc/hydra-three`) in
 two phases. Questions are condensed; answers are quoted.
 
 > **D1.** Pure WebGL 3D (`three` + `@react-three/fiber` + `@react-three/uikit`) or a synced 3D
@@ -402,7 +402,7 @@ two phases. Questions are condensed; answers are quoted.
 
 As a result:
 
-- `@holders/html-3d` composes with `@holders/html` (`html3dHead` extends `htmlHead` with 3D-aware
+- `@loyc/hydra-html-3d` composes with `@loyc/hydra-html` (`html3dHead` extends `htmlHead` with 3D-aware
   `SplitPane`, `Scroller`, `GroupBox`, `FlexRow`, `FlexCol`, `Div`, and `ListBox`) and depends only
   on `three` (no `@react-three/fiber` or `@react-three/uikit`).
 - `<Stage3d>` mounts three synchronized layers sharing one off-axis camera projection (matching
@@ -451,15 +451,15 @@ widget, in every head. Decided without the user (who was asleep); revisit if wro
   take (`toNativeAccessibilityProps`), turning `'true'` and `'false'` into booleans, and ignores
   `title` (a TODO: show it on a long press).
 
-## 2026-12-20: `@holders/html-mui`, the MUI head
+## 2026-12-20: `@loyc/hydra-html-mui`, the MUI head
 
 The user asked for a head for the newest MUI (9.6), "probably called html-mui", built
 autonomously. Decided without asking (revisit if wrong):
 
-- **D1.** The head extends `htmlHead`, as `@holders/html-3d` does, replacing the widgets for which
+- **D1.** The head extends `htmlHead`, as `@loyc/hydra-html-3d` does, replacing the widgets for which
   MUI has components (see widgets.md) and keeping the HTML head's other widgets. A head written
   from scratch would have duplicated the layout widgets, which MUI has no counterparts for.
-- **D2.** To share behavior rather than copy it, `@holders/html` exports hooks that its widgets
+- **D2.** To share behavior rather than copy it, `@loyc/hydra-html` exports hooks that its widgets
   now use, for heads built on it: `usePopup`, `useOverlay` (which now reads its element when it
   needs it, since MUI's portals render a render late), `closeLastOverlay`, `useMenuItems`,
   `useListBox`, `useComboBox`, `useDropDownSelect`, `useDropDown`, `useVirtualRows` and
@@ -511,7 +511,7 @@ wrong): the MUI and 3D heads borrow the HTML head's Heading (MUI's `Typography` 
 larger, e.g. h1 is 96px), and default headings keep the browser's margins, which do not collapse
 in React Native or in flex containers.
 
-## 2026-12-20: HTML-like JSX (`@holders/core/jsx`)
+## 2026-12-20: HTML-like JSX (`@loyc/hydra/jsx`)
 
 P9 (a JSX runtime that turns lowercase tags into widgets) and P16 (wrapping any JSX runtime, so
 that it composes with others such as Emotion's) became one feature. Questions are condensed;
@@ -538,7 +538,7 @@ also owns its `props` object; nothing is allocated per element. Only `jsxDEV` ch
 
 Decided without asking (revisit if wrong):
 
-- The import source is `@holders/core/jsx`, not `@holders/core`: TypeScript and Babel import
+- The import source is `@loyc/hydra/jsx`, not `@loyc/hydra`: TypeScript and Babel import
   `createElement` from the import source itself when a `key` follows a spread, and the core's
   root does not depend on React.
 - The tags are `span`, the `spanTagSheet` text elements, `div`, `p` (a `c.Div` with the class
@@ -550,7 +550,7 @@ Decided without asking (revisit if wrong):
 
 ## 2026-12-20: `globallyReplaceElementCreation`
 
-`@holders/core/jsx` converts only the JSX of files that opt in, so elements that libraries create
+`@loyc/hydra/jsx` converts only the JSX of files that opt in, so elements that libraries create
 with lowercase tags still crash heads that cannot render HTML. Questions are condensed; answers
 are quoted.
 
@@ -558,7 +558,7 @@ are quoted.
 >
 > "P18 yeah that could be an option of initUi (globallyReplaceElementCreation)? What are the
 > pitfalls? So far what comes to mind is a library may rely on Being able to scan the In memory
-> object form of JSX, and If an app only uses @holders for a portion of the app Then everything
+> object form of JSX, and If an app only uses @loyc/hydra for a portion of the app Then everything
 > could go horribly wrong in the rest of it. Well, document the pitfalls in source."
 >
 > "Next: do P18 in one commit"
@@ -569,7 +569,7 @@ reads them from at each call; false restores them. Its doc comment lists the pit
 without asking (revisit if wrong): `initUi` throws if the head renders HTML (pitfall 2), and the
 replaced `jsxDEV` ignores props that a widget lacks instead of throwing, since the app cannot fix
 a library's elements. `convertCreateElementTags` became public, so a custom import source can
-also convert its `createElement` fallback (F4 of the review of `@holders/core/jsx`).
+also convert its `createElement` fallback (F4 of the review of `@loyc/hydra/jsx`).
 
 ## 2026-12-20: Grids (`c.Grid`, `c.GridRow`)
 
@@ -614,6 +614,21 @@ So:
 - Decided without asking (revisit if wrong): a grid without columns gets one `auto` column per
   cell of its widest GridRow, so that `<table>` works without them; the native head re-measures
   `auto` columns when the Grid renders, not when a cell renders alone; it reads spans from cells'
-  own `style` props only. `@holders/core/jsx` maps `table`, `tr`, `td`, `th` (bold, through
+  own `style` props only. `@loyc/hydra/jsx` maps `table`, `tr`, `td`, `th` (bold, through
   `blockTagSheet`, formerly `paragraphSheet`), `thead`, `tbody` and `tfoot`.
 
+## 2026-12-20: `@holders/*` becomes `@loyc/hydra*`
+
+The design is now less about `Holder` than about swappable heads, so the packages took a
+many-headed name, in the npm scope `@loyc` (after loyc.net). Earlier entries use the new names.
+
+- `@holders/core` became `@loyc/hydra`, because apps import from it directly (`@loyc/hydra/react`
+  reads better than `@loyc/hydra-core/react`). Every other `@holders/X` became `@loyc/hydra-X`,
+  e.g. `@loyc/hydra-html`, and its folder moved with it. `scripts/rename-to-hydra.mjs` did the
+  rename, and can redo it on branches that still use the old names.
+- The `Holder` API keeps its names: `Holder<T>`, `holdValue`, `holders.ts` and so on.
+- The native demo app became `HydraDemo`, with the reverse-domain id `net.loyc.hydra.demo` (after
+  hydra.loyc.net), and the HTML head's CSS names (`holders-head`, `holders-theme-N`...) became
+  `hydra-head`, `hydra-theme-N`...
+- Hydra moves to a new repository, github.com/loycnet/hydra; qwertie/holders stays the home of
+  the old `holders` library, so the readme still links there for tag v5.0.1.

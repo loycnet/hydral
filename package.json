@@ -1,15 +1,15 @@
 {
-  "name": "holders-workspace",
+  "name": "hydra-workspace",
   "private": true,
-  "description": "Workspace root of the @holders/* packages. It is never published.",
+  "description": "Workspace root of the @loyc/hydra* packages. It is never published.",
   "type": "module",
   "workspaces": [
-    "@holders/core",
-    "@holders/html",
-    "@holders/native",
-    "@holders/native/demo",
-    "@holders/html-3d",
-    "@holders/html-mui"
+    "@loyc/hydra",
+    "@loyc/hydra-html",
+    "@loyc/hydra-native",
+    "@loyc/hydra-native/demo",
+    "@loyc/hydra-html-3d",
+    "@loyc/hydra-html-mui"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
@@ -17,10 +17,10 @@
     "test": "vitest --reporter=dot --watch=false",
     "test:watch": "vitest",
     "check-load": "node scripts/check-load.mjs",
-    "demo": "npm run demo -w @holders/html --",
-    "demo:3d": "npm run demo -w @holders/html-3d --",
-    "android": "npm run android -w @holders/native-demo --",
-    "demo:mui": "npm run demo -w @holders/html-mui --"
+    "demo": "npm run demo -w @loyc/hydra-html --",
+    "demo:3d": "npm run demo -w @loyc/hydra-html-3d --",
+    "android": "npm run android -w @loyc/hydra-native-demo --",
+    "demo:mui": "npm run demo -w @loyc/hydra-html-mui --"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.1",

@@ -51,8 +51,8 @@ While making changes:
 
 - "When in Rome": mimic existing patterns.
 - Reuse shared functions/types (e.g. the `Holder` types and `hold*` functions in
-  `@holders/core/src/holders.ts`). Put new code in the lowest-level package it can reasonably go in:
-  `@holders/core` rather than a head such as `@holders/html`.
+  `@loyc/hydra/src/holders.ts`). Put new code in the lowest-level package it can reasonably go in:
+  `@loyc/hydra` rather than a head such as `@loyc/hydra-html`.
 - Do not make major assumptions without confirmation. If necessary, stop and ask questions in the middle of
   implementation. Small assumptions are what timed questions are for: ask, keep working on independent parts, and
   check the answer before the dependent part.

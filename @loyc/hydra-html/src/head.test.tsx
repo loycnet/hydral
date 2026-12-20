@@ -1,0 +1,221 @@
+import { holdValue } from '@loyc/hydra';
+import { c, e, initUi, isHtmlHead, m, type FullFieldFrameProps } from '@loyc/hydra/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
+import { afterEach, beforeAll, describe, expect, test } from 'vitest';
+
+import { describeHeadConformance, WithHeld } from '../../../test-kit/headConformance.js';
+import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
+import { htmlHead } from './head.js';
+import { installTheme } from './styling.js';
+
+describeHeadConformance('HTML head', htmlHead);
+describeSvgConformance(htmlHead);
+
+describe('T71 HTML head: c.Html and accessibility props', () => {
+    beforeAll(() => initUi({ heads: htmlHead }));
+    afterEach(cleanup);
+
+    test('c.Html renders its HTML children, not its fallback, and isHtmlHead is true', () => {
+        const { container } = render(<c.FlexCol>
+            <c.Html fallback={<m.Span>Fallback</m.Span>}>
+                <iframe title="Frame"/><div style={{ float: 'right' }}/>
+            </c.Html>
+        </c.FlexCol>);
+        expect(screen.getByTitle('Frame').tagName).toBe('IFRAME');
+        expect(container.querySelector('div[style*="float"]')).toBeTruthy();
+        expect(screen.queryByText('Fallback')).toBeNull();
+        expect(isHtmlHead()).toBe(true);
+    });
+
+    test('widgets put role, aria-* and title on their roots, without replacing labels or headings', () => {
+        render(<>
+            <c.FlexCol role="region" aria-label="Pumps" title="All pumps" aria-busy>
+                <m.Span aria-hidden title="Hint">*</m.Span>
+                <m.Button title="Saves" aria-describedby="help">Save</m.Button>
+                <c.ButtonBar role="toolbar" aria-label="Tools"/>
+                <e.TextBox label="Name" value={holdValue('a')} aria-describedby="help" title="Your name"/>
+                <c.GroupBox title="Group" aria-label="Grouped"/>
+            </c.FlexCol>
+        </>);
+        const region = screen.getByRole('region', { name: 'Pumps' });
+        expect([region.title, region.getAttribute('aria-busy')]).toEqual(['All pumps', 'true']);
+        expect(screen.getByText('*').getAttribute('aria-hidden')).toBe('true');
+        expect(screen.getByText('*').title).toBe('Hint');
+        const button = screen.getByRole('button', { name: 'Save' });
+        expect([button.title, button.getAttribute('aria-describedby')]).toEqual(['Saves', 'help']);
+        expect(screen.getByRole('toolbar', { name: 'Tools' })).toBeTruthy();
+        const input = screen.getByLabelText('Name');
+        const field = input.closest('.h-Field')!;
+        expect([field.getAttribute('aria-describedby'), field.getAttribute('title')]).toEqual(['help', 'Your name']);
+        const group = screen.getByRole('group', { name: 'Grouped' });
+        expect(group.hasAttribute('title')).toBe(false);
+    });
+
+    test('Span renders the first tag class, checking className before class', () => {
+        render(<>
+            <m.Span class="b">Bold</m.Span>
+            <m.Span className="x" class="code">Code</m.Span>
+            <m.Span className="em" class="b code">Emphasis</m.Span>
+            <m.Span class="x strong i">Strong</m.Span>
+            <m.Span class="bold">Plain</m.Span>
+        </>);
+        expect(['Bold', 'Code', 'Emphasis', 'Strong', 'Plain'].map(text => screen.getByText(text).tagName))
+            .toEqual(['B', 'CODE', 'EM', 'STRONG', 'SPAN']);
+    });
+
+    test('Heading renders the HTML element for each level', () => {
+        const levels = [1, 2, 3, 4, 5, 6] as const;
+        render(<>{levels.map(level => <m.Heading key={level} level={level}>Title {level}</m.Heading>)}</>);
+        for (const level of levels) {
+            expect(screen.getByRole('heading', { level, name: `Title ${level}` }).tagName).toBe(`H${level}`);
+        }
+    });
+});
+
+describe('HTML head', () => {
+    beforeAll(() => initUi({ heads: htmlHead }));
+    afterEach(() => {
+        cleanup();
+        initUi({ heads: htmlHead });
+    });
+
+    test('Bug_2026_12_A: in right-to-left text, ArrowLeft selects the next tab', () => {
+        render(<div dir="rtl"><WithHeld initial="a" render={selected =>
+            <c.Tabs selected={selected} tabs={[{ id: 'a', label: 'Alpha', content: 'A' },
+                                               { id: 'b', label: 'Beta', content: 'B' }]}/>}/></div>);
+        fireEvent.keyDown(screen.getByRole('tab', { name: 'Alpha' }), { key: 'ArrowLeft' });
+        expect(screen.getByRole('tab', { name: 'Beta' }).getAttribute('aria-selected')).toBe('true');
+    });
+
+    test('T16: replacing m.Field changes the frame of every editor', () => {
+        const MyField = (p: FullFieldFrameProps) => <div data-testid="my-field">{p.children}</div>;
+        initUi({ heads: [htmlHead, { m: { Field: MyField } }] });
+        render(<><e.TextBox value={holdValue('a')}/><e.CheckBox value={holdValue(true)}/></>);
+        expect(screen.getAllByTestId('my-field')).toHaveLength(2);
+    });
+
+    test('widget roots get type classes, states and the user class', () => {
+        const { container } = render(<e.TextBox className="wide" value={{ get: () => 'a' }}/>);
+        const root = container.firstElementChild!;
+        expect(root.className).toBe('h-Field h-TextBox wide');
+        expect(root.getAttribute('data-state')).toBe('read-only label-left');
+    });
+
+    test('a label on the border comes first in the control, before the frame whose border runs through it', () => {
+        render(<e.NumberBox label="Temperature" labelPlacement="border" value={holdValue(20)} step={1}/>);
+        const label = screen.getByText('Temperature');
+        expect(label.parentElement!.className).toBe('h-control');
+        expect(label.nextElementSibling!.className).toBe('h-frame');
+    });
+
+    test('class adds classes after className; Spans with the class of an HTML tag get its style', () => {
+        const { container } = render(<>
+            <e.TextBox className="wide" class="tall" value={{ get: () => 'a' }}/>
+            <m.Span class="b">Bold</m.Span>
+        </>);
+        expect(container.firstElementChild!.className).toBe('h-Field h-TextBox wide tall');
+        expect(screen.getByText('Bold').className).toBe('h-Span b');
+        expect(document.getElementById('hydra-sheets')!.textContent)
+            .toMatch(/\.h-Span\.b[^{]*\{\s*font-weight: (bold|700)/);
+    });
+
+    test('a flat style is inline; a style with nested rules becomes a generated class', () => {
+        const { container } = render(<>
+            <m.Button style={{ color: 'red' }}>Flat</m.Button>
+            <m.Button style={{ color: 'red', '&:hover': { color: 'blue' } }}>Nested</m.Button>
+        </>);
+        const [flat, nested] = [...container.querySelectorAll('button')];
+        expect([flat.style.color, flat.className]).toEqual(['red', 'h-Button']);
+        // `color` stays in the generated class so `&:hover` is not beaten by an inline style
+        expect(nested.style.color).toBe('');
+        const generated = nested.className.split(' ')[1];
+        expect(generated).toMatch(/^h_/);
+        expect(document.getElementById('hydra-node-styles')!.textContent)
+            .toContain(`.${generated}:hover {\n  color: blue;\n}`);
+    });
+
+    test('non-conflicting flat properties go inline so dynamic values share one compiled class', () => {
+        const { container } = render(<>
+            <m.Button style={{ width: 100, '--chip': 'red', '&:hover': { color: 'var(--chip)' } }}>One</m.Button>
+            <m.Button style={{ width: 200, '--chip': 'blue', '&:hover': { color: 'var(--chip)' } }}>Two</m.Button>
+        </>);
+        const [one, two] = [...container.querySelectorAll('button')];
+        expect([one.style.width, one.style.getPropertyValue('--chip')]).toEqual(['100px', 'red']);
+        expect([two.style.width, two.style.getPropertyValue('--chip')]).toEqual(['200px', 'blue']);
+        expect(one.className).toBe(two.className);
+    });
+
+    test('ancestor self-rules keep conflicting flat properties in the class; undefined nested rules are skipped',
+         () => {
+        const { container } = render(<>
+            <m.Button style={{ color: 'black', '.dark &': { color: 'white' } }}>Themed</m.Button>
+            <m.Button style={{ width: 80, '&:hover': undefined }}>Conditional</m.Button>
+        </>);
+        const [themed, conditional] = [...container.querySelectorAll('button')];
+        expect(themed.style.color).toBe('');
+        expect(conditional.style.width).toBe('80px');
+        expect(conditional.className).toBe('h-Button');
+    });
+
+    test('the default sheet and themes are compiled into layers', () => {
+        render(<m.Button>Go</m.Button>);
+        const uninstall = installTheme({ Button: { color: 'green' } });
+        const css = document.getElementById('hydra-sheets')!.textContent!;
+        const layer = css.match(/^@layer hydra-head, (hydra-theme-\d+);/)?.[1];
+        expect(layer).toBeTruthy();
+        expect(css).toContain(`@layer ${layer} {\n.h-Button {\n  color: green;`);
+        uninstall();
+        expect(document.getElementById('hydra-sheets')!.textContent).not.toContain(layer);
+    });
+
+    test('Regression_2026_12_ThemeRemovalPreservesIndependentLayers', () => {
+        const removeFirst = installTheme({ Button: { color: 'red' } });
+        const removeSecond = installTheme({ Button: { color: 'blue' } });
+        removeFirst();
+        const removeThird = installTheme({ Button: { color: 'green' } });
+        const css = document.getElementById('hydra-sheets')!.textContent!;
+        const layers = [...css.matchAll(/@layer (hydra-theme-\d+) \{/g)].map(match => match[1]);
+        expect(new Set(layers).size).toBe(2);
+        removeFirst();
+        expect(document.getElementById('hydra-sheets')!.textContent).toContain('color: green;');
+        removeSecond();
+        removeThird();
+    });
+
+    test('Regression_2026_12_R1: Slider refuses fractions when `integer`', () => {
+        const level = holdValue(1);
+        render(<e.Slider label="Level" value={level} step={0.5} integer/>);
+        fireEvent.change(screen.getByLabelText('Level'), { target: { value: '1.5' } });
+        expect(screen.getByText('Please enter a whole number')).toBeTruthy();
+        expect(level.get()).toBe(1);
+    });
+
+    test("Regression_2026_12_R3: the app's htmlInput ref and onChange still work", () => {
+        const ref = createRef<HTMLInputElement>();
+        const typed: string[] = [];
+        render(<>
+            <e.NumberBox label="Count" value={holdValue(1)} htmlInput={{ ref }}/>
+            <e.TextBox label="Name" value={holdValue('')} htmlInput={{ onChange: ev => typed.push(ev.target.value) }}/>
+        </>);
+        fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ann' } });
+        expect([ref.current, typed]).toEqual([screen.getByLabelText('Count'), ['Ann']]);
+    });
+
+    test.each(['CheckBox', 'Switch'] as const)('%s labels use the label column unless labelAfter', type => {
+        const Editor = e[type];
+        const heated = holdValue(false), alarms = holdValue(false);
+        render(<>
+            <Editor label="Heated" value={heated}/>
+            <Editor label="Alarms" labelAfter value={alarms}/>
+        </>);
+        expect(screen.getByText('Heated').className).toBe('h-label');
+        expect(screen.getByText('Alarms').parentElement!.className).toBe('h-check');
+        const role = type === 'CheckBox' ? 'checkbox' : 'switch';
+        expect(screen.getByRole(role, { name: 'Heated' })).toBe(screen.getByLabelText('Heated'));
+        expect(screen.getByRole(role, { name: 'Alarms' })).toBe(screen.getByLabelText('Alarms'));
+        fireEvent.click(screen.getByText('Heated'));
+        fireEvent.click(screen.getByText('Alarms'));
+        expect([heated.get(), alarms.get()]).toEqual([true, true]);
+    });
+});

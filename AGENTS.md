@@ -1,17 +1,17 @@
-# holders
+# hydra
 
-This repo is an npm workspace holding the `@holders/*` packages; each folder is named after its package:
+This repo is an npm workspace holding the `@loyc/hydra*` packages; each folder is named after its package:
 
-- `@holders/core`: `src/holders.ts` defines `Holder<T>` (a wrapper around a value with `get()` and `set()`) and functions that create holders (`holdValue`, `holdProp`, `holdProps`, `holdStates`); it also has validation messages, units, number parsing and translation (`t`, translators, helpers and `TranslationMap`s, with `widgetTranslations` for the widgets' own phrases; see docs/translation.md). Subpaths: `@holders/core/react` (widget contracts, the `e`/`c`/`m` widget registries, contexts, hooks and the head-neutral behavior of editors; see docs/widgets.md), `@holders/core/mobx` (a MobX reactivity adapter), `@holders/core/jsx` (an optional JSX runtime that turns HTML-like tags such as `<b>` and `<div>` into widgets) and `@holders/core/css` (a CSS engine for heads that do not render with a browser's CSS, and a compiler to CSS for those that do; see docs/css-engine.md).
-- `@holders/native`: the React Native head (React Native 0.82+), styled by `StyleEngine` from `src/defaults.ts`. `demo/` is a React Native app (a workspace too); `npm run android` in the root starts an emulator if needed and runs it from sources there (`demo/scripts/android.mts`; `-- --release` builds a release APK). Its tests run with react-native-web in jsdom.
-- `@holders/html`: the HTML head, which renders the widgets as HTML elements (`TextBox`, `NumberBox`, `CheckBox`, `Select`, ...), styled by `src/defaults.ts`. `demo/` is a demo page: run `npm run demo` in the root (it runs from core's sources, so it needs no build). `test-kit/headConformance.tsx` holds tests that every head must pass.
-- `@holders/html-mui`: the MUI head (`htmlMuiHead`): `htmlHead` with the widgets that Material UI 9 has replaced by ones made of MUI components, which reuse the HTML head's behavior hooks (`useMenuItems`, `useListBox`...). `npm run demo:mui` in the root shows the HTML head's demo page with it.
+- `@loyc/hydra`: `src/holders.ts` defines `Holder<T>` (a wrapper around a value with `get()` and `set()`) and functions that create holders (`holdValue`, `holdProp`, `holdProps`, `holdStates`); it also has validation messages, units, number parsing and translation (`t`, translators, helpers and `TranslationMap`s, with `widgetTranslations` for the widgets' own phrases; see docs/translation.md). Subpaths: `@loyc/hydra/react` (widget contracts, the `e`/`c`/`m` widget registries, contexts, hooks and the head-neutral behavior of editors; see docs/widgets.md), `@loyc/hydra/mobx` (a MobX reactivity adapter), `@loyc/hydra/jsx` (an optional JSX runtime that turns HTML-like tags such as `<b>` and `<div>` into widgets) and `@loyc/hydra/css` (a CSS engine for heads that do not render with a browser's CSS, and a compiler to CSS for those that do; see docs/css-engine.md).
+- `@loyc/hydra-native`: the React Native head (React Native 0.82+), styled by `StyleEngine` from `src/defaults.ts`. `demo/` is a React Native app (a workspace too); `npm run android` in the root starts an emulator if needed and runs it from sources there (`demo/scripts/android.mts`; `-- --release` builds a release APK). Its tests run with react-native-web in jsdom.
+- `@loyc/hydra-html`: the HTML head, which renders the widgets as HTML elements (`TextBox`, `NumberBox`, `CheckBox`, `Select`, ...), styled by `src/defaults.ts`. `demo/` is a demo page: run `npm run demo` in the root (it runs from core's sources, so it needs no build). `test-kit/headConformance.tsx` holds tests that every head must pass.
+- `@loyc/hydra-html-mui`: the MUI head (`htmlMuiHead`): `htmlHead` with the widgets that Material UI 9 has replaced by ones made of MUI components, which reuse the HTML head's behavior hooks (`useMenuItems`, `useListBox`...). `npm run demo:mui` in the root shows the HTML head's demo page with it.
 
 The root package.json is a private workspace root that is never published. In the root, `npm run build`, `npm run typecheck`, `npm test` and `npm run check-load` (which loads the built packages with both `import` and `require`) cover every package. Each package builds to `dist/esm` and `dist/cjs` via `scripts/build-package.mjs`.
 
-`@holders/core` replaces the `holders` package, whose last release was 5.0.1 (git tag `v5.0.1`).
+`@loyc/hydra` replaces the `holders` package, whose last release was 5.0.1 (git tag `v5.0.1`).
 
-Planned direction: `@holders/core` becomes renderer-neutral (holder types, reactivity adapter, validation, units, widget prop contracts and logic hooks), and "heads" render the widgets, starting with `@holders/html` and `@holders/mui`.
+Planned direction: `@loyc/hydra` becomes renderer-neutral (holder types, reactivity adapter, validation, units, widget prop contracts and logic hooks), and "heads" render the widgets, starting with `@loyc/hydra-html` and `@loyc/hydra-mui`.
 
 ## Checking the native head on Android
 
@@ -20,11 +20,11 @@ jsdom tests can't show layout, so check visual changes on the emulator, headless
 
 1. Start the emulator in the background: `emulator -avd Pixel_9_API_36 -no-window -no-audio -gpu swiftshader_indirect
    -no-snapshot-save`, then wait for `adb shell getprop sys.boot_completed` to print 1.
-2. Build from sources, in `@holders/native/demo/android`, with `JAVA_HOME` set to
+2. Build from sources, in `@loyc/hydra-native/demo/android`, with `JAVA_HOME` set to
    `%LOCALAPPDATA%/mise/installs/java/21.0.2`: `./gradlew createBundleReleaseJsAndAssets --rerun assembleRelease -q`
    (`--rerun` forces a new JS bundle).
 3. Install and launch: `adb install -r app/build/outputs/apk/release/app-release.apk`, then
-   `adb shell monkey -p com.holdersdemo -c android.intent.category.LAUNCHER 1`.
+   `adb shell monkey -p net.loyc.hydra.demo -c android.intent.category.LAUNCHER 1`.
 4. Screenshot with `adb exec-out screencap -p > shot.png` (1080x2424 pixels), crop it, and read it; tap with
    `adb shell input tap X Y` in screenshot pixels; read logs with `adb logcat -d -s ReactNativeJS:V`. The demo's
    SegmentedControl "Labels" switches label placement; tap the "Read-only" text, not its switch.

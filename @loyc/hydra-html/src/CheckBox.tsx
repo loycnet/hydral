@@ -1,0 +1,49 @@
+import {
+    m, reactive, useEditorAction, useField, type BoolEditorProps, type CheckBoxProps, type FieldState, type SwitchProps,
+} from '@loyc/hydra/react';
+import type { ReactNode } from 'react';
+
+import { getControlAttributes, getFieldFrameProps } from './Field.js';
+import { partClass } from './styling.js';
+
+/** A check box. Its label goes in the label column like other editors' labels, or after the box,
+ *  inside a `<label>` with the class `h-check`, if `labelAfter`. */
+export const CheckBox = reactive(function CheckBox(p: CheckBoxProps) {
+    const { editing, field, checked } = useBoolEditor(p);
+    return renderBoolField('CheckBox', p, field, checked,
+        <input type="checkbox" {...p.htmlInput} {...getControlAttributes(p, field)}
+               className={partClass('input')} checked={checked} disabled={!field.editable}
+               autoFocus={p.autoFocus} onChange={e => editing.change(() => p.value.set?.(e.target.checked))}/>);
+});
+
+/** An on/off switch: a `<button role="switch">` with the class `h-input`, containing a part
+ *  named `thumb`. Its label goes where a CheckBox's goes. */
+export const Switch = reactive(function Switch(p: SwitchProps) {
+    const { editing, field, checked } = useBoolEditor(p);
+    return renderBoolField('Switch', p, field, checked,
+        <button type="button" role="switch" {...p.htmlButton} {...getControlAttributes(p, field)}
+                className={partClass('input')} aria-checked={checked} autoFocus={p.autoFocus}
+                disabled={!field.editable} onClick={() => editing.change(() => p.value.set?.(!checked))}>
+            <span className={partClass('thumb')}/>
+        </button>);
+});
+
+function useBoolEditor(p: BoolEditorProps) {
+    const editing = useEditorAction(p);
+    const field = useField(p, editing.error);
+    return { editing, field, checked: !!p.value.get() };
+}
+
+function renderBoolField(type: string, p: BoolEditorProps, field: FieldState, checked: boolean, control: ReactNode) {
+    const isLabelAfter = p.labelAfter && p.label !== undefined && field.labelPlacement !== 'none';
+    return (
+        <m.Field {...getFieldFrameProps(type, p, field)} label={isLabelAfter ? undefined : p.label}
+                 states={checked ? [...field.states, 'checked'] : field.states}>
+            {isLabelAfter
+                ? <label className={partClass('check')}>
+                    {control}<span className={partClass('text')}>{p.label}</span>
+                </label>
+                : control}
+        </m.Field>
+    );
+}

@@ -1,4 +1,4 @@
-# The CSS engine (`@holders/core/css`)
+# The CSS engine (`@loyc/hydra/css`)
 
 Widgets are styled with CSS-like style objects in every head. The HTML head can hand those styles
 to the browser, but a head that renders some other way (canvas, WebGL, native widgets) needs
@@ -6,7 +6,7 @@ something to decide which rules apply to each node and what the resulting values
 `StyleEngine`. It is a separate entry point, so that apps using only HTML heads never load it.
 
 ```ts
-import { StyleEngine } from '@holders/core/css';
+import { StyleEngine } from '@loyc/hydra/css';
 
 const engine = new StyleEngine([headDefaults, theme], { viewport: { width, height }, onWarning: console.warn });
 const style = engine.computeStyle(node, parentStyle); // style.width, style.color, ...
@@ -26,7 +26,7 @@ A head describes each widget or part of a widget as a `StyledNode`: its `type` (
 `invalid`...), its own `style`, and its `parent`.
 
 Heads that render with a browser do not need the engine: `compileStyleSheets()` and
-`compileNodeStyle()`, also in `@holders/core/css`, turn style sheets and node styles into CSS
+`compileNodeStyle()`, also in `@loyc/hydra/css`, turn style sheets and node styles into CSS
 whose cascade matches the engine's (see `compile.ts` and widgets.md).
 
 ## The style language
@@ -81,7 +81,7 @@ whose cascade matches the engine's (see `compile.ts` and widgets.md).
   longhands. An invalid selector invalidates its entire comma-separated rule. Unknown properties
   are reported but passed through as text. A head declares the extra properties it supports twice:
   at run time in the `extraProperties` option, and for TypeScript by augmenting the
-  `ExtraStyleProps` interface of `@holders/core/css`.
+  `ExtraStyleProps` interface of `@loyc/hydra/css`.
 
 Not supported yet: `@media`, `@container`, `calc()`, transitions, sibling combinators, `:has()`,
 attribute selectors and `!important`. Shadows, transforms and filters pass through as text, with

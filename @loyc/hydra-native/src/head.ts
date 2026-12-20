@@ -1,0 +1,42 @@
+import { Stepper, type Head } from '@loyc/hydra/react';
+
+import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js';
+import { CheckBox, Switch } from './CheckBox.js';
+import { Field } from './Field.js';
+import { Grid, GridRow } from './Grid.js';
+import { NumberBox, StepperButtons } from './NumberBox.js';
+import { InfoTip, Popup } from './Popup.js';
+import { Select } from './Select.js';
+import { TextArea, TextBox } from './TextBox.js';
+
+import { ButtonBar } from './ButtonBar.js';
+import { CheckBoxGroup, RadioGroup, SegmentedControl, ToggleButtons } from './Choices.js';
+import { Expander, GroupBox, Separator } from './GroupBox.js';
+import { ContextMenu, Menu, MenuButton } from './Menu.js';
+import { Modal } from './Modal.js';
+import { TabPanels, Tabs, TabStrip } from './Tabs.js';
+import { ComboBox } from './ComboBox.js';
+import { ListBox } from './ListBox.js';
+import { Draggable } from './Draggable.js';
+import { Slider } from './NumberBox.js';
+import { HScrollBar, Scroller, VScrollBar } from './Scroller.js';
+import { SplitPane } from './SplitPane.js';
+import { nativeSvg, Svg } from './Svg.js';
+
+/** The widgets of the React Native head, for `initUi({ heads: nativeHead })` from `@loyc/hydra/react`. */
+export const nativeHead = {
+    s: nativeSvg,
+    e: { TextBox, TextArea, NumberBox, Stepper, CheckBox, Switch, Select,
+         RadioGroup, SegmentedControl, ToggleButtons, CheckBoxGroup,
+         ListBox, ComboBox,
+         Slider },
+    c: { FlexRow, FlexCol, Div, Grid, GridRow, Popup,
+         ButtonBar, GroupBox, Expander,
+         Modal, TabPanels, Tabs,
+         SplitPane, Scroller, Html },
+    m: { Button, Field, InfoTip, Span, Heading, Svg, StepperButtons,
+         Separator,
+         Menu, MenuButton, ContextMenu, TabStrip,
+         Draggable, HScrollBar, VScrollBar },
+    rendersHtml: false,
+} satisfies Head;

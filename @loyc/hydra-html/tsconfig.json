@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Typechecks against core's sources, so this works before @loyc/hydra is built.
+    "paths": {
+      "@loyc/hydra": ["../hydra/src/index.ts"],
+      "@loyc/hydra/css": ["../hydra/src/css/index.ts"],
+      "@loyc/hydra/react": ["../hydra/src/react/index.ts"],
+      "@loyc/hydra/mobx": ["../hydra/src/mobx.ts"]
+    }
+  },
+  "include": ["src", "demo"]
+}

@@ -1,0 +1,24 @@
+import type { Head } from '@loyc/hydra/react';
+import { htmlStructureHead, InfoTip, Separator, StepperButtons } from '@loyc/hydra-html';
+
+import { Button, ButtonBar } from './Button.js';
+import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Select, Switch, ToggleButtons } from './Choices.js';
+import { Field } from './Field.js';
+import { Expander, GroupBox } from './GroupBox.js';
+import { ComboBox, ListBox } from './ListBox.js';
+import { Menu } from './Menu.js';
+import { Modal, Popup } from './Popup.js';
+import { TabStrip } from './Tabs.js';
+import { NumberBox, Slider, TextArea, TextBox } from './TextBox.js';
+
+/** The MUI head of `@loyc/hydra`, for `initUi({ heads: htmlMuiHead })`: `htmlStructureHead` and a few
+ *  controls of `htmlHead` (InfoTip, Separator, StepperButtons), with widgets made of MUI components
+ *  in place of the HTML head's other controls (see docs/widgets.md). It leaves out `htmlHead`
+ *  itself, so that bundles do not carry the HTML controls that it replaces. */
+export const htmlMuiHead = {
+    ...htmlStructureHead,
+    e: { ...htmlStructureHead.e, TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl,
+         Select, ListBox, ComboBox, ToggleButtons, CheckBoxGroup },
+    c: { ...htmlStructureHead.c, Popup, Modal, ButtonBar, GroupBox, Expander },
+    m: { ...htmlStructureHead.m, InfoTip, Separator, StepperButtons, Button, Field, Menu, TabStrip },
+} satisfies Head;

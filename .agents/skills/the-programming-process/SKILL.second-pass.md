@@ -29,7 +29,7 @@ Follow these steps when you've been asked to review code that was just written.
 5. Follow the prime directives from AGENTS.md (generalized DRY, separation of concerns, information hiding, focused
    diffs, no `as any`).
 6. Follow the style and other directives from AGENTS.md. Lower-level packages never import higher ones: a head such
-   as `@holders/html` may import `@holders/core`, never the reverse.
+   as `@loyc/hydra-html` may import `@loyc/hydra`, never the reverse.
 7. Rename things whose changed behavior invalidates their name.
 8. Check if you can see any bugs.
 9. If something weird is done justifiably (e.g. violating common programming principles like information hiding,

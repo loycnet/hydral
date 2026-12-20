@@ -1,0 +1,19 @@
+{
+  "extends": "@react-native/typescript-config",
+  "compilerOptions": {
+    "types": [],
+    // Typechecks against the packages' sources, as Metro runs them (see metro.config.js)
+    "paths": {
+      "@loyc/hydra": ["../../hydra/src/index.ts"],
+      "@loyc/hydra/css": ["../../hydra/src/css/index.ts"],
+      "@loyc/hydra/react": ["../../hydra/src/react/index.ts"],
+      "@loyc/hydra/mobx": ["../../hydra/src/mobx.ts"],
+      "@loyc/hydra/jsx": ["../../hydra/src/jsx/index.ts"],
+      "@loyc/hydra/jsx/jsx-runtime": ["../../hydra/src/jsx/jsx-runtime.ts"],
+      "@loyc/hydra/jsx/jsx-dev-runtime": ["../../hydra/src/jsx/jsx-dev-runtime.ts"],
+      "@loyc/hydra-native": ["../src/index.ts"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", "../../hydra/src/timers.d.ts"],
+  "exclude": ["**/node_modules", "**/Pods"]
+}

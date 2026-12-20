@@ -1,14 +1,14 @@
 # Widgets and heads
 
-`@holders/core` defines what widgets do; a *head* such as `@holders/html` renders them. Code
+`@loyc/hydra` defines what widgets do; a *head* such as `@loyc/hydra-html` renders them. Code
 that should work with any head (agentic-react-chat, for example) renders widgets through the
-registries in `@holders/core/react`; an app that uses one head can import that head's widgets
+registries in `@loyc/hydra/react`; an app that uses one head can import that head's widgets
 directly.
 
 ```tsx
-import { holdProps } from '@holders/core';
-import { e, initUi } from '@holders/core/react';
-import { htmlHead } from '@holders/html';
+import { holdProps } from '@loyc/hydra';
+import { e, initUi } from '@loyc/hydra/react';
+import { htmlHead } from '@loyc/hydra-html';
 
 initUi({ heads: htmlHead });
 const t = holdProps(tank, ['name', 'volume']);
@@ -18,15 +18,15 @@ const t = holdProps(tank, ['name', 'volume']);
 
 ## What goes where
 
-- **`@holders/core`** (no React): `Holder` and the `hold*` functions, `Message` and
+- **`@loyc/hydra`** (no React): `Holder` and the `hold*` functions, `Message` and
   `ValidationIssues`, `Unit`, number parsing (`parseTypedNumber`, `formatNumber`), and
   translation (`t`, `makeTranslator`, `widgetTranslations`; see translation.md).
-- **`@holders/core/react`**: the widget contracts (props types), the registries, the contexts,
+- **`@loyc/hydra/react`**: the widget contracts (props types), the registries, the contexts,
   hooks such as `useHeldState`, the reactivity adapter, and the head-neutral behavior of editors
   (`useTextEditing`, `useNumberEditing`, `useField`, `getChoice`). React is an optional peer
-  dependency of `@holders/core`, needed only by this subpath.
-- **`@holders/core/mobx`**: `mobxReactivityAdapter`.
-- **`@holders/core/css`**: the style language, `StyleEngine` for heads that do not render with a
+  dependency of `@loyc/hydra`, needed only by this subpath.
+- **`@loyc/hydra/mobx`**: `mobxReactivityAdapter`.
+- **`@loyc/hydra/css`**: the style language, `StyleEngine` for heads that do not render with a
   browser, and `compileStyleSheets` for heads that do (see css-engine.md).
 - **A head** renders: it calls the core's hooks, forwards platform events to them, measures, and
   styles. Behavior that every head needs belongs in the core.
@@ -53,7 +53,7 @@ Each setting left out keeps its current value.
 
 `c.Html` is the escape hatch for HTML features that the widgets lack, such as floats, iframes,
 terminals, raw `<svg>` markup and DOM refs. Heads that render to the DOM (the HTML head and
-`@holders/html-3d`) render its `children`, which may hold HTML elements; other heads, such as React
+`@loyc/hydra-html-3d`) render its `children`, which may hold HTML elements; other heads, such as React
 Native's, render its `fallback`, which must be head-neutral (a bare string in it needs a text
 ancestor, as for any component). It adds no element of its own.
 
@@ -118,7 +118,7 @@ touches, with `pointerType` 'touch', which tells them from a mouse's or pen's:
 - In the React Native head, an unhandled tap hovers until the next touch on any widget with handlers.
   A tap counts as handled if an element on its path has an `onClick` or `onClickCapture` handler,
   or a widget handles the tap itself, such as a CheckBox, an Expander's header or a list option.
-  A custom widget's Pressable can count its taps as handled with `claimTap(onPress)` from `@holders/native`.
+  A custom widget's Pressable can count its taps as handled with `claimTap(onPress)` from `@loyc/hydra-native`.
 - Browsers already send hover events (with `pointerType` 'touch') whenever a finger touches an
   element, so the HTML head adds only the context menu request, which Safari on iOS does not send
   (`longPress.ts`).
@@ -143,7 +143,7 @@ use the `s` registry and the same attributes you would write in React's inline S
 this tank toggles between two levels when you tap the water or the empty space above it.
 
 ```tsx
-import { linearGradient, m, s, useHeldState } from '@holders/core/react';
+import { linearGradient, m, s, useHeldState } from '@loyc/hydra/react';
 
 const water = linearGradient('#0369a1', '#38bdf8', '#0369a1');
 
@@ -198,7 +198,7 @@ shares one definition within a drawing. Each instance of the drawing gets its ow
 To keep the HTML tags lightweight, `m.Svg` looks for gradients in the JSX you pass it, including
 arrays, fragments and nested groups. It can only see gradients passed as `fill` or `stroke`.
 If a component creates a gradient or receives it through another prop, wrap the shapes it
-returns in `SvgGradients` from `@holders/core/react` so they get their own definitions.
+returns in `SvgGradients` from `@loyc/hydra/react` so they get their own definitions.
 
 ```tsx
 function Lamp() {
@@ -233,7 +233,7 @@ Use coordinates in the root `viewBox`. For example, the center of this drawing i
 regardless of the displayed width.
 
 ```tsx
-import { m, s, type DrawingHandle } from '@holders/core/react';
+import { m, s, type DrawingHandle } from '@loyc/hydra/react';
 import { useRef } from 'react';
 
 function Diagram() {
@@ -337,7 +337,7 @@ its own value may win. The HTML head passes them all; the React Native head pass
 (`TextBoxExtras`...). A head augments it with props whose names start with the head's name, such
 as `htmlInput={{ autoComplete: 'off' }}`, so that other heads ignore them and names cannot
 collide. A prop that other heads may support later can go without the prefix. The augmentations
-are types only, so `import type { HtmlInputProps } from '@holders/html'` enables them without
+are types only, so `import type { HtmlInputProps } from '@loyc/hydra-html'` enables them without
 bundling the head. Head-neutral libraries should typecheck without any head installed, to catch
 accidental use of these props.
 
@@ -381,8 +381,8 @@ accidental use of these props.
   bold, with the browser's font size and vertical margins for that level (`Heading.h2` in a
   theme restyles it). The HTML head renders `<h1>`...`<h6>`; the React Native head renders a
   `<Text role="heading">`, since React Native does not tell screen readers a heading's level.
-- **HTML-like JSX** (optional): files compiled with `"jsxImportSource": "@holders/core/jsx"` in
-  tsconfig (or Babel), or with the comment `/** @jsxImportSource @holders/core/jsx */` at the
+- **HTML-like JSX** (optional): files compiled with `"jsxImportSource": "@loyc/hydra/jsx"` in
+  tsconfig (or Babel), or with the comment `/** @jsxImportSource @loyc/hydra/jsx */` at the
   top, can write a few lowercase tags, which become widgets: `<span>` an `m.Span`; `<b>`,
   `<strong>`, `<i>`, `<em>`, `<u>`, `<s>`, `<code>`, `<small>` and `<mark>` an `m.Span` with the
   tag as its first class; `<div>` a `c.Div`, and `<p>` a `c.Div` with the class `p`
@@ -394,12 +394,12 @@ accidental use of these props.
   and `jsxDEV` throws if a converted tag has another prop. Other lowercase tags reach the head
   unchanged, so `c.Html`'s HTML children need `React.createElement` or a file without the
   feature. Only the JSX of those files changes: elements that libraries or `createElement` from
-  `react` make still reach the head as they are. `@holders/core/jsx/jsx-runtime` and
+  `react` make still reach the head as they are. `@loyc/hydra/jsx/jsx-runtime` and
   `jsx-dev-runtime` wrap React's runtimes with `convertJsxTagsToWidgets(runtime)`, which an app
   can apply to another runtime, such as Emotion's, in a folder of its own that it names in
-  `jsxImportSource` (see the function's comment). `@holders/core/jsx` also exports
+  `jsxImportSource` (see the function's comment). `@loyc/hydra/jsx` also exports
   `createElement`, which compiled JSX calls when a `key` follows a spread (`<b {...p} key="k"/>`),
-  so it must be the import source rather than `@holders/core`, which does not depend on React.
+  so it must be the import source rather than `@loyc/hydra`, which does not depend on React.
   In heads that do not render HTML, `initUi({ globallyReplaceElementCreation: true })` goes
   further: it replaces React's `createElement`, `jsx`, `jsxs` and `jsxDEV` for the whole app, so
   that the same tags become widgets even where libraries create them (without checking props).
@@ -461,7 +461,7 @@ accidental use of these props.
   `h-adornment`, `h-message`, `h-input`. A root's `data-state` lists its states, such as
   `read-only`, `disabled`, `invalid`, `warning`, `checked`, `primary` and `label-left`.
 - **Styles:** the head's look is a style sheet in the core's style language (`defaults.ts`),
-  compiled to CSS in the layer `holders-head` the first time a widget renders. `installTheme(
+  compiled to CSS in the layer `hydra-head` the first time a widget renders. `installTheme(
   sheet)` adds a later layer. In a theme, `TextBox` means `.h-TextBox`, `label` means `.h-label`,
   and `:invalid` means `[data-state~="invalid"]` (see `compile.ts` for the full mapping).
 - **A widget's own `style`:** flat CSS properties become an inline style (unless overridden by a
@@ -479,7 +479,7 @@ accidental use of these props.
 
 ## The React Native head
 
-`@holders/native` renders the widgets with React Native 0.82 or later (the New Architecture, whose
+`@loyc/hydra-native` renders the widgets with React Native 0.82 or later (the New Architecture, whose
 refs have `getBoundingClientRect()`). It has every widget of the registries, and `m.Span`.
 `demo/` is a React Native app that shows them, from the packages' sources; `npm run android` in
 the repository root starts an emulator if needed and runs it there.
@@ -525,7 +525,7 @@ the repository root starts an emulator if needed and runs it there.
   `ReactFeatureFlags.dispatchPointerEvents = true` (`com.facebook.react.config`) in
   `MainApplication.onCreate()` before React Native loads; on iOS, call
   `RCTSetDispatchW3CPointerEvents(YES)` (untested); then call `setW3CPointerEvents(true)` from
-  `@holders/native` before rendering. Long presses of touches are still emulated, and SVG shapes
+  `@loyc/hydra-native` before rendering. Long presses of touches are still emulated, and SVG shapes
   get no enter and leave events in that mode.
 - **Popup** is a transparent `Modal` (React Native's way to draw above everything else) with a
   backdrop that closes it when pressed; Android's back button closes it too. It measures its
@@ -607,7 +607,7 @@ the repository root starts an emulator if needed and runs it there.
 
 ## The MUI head
 
-`@holders/html-mui` renders the widgets with Material UI 9 (`@mui/material` and Emotion). Its
+`@loyc/hydra-html-mui` renders the widgets with Material UI 9 (`@mui/material` and Emotion). Its
 `htmlMuiHead` is like `htmlHead`, with the widgets that MUI has replaced: the editors, `m.Field`,
 `m.Button`, `c.ButtonBar` (a `ButtonGroup`), `c.Popup` (a `Paper`), `c.Modal` (a `Dialog`), `m.Menu`
 (a `MenuList` of `MenuItem`s), `m.TabStrip` (MUI's `Tabs`), `c.GroupBox` (an outlined `Paper`
@@ -625,8 +625,8 @@ quickly to a label's start; the core's keys add the rest (Delete closing a tab, 
 Escape).
 
 ```tsx
-import { initUi } from '@holders/core/react';
-import { HtmlHeadColors, htmlMuiHead } from '@holders/html-mui';
+import { initUi } from '@loyc/hydra/react';
+import { HtmlHeadColors, htmlMuiHead } from '@loyc/hydra-html-mui';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 initUi({ heads: htmlMuiHead });
@@ -638,7 +638,7 @@ initUi({ heads: htmlMuiHead });
 
 - **Styles:** MUI's theme styles the MUI components. A widget's root has the class `h-Mui<Type>`
   (`h-MuiField h-MuiTextBox`), not `h-<Type>`, so that the HTML head's style sheet leaves it alone,
-  while themes (`installTheme` from `@holders/html`) and nested rules in `style` can still style it
+  while themes (`installTheme` from `@loyc/hydra-html`) and nested rules in `style` can still style it
   as `MuiTextBox`; `className`, `class`, `data-state` and flat `style` properties work as in the HTML
   head. Parts carry MUI's classes, and some also `h-<part>` (`h-frame`, `h-label`, `h-message`,
   `h-option`, `h-list`...). Controls are MUI's `small` size.
@@ -786,7 +786,7 @@ geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
   max(1, round((t / 500 ms)²)) steps in t ms, so 4 after 1 s and 100 after 5 s), as NumberBox's
   split stepper does. The arrows are squares as thick as the bar, raised like buttons (see
   "Button colors") with rounded outer corners, holding a triangle (`getTriangleStyle` in
-  `@holders/core/css`); screen readers do not see them.
+  `@loyc/hydra/css`); screen readers do not see them.
 
 **How adornments stack** (decided without the user; see `layoutAdornments`). A place names an edge,
 then the end of that edge where its stack starts: `top-left`, `top-center`, `top-right`,

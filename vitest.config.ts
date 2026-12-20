@@ -8,7 +8,7 @@ export default defineConfig({
         extensions: ['.web.js', '.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],
         alias: [
             ...workspaceSourceAliases,
-            // @holders/native's tests run in jsdom, where react-native-web stands in for React Native
+            // @loyc/hydra-native's tests run in jsdom, where react-native-web stands in for React Native
             { find: /^react-native$/, replacement: 'react-native-web' },
             { find: /^react-native-svg$/, replacement: 'react-native-svg/lib/module/elements.web.js' },
         ],
@@ -17,6 +17,6 @@ export default defineConfig({
         // Vite must resolve react-native-svg's own imports with the aliases and extensions above.
         server: { deps: { inline: ['react-native-svg'] } },
         environment: 'jsdom',
-        include: ['@holders/*/src/**/*.test.{ts,tsx}'],
+        include: ['@loyc/hydra*/src/**/*.test.{ts,tsx}'],
     },
 });

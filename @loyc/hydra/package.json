@@ -1,0 +1,144 @@
+{
+  "name": "@loyc/hydra",
+  "version": "1.0.0",
+  "description": "Holder<T>, a get/set wrapper around a value, and functions that create holders: the renderer-neutral core of the @loyc/hydra packages",
+  "license": "ISC",
+  "author": "David Piepgrass",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loycnet/hydra.git",
+    "directory": "@loyc/hydra"
+  },
+  "bugs": "https://github.com/loycnet/hydra/issues",
+  "homepage": "https://github.com/loycnet/hydra#readme",
+  "keywords": [
+    "react",
+    "reactive",
+    "model",
+    "state management",
+    "data flow",
+    "forms"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./css": {
+      "import": {
+        "types": "./dist/esm/css/index.d.ts",
+        "default": "./dist/esm/css/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/css/index.d.ts",
+        "default": "./dist/cjs/css/index.js"
+      }
+    },
+    "./react": {
+      "import": {
+        "types": "./dist/esm/react/index.d.ts",
+        "default": "./dist/esm/react/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react/index.d.ts",
+        "default": "./dist/cjs/react/index.js"
+      }
+    },
+    "./mobx": {
+      "import": {
+        "types": "./dist/esm/mobx.d.ts",
+        "default": "./dist/esm/mobx.js"
+      },
+      "require": {
+        "types": "./dist/cjs/mobx.d.ts",
+        "default": "./dist/cjs/mobx.js"
+      }
+    },
+    "./jsx": {
+      "import": {
+        "types": "./dist/esm/jsx/index.d.ts",
+        "default": "./dist/esm/jsx/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/jsx/index.d.ts",
+        "default": "./dist/cjs/jsx/index.js"
+      }
+    },
+    "./jsx/jsx-runtime": {
+      "import": {
+        "types": "./dist/esm/jsx/jsx-runtime.d.ts",
+        "default": "./dist/esm/jsx/jsx-runtime.js"
+      },
+      "require": {
+        "types": "./dist/cjs/jsx/jsx-runtime.d.ts",
+        "default": "./dist/cjs/jsx/jsx-runtime.js"
+      }
+    },
+    "./jsx/jsx-dev-runtime": {
+      "import": {
+        "types": "./dist/esm/jsx/jsx-dev-runtime.d.ts",
+        "default": "./dist/esm/jsx/jsx-dev-runtime.js"
+      },
+      "require": {
+        "types": "./dist/cjs/jsx/jsx-dev-runtime.d.ts",
+        "default": "./dist/cjs/jsx/jsx-dev-runtime.js"
+      }
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "css": [
+        "./dist/cjs/css/index.d.ts"
+      ],
+      "react": [
+        "./dist/cjs/react/index.d.ts"
+      ],
+      "mobx": [
+        "./dist/cjs/mobx.d.ts"
+      ],
+      "jsx": [
+        "./dist/cjs/jsx/index.d.ts"
+      ],
+      "jsx/jsx-runtime": [
+        "./dist/cjs/jsx/jsx-runtime.d.ts"
+      ],
+      "jsx/jsx-dev-runtime": [
+        "./dist/cjs/jsx/jsx-dev-runtime.d.ts"
+      ]
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "mobx": ">=6",
+    "mobx-react-lite": ">=3"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "mobx": {
+      "optional": true
+    },
+    "mobx-react-lite": {
+      "optional": true
+    }
+  }
+}

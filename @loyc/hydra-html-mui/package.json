@@ -1,0 +1,64 @@
+{
+  "name": "@loyc/hydra-html-mui",
+  "version": "0.1.0",
+  "description": "The MUI head of @loyc/hydra: widgets bound to holders (TextBox, NumberBox, Select...), rendered with Material UI",
+  "license": "ISC",
+  "author": "David Piepgrass",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loycnet/hydra.git",
+    "directory": "@loyc/hydra-html-mui"
+  },
+  "bugs": "https://github.com/loycnet/hydra/issues",
+  "homepage": "https://github.com/loycnet/hydra#readme",
+  "keywords": [
+    "react",
+    "reactive",
+    "forms",
+    "validation",
+    "mui",
+    "material-ui"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "typecheck": "tsc --noEmit",
+    "demo": "vite demo",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@loyc/hydra": "^1.0.0",
+    "@loyc/hydra-html": "^0.1.0"
+  },
+  "peerDependencies": {
+    "@emotion/react": "^11.5.0",
+    "@emotion/styled": "^11.3.0",
+    "@mui/material": "^9.6.0",
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^9.6.0",
+    "react-transition-group": "^4.4.5"
+  }
+}

@@ -1,10 +1,10 @@
 import {
     holdProps, holdValue, makeTranslator, Message, setTranslators, Unit, widgetTranslations, type Holder,
-} from '@holders/core';
+} from '@loyc/hydra';
 import {
     c, e, initUi, IssuesContext, m, MessageBox, MessageBoxProvider, ReadOnlyContext, showOkCancelQuestion,
     showYesNoQuestion, TooltipModeContext, useHeldState, useMessageBox, type Head, type MenuItem, type MessageBoxRef,
-} from '@holders/core/react';
+} from '@loyc/hydra/react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
