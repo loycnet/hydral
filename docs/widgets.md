@@ -386,8 +386,10 @@ accidental use of these props.
   top, can write a few lowercase tags, which become widgets: `<span>` an `m.Span`; `<b>`,
   `<strong>`, `<i>`, `<em>`, `<u>`, `<s>`, `<code>`, `<small>` and `<mark>` an `m.Span` with the
   tag as its first class; `<div>` a `c.Div`, and `<p>` a `c.Div` with the class `p`
-  (`paragraphSheet` gives it HTML's margins); `<h1>`...`<h6>` an `m.Heading`; and `<br/>` a
-  `"\n"` (a `<br>` in heads that render HTML). These tags take only `WidgetProps` (`class`,
+  (`blockTagSheet` gives it HTML's margins); `<h1>`...`<h6>` an `m.Heading`; `<br/>` a
+  `"\n"` (a `<br>` in heads that render HTML); and `<table>` a `c.Grid` (taking `columns`),
+  `<tr>` a `c.GridRow`, `<td>` and `<th>` `c.Div`s (`th` is bold; `colSpan={2}` becomes
+  `gridColumn: 'span 2'`), while `<thead>`, `<tbody>` and `<tfoot>` only group rows. These tags take only `WidgetProps` (`class`,
   `style`, `onClick`, `aria-*`...), plus React's `key`; other props and tags are type errors,
   and `jsxDEV` throws if a converted tag has another prop. Other lowercase tags reach the head
   unchanged, so `c.Html`'s HTML children need `React.createElement` or a file without the

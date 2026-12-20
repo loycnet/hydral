@@ -19,6 +19,16 @@ describe('T74 HTML head: HTML-like JSX (@holders/core/jsx)', () => {
             + 'and <span class="h-Span">plain</span> text</div></div>');
     });
 
+    test('a table becomes a CSS grid with a column for each cell of its widest row', () => {
+        const { container } = render(<table>
+            <thead><tr><th>Tank</th><th>Level</th></tr></thead>
+            <tbody><tr><td colSpan={2}>Empty</td></tr></tbody>
+        </table>);
+        expect(container.innerHTML).toBe('<div class="h-Grid" style="--h-grid-columns: repeat(2, auto);">'
+            + '<div class="h-GridRow"><div class="h-Div th">Tank</div><div class="h-Div th">Level</div></div>'
+            + '<div class="h-GridRow"><div class="h-Div" style="grid-column: span 2;">Empty</div></div></div>');
+    });
+
     test('compiles only the supported tags and props', () => {
         // @ts-expect-error: <video> is not a supported tag
         void <video/>;

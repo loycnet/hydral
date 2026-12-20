@@ -23,4 +23,10 @@ describe('T75 React Native head: HTML-like JSX (@holders/core/jsx)', () => {
         expect([paragraph.marginTop, paragraph.marginBottom]).toEqual(['16px', '16px']);
         expect(error).not.toHaveBeenCalled();
     });
+
+    test('a table becomes a Grid, with a bold header cell', () => {
+        render(<table columns="1fr 1fr"><tr><th>Tank</th><td>Level</td></tr></table>);
+        expect(getComputedStyle(screen.getByText('Tank')).fontWeight).toBe('700');
+        expect(screen.getByText('Level')).toBeTruthy();
+    });
 });

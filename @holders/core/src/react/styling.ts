@@ -55,10 +55,11 @@ export const headingSheet: StyleSheet = {
         .map(([size, margin], i) => [`Heading.h${i + 1}`, { fontSize: `${size}em`, margin: `${margin}em 0` }])),
 };
 
-/** A rule that every head puts in its default style sheet, so that a `c.Div` with the class `p`
- *  (which `<p>` becomes under `@holders/core/jsx`) has the vertical margins of HTML's `<p>`. Unlike
- *  a browser's, they add up between paragraphs in heads without margin collapsing. */
-export const paragraphSheet: StyleSheet = { 'Div.p': { margin: '1em 0' } };
+/** Rules that every head puts in its default style sheet for `c.Div`s that stand for HTML block
+ *  elements under `@holders/core/jsx`: one with the class `p` has the vertical margins of HTML's
+ *  `<p>` (which, unlike a browser's, add up between paragraphs in heads without margin
+ *  collapsing), and one with the class `th` is bold, as a table's header cell. */
+export const blockTagSheet: StyleSheet = { 'Div.p': { margin: '1em 0' }, 'Div.th': { fontWeight: 'bold' } };
 
 /** Gets an `m.Heading`'s props with its classes in `className`: `h<level>`, then its own
  *  `className` and `class`. */

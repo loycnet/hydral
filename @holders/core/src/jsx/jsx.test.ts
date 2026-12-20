@@ -3,7 +3,7 @@ import * as reactJsxDevRuntime from 'react/jsx-dev-runtime';
 import * as reactJsxRuntime from 'react/jsx-runtime';
 import { beforeEach, describe, expect, test } from 'vitest';
 
-import { initUi } from '../react/registry.js';
+import { c, initUi } from '../react/registry.js';
 import { jsxDEV as holdersJsxDEV } from './jsx-dev-runtime.js';
 import { jsx as holdersJsx, jsxs as holdersJsxs } from './jsx-runtime.js';
 import { convertJsxTagsToWidgets, createElement, type JsxProps, type JsxType } from './index.js';
@@ -48,6 +48,18 @@ describe('T72 convertJsxTagsToWidgets', () => {
         expect(getTypeAndProps(jsx('br', {}, 'k'))).toEqual([Fragment, { children: '\n' }]);
         initUi({ heads: { rendersHtml: true } });
         expect(getTypeAndProps(jsx('br', {}))).toEqual(['br', {}]);
+    });
+
+    test('makes a c.Grid of <table>, c.GridRows of <tr>, and c.Divs of <td> and <th>', () => {
+        expect(getTypeAndProps(jsx('table', { columns: 'auto 1fr' }))).toEqual([c.Grid, { columns: 'auto 1fr' }]);
+        expect(jsx('tr', {}).type).toBe(c.GridRow);
+        expect(getTypeAndProps(jsx('td', { colSpan: 2, style: { color: 'red' } })))
+            .toEqual([Div, { style: { color: 'red', gridColumn: 'span 2' } }]);
+        expect(getTypeAndProps(jsx('th', {}))).toEqual([Div, { class: 'th' }]);
+        expect(['thead', 'tbody', 'tfoot'].map(tag => jsx(tag, {}).type)).toEqual([Fragment, Fragment, Fragment]);
+        expect(() => jsxDEV('td', { colSpan: 2, columns: '1fr' }, undefined, false))
+            .toThrow("<td> has no prop 'columns'");
+        expect(() => jsxDEV('tbody', { id: 'x' }, undefined, false)).toThrow("<tbody> has no prop 'id'");
     });
 
     test('reads the registries when called, so initUi can run after the runtime loads', () => {

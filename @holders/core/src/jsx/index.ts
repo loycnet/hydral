@@ -5,6 +5,7 @@ import {
 import type { JSXSource } from 'react/jsx-dev-runtime';
 
 import type { DivProps, HeadingLevel, HeadingProps, SpanProps } from '../react/contracts.js';
+import type { GridProps, GridRowProps } from '../react/layoutContracts.js';
 import { widgetEventNames } from '../react/events.js';
 import { c, isHtmlHead, m } from '../react/registry.js';
 import { spanTags, type SpanTag } from '../react/styling.js';
@@ -150,13 +151,27 @@ export namespace JSX {
     /** `<span>` and HTML's text elements become `m.Span`s with the tag as a class (`<b class="x">`
      *  is `<m.Span class="b x">`); `<div>` becomes a `c.Div`, and `<p>` one with the class `p`;
      *  `<h1>`...`<h6>` become `m.Heading`s; `<br/>` becomes a line break (`"\n"`, or `<br>` in heads
-     *  that render HTML). */
+     *  that render HTML). A `<table>` becomes a `c.Grid` (whose columns are `auto` unless it has
+     *  `columns`), `<tr>` a `c.GridRow`, and `<td>` and `<th>` `c.Div`s, with the class `th` for
+     *  `<th>` and `gridColumn: 'span N'` for `colSpan={N}`; `<thead>`, `<tbody>` and `<tfoot>`
+     *  only group rows. */
     export interface IntrinsicElements
         extends Record<SpanTag | 'span', KeyedProps<SpanProps>>,
             Record<`h${HeadingLevel}`, KeyedProps<Omit<HeadingProps, 'level'>>> {
         div: KeyedProps<DivProps>;
         p: KeyedProps<DivProps>;
         br: KeyedProps<{ children?: never }>;
+        table: KeyedProps<GridProps>;
+        thead: KeyedProps<{ children?: ReactNode }>;
+        tbody: KeyedProps<{ children?: ReactNode }>;
+        tfoot: KeyedProps<{ children?: ReactNode }>;
+        tr: KeyedProps<GridRowProps>;
+        td: KeyedProps<CellProps>;
+        th: KeyedProps<CellProps>;
+    }
+    /** Props of `<td>` and `<th>`: those of `c.Div`, and the number of columns that it spans. */
+    export interface CellProps extends DivProps {
+        colSpan?: number;
     }
 }
 
@@ -166,13 +181,18 @@ type KeyedProps<P> = P & ReactJSX.IntrinsicAttributes;
 /** Converts a tag's props, in place, to those of its widget, and returns the widget. */
 type Conversion = (props: JsxProps) => JsxType;
 
+/** The props of `WidgetProps`, and `children`, except the events and the `aria-*` props. */
+const plainWidgetProps = new Set(['children', 'className', 'class', 'style', 'id', 'role', 'title']);
+/** The props that tags take besides those of `plainWidgetProps`, the events and `aria-*`. */
+const otherProps = new Map([['table', 'columns'], ['td', 'colSpan'], ['th', 'colSpan']]);
+/** Tags that only group the children of the tag around them, and take only children. */
+const groupingTags = new Set(['thead', 'tbody', 'tfoot']);
+
 const defaultConversions = makeConversions(ReactFragment);
 
 /** `React.createElement`, converting the tags that `convertJsxTagsToWidgets` converts. Compiled
  *  JSX calls it instead of `jsx` when a `key` follows a spread (`<b {...p} key="k"/>`). */
 export const createElement: CreateElementFunction = convertCreateElementTags(createReactElement);
-/** The props of `WidgetProps`, and `children`, except the events and the `aria-*` props. */
-const plainWidgetProps = new Set(['children', 'className', 'class', 'style', 'id', 'role', 'title']);
 
 /** Makes the conversions of the tags of `JSX.IntrinsicElements`. They read the registries when
  *  called, as `initUi` may fill them after this runs. */
@@ -190,7 +210,16 @@ function makeConversions(fragment: JsxType): ReadonlyMap<string, Conversion> {
             props.children = '\n';
             return fragment;
         }],
+        ['table', () => c.Grid],
+        ['tr', () => c.GridRow],
+        ['td', props => convertCell(props)],
+        ['th', props => {
+            addClass(props, 'th');
+            return convertCell(props);
+        }],
     ]);
+    for (const tag of groupingTags)
+        conversions.set(tag, () => fragment);
     for (const tag of spanTags) {
         conversions.set(tag, props => {
             addClass(props, tag);
@@ -205,6 +234,13 @@ function makeConversions(fragment: JsxType): ReadonlyMap<string, Conversion> {
     }
     return conversions;
 
+    function convertCell(props: JsxProps) {
+        if (props.colSpan !== undefined) {
+            props.style = { ...(props.style as object | undefined), gridColumn: 'span ' + String(props.colSpan) };
+            delete props.colSpan;
+        }
+        return c.Div;
+    }
     function addClass(props: JsxProps, tag: string) {
         if (props.className)
             props.className = tag + ' ' + props.className;
@@ -218,7 +254,10 @@ function throwIfNotWidgetProps(tag: string, props: JsxProps) {
         if (name !== 'key') {
             if (tag === 'br')
                 throw new Error(`<br/> has no prop '${name}': under @holders/core/jsx, it takes no props`);
-            if (!(plainWidgetProps.has(name) || name.startsWith('aria-') || widgetEventNames.has(name))) {
+            if (groupingTags.has(tag) && name !== 'children')
+                throw new Error(`<${tag}> has no prop '${name}': under @holders/core/jsx, it only groups rows`);
+            if (!(plainWidgetProps.has(name) || name.startsWith('aria-') || widgetEventNames.has(name)
+                  || otherProps.get(tag) === name)) {
                 throw new Error(`<${tag}> has no prop '${name}': under @holders/core/jsx, it is a widget, `
                                 + 'which takes the props of WidgetProps (see JSX.IntrinsicElements)');
             }

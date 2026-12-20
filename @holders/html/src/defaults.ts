@@ -1,6 +1,6 @@
 import { getTriangleStyle, type StyleSheet } from '@holders/core/css';
 import {
-    getButtonColorProperties, getRaisedStyle, headingSheet, paragraphSheet, spanTagSheet,
+    getButtonColorProperties, getRaisedStyle, blockTagSheet, headingSheet, spanTagSheet,
 } from '@holders/core/react';
 
 // The look of the HTML head: plain and compact, with labels on the left, thin borders, little
@@ -39,7 +39,7 @@ const labelOnBorder = {
 export const defaultSheet: StyleSheet = {
     ...spanTagSheet,
     ...headingSheet,
-    ...paragraphSheet,
+    ...blockTagSheet,
     'FlexRow, FlexCol': { extends: [box], gap: 8 },
     FlexRow: { flexDirection: 'row', alignItems: 'center' },
     FlexCol: { flexDirection: 'column' },

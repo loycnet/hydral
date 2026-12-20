@@ -1,6 +1,6 @@
 import { getTriangleStyle, type StyleSheet } from '@holders/core/css';
 import {
-    getButtonColorProperties, getRaisedStyle, headingSheet, paragraphSheet, spanTagSheet,
+    getButtonColorProperties, getRaisedStyle, blockTagSheet, headingSheet, spanTagSheet,
 } from '@holders/core/react';
 import { Platform } from 'react-native';
 
@@ -43,7 +43,7 @@ const labelOnBorder = {
 export const defaultSheet: StyleSheet = {
     ...spanTagSheet,
     ...headingSheet,
-    ...paragraphSheet,
+    ...blockTagSheet,
     // iOS has no font named `monospace`
     ...Platform.OS === 'ios' ? { 'Span.code': { fontFamily: 'Menlo' } } : {},
     'FlexRow, FlexCol': { gap: 8, color: text, fontSize: 16 },

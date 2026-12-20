@@ -542,7 +542,7 @@ Decided without asking (revisit if wrong):
   `createElement` from the import source itself when a `key` follows a spread, and the core's
   root does not depend on React.
 - The tags are `span`, the `spanTagSheet` text elements, `div`, `p` (a `c.Div` with the class
-  `p`, which `paragraphSheet` gives HTML's margins), `h1`...`h6` and `br` (`"\n"`, or `<br>` in
+  `p`, which `blockTagSheet` gives HTML's margins), `h1`...`h6` and `br` (`"\n"`, or `<br>` in
   heads that render HTML). Tables wait for the grid (P19, P21, P22); `<a href>` waits for a link
   widget.
 - Other lowercase tags reach the underlying runtime unchanged rather than throwing, so HTML heads
@@ -570,4 +570,50 @@ without asking (revisit if wrong): `initUi` throws if the head renders HTML (pit
 replaced `jsxDEV` ignores props that a widget lacks instead of throwing, since the app cannot fix
 a library's elements. `convertCreateElementTags` became public, so a custom import source can
 also convert its `createElement` fallback (F4 of the review of `@holders/core/jsx`).
+
+## 2026-12-20: Grids (`c.Grid`, `c.GridRow`)
+
+Head-neutral code needed a substitute for `<table>`. Questions are condensed; answers are quoted.
+
+> **P19.** `c.Grid` with a `columns` prop, `colSpan` but no `rowSpan`, rendered as a CSS grid by
+> the HTML head?
+>
+> "we need to support either tables or css grids for sure" ... "we should be able to support
+> colSpan horizontal spanning right? (bult not vert)" ... "Hmm columns require css in html,
+> right? ... I wonder if supporting column specs expressed in stylesheets might be
+> valuable/important"
+>
+> **P21.** How should columns be sized?
+>
+> "I'm told col width `auto` is effectively `minmax(min-content, max-content)`. Maybe we should
+> support minmax explicitly and then make `auto` behave very similarly without going whole-hog
+> into spec compliance." Then: "by "not whole-hog spec compliance" I would like to keep behaviors
+> that people find useful and drop things that tend to be footguns ... decide how to implement
+> based on your extensive knowledge."
+>
+> **P22.** Row widgets?
+>
+> "in HTML there are styles that don't work when applied to <tr> and <table>, like I think if you
+> set padding it doesn't give padding to the `td`s. I wonder if we could fix that in all our
+> heads including HTML."
+
+So:
+
+- Columns are style properties (`gridTemplateColumns`, and `gridColumn: 'span N'` on cells),
+  which style sheets can set; `columns` is a shorthand. The syntax keeps lengths, `fr`, `auto`,
+  `minmax()` and `repeat()`, and drops named lines, `auto-fill`/`auto-fit`, areas, explicit
+  placement and row spans.
+- `1fr` means `minmax(0, 1fr)` in every head, since CSS's floor at the longest word lets one long
+  URL widen a grid past its container.
+- `computeGridColumns` follows the browser's track sizing (equal growth up to each column's
+  content, then `fr`, then stretching `auto` columns), except that an `auto` column's minimum is 0,
+  since React Native cannot measure the longest word.
+- `c.GridRow` is a subgrid in HTML, so a row's background covers the gaps; its padding and
+  borders inset its outer cells in every head. Padding on a row does not pad each cell, which
+  would be surprising; `'& > *': { padding }` does that in every head.
+- Decided without asking (revisit if wrong): a grid without columns gets one `auto` column per
+  cell of its widest GridRow, so that `<table>` works without them; the native head re-measures
+  `auto` columns when the Grid renders, not when a cell renders alone; it reads spans from cells'
+  own `style` props only. `@holders/core/jsx` maps `table`, `tr`, `td`, `th` (bold, through
+  `blockTagSheet`, formerly `paragraphSheet`), `thead`, `tbody` and `tfoot`.
 
