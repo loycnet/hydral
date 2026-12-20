@@ -1,6 +1,6 @@
 import { t } from '@holders/core';
 import {
-    arePlatformScrollBarsHidden, getScrollerAdornments, layoutAdornments, m, reactive, ScrollerContext,
+    getScrollerAdornments, getScrollerStates, layoutAdornments, m, reactive, ScrollerContext,
     storeScrollPosition, useRepeatWhileHeld, useScrollBar, type AdornmentPosition, type FullScrollBarProps,
     type FullScrollerProps, type HeldRepeater, type ScrollAxis, type ScrollerInfo,
 } from '@holders/core/react';
@@ -29,9 +29,9 @@ const noSize = { width: 0, height: 0 };
 /** A scrolling area. The root holds the part `viewport`, which scrolls, and the adornments (parts
  *  named `adornment`), which are drawn over the viewport's edges. The viewport holds the part
  *  `content`, whose padding is the extra scroll room that keeps the adornments from hiding the
- *  content. The root has the state `fill` or `fit`, and `hidden-scrollbars` when `scrollBars` is
- *  `'none'` or `'stumpy'`, which hides the browser's scroll bars (on both axes, since CSS cannot
- *  hide one). */
+ *  content. The root has the state `fill` or `fit`, `vertical` or `horizontal` when `direction`
+ *  says so, and `hidden-scrollbars` when `scrollBars` is `'none'` or `'stumpy'`, which hides the
+ *  browser's scroll bars (on both axes, since CSS cannot hide one). */
 export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     const viewId = useId();
     const rootRef = useRef<HTMLDivElement>(null), viewRef = useRef<HTMLDivElement>(null);
@@ -56,8 +56,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
         }
     }, [wantedX, wantedY, padding]);
     useWheelForwarding(rootRef, viewRef);
-    const root = useWidgetStyle('Scroller', p,
-                                [p.sizing ?? 'fill', ...arePlatformScrollBarsHidden(p) ? ['hidden-scrollbars'] : []]);
+    const root = useWidgetStyle('Scroller', p, getScrollerStates(p));
     const info: ScrollerInfo = { x: measured.x, y: measured.y, viewId, scrollTo };
     const html = p.htmlViewport;
     return (

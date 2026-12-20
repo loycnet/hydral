@@ -39,6 +39,14 @@ export function getScrollerAdornments(p: ScrollerProps): readonly ScrollerAdornm
     ];
 }
 
+/** Gets the states of a Scroller's root: `fill` or `fit`, `vertical` or `horizontal` unless it
+ *  scrolls both ways, and `hidden-scrollbars` if it hides the platform's scroll bars. */
+export function getScrollerStates(p: ScrollerProps): string[] {
+    const direction = p.direction ?? 'both';
+    return [p.sizing ?? 'fill', ...direction !== 'both' ? [direction] : [],
+        ...arePlatformScrollBarsHidden(p) ? ['hidden-scrollbars'] : []];
+}
+
 /** Reports whether a Scroller hides the platform's scroll bars (`scrollBars` is `'none'` or
  *  `'stumpy'`). */
 export function arePlatformScrollBarsHidden(p: ScrollerProps): boolean {

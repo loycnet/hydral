@@ -269,11 +269,15 @@ export const defaultSheet: StyleSheet = {
             overscrollBehavior: 'contain', scrollbarGutter: 'stable',
         },
         '&:hidden-scrollbars > viewport': { scrollbarWidth: 'none' },
+        '&:vertical > viewport': { overflowX: 'hidden' },
+        '&:horizontal > viewport': { overflowY: 'hidden' },
         // `fit-content` lets text wrap, yet grows to fit content that cannot wrap, so that the
         // padding (the adornments' scroll room) follows the content on every side
         '& > viewport > content': {
             extends: [box], flexDirection: 'column', flex: '1 0 auto', width: 'fit-content', minWidth: '100%',
         },
+        '&:vertical > viewport > content': { width: '100%' },
+        '&:horizontal > viewport > content': { flex: '1 1 auto', minHeight: 0 },
         // An adornment shrinks to fit the room left along its edge (its inline maxWidth and
         // maxHeight): a VScrollBar as a flex item, an HScrollBar through its maxWidth
         '& > adornment': { extends: [box], flexDirection: 'column', position: 'absolute', zIndex: 1 },

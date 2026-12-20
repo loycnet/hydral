@@ -1,8 +1,9 @@
 import { t } from '@holders/core';
 import {
-    arePlatformScrollBarsHidden, getScrollerAdornments, isOnTopOrBottom, layoutAdornments, m, mergeRefs, reactive,
-    ScrollerContext, storeScrollPosition, useRepeatWhileHeld, useScrollBar, useScrollBarCount, type AdornmentPlace,
-    type AdornmentPosition, type FullScrollBarProps, type FullScrollerProps, type HeldRepeater, type ScrollerInfo,
+    arePlatformScrollBarsHidden, getScrollerAdornments, getScrollerStates, isOnTopOrBottom, layoutAdornments, m,
+    mergeRefs, reactive, ScrollerContext, storeScrollPosition, useRepeatWhileHeld, useScrollBar, useScrollBarCount,
+    type AdornmentPlace, type AdornmentPosition, type FullScrollBarProps, type FullScrollerProps, type HeldRepeater,
+    type ScrollerInfo,
 } from '@holders/core/react';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
@@ -17,10 +18,13 @@ import { getStepActions } from './touch.js';
  *  holds the part `content`, whose padding is the extra scroll room that keeps the adornments
  *  (parts named `adornment`, which are drawn over the viewport's edges) from hiding the content.
  *  The content is at least as wide and tall as the viewport, but text in it does not wrap at
- *  the viewport's width, since the horizontal ScrollView lets it be as wide as it likes. The root
- *  has the state `fill` or `fit`, and `hidden-scrollbars` when `scrollBars` is `'none'` or
- *  `'stumpy'`, which hides React Native's scroll indicators. Scrolling renders the
- *  Scroller and its scroll bars again if it has scroll bars, but never its children.
+ *  the viewport's width, since the horizontal ScrollView lets it be as wide as it likes, unless
+ *  `direction` is `'vertical'`, which makes the content as wide as the viewport and turns off
+ *  horizontal scrolling (`'horizontal'` does the reverse). The root has the state `fill` or
+ *  `fit`, `vertical` or `horizontal` when `direction` says so, and `hidden-scrollbars` when
+ *  `scrollBars` is `'none'` or `'stumpy'`, which hides React Native's scroll indicators.
+ *  Scrolling renders the Scroller and its scroll bars again if it has scroll bars, but never its
+ *  children.
  *  `nativeScrollView` passes props to the vertical ScrollView. */
 export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     const viewRefs = { x: useRef<ScrollViewInstance>(null), y: useRef<ScrollViewInstance>(null) };
@@ -47,7 +51,8 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
         }
     }, [wanted.x, wanted.y, content.width, content.height]);
     const hidesIndicators = arePlatformScrollBarsHidden(p);
-    const root = useWidgetStyle('Scroller', p, [p.sizing ?? 'fill', ...hidesIndicators ? ['hidden-scrollbars'] : []]);
+    const root = useWidgetStyle('Scroller', p, getScrollerStates(p));
+    const [scrollsX, scrollsY] = [p.direction !== 'vertical', p.direction !== 'horizontal'];
     const viewport = root.part('viewport'), contentPart = viewport.part('content'), adornment = root.part('adornment');
     const info: ScrollerInfo = {
         x: { position: position.current.x, contentSize: content.width, viewSize: view.width },
@@ -63,7 +68,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     return (
         <ScrollerContext.Provider value={info}>
             <View {...events} nativeID={p.id} style={root.view}>
-                <ScrollView {...native} ref={mergeRefs(viewRefs.y, native?.ref)}
+                <ScrollView scrollEnabled={scrollsY} {...native} ref={mergeRefs(viewRefs.y, native?.ref)}
                             style={[viewport.view, native?.style]} nestedScrollEnabled
                             scrollEventThrottle={16} showsVerticalScrollIndicator={!hidesIndicators}
                             onLayout={e => {
@@ -80,9 +85,12 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
                             }}>
                     {/* A horizontal ScrollView's content container is a row by default, and the
                         part's style omits `flexDirection: 'column'`, the default elsewhere */}
-                    <ScrollView ref={viewRefs.x} horizontal style={{ minHeight: view.height }}
+                    <ScrollView ref={viewRefs.x} horizontal scrollEnabled={scrollsX}
+                                style={{ [scrollsY ? 'minHeight' : 'height']: view.height }}
                                 contentContainerStyle={[{ flexDirection: 'column' }, contentPart.view, {
-                                    minWidth: view.width, paddingTop: insets.top, paddingRight: insets.right,
+                                    [scrollsX ? 'minWidth' : 'width']: view.width,
+                                    ...!scrollsY && { height: view.height }, paddingTop: insets.top,
+                                    paddingRight: insets.right,
                                     paddingBottom: insets.bottom, paddingLeft: insets.left,
                                 }]}
                                 scrollEventThrottle={16} showsHorizontalScrollIndicator={!hidesIndicators}

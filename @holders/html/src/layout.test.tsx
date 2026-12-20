@@ -46,6 +46,14 @@ describe('T44 HTML layout widgets', () => {
             .toBe('50px');
     });
 
+    test('T72 Scroller with direction="vertical" scrolls only vertically, with content as wide as the viewport', () => {
+        const { container } = render(<c.Scroller direction="vertical">Content</c.Scroller>);
+        const root = container.querySelector<HTMLElement>('.h-Scroller')!;
+        expect(root.getAttribute('data-state')).toBe('fill vertical');
+        expect(getComputedStyle(root.querySelector('.h-viewport')!).overflowX).toBe('hidden');
+        expect(getComputedStyle(root.querySelector('.h-content')!).width).toBe('100%');
+    });
+
     test('Regression_2026_12_ScrollBarStyle: themes and nested styles can set a bar length', () => {
         const remove = installTheme({ HScrollBar: { width: 123 } });
         try {

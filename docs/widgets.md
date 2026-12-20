@@ -559,12 +559,14 @@ the repository root starts an emulator if needed and runs it there.
   is 24px thick but overlaps the panes so that it takes 1px of space, and draws a part `line`.
 - **Scroller** is a vertical ScrollView (part `viewport`) holding a horizontal one, whose content
   (part `content`) is at least as big as the viewport. Text in it does not wrap at the viewport's
-  width, since the horizontal ScrollView lets the content be as wide as it likes. It hides the
-  ScrollViews' scroll indicators when `scrollBars` is `'none'` or `'stumpy'`. While an
-  `m.HScrollBar` or `m.VScrollBar` is present, scrolling renders the Scroller and its scroll bars
-  again, but never its children. `nativeScrollView` passes props to the vertical ScrollView. An
-  adornment's content runs along its edge (a row on the top or bottom edge), so that a scroll bar
-  (`flexShrink: 1`) shrinks to the room left there. Scroll bars are 20px thick. Their tracks and
+  width, since the horizontal ScrollView lets the content be as wide as it likes, unless
+  `direction` is `'vertical'`, which makes the content exactly as wide as the viewport and turns
+  off the horizontal ScrollView's scrolling. It hides the ScrollViews' scroll indicators when
+  `scrollBars` is `'none'` or `'stumpy'`. While an `m.HScrollBar` or `m.VScrollBar` is present,
+  scrolling renders the Scroller and its scroll bars again, but never its children.
+  `nativeScrollView` passes props to the vertical ScrollView. An adornment's content runs along its
+  edge (a row on the top or bottom edge), so that a scroll bar (`flexShrink: 1`) shrinks to the
+  room left there. Scroll bars are 20px thick. Their tracks and
   thumbs respond only to touches on themselves, so that they never take touches meant for the
   content beside them; their arrows, which are small, also respond to touches up to 4px outside
   them (`hitSlop`). Sticky components, planned for later,
@@ -651,9 +653,11 @@ geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
   move it 10px by default.
 - **Scroller** scrolls its children; `sizing="fill"` (the default) takes all the space it can,
   and `sizing="fit"` is as big as its content until space runs out. `scrollX` and `scrollY` hold
-  the scroll position. `adornments` are widgets drawn over the edges of the visible area, such as
-  a title bar or a stumpy `m.HScrollBar`; each edge gets extra scroll room as thick as its
-  thickest adornment, so that a 25px title bar lets the user scroll 25px further up. The scroll
+  the scroll position. `direction="vertical"` (or `"horizontal"`) scrolls one way only, and makes
+  the content as wide (or tall) as the visible area, so that text wraps at its width in every head;
+  the root then has the state `vertical` (or `horizontal`). `adornments` are widgets drawn over
+  the edges of the visible area, such as a title bar or a stumpy `m.HScrollBar`; each edge gets
+  extra scroll room as thick as its thickest adornment, so that a 25px title bar lets the user scroll 25px further up. The scroll
   bars show the enclosing Scroller's position (through `ScrollerContext`) unless given a `value`.
   The platform's scroll bars stay unless `scrollBars` is `'none'`, or `'stumpy'`, which is short
   for `'none'` plus an `m.VScrollBar` at `right-bottom` and then an `m.HScrollBar` at

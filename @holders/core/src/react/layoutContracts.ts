@@ -95,6 +95,10 @@ export interface ScrollerProps extends WidgetProps {
     /** `'fill'` (the default) takes all the space it can get; `'fit'` is as big as its content
      *  until space runs out, and then scrolls. */
     sizing?: 'fill' | 'fit';
+    /** Which ways the content scrolls (by default, `'both'`). With `'vertical'`, the content is as
+     *  wide as the visible area, so that text in it wraps there (on React Native, text wraps only
+     *  then), and with `'horizontal'`, it is as tall as the visible area. */
+    direction?: 'both' | 'vertical' | 'horizontal';
     /** The horizontal scroll position, in pixels. */
     scrollX?: Holder<number>;
     /** The vertical scroll position, in pixels. */
