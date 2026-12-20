@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 
 import {
-    buildScreenClipPlanes, computeClipInset, computeHalfCoveredTilt, computeOffAxisFrustum,
-    computeParallaxTarget, dampValue, formatPaneClipPath, getPaneCssTransform, getPaneThreeRotation,
-    intersectLayoutRects,
+    buildScreenClipPlanes, computeClipEdgeFade, computeClipInset, computeHalfCoveredTilt,
+    computeOffAxisFrustum, computeParallaxTarget, dampValue, formatPaneClipPath,
+    getPaneCssTransform, getPaneThreeRotation, intersectLayoutRects, measureSurfaceRectInStage,
 } from './geometry.js';
 
 describe('computeHalfCoveredTilt', () => {
@@ -162,12 +162,50 @@ describe('rotation signs, parallax, and damping', () => {
         expect(getPaneCssTransform(false, 0, theta).transform).toContain('rotateX(-');
     });
 
-    it('computes clamped parallax targets and smooth exponential damping', () => {
-        expect(computeParallaxTarget(2, -2, 30)).toEqual({ x: 30, y: 30 });
-        expect(computeParallaxTarget(-0.5, 0.5, 40)).toEqual({ x: -20, y: -20 });
+    it('computes clamped parallax targets (moving mouse down shifts recessed surfaces up) and damping', () => {
+        expect(computeParallaxTarget(2, -2, 30)).toEqual({ x: -30, y: -30 });
+        expect(computeParallaxTarget(-0.5, 0.5, 40)).toEqual({ x: 20, y: 20 });
         const mid = dampValue(0, 100, 10, 0.1);
         expect(mid).toBeGreaterThan(50);
         expect(mid).toBeLessThan(70);
+    });
+});
+
+describe('measureSurfaceRectInStage and computeClipEdgeFade', () => {
+    it('trims the top of a fieldset backdrop to the vertical center of its legend', () => {
+        const stage = document.createElement('div');
+        const fieldset = document.createElement('fieldset');
+        const legend = document.createElement('legend');
+        fieldset.appendChild(legend);
+        stage.appendChild(fieldset);
+
+        Object.defineProperty(fieldset, 'offsetWidth', { value: 300 });
+        Object.defineProperty(fieldset, 'offsetHeight', { value: 120 });
+        Object.defineProperty(legend, 'offsetHeight', { value: 20 });
+        stage.getBoundingClientRect = () => ({
+            x: 0, y: 0, left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600, toJSON: () => ({}),
+        });
+        fieldset.getBoundingClientRect = () => ({
+            x: 40, y: 50, left: 40, top: 50, width: 300, height: 120, right: 340, bottom: 170, toJSON: () => ({}),
+        });
+
+        expect(measureSurfaceRectInStage(fieldset, stage)).toEqual({
+            x: 40, y: 60, width: 300, height: 110,
+        });
+    });
+
+    it('smoothly fades container lights across the effective ancestor clip edges and turns off when hidden', () => {
+        const stageClip = { x: 0, y: 0, width: 800, height: 600 };
+        expect(computeClipEdgeFade({ x: 100, y: 200, width: 400, height: 200 }, stageClip, 140)).toBe(1);
+        expect(computeClipEdgeFade({ x: 100, y: 700, width: 400, height: 200 }, stageClip, 140)).toBe(0);
+        const atEdge = computeClipEdgeFade({ x: 100, y: 600, width: 400, height: 200 }, stageClip, 140);
+        expect(atEdge).toBeCloseTo(0.5, 4);
+
+        // Container scrolled completely below an ancestor clip box (e.g. Tabs panel) fades to 0
+        const ancestorClip = { x: 50, y: 100, width: 400, height: 180 };
+        expect(computeClipEdgeFade({ x: 60, y: 360, width: 300, height: 120 }, ancestorClip, 140)).toBe(0);
+        const emptyClip = { x: 0, y: 0, width: 0, height: 0 };
+        expect(computeClipEdgeFade({ x: 60, y: 120, width: 300, height: 120 }, emptyClip)).toBe(0);
     });
 });
 

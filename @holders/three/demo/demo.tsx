@@ -103,7 +103,7 @@ const DemoApp = reactive(function DemoApp() {
         bumpScale: scaleVal,
         roughness: roughVal,
         metalness: metalVal,
-        zOffset: 0.5,
+        zOffset: -20,
         scrollSync: syncVal,
         lights: lightsVal ? 'auto' : false,
     }), [kindVal, scaleVal, roughVal, metalVal, syncVal, lightsVal]);
@@ -113,7 +113,7 @@ const DemoApp = reactive(function DemoApp() {
         bumpScale: 0.45,
         roughness: 0.46,
         metalness: 0.08,
-        zOffset: -1,
+        zOffset: -26,
         lights: false,
     }), []);
 
@@ -123,16 +123,17 @@ const DemoApp = reactive(function DemoApp() {
             bumpScale: scaleVal * 0.8,
             roughness: roughVal,
             metalness: metalVal,
+            zOffset: -20,
             scrollSync: syncVal,
             lights: lightsVal ? 'auto' as const : false as const,
         },
         groupBox: {
             bumpKind: 'grain' as const, bumpScale: 0.45,
-            roughness: 0.48, metalness: 0.06, lights: false as const,
+            roughness: 0.48, metalness: 0.06, zOffset: -18, lights: false as const,
         },
         splitPane: {
             bumpKind: 'grain' as const, bumpScale: 0.5,
-            roughness: 0.44, metalness: 0.08, lights: false as const,
+            roughness: 0.44, metalness: 0.08, zOffset: -26, lights: false as const,
         },
     }), [kindVal, scaleVal, roughVal, metalVal, syncVal, lightsVal]);
 

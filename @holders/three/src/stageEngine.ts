@@ -1,11 +1,12 @@
 import type { PaneIndex } from '@holders/core/react';
 import * as THREE from 'three';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
 import {
-    buildScreenClipPlanes, computeClipInset, computeHalfCoveredTilt, computeOffAxisFrustum,
-    computeParallaxTarget, dampValue, DEFAULT_MAX_LEAN_ANGLE, DEFAULT_PERSPECTIVE, formatPaneClipPath,
-    getPaneCssTransform, getPaneThreeRotation, intersectLayoutRects, measureLayoutRectInStage,
-    type LayoutRect,
+    buildScreenClipPlanes, computeClipEdgeFade, computeClipInset, computeHalfCoveredTilt,
+    computeOffAxisFrustum, computeParallaxTarget, dampValue, DEFAULT_MAX_LEAN_ANGLE,
+    DEFAULT_PERSPECTIVE, formatPaneClipPath, getPaneCssTransform, getPaneThreeRotation,
+    intersectLayoutRects, measureLayoutRectInStage, measureSurfaceRectInStage, type LayoutRect,
 } from './geometry.js';
 import {
     createSurfaceMaterial, DEFAULT_STAGE_LIGHTS, LIGHTING_PRESETS, resolveContainerLights,
@@ -57,7 +58,7 @@ export interface PaneHandle {
 
 interface LightRig {
     spec: EdgeLightSpec;
-    pointLight: THREE.PointLight;
+    light: THREE.PointLight | THREE.RectAreaLight;
     fixture: THREE.Group | undefined;
     glowMaterial: THREE.MeshBasicMaterial | undefined;
 }
@@ -94,12 +95,17 @@ interface SurfaceRecord {
 const LIGHT_DECAY = 0.5;
 const LIGHT_DISTANCE_SCALE = Math.sqrt(180);
 const BEZEL_Z_CAP = 22;
-const DEFAULT_CONTAINER_LIGHT_Z = 24;
-const DEFAULT_CONTAINER_LIGHT_INTENSITY = 1.6;
+const DEFAULT_CONTAINER_LIGHT_Z = 22;
+const DEFAULT_CONTAINER_LIGHT_INTENSITY = 0.58;
 const FOCUSED_PANE_Z_BOOST = 1.5;
 const NESTED_SURFACE_Z_STEP = 0.12;
+const STAGE_BACKDROP_Z = -56;
+const TUBE_TILT_RAD = 0.52;
+const MIN_AUTO_LIGHT_WIDTH = 260;
+const MIN_AUTO_LIGHT_HEIGHT = 140;
 
 let sharedGlowTexture: THREE.DataTexture | undefined;
+let rectAreaUniformsInitialized = false;
 
 /** Resolves partial stage options with `StageEngine`'s defaults in one place. */
 export function resolveStageConfig(partial?: Partial<StageEngineConfig>): StageEngineConfig {
@@ -114,7 +120,7 @@ export function resolveStageConfig(partial?: Partial<StageEngineConfig>): StageE
         lightIntensityScale: partial?.lightIntensityScale ?? 1,
         stageSurface: partial?.stageSurface !== undefined
             ? partial.stageSurface
-            : { bumpKind: 'grain', bumpScale: 0.4, roughness: 0.55, metalness: 0.06 },
+            : { bumpKind: 'grain', bumpScale: 0.45, roughness: 0.52, metalness: 0.06, zOffset: STAGE_BACKDROP_Z },
         maxLeanAngle: partial?.maxLeanAngle ?? DEFAULT_MAX_LEAN_ANGLE,
     };
 }
@@ -165,6 +171,7 @@ export class StageEngine {
     private readonly tempEuler = new THREE.Euler();
 
     constructor(initial?: Partial<StageEngineConfig>) {
+        initRectAreaUniformsOnce();
         this.config = resolveStageConfig(initial);
         this.backScene.add(this.ambientLight);
         this.fillLight.position.set(0, 260, 900);
@@ -430,7 +437,7 @@ export class StageEngine {
         this.stageBackdropMat.depthWrite = false;
         this.stageBackdropMat.depthTest = false;
         this.stageBackdropMesh = new THREE.Mesh(this.stageBackdropGeo, this.stageBackdropMat);
-        this.stageBackdropMesh.position.set(0, 0, -4);
+        this.stageBackdropMesh.position.set(0, 0, STAGE_BACKDROP_Z);
         this.stageBackdropMesh.renderOrder = -1000;
         this.backScene.add(this.stageBackdropMesh);
 
@@ -533,9 +540,16 @@ export class StageEngine {
 
     private updateStageBackdrop(): void {
         if (this.stageBackdropMesh?.visible && this.stageBackdropGeo && this.config.stageSurface !== false) {
-            this.stageBackdropMesh.scale.set(this.width + 40, this.height + 40, 1);
+            const z = this.config.stageSurface.zOffset ?? STAGE_BACKDROP_Z;
+            const d = Math.max(1, this.config.perspective);
+            const margin = computeRecessedMargin(
+                this.width, this.height, z, d, this.config.parallaxStrength);
+            const w = this.width + margin.x * 2;
+            const h = this.height + margin.y * 2;
+            this.stageBackdropMesh.position.set(0, 0, z);
+            this.stageBackdropMesh.scale.set(w, h, 1);
             const tile = this.config.stageSurface.tileSizePx ?? 192;
-            updatePlaneUvs(this.stageBackdropGeo, this.width + 40, this.height + 40, 0, 0, tile);
+            updatePlaneUvs(this.stageBackdropGeo, this.width, this.height, 0, 0, tile, margin.x, margin.y);
         }
     }
 
@@ -673,15 +687,22 @@ export class StageEngine {
             surfaceElements.add(s.element);
         }
 
-        for (const record of this.surfaces.values()) {
-            const rect = measureLayoutRectInStage(record.element, stageEl);
+        const computedZ = new Map<HTMLElement, number>();
+        const orderedSurfaces = [...this.surfaces.values()]
+            .map(record => ({ record, depth: countAncestorSurfaces(record.element, surfaceElements, stageEl) }))
+            .sort((a, b) => a.depth - b.depth);
+
+        for (const { record, depth: nestingDepth } of orderedSurfaces) {
+            const rect = measureSurfaceRectInStage(record.element, stageEl);
             let clipRect = computeAncestorClipRect(record.element, stageEl, stageRect);
             let hasFocusedOverlap = false;
             let hasCoveredOverlap = false;
+            let isInOverlapSplit = false;
 
             for (const paneId of record.paneChain) {
                 const pane = this.panes.get(paneId);
                 if (pane && pane.reg.overlapping) {
+                    isInOverlapSplit = true;
                     if (pane.reg.isCovered) {
                         hasCoveredOverlap = true;
                         clipRect = intersectLayoutRects(clipRect, getUncoveredPaneClipRect(pane));
@@ -691,20 +712,45 @@ export class StageEngine {
                 }
             }
 
-            const visible = rect.width > 0 && rect.height > 0 && clipRect.width > 0 && clipRect.height > 0;
-            record.backPivot.visible = visible;
-            record.frontPivot.visible = visible;
-            if (!visible) {
+            // Surfaces outside overlapping SplitPanes can recess behind z = 0 (oversized and
+            // self-clipped to `rect` so no edge gaps appear). Overlapping SplitPane surfaces stay
+            // flush at z >= 0 and clip only to `clipRect` so tilted corners are never clipped off
+            // and leaning never causes a depth/margin discontinuity.
+            const rawZ = record.options.zOffset ?? 0;
+            const allowRecess = !isInOverlapSplit && rawZ < 0;
+            const effectiveClip = allowRecess ? intersectLayoutRects(clipRect, rect) : clipRect;
+            const meshVisible = rect.width > 0 && rect.height > 0
+                && effectiveClip.width > 0 && effectiveClip.height > 0
+                && intersectLayoutRects(clipRect, rect).width > 0
+                && intersectLayoutRects(clipRect, rect).height > 0;
+            const autoSmall = record.options.lights === 'auto'
+                && (rect.width < MIN_AUTO_LIGHT_WIDTH || rect.height < MIN_AUTO_LIGHT_HEIGHT);
+            // Fade container lights against the effective ancestor/overlap clip box so containers
+            // scrolled out of an ancestor (such as Tabs) turn off smoothly instead of lighting
+            // unrelated areas of the stage.
+            const edgeFade = autoSmall || record.lightRigs.length === 0 ? 0
+                : computeClipEdgeFade(rect, clipRect, 140);
+            const lightsActive = edgeFade > 0.005;
+
+            record.mesh.visible = meshVisible;
+            record.backPivot.visible = meshVisible || lightsActive;
+            record.frontPivot.visible = meshVisible && lightsActive;
+            if (!record.backPivot.visible) {
                 continue;
             }
 
             buildScreenClipPlanes(
-                clipRect, this.width, this.height, this.camX, this.camY,
+                effectiveClip, this.width, this.height, this.camX, this.camY,
                 this.config.perspective, record.clipPlanes);
 
-            const nestingDepth = countAncestorSurfaces(record.element, surfaceElements, stageEl);
             const focusedBoost = hasFocusedOverlap && !hasCoveredOverlap ? FOCUSED_PANE_Z_BOOST : 0;
-            const zOffset = (record.options.zOffset ?? 0) + focusedBoost + nestingDepth * NESTED_SURFACE_Z_STEP;
+            const baseZ = allowRecess ? rawZ : Math.max(0, rawZ);
+            const ancestorZ = findNearestAncestorZ(record.element, computedZ, stageEl);
+            const desiredZ = baseZ + focusedBoost + nestingDepth * NESTED_SURFACE_Z_STEP;
+            const zOffset = ancestorZ !== undefined
+                ? Math.max(desiredZ, ancestorZ + NESTED_SURFACE_Z_STEP)
+                : desiredZ;
+            computedZ.set(record.element, zOffset);
 
             this.composePaneTransform(record.paneChain, this.tempComposed);
             record.backPivot.matrix.copy(this.tempComposed);
@@ -712,20 +758,28 @@ export class StageEngine {
             record.frontPivot.matrix.copy(this.tempComposed);
             record.frontPivot.matrixWorldNeedsUpdate = true;
 
+            const margin = allowRecess && zOffset < 0
+                ? computeRecessedMargin(this.width, this.height, zOffset,
+                                        Math.max(1, this.config.perspective), this.config.parallaxStrength)
+                : { x: 0, y: 0 };
             const cx = rect.x + rect.width / 2 - this.width / 2;
             const cy = this.height / 2 - (rect.y + rect.height / 2);
             record.mesh.position.set(cx, cy, zOffset);
-            record.mesh.scale.set(rect.width, rect.height, 1);
+            record.mesh.scale.set(rect.width + margin.x * 2, rect.height + margin.y * 2, 1);
             record.mesh.renderOrder = (focusedBoost > 0 ? 500 : 100) + nestingDepth * 10;
 
+            const containerLightScale = lightScale * edgeFade;
+            const maxDistance = Math.max(200, Math.max(rect.width, rect.height) * 1.15);
             for (const rig of record.lightRigs) {
-                positionLightRig(rig, rect, this.width, this.height, lightScale, false, zOffset);
+                positionLightRig(
+                    rig, rect, this.width, this.height, containerLightScale, false,
+                    Math.max(0, zOffset), maxDistance);
             }
 
             const tile = record.options.tileSizePx ?? 192;
             const sx = record.options.scrollSync ? record.scrollX : 0;
             const sy = record.options.scrollSync ? record.scrollY : 0;
-            updatePlaneUvs(record.geometry, rect.width, rect.height, sx, sy, tile);
+            updatePlaneUvs(record.geometry, rect.width, rect.height, sx, sy, tile, margin.x, margin.y);
         }
     }
 
@@ -760,7 +814,7 @@ export class StageEngine {
 
     private disposeLightRigs(rigs: LightRig[], backParent: THREE.Object3D, frontParent: THREE.Object3D): void {
         for (const rig of rigs) {
-            backParent.remove(rig.pointLight);
+            backParent.remove(rig.light);
             if (rig.fixture) {
                 frontParent.remove(rig.fixture);
                 disposeGroup(rig.fixture);
@@ -797,16 +851,28 @@ function resizeRenderer(renderer: THREE.WebGLRenderer | undefined, width: number
     }
 }
 
+function initRectAreaUniformsOnce(): void {
+    if (!rectAreaUniformsInitialized) {
+        rectAreaUniformsInitialized = true;
+        RectAreaLightUniformsLib.init();
+    }
+}
+
 function createLightRig(spec: EdgeLightSpec, backParent: THREE.Object3D, frontParent: THREE.Object3D,
                         clipPlanes?: THREE.Plane[]): LightRig {
     const color = spec.color ?? '#ffe1bd';
-    const pointLight = new THREE.PointLight(
-        color,
-        (spec.intensity ?? DEFAULT_CONTAINER_LIGHT_INTENSITY) * LIGHT_DISTANCE_SCALE,
-        spec.distance ?? 900,
-        LIGHT_DECAY,
-    );
-    backParent.add(pointLight);
+    let light: THREE.PointLight | THREE.RectAreaLight;
+    if (spec.kind === 'tube') {
+        light = new THREE.RectAreaLight(color, spec.intensity ?? 1.6, 200, spec.thickness ?? 12);
+    } else {
+        light = new THREE.PointLight(
+            color,
+            (spec.intensity ?? DEFAULT_CONTAINER_LIGHT_INTENSITY) * LIGHT_DISTANCE_SCALE,
+            spec.distance ?? 480,
+            LIGHT_DECAY,
+        );
+    }
+    backParent.add(light);
 
     let fixture: THREE.Group | undefined;
     let glowMaterial: THREE.MeshBasicMaterial | undefined;
@@ -816,19 +882,22 @@ function createLightRig(spec: EdgeLightSpec, backParent: THREE.Object3D, frontPa
         glowMaterial = built.glowMaterial;
         frontParent.add(fixture);
     }
-    return { spec, pointLight, fixture, glowMaterial };
+    return { spec, light, fixture, glowMaterial };
 }
 
-/** Builds a compact 3D metallic sconce housing + glowing diffuser bar + soft halo sprite. */
+/** Builds a compact 3D metallic sconce housing (or elongated tube bar for `kind: 'tube'`) plus
+ *  glowing diffuser strip and soft additive halo. */
 function buildLampFixture(spec: EdgeLightSpec, color: string, clipPlanes?: THREE.Plane[]): {
     group: THREE.Group;
     glowMaterial: THREE.MeshBasicMaterial;
 } {
     const group = new THREE.Group();
     const isHorizontalEdge = spec.edge === 'top' || spec.edge === 'bottom';
-    const length = 46;
-    const thickness = 8;
-    const depth = 12;
+    const isTube = spec.kind === 'tube';
+    // Unit-length (1) for tubes so positionLightRig scales smoothly with container width/height.
+    const length = isTube ? 1 : 42;
+    const thickness = 7;
+    const depth = isTube ? 10 : 11;
 
     const clipOpt = clipPlanes ? { clippingPlanes: clipPlanes } : undefined;
     const housingMat = new THREE.MeshStandardMaterial({
@@ -842,10 +911,11 @@ function buildLampFixture(spec: EdgeLightSpec, color: string, clipPlanes?: THREE
     group.add(new THREE.Mesh(housingGeo, housingMat));
 
     const diffuserMat = new THREE.MeshBasicMaterial({ color, ...clipOpt });
+    const diffuserLength = isTube ? 0.96 : length - 8;
     const diffuserGeo = new THREE.BoxGeometry(
-        isHorizontalEdge ? length - 8 : 3.5,
-        isHorizontalEdge ? 3.5 : length - 8,
-        4,
+        isHorizontalEdge ? diffuserLength : 3,
+        isHorizontalEdge ? 3 : diffuserLength,
+        3.5,
     );
     const diffuser = new THREE.Mesh(diffuserGeo, diffuserMat);
     const inward = spec.edge === 'top' ? -1 : spec.edge === 'bottom' ? 1 : spec.edge === 'left' ? 1 : -1;
@@ -860,16 +930,19 @@ function buildLampFixture(spec: EdgeLightSpec, color: string, clipPlanes?: THREE
         color,
         map: getGlowTexture(),
         transparent: true,
-        opacity: 0.42,
+        opacity: isTube ? 0.28 : 0.32,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         ...clipOpt,
     });
+    const glowSpan = isTube ? 1.08 : 96;
+    const glowReach = isTube ? 46 : 48;
     const glow = new THREE.Mesh(
-        new THREE.PlaneGeometry(isHorizontalEdge ? 110 : 54, isHorizontalEdge ? 54 : 110),
+        new THREE.PlaneGeometry(isHorizontalEdge ? glowSpan : glowReach,
+                                isHorizontalEdge ? glowReach : glowSpan),
         glowMaterial,
     );
-    glow.position.set(isHorizontalEdge ? 0 : inward * 14, isHorizontalEdge ? inward * 14 : 0, -depth / 2);
+    glow.position.set(isHorizontalEdge ? 0 : inward * 12, isHorizontalEdge ? inward * 12 : 0, -depth / 2);
     group.add(glow);
 
     return { group, glowMaterial };
@@ -878,20 +951,58 @@ function buildLampFixture(spec: EdgeLightSpec, color: string, clipPlanes?: THREE
 /** Positions a stage or container light rig in un-rotated stage 3D coordinates. Any leaning pane
  *  rotation is applied uniformly by the parent pivot group so flat and leaning depths never jump. */
 function positionLightRig(rig: LightRig, rect: LayoutRect, stageW: number, stageH: number,
-                          intensityScale: number, isStageBezel: boolean, baseZ = 0): void {
+                          intensityScale: number, isStageBezel: boolean, baseZ = 0,
+                          maxPointDistance?: number): void {
     const pos = computeEdgePoint(rig.spec, rect, isStageBezel ? 7 : 5);
     const x3d = pos.x - stageW / 2;
     const y3d = stageH / 2 - pos.y;
-    const zLight = baseZ + (rig.spec.zOffset ?? (isStageBezel ? 34 : DEFAULT_CONTAINER_LIGHT_Z));
-    const baseIntensity = rig.spec.intensity ?? (isStageBezel ? 1.8 : DEFAULT_CONTAINER_LIGHT_INTENSITY);
-    rig.pointLight.position.set(x3d, y3d, zLight);
-    rig.pointLight.intensity = baseIntensity * LIGHT_DISTANCE_SCALE * intensityScale;
-    if (rig.fixture) {
-        rig.fixture.position.set(x3d, y3d, Math.min(zLight, baseZ + BEZEL_Z_CAP));
+    const zLight = baseZ + (rig.spec.zOffset ?? (isStageBezel ? 36 : DEFAULT_CONTAINER_LIGHT_Z));
+    const isHorizontalEdge = rig.spec.edge === 'top' || rig.spec.edge === 'bottom';
+    const edgeSpan = isHorizontalEdge ? rect.width : rect.height;
+
+    rig.light.position.set(x3d, y3d, zLight);
+    if (rig.light instanceof THREE.RectAreaLight) {
+        const tubeSpan = Math.max(40, edgeSpan * (rig.spec.length ?? 0.66));
+        const stripThick = rig.spec.thickness ?? 12;
+        rig.light.width = isHorizontalEdge ? tubeSpan : stripThick;
+        rig.light.height = isHorizontalEdge ? stripThick : tubeSpan;
+        rig.light.intensity = (rig.spec.intensity ?? 1.6) * intensityScale;
+        if (rig.spec.edge === 'top') {
+            rig.light.rotation.set(-TUBE_TILT_RAD, 0, 0);
+        } else if (rig.spec.edge === 'bottom') {
+            rig.light.rotation.set(TUBE_TILT_RAD, 0, 0);
+        } else if (rig.spec.edge === 'left') {
+            rig.light.rotation.set(0, -TUBE_TILT_RAD, 0);
+        } else {
+            rig.light.rotation.set(0, TUBE_TILT_RAD, 0);
+        }
+        if (rig.fixture) {
+            rig.fixture.position.set(x3d, y3d, Math.min(zLight, baseZ + BEZEL_Z_CAP));
+            rig.fixture.scale.set(isHorizontalEdge ? tubeSpan : 1, isHorizontalEdge ? 1 : tubeSpan, 1);
+        }
+    } else {
+        const baseIntensity = rig.spec.intensity ?? (isStageBezel ? 1.5 : DEFAULT_CONTAINER_LIGHT_INTENSITY);
+        rig.light.intensity = baseIntensity * LIGHT_DISTANCE_SCALE * intensityScale;
+        const specDist = rig.spec.distance ?? 480;
+        rig.light.distance = maxPointDistance !== undefined ? Math.min(specDist, maxPointDistance) : specDist;
+        if (rig.fixture) {
+            rig.fixture.position.set(x3d, y3d, Math.min(zLight, baseZ + BEZEL_Z_CAP));
+        }
     }
     if (rig.glowMaterial) {
-        rig.glowMaterial.opacity = Math.min(0.65, 0.28 * intensityScale);
+        rig.glowMaterial.opacity = Math.min(0.45, 0.22 * intensityScale);
     }
+}
+
+function computeRecessedMargin(stageW: number, stageH: number, zOffset: number,
+                               perspective: number, parallaxStrength: number): { x: number; y: number } {
+    const depth = Math.max(0, -zOffset);
+    if (depth <= 0) {
+        return { x: 0, y: 0 };
+    }
+    const padX = Math.ceil(((stageW / 2 + parallaxStrength + 12) * depth) / perspective) + 6;
+    const padY = Math.ceil(((stageH / 2 + parallaxStrength + 12) * depth) / perspective) + 6;
+    return { x: padX, y: padY };
 }
 
 function computeEdgePoint(spec: EdgeLightSpec, rect: LayoutRect, inset: number): { x: number; y: number } {
@@ -915,6 +1026,19 @@ function countAncestorSurfaces(element: HTMLElement, surfaceElements: ReadonlySe
         cur = cur.parentElement;
     }
     return depth;
+}
+
+function findNearestAncestorZ(element: HTMLElement, computedZ: ReadonlyMap<HTMLElement, number>,
+                              stageEl: HTMLElement): number | undefined {
+    let cur = element.parentElement;
+    while (cur && cur !== stageEl) {
+        const z = computedZ.get(cur);
+        if (z !== undefined) {
+            return z;
+        }
+        cur = cur.parentElement;
+    }
+    return undefined;
 }
 
 function computeAncestorClipRect(element: HTMLElement, stageEl: HTMLElement,
@@ -960,12 +1084,13 @@ function getUncoveredPaneClipRect(pane: PaneRecord): LayoutRect {
 }
 
 function updatePlaneUvs(geometry: THREE.PlaneGeometry, width: number, height: number,
-                        scrollX: number, scrollY: number, tileSize: number): void {
+                        scrollX: number, scrollY: number, tileSize: number,
+                        marginX = 0, marginY = 0): void {
     const tile = Math.max(8, tileSize);
-    const u0 = scrollX / tile;
-    const u1 = (scrollX + width) / tile;
-    const vTop = -scrollY / tile;
-    const vBottom = -(scrollY + height) / tile;
+    const u0 = (scrollX - marginX) / tile;
+    const u1 = (scrollX + width + marginX) / tile;
+    const vTop = -(scrollY - marginY) / tile;
+    const vBottom = -(scrollY + height + marginY) / tile;
     const uv = geometry.attributes.uv as THREE.BufferAttribute;
     uv.setXY(0, u0, vTop);
     uv.setXY(1, u1, vTop);

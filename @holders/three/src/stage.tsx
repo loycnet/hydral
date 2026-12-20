@@ -62,9 +62,18 @@ export interface ThreeStageProps {
 }
 
 const DEFAULT_CONTAINER_DEFAULTS: ThreeStageContainerDefaults = {
-    scroller: { bumpKind: 'plaster', bumpScale: 0.7, roughness: 0.42, metalness: 0.08, lights: 'auto' },
-    groupBox: { bumpKind: 'grain', bumpScale: 0.45, roughness: 0.48, metalness: 0.06, lights: false },
-    splitPane: { bumpKind: 'grain', bumpScale: 0.5, roughness: 0.46, metalness: 0.06, lights: false },
+    scroller: {
+        bumpKind: 'plaster', bumpScale: 0.7, roughness: 0.42, metalness: 0.08,
+        zOffset: -20, lights: 'auto',
+    },
+    groupBox: {
+        bumpKind: 'grain', bumpScale: 0.45, roughness: 0.48, metalness: 0.06,
+        zOffset: -18, lights: false,
+    },
+    splitPane: {
+        bumpKind: 'grain', bumpScale: 0.5, roughness: 0.46, metalness: 0.06,
+        zOffset: -26, lights: false,
+    },
 };
 
 /** Hosts the 3-layer S5 stack: Layer 1 back WebGL canvas (bump-mapped PBR surfaces + lights),

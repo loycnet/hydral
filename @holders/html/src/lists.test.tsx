@@ -198,4 +198,24 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
         });
         expect(result.current.getRowTop(1)).toBe(100);
     });
+
+    test('Bug_2026_12_VirtualRowsDoNotInfiniteLoopOnOscillatingViewport', () => {
+        const list = document.createElement('div');
+        Object.defineProperty(list, 'clientHeight', { value: 200 });
+        let calls = 0;
+        // Crosses the top viewport boundary (-40 vs -80) so measureVisiblePart changes the visible
+        // row range on every synchronous layout pass, which previously threw Maximum update depth.
+        list.getBoundingClientRect = () => {
+            calls++;
+            const top = calls % 2 === 0 ? -80 : -40;
+            return {
+                x: 0, y: top, top, left: 0, width: 300, height: 200,
+                right: 300, bottom: top + 200, toJSON: () => ({}),
+            };
+        };
+        list.scrollTop = 500;
+        expect(() => renderHook(() => useVirtualRows({ current: list }, 10000, 24, true, []))).not.toThrow();
+        expect(calls).toBeGreaterThanOrEqual(2);
+        expect(calls).toBeLessThan(10);
+    });
 });

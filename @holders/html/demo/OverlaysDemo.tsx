@@ -61,7 +61,8 @@ export const OverlaysDemo = reactive(function OverlaysDemo() {
             <div>Last action: {lastAction.get()}</div>
             <e.Switch label="Vertical tabs" labelAfter value={verticalTabs}/>
             <c.Tabs tabs={tabs.get()} selected={selectedTab} vertical={verticalTabs.get()} keepMounted
-                    style={{ minHeight: 140 }} onClose={closeTab}/>
+                    style={{ height: 220, border: '1px solid var(--h-line, #afb8c1)', borderRadius: 4 }}
+                    onClose={closeTab}/>
 
             <c.Popup open={isPopupOpen} anchor={popupButton}>
                 <c.FlexCol gap={6} style={{ padding: 6, maxWidth: 260 }}>
@@ -91,8 +92,34 @@ export const OverlaysDemo = reactive(function OverlaysDemo() {
     }
 });
 
+const PumpSettingsTab = reactive(function PumpSettingsTab() {
+    const tag = useHeldState('P-7A');
+    const impeller = useHeldState('Closed');
+    const flow = useHeldState(18.5);
+    const head = useHeldState(42);
+    const rpm = useHeldState(1750);
+    const seal = useHeldState('Mechanical');
+    const standby = useHeldState(true);
+    const notes = useHeldState('Scroll inside this tab panel to verify clipping.');
+    return (
+        <c.FlexCol gap={8} style={{ maxWidth: 460 }}>
+            <span>Arrow keys, Home and End move between tabs. This form is taller than the tab box so it scrolls:</span>
+            <c.GroupBox title="Pump P-7A">
+                <e.TextBox label="Tag" value={tag}/>
+                <e.Select label="Impeller" value={impeller} options={['Closed', 'Semi-open', 'Open']}/>
+                <e.NumberBox label="Flow" value={flow} unit="m³/h" step={0.5}/>
+                <e.NumberBox label="Head" value={head} unit="m" step={1}/>
+                <e.NumberBox label="Speed" value={rpm} unit="RPM" step={50}/>
+                <e.Select label="Seal type" value={seal} options={['Mechanical', 'Packed', 'Magnetic']}/>
+                <e.Switch label="Auto standby" labelAfter value={standby}/>
+                <e.TextArea label="Maintenance" value={notes}/>
+            </c.GroupBox>
+        </c.FlexCol>
+    );
+});
+
 const initialTabs: TabInfo[] = [
-    { id: 'pumps', label: 'Pumps', content: 'Arrow keys, Home and End move between tabs.' },
+    { id: 'pumps', label: 'Pumps', content: <PumpSettingsTab/> },
     { id: 'notes', label: 'Notes',
       content: <textarea rows={3} style={{ width: '100%', font: 'inherit' }}
                          placeholder="Type here and switch tabs: with keepMounted, the text stays"/> },

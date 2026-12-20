@@ -175,12 +175,13 @@ export function computeOffAxisFrustum(width: number, height: number, perspective
 }
 
 /** Maps normalized pointer coordinates (`-1..1` across the stage, CSS Y-down) to the target
- *  Three.js camera offset `(x, y)` in CSS pixels. */
+ *  Three.js camera offset `(x, y)` in CSS pixels. Moving the pointer down shifts recessed
+ *  surfaces (`z < 0`) upward, and moving right shifts them left. */
 export function computeParallaxTarget(pointerNormX: number, pointerNormY: number,
                                       strength: number): { x: number; y: number } {
     return {
-        x: clamp(pointerNormX, -1, 1) * strength,
-        y: -clamp(pointerNormY, -1, 1) * strength,
+        x: -clamp(pointerNormX, -1, 1) * strength,
+        y: clamp(pointerNormY, -1, 1) * strength,
     };
 }
 
@@ -236,6 +237,46 @@ export function measureLayoutRectInStage(element: HTMLElement, stageElement: HTM
     return { x, y, width: element.offsetWidth, height: element.offsetHeight };
 }
 
+/** Measures an element's visual backdrop rect inside `stageElement`. For `<fieldset>` elements
+ *  with a `<legend>` (such as `GroupBox`), trims the top edge down to the legend's vertical
+ *  midpoint so the 3D backdrop sits flush on the actual top border line. */
+export function measureSurfaceRectInStage(element: HTMLElement, stageElement: HTMLElement): LayoutRect {
+    const rect = measureLayoutRectInStage(element, stageElement);
+    if (element.tagName === 'FIELDSET') {
+        for (const child of Array.from(element.children)) {
+            if (child.tagName === 'LEGEND' && child instanceof HTMLElement) {
+                const legendHeight = child.offsetHeight || child.getBoundingClientRect().height;
+                if (legendHeight > 0) {
+                    const topInset = Math.round(legendHeight / 2);
+                    return {
+                        x: rect.x,
+                        y: rect.y + topInset,
+                        width: rect.width,
+                        height: Math.max(0, rect.height - topInset),
+                    };
+                }
+                break;
+            }
+        }
+    }
+    return rect;
+}
+
+/** Smoothly fades a container's visibility in `[0, 1]` over `fadeSpan` pixels around `clipRect`'s
+ *  edges (stage viewport intersected with any clipping ancestors), returning `0` if `clipRect` is
+ *  empty or `rect` lies completely outside `clipRect` beyond the fade margin. */
+export function computeClipEdgeFade(rect: LayoutRect, clipRect: LayoutRect, fadeSpan = 140): number {
+    if (clipRect.width <= 0 || clipRect.height <= 0 || rect.width <= 0 || rect.height <= 0) {
+        return 0;
+    }
+    const half = Math.max(1, fadeSpan / 2);
+    const xMargin = Math.min(rect.x + rect.width - clipRect.x, clipRect.x + clipRect.width - rect.x);
+    const yMargin = Math.min(rect.y + rect.height - clipRect.y, clipRect.y + clipRect.height - rect.y);
+    const fadeX = smoothstep01((xMargin + half) / (2 * half));
+    const fadeY = smoothstep01((yMargin + half) / (2 * half));
+    return fadeX * fadeY;
+}
+
 /** Intersects two CSS-pixel layout rectangles, clamping empty intersections to zero size. */
 export function intersectLayoutRects(a: LayoutRect, b: LayoutRect): LayoutRect {
     const left = Math.max(a.x, b.x);
@@ -281,6 +322,11 @@ function setNormalizedPlane(plane: THREE.Plane, nx: number, ny: number, nz: numb
     const len = Math.hypot(nx, ny, nz) || 1;
     plane.normal.set(nx / len, ny / len, nz / len);
     plane.constant = constant / len;
+}
+
+function smoothstep01(t: number): number {
+    const c = clamp(t, 0, 1);
+    return c * c * (3 - 2 * c);
 }
 
 function clamp(value: number, min: number, max: number): number {

@@ -88,9 +88,10 @@ html, body, #app {
   padding: 16px 24px 48px;
 }
 
-/* Keep LayoutDemo's plain white wrapper frames transparent so Layer 1 lit textures show through
-   existing unmodified @holders/html demo containers. */
-.existing-demo-wrap .h-FlexCol:has(> .h-Scroller.h-three-surface, > .h-SplitPane) {
+/* Keep LayoutDemo's plain white wrapper frames and FitDemo Scroller transparent so Layer 1 lit
+   textures show through existing unmodified @holders/html demo containers. */
+.existing-demo-wrap .h-FlexCol:has(> .h-Scroller.h-three-surface, > .h-SplitPane),
+.existing-demo-wrap .h-Scroller.h-three-surface {
   background-color: transparent !important;
   border-color: var(--h-line) !important;
 }

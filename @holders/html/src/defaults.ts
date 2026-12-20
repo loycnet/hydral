@@ -213,7 +213,10 @@ export const defaultSheet: StyleSheet = {
         '& close': { padding: '0 3px', borderRadius: 3, lineHeight: 1 },
         '& close:hover': { backgroundColor: line, color: text },
     },
-    TabPanels: { flex: '1 1 auto', minWidth: 0, minHeight: 0, '& panel': { extends: [focusRing], padding: 8 } },
+    TabPanels: {
+        flex: '1 1 auto', minWidth: 0, minHeight: 0, overflow: 'auto',
+        '& panel': { extends: [focusRing], padding: 8 },
+    },
 
     ButtonBar: {
         display: 'inline-flex',
@@ -333,7 +336,10 @@ export const defaultSheet: StyleSheet = {
         },
         '&:focus > control > frame': { borderColor: accent, boxShadow: `0 0 0 1px ${accent}` },
         '&:invalid > control > frame': { borderColor: error },
-        '& list': { flex: '1 1 auto', minWidth: 0, maxHeight: '16em', overflowY: 'auto', outline: 'none' },
+        '& list': {
+            flex: '1 1 auto', minWidth: 0, maxHeight: '16em', overflowY: 'auto', overflowAnchor: 'none',
+            outline: 'none',
+        },
         '& option': { padding: '2px 8px', cursor: 'default', userSelect: 'none' },
         '& option:hover': { backgroundColor: 'rgb(0 0 0 / 0.06)' },
         '& option:selected': { backgroundColor: accent, color: accentText },

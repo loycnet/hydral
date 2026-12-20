@@ -20,13 +20,30 @@ export function useVirtualRows(list: RefObject<HTMLElement | null>, count: numbe
     const rowElements = useRef(new Map<number, HTMLElement>()).current;
     const resizeObserver = useRef<ResizeObserver | undefined>(undefined);
     const latestUpdate = useRef(update);
+    // Caps consecutive synchronous layout-effect updates per animation frame so subpixel rounding
+    // or scroll-anchoring jitter on a row boundary cannot trigger "Maximum update depth exceeded".
+    const syncPasses = useRef(0);
+    const resetRaf = useRef<number | undefined>(undefined);
+    const deferredRaf = useRef<number | undefined>(undefined);
     useLayoutEffect(() => {
         latestUpdate.current = update;
-        update();
+        if (syncPasses.current < 3) {
+            syncPasses.current++;
+            schedulePassReset();
+            update();
+        } else if (deferredRaf.current === undefined && typeof requestAnimationFrame !== 'undefined') {
+            deferredRaf.current = requestAnimationFrame(() => {
+                deferredRaf.current = undefined;
+                syncPasses.current = 0;
+                latestUpdate.current();
+            });
+        }
     });
     useEffect(() => {
         if (isEnabled) {
-            const onChange = () => latestUpdate.current();
+            const onChange = () => {
+                latestUpdate.current();
+            };
             // Scrolling the list, or anything around it, moves its visible part
             window.addEventListener('scroll', onChange, true);
             window.addEventListener('resize', onChange);
@@ -41,9 +58,11 @@ export function useVirtualRows(list: RefObject<HTMLElement | null>, count: numbe
                 window.removeEventListener('resize', onChange);
                 observer?.disconnect();
                 resizeObserver.current = undefined;
+                cancelPendingFrames();
             };
         }
     }, [isEnabled]);
+    useEffect(() => cancelPendingFrames, []);
     return {
         slots: plan.slots,
         measureRow: index => element => {
@@ -67,6 +86,28 @@ export function useVirtualRows(list: RefObject<HTMLElement | null>, count: numbe
                 plan.setRowHeight(index, row.offsetHeight);
             const { top, bottom } = measureVisiblePart(element);
             plan.setVisiblePart(top, bottom);
+        }
+    }
+
+    function schedulePassReset(): void {
+        if (resetRaf.current === undefined && typeof requestAnimationFrame !== 'undefined') {
+            resetRaf.current = requestAnimationFrame(() => {
+                resetRaf.current = undefined;
+                syncPasses.current = 0;
+            });
+        }
+    }
+
+    function cancelPendingFrames(): void {
+        if (typeof cancelAnimationFrame !== 'undefined') {
+            if (resetRaf.current !== undefined) {
+                cancelAnimationFrame(resetRaf.current);
+                resetRaf.current = undefined;
+            }
+            if (deferredRaf.current !== undefined) {
+                cancelAnimationFrame(deferredRaf.current);
+                deferredRaf.current = undefined;
+            }
         }
     }
 }

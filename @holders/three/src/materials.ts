@@ -15,13 +15,19 @@ export interface EdgeLightSpec {
     edge: 'top' | 'bottom' | 'left' | 'right';
     /** Position along that edge in `0..1` (e.g. `0.25` is 25% from left or top). */
     position: number;
+    /** Light emitter shape: `'point'` (localized sconce) or `'tube'` (long `RectAreaLight` strip). */
+    kind?: 'point' | 'tube';
+    /** For `'tube'` lights: fraction of the container edge covered by the tube (`0..1`, default 0.66). */
+    length?: number;
+    /** For `'tube'` lights: emitter strip thickness in CSS pixels (default 12). */
+    thickness?: number;
     /** Emitted light color (CSS color string, e.g. `'#ffdcb5'`). */
     color?: string;
-    /** PointLight intensity (Three.js physical-like units scaled for pixel-space distances). */
+    /** Light intensity (scaled appropriately for point or tube lights). */
     intensity?: number;
     /** How far in front of the container (`+Z`, in CSS pixels) the lamp sits (default 28). */
     zOffset?: number;
-    /** Maximum attenuation distance in CSS pixels (default 900). */
+    /** Maximum attenuation distance in CSS pixels for `'point'` lights (default 480). */
     distance?: number;
     /** Whether to draw the physical 3D lamp housing on the front bezel layer (default true). */
     visible?: boolean;
@@ -70,38 +76,38 @@ export interface LightingPreset {
  *  switching modes transforms the look purely through room lighting and text/border CSS tokens. */
 export const LIGHTING_PRESETS: Record<LightingMode, LightingPreset> = {
     light: {
-        ambientColor: '#f5f8fc',
-        ambientIntensity: 1.55,
+        ambientColor: '#eef2f7',
+        ambientIntensity: 0.88,
         fillColor: '#ffffff',
-        fillIntensity: 0.85,
-        sconceMultiplier: 0.75,
-        stageBackground: '#dfe5ec',
+        fillIntensity: 0.36,
+        sconceMultiplier: 0.48,
+        stageBackground: '#cdd4de',
         bezelColor: '#3a424e',
         cssVars: {
             '--h-text': '#1f2328',
-            '--h-muted': '#57606a',
-            '--h-line': '#8c97a4',
-            '--h-field': 'rgba(255, 255, 255, 0.82)',
+            '--h-muted': '#525b65',
+            '--h-line': '#8894a2',
+            '--h-field': 'rgba(255, 255, 255, 0.78)',
             '--h-accent': '#0b63c5',
             '--h-accent-text': '#ffffff',
             '--h-background': 'transparent',
-            '--h-btn-default': '#e4e8ee',
+            '--h-btn-default': '#dfe4ec',
             '--h-btn-default-text': '#1f2328',
         },
     },
     dark: {
-        ambientColor: '#1d2738',
-        ambientIntensity: 0.24,
-        fillColor: '#8ab4f8',
-        fillIntensity: 0.16,
-        sconceMultiplier: 1.5,
-        stageBackground: '#10141c',
+        ambientColor: '#26344a',
+        ambientIntensity: 0.38,
+        fillColor: '#9ec2f5',
+        fillIntensity: 0.22,
+        sconceMultiplier: 1.15,
+        stageBackground: '#141923',
         bezelColor: '#222832',
         cssVars: {
             '--h-text': '#e6edf3',
-            '--h-muted': '#9fb0c3',
-            '--h-line': '#4d5b6e',
-            '--h-field': 'rgba(22, 28, 38, 0.72)',
+            '--h-muted': '#a4b4c6',
+            '--h-line': '#526175',
+            '--h-field': 'rgba(22, 28, 38, 0.74)',
             '--h-accent': '#58a6ff',
             '--h-accent-text': '#0d1117',
             '--h-background': 'transparent',
@@ -111,27 +117,27 @@ export const LIGHTING_PRESETS: Record<LightingMode, LightingPreset> = {
     },
 };
 
-/** Default bezel lights mounted on the top edge of `<ThreeStage>`. */
+/** Default fluorescent-tube bezel lights mounted along the top and bottom edges of `<ThreeStage>`. */
 export const DEFAULT_STAGE_LIGHTS: readonly EdgeLightSpec[] = [
     {
-        id: 'stage-top-left', edge: 'top', position: 0.24,
-        color: '#ffd9b0', intensity: 2.2, zOffset: 34, distance: 1200,
+        id: 'stage-top-tube', edge: 'top', position: 0.5, kind: 'tube', length: 0.72, thickness: 14,
+        color: '#ffe3c4', intensity: 1.85, zOffset: 38,
     },
     {
-        id: 'stage-top-right', edge: 'top', position: 0.76,
-        color: '#cfe4ff', intensity: 1.9, zOffset: 34, distance: 1200,
+        id: 'stage-bottom-tube', edge: 'bottom', position: 0.5, kind: 'tube', length: 0.66, thickness: 14,
+        color: '#bfd9ff', intensity: 1.25, zOffset: 38,
     },
 ];
 
-/** Default edge lights mounted when a container asks for `lights: 'auto'`. */
+/** Default localized edge lights mounted when a container asks for `lights: 'auto'`. */
 export const DEFAULT_CONTAINER_LIGHTS: readonly EdgeLightSpec[] = [
     {
-        id: 'auto-top-left', edge: 'top', position: 0.22,
-        color: '#ffe1bd', intensity: 1.5, zOffset: 24, distance: 720,
+        id: 'auto-top-left', edge: 'top', position: 0.24,
+        color: '#ffe4c4', intensity: 0.58, zOffset: 22, distance: 440,
     },
     {
-        id: 'auto-top-right', edge: 'top', position: 0.78,
-        color: '#d4e7ff', intensity: 1.35, zOffset: 24, distance: 720,
+        id: 'auto-top-right', edge: 'top', position: 0.76,
+        color: '#d4e7ff', intensity: 0.5, zOffset: 22, distance: 440,
     },
 ];
 
