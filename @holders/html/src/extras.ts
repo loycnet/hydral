@@ -12,6 +12,8 @@ export type HtmlSelectProps = ComponentPropsWithRef<'select'>;
 export type HtmlButtonProps = ComponentPropsWithRef<'button'>;
 export type HtmlDivProps = ComponentPropsWithRef<'div'>;
 export type HtmlSpanProps = ComponentPropsWithRef<'span'>;
+/** Props passed to an HTML heading element, including its ref. */
+export type HtmlHeadingProps = ComponentPropsWithRef<'h1'>;
 
 declare module '@holders/core/css' {
     /** In the HTML head, style objects accept every CSS property that React knows. */
@@ -30,6 +32,7 @@ declare module '@holders/core/react' {
     interface FlexExtras { htmlDiv?: HtmlDivProps }
     interface DivExtras { htmlDiv?: HtmlDivProps }
     interface SpanExtras { htmlSpan?: HtmlSpanProps }
+    interface HeadingExtras { htmlHeading?: HtmlHeadingProps }
 }
 
 // ---- Popups, menus, dialogs and tabs ----

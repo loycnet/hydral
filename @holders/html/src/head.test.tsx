@@ -51,6 +51,26 @@ describe('T71 HTML head: c.Html and accessibility props', () => {
         const group = screen.getByRole('group', { name: 'Grouped' });
         expect(group.hasAttribute('title')).toBe(false);
     });
+
+    test('Span renders the first tag class, checking className before class', () => {
+        render(<>
+            <m.Span class="b">Bold</m.Span>
+            <m.Span className="x" class="code">Code</m.Span>
+            <m.Span className="em" class="b code">Emphasis</m.Span>
+            <m.Span class="x strong i">Strong</m.Span>
+            <m.Span class="bold">Plain</m.Span>
+        </>);
+        expect(['Bold', 'Code', 'Emphasis', 'Strong', 'Plain'].map(text => screen.getByText(text).tagName))
+            .toEqual(['B', 'CODE', 'EM', 'STRONG', 'SPAN']);
+    });
+
+    test('Heading renders the HTML element for each level', () => {
+        const levels = [1, 2, 3, 4, 5, 6] as const;
+        render(<>{levels.map(level => <m.Heading key={level} level={level}>Title {level}</m.Heading>)}</>);
+        for (const level of levels) {
+            expect(screen.getByRole('heading', { level, name: `Title ${level}` }).tagName).toBe(`H${level}`);
+        }
+    });
 });
 
 describe('HTML head', () => {

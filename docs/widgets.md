@@ -374,7 +374,13 @@ accidental use of these props.
   (`aria-label`, `accessibilityLabel`).
   An `m.Span` with the class of an HTML text element (`b`, `strong`, `i`, `em`, `u`, `s`, `code`,
   `small` or `mark`) looks like that element, through rules (`spanTagSheet`) in every head's
-  default style sheet: `<m.Span class="b">` is bold.
+  default style sheet: `<m.Span class="b">` is bold. The HTML head renders it as that element
+  (`<b class="h-Span b">`; see `getSpanTag`).
+- **Headings:** `<m.Heading level={2}>` is the heading of a section, as HTML's `<h2>`. Heads give
+  it the class `h<level>`, which rules (`headingSheet`) in every head's default style sheet make
+  bold, with the browser's font size and vertical margins for that level (`Heading.h2` in a
+  theme restyles it). The HTML head renders `<h1>`...`<h6>`; the React Native head renders a
+  `<Text role="heading">`, since React Native does not tell screen readers a heading's level.
 - **Blocks:** a container with `display: 'block'` lays out its children as a CSS block does: they
   stack, each as wide as the container, and its flex container properties (`flexDirection`,
   `alignItems`, `gap`...) have no effect. Text and `m.Span`s among its children flow together

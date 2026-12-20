@@ -1,6 +1,6 @@
 import {
-    getButtonStyle, m, reactive, TooltipModeContext, type FullButtonProps, type FullDivProps, type FullFlexProps,
-    type FullHtmlProps, type FullSpanProps,
+    addHeadingClass, getButtonStyle, getSpanTag, m, reactive, TooltipModeContext, type FullButtonProps,
+    type FullDivProps, type FullFlexProps, type FullHeadingProps, type FullHtmlProps, type FullSpanProps,
 } from '@holders/core/react';
 import { useContext } from 'react';
 
@@ -37,9 +37,17 @@ export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
     return renderFlex('FlexCol', p);
 });
 
-/** A run of text, as a `<span>`. */
+/** A run of text, as a `<span>`, or as the HTML text element that its class names, such as `<b>`
+ *  for `<m.Span class="b">` (see `getSpanTag`). */
 export const Span = reactive(function Span(p: FullSpanProps) {
-    return <span {...p.htmlSpan} {...useWidgetStyle('Span', p)} id={p.id}>{p.children}</span>;
+    const Tag = getSpanTag(p) ?? 'span';
+    return <Tag {...p.htmlSpan} {...useWidgetStyle('Span', p)} id={p.id}>{p.children}</Tag>;
+});
+
+/** The heading of a section, as an `<h1>`...`<h6>` element. */
+export const Heading = reactive(function Heading(p: FullHeadingProps) {
+    const Tag = `h${p.level}` as const;
+    return <Tag {...p.htmlHeading} {...useWidgetStyle('Heading', addHeadingClass(p))} id={p.id}>{p.children}</Tag>;
 });
 
 /** The escape hatch to HTML: renders its children, which may hold HTML elements. */

@@ -396,6 +396,13 @@ describe('T22 the React Native head', () => {
         }
     });
 
+    test('Heading is a heading styled by the rules for its level', () => {
+        render(<c.FlexCol><m.Heading level={2}>Pumps</m.Heading></c.FlexCol>);
+        const style = getStyleOf('Pumps');
+        expect(screen.getByRole('heading', { name: 'Pumps' })).toBeTruthy();
+        expect([style.fontSize, style.fontWeight]).toEqual(['24px', '700']);
+    });
+
     test('A block puts each run of text and Spans in one Text, and ignores flex container styles', () => {
         const error = vi.spyOn(console, 'error');
         const { container } = render(<>

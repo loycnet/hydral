@@ -108,6 +108,17 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByText('Hello')).toBeTruthy();
         });
 
+        test('Span with the class of an HTML text element shows its text', () => {
+            render(<m.Span class="b">Bold</m.Span>);
+            expect(screen.getByText('Bold').classList.contains('b')).toBe(true);
+        });
+
+        test('Heading is a heading of its level, with the class h<level>', () => {
+            render(<m.Heading level={2} class="intro">Pumps</m.Heading>);
+            const heading = screen.getByRole('heading', { level: 2, name: 'Pumps' });
+            expect(['h2', 'intro'].map(name => heading.classList.contains(name))).toEqual([true, true]);
+        });
+
         test('Slider stores the chosen number', () => {
             const level = holdValue(10);
             render(<e.Slider label="Level" value={level} min={0} max={50}/>);

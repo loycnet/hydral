@@ -5,8 +5,8 @@ import { installReactivityAdapter, type ReactivityAdapter } from './reactivity.j
 
 import type {
     CheckBoxProps, FullButtonBarProps, FullButtonProps, FullContextMenuProps, FullFieldFrameProps, FullFlexProps,
-    FullDivProps, FullHtmlProps, FullInfoTipProps, FullMenuButtonProps, FullSpanProps, FullMenuProps, FullModalProps,
-    FullPopupProps,
+    FullDivProps, FullHeadingProps, FullHtmlProps, FullInfoTipProps, FullMenuButtonProps, FullSpanProps, FullMenuProps,
+    FullModalProps, FullPopupProps,
     FullStepperButtonsProps, FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps, StepperProps,
     RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
     CheckBoxGroupProps, ComboBoxProps, ListBoxProps, MultiListBoxProps, ToggleButtonsProps,
@@ -84,6 +84,8 @@ export interface Misc {
     InfoTip(props: FullInfoTipProps): ReactNode;
     /** A run of text; use it instead of HTML elements such as `<span>` (see `SpanProps`). */
     Span(props: FullSpanProps): ReactNode;
+    /** The heading of a section, like HTML's `<h1>`...`<h6>` (see `HeadingProps`). */
+    Heading(props: FullHeadingProps): ReactNode;
     /** An SVG surface whose children come from the `s` registry. */
     Svg(props: SvgProps): ReactNode;
     /** A stepper split diagonally into an increase and a decrease button (see `StepperDrawing`). */
@@ -117,7 +119,7 @@ export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox',
 export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander', 'Html']);
-export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span', 'Svg', 'StepperButtons',
+export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span', 'Heading', 'Svg', 'StepperButtons',
                                          'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
                                          'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']);
 

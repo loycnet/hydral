@@ -493,3 +493,20 @@ and End, and `MenuList` also handles typing. The core adds Delete on tabs, and E
 Escape, Tab and the submenu arrows on menus (`getTabKeyAction` without an axis,
 `getMenuKeyAction` with `headMovesFocus`). The core's arrow keys now follow the text direction
 (`ListAxis`).
+
+## 2026-12-20: Headings, and HTML elements for Spans
+
+> **P1.** Add `m.Heading` with `level: 1 | 2 | 3 | 4 | 5 | 6`, which the HTML head renders as
+> `<h1>`...`<h6>` and the React Native head as a `<Text role="heading">`, styled through the class
+> `h<level>`? (P2, the alternative: style `<c.Div class="h2">` like a heading, losing the HTML
+> element.)
+>
+> "yes add m.Heading support in all heads."
+>
+> "Also could we do something so that <b> comes out as <b> in HTML head?"
+
+So the HTML head's `m.Span` renders the element that its first `spanTagSheet` class names
+(`getSpanTag`): `<m.Span class="b">` is `<b class="h-Span b">`. Decided without asking (revisit if
+wrong): the MUI and 3D heads borrow the HTML head's Heading (MUI's `Typography` variants are far
+larger, e.g. h1 is 96px), and default headings keep the browser's margins, which do not collapse
+in React Native or in flex containers.

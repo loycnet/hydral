@@ -22,6 +22,7 @@ declare module '@holders/core/react' {
     interface FlexExtras { nativeView?: ViewProps }
     interface DivExtras { nativeView?: ViewProps }
     interface SpanExtras { nativeText?: TextProps }
+    interface HeadingExtras { nativeText?: TextProps }
     interface PopupExtras { nativeView?: ViewProps }
 }
 

@@ -1,6 +1,6 @@
 import {
-    getButtonStyle, reactive, type FullButtonProps, type FullDivProps, type FullFlexProps, type FullHtmlProps,
-    type FullSpanProps,
+    addHeadingClass, getButtonStyle, reactive, type FullButtonProps, type FullDivProps, type FullFlexProps,
+    type FullHeadingProps, type FullHtmlProps, type FullSpanProps,
 } from '@holders/core/react';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -47,11 +47,13 @@ export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
 
 /** A run of text, as a <Text>. */
 export const Span = reactive(function Span(p: FullSpanProps) {
-    const root = useWidgetStyle('Span', p);
-    const events = useWidgetEvents(p);
-    return <Text {...root.lines} {...mergeProps(p.nativeText, events)} nativeID={p.id} style={root.text}>
-        {root.provideToText(p.children)}
-    </Text>;
+    return renderText('Span', p);
+});
+
+/** The heading of a section, as a <Text> with the role `heading`. React Native tells screen readers
+ *  that it is a heading, but not its level. */
+export const Heading = reactive(function Heading(p: FullHeadingProps) {
+    return renderText('Heading', addHeadingClass({ role: 'heading', ...p }));
 });
 
 /** The escape hatch to HTML, which React Native cannot render: renders the `fallback` instead of
@@ -69,6 +71,15 @@ export function usePressed() {
 /** Lists the names of the states that are true, e.g. `['pressed']` for `{ pressed: true }`. */
 export function getStates(states: Record<string, boolean | undefined>): string[] {
     return Object.keys(states).filter(name => states[name]);
+}
+
+// Called unconditionally by Span and Heading, so it may use hooks
+function renderText(type: string, p: FullSpanProps) {
+    const root = useWidgetStyle(type, p);
+    const events = useWidgetEvents(p);
+    return <Text {...root.lines} {...mergeProps(p.nativeText, events)} nativeID={p.id} style={root.text}>
+        {root.provideToText(p.children)}
+    </Text>;
 }
 
 // Called unconditionally by FlexRow and FlexCol, so it may use hooks

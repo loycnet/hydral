@@ -95,7 +95,8 @@ const TankForm = reactive(function TankForm() {
 ```
 
 Head-neutral components use `<m.Span>` instead of HTML elements such as `<span>` or `<b>` for
-inline text, since non-HTML heads such as React Native cannot render HTML elements.
+inline text, and `<m.Heading level={2}>` instead of `<h2>`, since non-HTML heads such as React
+Native cannot render HTML elements.
 
 ## The multi-headed architecture
 
@@ -105,7 +106,7 @@ inline text, since non-HTML heads such as React Native cannot render HTML elemen
 |---|---|
 | `e` (editors) | `TextBox`, `TextArea`, `NumberBox`, `Slider`, `CheckBox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Select`, `ListBox`, `ComboBox`, `ToggleButtons`, `CheckBoxGroup` |
 | `c` (containers) | `FlexRow`, `FlexCol`, `Div`, `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar`, `SplitPane`, `Scroller`, `GroupBox`, `Expander`, and `Html`, the [escape hatch to HTML](docs/widgets.md#html-outside-the-widgets-chtml) |
-| `m` (misc) | `Button`, `Field`, `InfoTip`, `Span`, `Svg`, `Menu`, `MenuButton`, `ContextMenu`, `TabStrip`, `Draggable`, `Separator`, `HScrollBar`, `VScrollBar` |
+| `m` (misc) | `Button`, `Field`, `InfoTip`, `Span`, `Heading`, `Svg`, `Menu`, `MenuButton`, `ContextMenu`, `TabStrip`, `Draggable`, `Separator`, `HScrollBar`, `VScrollBar` |
 | `s` (SVG) | [Elements inside `m.Svg`](docs/widgets.md#svg-drawings), including `G`, `Path`, `Circle`, `Rect`, `Text`, gradients, clips and masks |
 
 `@holders/core/react` also provides the head-neutral `MessageBoxProvider` / `useMessageBox()` and
@@ -326,8 +327,9 @@ Most of these come from React Native, which has no browser underneath.
 - **HTML elements crash `@holders/native`.** React Native renders only its own components, so a
   `<span>`, `<div>` or `<b>` anywhere in the tree throws "View config getter callback for
   component `span` must be a function". That includes elements rendered by third-party npm
-  packages. In head-neutral code, write `<m.Span>` (`<m.Span class="b">` looks like `<b>`), and
-  use containers such as `c.FlexCol` in place of `<div>`.
+  packages. In head-neutral code, write `<m.Span>` (`<m.Span class="b">` looks like `<b>`, and the
+  HTML head renders it as `<b>`), `<m.Heading level={1}>` for `<h1>`, and containers such as
+  `c.FlexCol` in place of `<div>`.
 - **Use `c.Html` with a `fallback` for HTML-only features.** For example, a floated note becomes
   a right-aligned note under its paragraph: `<c.Html fallback={<c.FlexRow style={{ justifyContent:
   'flex-end' }}>{note}</c.FlexRow>}><div style={{ float: 'right' }}>{note}</div></c.Html>`.

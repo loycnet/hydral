@@ -172,6 +172,17 @@ export interface SpanProps extends WidgetProps {
     children?: ReactNode;
 }
 
+/** Props of `m.Heading`: the heading of a section, which head-neutral code uses instead of HTML's
+ *  `<h1>`...`<h6>`. Heads give it the class `h<level>`, which `headingSheet` styles. */
+export interface HeadingProps extends WidgetProps {
+    /** The heading's rank, as in `<h1>`...`<h6>`: 1 is the most important. */
+    level: HeadingLevel;
+    children?: ReactNode;
+}
+
+/** A section heading's rank, from the most important (1) to the least important (6). */
+export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
 /** Props of `c.Html`, the escape hatch to HTML: heads that render to the DOM (see `isHtmlHead`)
  *  render its `children`, which may hold HTML elements such as `<iframe>` or `<div style={{ float:
  *  'right' }}>`, and other heads render its `fallback`. */
@@ -209,6 +220,8 @@ export interface DivExtras {}
 export interface InfoTipExtras {}
 export interface FieldExtras {}
 export interface SpanExtras {}
+/** Props that heads add to `m.Heading` through module augmentation. */
+export interface HeadingExtras {}
 export interface HtmlExtras {}
 export interface StepperExtras {}
 export interface StepperButtonsExtras {}
@@ -236,6 +249,8 @@ export type FullDivProps = DivProps & DivExtras;
 export type FullInfoTipProps = InfoTipProps & InfoTipExtras;
 export type FullFieldFrameProps = FieldFrameProps & FieldExtras;
 export type FullSpanProps = SpanProps & SpanExtras;
+/** Props of `m.Heading`, including the extras supplied by heads. */
+export type FullHeadingProps = HeadingProps & HeadingExtras;
 export type FullHtmlProps = HtmlProps & HtmlExtras;
 export type FullStepperButtonsProps = StepperButtonsProps & StepperButtonsExtras;
 
