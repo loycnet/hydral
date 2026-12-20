@@ -25,6 +25,12 @@ const expectedExports = {
         'Tabs', 'TabStrip', 'TabPanels', 'ButtonBar', 'getAnchorRect', 'Svg', 'htmlSvg',
         'Draggable', 'SplitPane', 'Scroller', 'HScrollBar', 'VScrollBar', 'GroupBox', 'Expander', 'Separator',
     ],
+    '@holders/three': [
+        'threeHead', 'ThreeStage', 'ThreeSurface', 'useThreeSurface', 'useThreeStage',
+        'SplitPane', 'Scroller', 'GroupBox', 'StageEngine',
+        'computeHalfCoveredTilt', 'computeClipInset', 'computeOffAxisFrustum',
+        'getProceduralNormalTexture', 'createSurfaceMaterial', 'LIGHTING_PRESETS',
+    ],
 };
 // Lists, searchable selects, combo boxes and multiple choices
 expectedExports['@holders/core/react'].push('useListEditing', 'planRows', 'RowTreeNode', 'findMatches');

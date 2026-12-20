@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 
-import { coreSourceAliases } from '../../../scripts/coreSourceAliases.js';
+import { workspaceSourceAliases } from '../../../scripts/workspaceSourceAliases.js';
 
-// The demo runs from core's sources, so it needs no build.
+// The demo runs from workspace sources, so it needs no build.
 export default defineConfig({
-    resolve: { alias: coreSourceAliases },
+    resolve: { alias: workspaceSourceAliases },
 });

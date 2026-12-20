@@ -12,6 +12,7 @@ export * from './GroupBox.js';
 export * from './head.js';
 export * from './InfoTip.js';
 export * from './ListBox.js';
+export * from './measuring.js';
 export * from './Menu.js';
 export * from './Modal.js';
 export * from './MultiChoices.js';

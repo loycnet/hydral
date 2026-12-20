@@ -1,0 +1,57 @@
+{
+  "name": "@holders/three",
+  "version": "0.1.0",
+  "description": "The 3D-backdrop + HTML-foreground head of @holders: Three.js lit bump-mapped backdrops, bezel lights, parallax and leaning SplitPanes over @holders/html",
+  "license": "ISC",
+  "author": "David Piepgrass",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qwertie/holders.git",
+    "directory": "@holders/three"
+  },
+  "bugs": "https://github.com/qwertie/holders/issues",
+  "homepage": "https://github.com/qwertie/holders#readme",
+  "keywords": [
+    "react",
+    "reactive",
+    "forms",
+    "three",
+    "3d",
+    "ui"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "typecheck": "tsc --noEmit",
+    "demo": "vite demo",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@holders/core": "^1.0.0",
+    "@holders/html": "^0.1.0",
+    "@types/three": "^0.174.0",
+    "three": "^0.174.0"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  }
+}

@@ -1,0 +1,72 @@
+import {
+    useContext, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject,
+} from 'react';
+
+import type { SurfaceMaterialOptions } from './materials.js';
+import { PaneTransformContext, useThreeStage } from './stage.js';
+import type { SurfaceHandle } from './stageEngine.js';
+
+/** Registers an HTML element as a pixel-locked Layer 1 WebGL bump-mapped backdrop inside the
+ *  enclosing `<ThreeStage>` (and inherits any ancestor `SplitPane` lean transforms automatically). */
+export function useThreeSurface(
+    elementRef: RefObject<HTMLElement | null>,
+    options: SurfaceMaterialOptions | false | undefined,
+    paneChainOverride?: readonly number[],
+): RefObject<SurfaceHandle | undefined> {
+    const stage = useThreeStage();
+    const engine = stage?.engine;
+    const inheritedChain = useContext(PaneTransformContext);
+    const paneChain = paneChainOverride ?? inheritedChain;
+    const handleRef = useRef<SurfaceHandle | undefined>(undefined);
+    const enabled = Boolean(engine && options);
+
+    useLayoutEffect(() => {
+        const el = elementRef.current;
+        if (engine && el && options) {
+            const handle = engine.registerSurface(el, options, paneChain);
+            handleRef.current = handle;
+            return () => {
+                handle.dispose();
+                handleRef.current = undefined;
+            };
+        }
+    // Depend on `engine` (not the context wrapper) so changing containerDefaults never resets surfaces.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [engine, enabled, elementRef]);
+
+    useEffect(() => {
+        if (options && handleRef.current) {
+            handleRef.current.updateOptions(options);
+        }
+    }, [options]);
+
+    useEffect(() => {
+        if (handleRef.current) {
+            handleRef.current.setPaneChain(paneChain);
+        }
+    }, [paneChain]);
+
+    return handleRef;
+}
+
+/** Props of `<ThreeSurface>`, a convenience wrapper that gives any region a lit 3D backdrop. */
+export interface ThreeSurfaceProps {
+    children?: ReactNode;
+    surface?: SurfaceMaterialOptions | false;
+    className?: string;
+    style?: CSSProperties;
+}
+
+/** A container whose background is rendered as a lit bump-mapped PBR panel in Layer 1. */
+export function ThreeSurface(p: ThreeSurfaceProps) {
+    const ref = useRef<HTMLDivElement>(null);
+    const surface = p.surface ?? {};
+    useThreeSurface(ref, surface);
+    return (
+        <div ref={ref}
+             className={p.className ? `h-three-surface ${p.className}` : 'h-three-surface'}
+             style={{ backgroundColor: surface ? 'transparent' : undefined, ...p.style }}>
+            {p.children}
+        </div>
+    );
+}

@@ -351,3 +351,60 @@ So widgets take the DOM's touch events (`onTouchStart`... with `touches`, `targe
 > types. Replace it with a settings object, `installHolders({ heads, reactivity, translators })`?
 >
 > "Call it initUi instead of installHolders." (So: `initUi(settings: UiSettings)`.)
+
+## 2026-12-19: `@holders/three` — 3D-backdrop + HTML-foreground head (Phase 1)
+
+For non-game web apps, pure WebGL UI (`@react-three/uikit`) loses native OS text, copy-paste,
+Ctrl+F, and accessibility and duplicates all 38 widgets. We chose the synced 3-layer hybrid
+(`@holders/three` composing with `@holders/html`) in two phases. Questions are condensed; answers
+are quoted.
+
+> **D1.** Pure WebGL 3D (`three` + `@react-three/fiber` + `@react-three/uikit`) or a synced 3D
+> backdrop with HTML/CSS foregrounds (`D1b`), and in phases?
+>
+> "I figure, outside the game use case, it might be best to combine 3D lighted backdrops with
+> HTML/CSS foregrounds, is that possible?"
+>
+> "OK I'd like you to build in phases. First the S5 system with normal unlighted CSS and clip-path
+> for occlusion ― you're thinking of special code in SplitPane I take it ― and then fancy CSS
+> lighting as phase 2"
+
+> **S4.** How far should an overlapping covered `SplitPane` pane lean?
+>
+> "the nonfocused one tilts when leftSize + rightSize > width (or similar for the vertical
+> variant), and if the left side is focused then width - leftSide pixels of the right side would
+> normally be covered. What I want to do is tilt it enough that only (width - leftSide) / 2 pixels
+> are covered instead."
+
+> **Lighting & defaults.** How should light/dark mode, default lights, and textures work?
+>
+> "And actually, figure out how to make the existing demo look nice between those phases. I'm
+> thinking there are reasonable default places for lights, especially the edges of containers, but
+> we also need to get textures somehow"
+>
+> "Light mode versus dark mode strikes me as achievable by changing only the lighting and the font
+> colors"
+
+As a result:
+
+- `@holders/three` composes with `@holders/html` (`threeHead` extends `htmlHead` with 3D-aware
+  `SplitPane`, `Scroller`, `GroupBox`, `FlexRow`, `FlexCol`, and `Div`) and depends only on `three`
+  (no `@react-three/fiber` or `@react-three/uikit`).
+- `<ThreeStage>` mounts three synchronized layers sharing one off-axis camera projection (matching
+  CSS `perspective` + `perspective-origin` identically): Layer 1 back WebGL canvas (lit
+  normal-mapped PBR surfaces), Layer 2 middle HTML/CSS 3D widgets, and Layer 3 transparent front
+  WebGL canvas (`pointer-events: none`, outer 3D bezel + visibly mounted edge sconces).
+- `SplitPane` hinges the covered overlapping pane along its outer edge, computes the exact
+  perspective-aware half-covered tilt angle (`computeHalfCoveredTilt`, clamped to `maxLeanAngle`),
+  and applies a live local `clip-path: inset(...)` (`computeClipInset`) plus frustum-aligned WebGL
+  clipping planes (`buildScreenClipPlanes`) so covered HTML and fixtures never bleed through a
+  transparent focused pane.
+- Textures are generated procedurally as tileable tangent-space normal maps (`DataTexture`:
+  `plaster`, `fabric`, `brushed`, `grain`, `leather`) with zero external assets, plus optional
+  `normalMapUrl`.
+- Light mode vs. Dark mode (`LIGHTING_PRESETS`) keeps the same neutral `#d4d9e0` surface albedo and
+  changes only the room lighting (`ambientLight`, `fillLight`, sconce multiplier) and CSS text/line
+  variables.
+- Pending Phase 2: exporting 3D light coordinates/directions as CSS custom properties
+  (`--light-0-x/y`, `--light-0-dx/dy`, `--light-0-angle`) for specular bevels and glowing borders
+  on HTML foreground controls.
