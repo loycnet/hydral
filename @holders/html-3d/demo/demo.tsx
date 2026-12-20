@@ -81,6 +81,8 @@ const DemoApp = reactive(function DemoApp() {
     const mode = useHeldState<LightingMode>('dark');
     const orientation = useHeldState<'horizontal' | 'vertical'>('horizontal');
     const bezel = useHeldState(true);
+    const showLightFixtures = useHeldState(true);
+    const forceFallback = useHeldState(false);
     const containerLights = useHeldState(true);
     const scrollSync = useHeldState(true);
     const texturedListBoxes = useHeldState(false);
@@ -215,6 +217,8 @@ const DemoApp = reactive(function DemoApp() {
     return (
         <Stage3d mode={mode.get()}
                  bezel={bezel.get()}
+                 showLightFixtures={showLightFixtures.get()}
+                 fallback={forceFallback.get() ? true : 'auto'}
                  fov={fovDeg.get()}
                  positionSkew={positionSkew.get()}
                  parallaxStrength={parallaxStrength.get()}
@@ -301,7 +305,9 @@ const DemoApp = reactive(function DemoApp() {
                                     <e.Slider label="Lamp intensity" value={lightIntensity}
                                               min={0.2} max={2.5} step={0.05}/>
                                     <e.Switch label="Outer 3D bezel" labelAfter value={bezel}/>
+                                    <e.Switch label="Show light fixtures" labelAfter value={showLightFixtures}/>
                                     <e.Switch label="Chat container lights" labelAfter value={containerLights}/>
+                                    <e.Switch label="Flat fallback mode (no WebGL)" labelAfter value={forceFallback}/>
                                 </c.GroupBox>
 
                                 <c.GroupBox title="Half-Covered SplitPane Lean" surface3d={false}>
@@ -327,6 +333,8 @@ const DemoApp = reactive(function DemoApp() {
                             <e.Slider label="Field of view" value={fovDeg} min={10} max={75} step={1} unit="°"/>
                             <e.Slider label="Position skew" value={positionSkew} min={0} max={1} step={0.05}/>
                             <e.Switch label="Textured ListBox backgrounds" labelAfter value={texturedListBoxes}/>
+                            <e.Switch label="Show light fixtures" labelAfter value={showLightFixtures}/>
+                            <e.Switch label="Flat fallback mode (no WebGL)" labelAfter value={forceFallback}/>
                         </c.GroupBox>
                         <LayoutDemo/>
                         <OverlaysDemo/>

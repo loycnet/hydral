@@ -31,6 +31,8 @@ export interface StageEngineConfig {
     bezelThickness: number;
     bezelDepth: number;
     lights: readonly EdgeLightSpec[];
+    /** Whether to render visible 3D lamp housings on Layer 3 while keeping all lights active (default true). */
+    showLightFixtures: boolean;
     lightIntensityScale: number;
     stageSurface: SurfaceMaterialOptions | false;
     maxLeanAngle: number;
@@ -137,6 +139,7 @@ export function resolveStageConfig(partial?: Partial<StageEngineConfig>): StageE
         bezelThickness: partial?.bezelThickness ?? 10,
         bezelDepth: partial?.bezelDepth ?? 20,
         lights: partial?.lights ?? DEFAULT_STAGE_LIGHTS,
+        showLightFixtures: partial?.showLightFixtures ?? true,
         lightIntensityScale: partial?.lightIntensityScale ?? 1,
         stageSurface: partial?.stageSurface !== undefined
             ? partial.stageSurface
@@ -151,6 +154,9 @@ export class StageEngine {
     private config: StageEngineConfig;
     private stageElement: HTMLElement | undefined;
     private scrollElement: HTMLElement | undefined;
+    private backCanvas: HTMLCanvasElement | undefined;
+    private frontCanvas: HTMLCanvasElement | undefined;
+    private onContextLostBound: ((e: Event) => void) | undefined;
     private backRenderer: THREE.WebGLRenderer | undefined;
     private frontRenderer: THREE.WebGLRenderer | undefined;
     private readonly backScene = new THREE.Scene();
@@ -206,23 +212,43 @@ export class StageEngine {
         this.applyConfig();
     }
 
-    /** Attaches the DOM container and Layer 1 / Layer 3 canvases and starts the animation loop. */
+    /** Attaches the DOM container and Layer 1 / Layer 3 canvases and starts the animation loop.
+     *  When `onWebGlUnavailable` is passed and WebGL cannot be initialized (including environments
+     *  without `WebGLRenderingContext`), unmounts cleanly, invokes `onWebGlUnavailable()`, and
+     *  returns `false` so `<Stage3d>` can switch to flat fallback mode. */
     mount(stageElement: HTMLElement, backCanvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement,
-          scrollElement?: HTMLElement): void {
+          scrollElement?: HTMLElement, onWebGlUnavailable?: () => void): boolean {
         this.disposed = false;
         this.stageElement = stageElement;
         this.scrollElement = scrollElement;
+        this.backCanvas = backCanvas;
+        this.frontCanvas = frontCanvas;
         this.ensureSceneResources();
         this.applyConfig();
+        this.detachContextListeners();
         this.backRenderer?.dispose();
         this.frontRenderer?.dispose();
         this.backRenderer = tryCreateRenderer(backCanvas, false);
         this.frontRenderer = tryCreateRenderer(frontCanvas, true);
+        if (onWebGlUnavailable && (!this.backRenderer || !this.frontRenderer)) {
+            this.unmount();
+            onWebGlUnavailable();
+            return false;
+        }
+        if (onWebGlUnavailable) {
+            this.onContextLostBound = (e: Event) => {
+                e.preventDefault();
+                onWebGlUnavailable();
+            };
+            backCanvas.addEventListener('webglcontextlost', this.onContextLostBound);
+            frontCanvas.addEventListener('webglcontextlost', this.onContextLostBound);
+        }
         this.width = 0;
         this.height = 0;
         this.resize();
         this.syncFrame(0, true);
         this.startLoop();
+        return true;
     }
 
     /** Detaches canvases, stops the animation loop, and disposes the Three.js renderers and
@@ -233,16 +259,32 @@ export class StageEngine {
             cancelAnimationFrame(this.rafId);
             this.rafId = undefined;
         }
+        this.detachContextListeners();
         this.backRenderer?.dispose();
         this.frontRenderer?.dispose();
         this.backRenderer = undefined;
         this.frontRenderer = undefined;
+        this.backCanvas = undefined;
+        this.frontCanvas = undefined;
         this.stageElement = undefined;
         this.scrollElement = undefined;
+        for (const pane of this.panes.values()) {
+            clearPaneStyles(pane.reg.paneElement);
+            pane.reg.splitElement.style.perspective = '';
+            pane.reg.splitElement.style.perspectiveOrigin = '';
+        }
         for (const surface of this.surfaces.values()) {
             clearRecessTransform(surface);
         }
         this.disposeSceneResources();
+    }
+
+    private detachContextListeners(): void {
+        if (this.onContextLostBound) {
+            this.backCanvas?.removeEventListener('webglcontextlost', this.onContextLostBound);
+            this.frontCanvas?.removeEventListener('webglcontextlost', this.onContextLostBound);
+            this.onContextLostBound = undefined;
+        }
     }
 
     /** Updates stage-level configuration (lighting mode, parallax, bezel, stage lights). */
@@ -311,6 +353,18 @@ export class StageEngine {
             dispose: () => {
                 this.panes.delete(id);
                 clearPaneStyles(record.reg.paneElement);
+                const splitEl = record.reg.splitElement;
+                let stillUsed = false;
+                for (const other of this.panes.values()) {
+                    if (other.reg.splitElement === splitEl) {
+                        stillUsed = true;
+                        break;
+                    }
+                }
+                if (!stillUsed) {
+                    splitEl.style.perspective = '';
+                    splitEl.style.perspectiveOrigin = '';
+                }
             },
         };
     }
@@ -429,6 +483,7 @@ export class StageEngine {
         stageBackdropDepthWrite: boolean;
         stageBackdropDepthTest: boolean;
         stageBackdropUvTop: number;
+        stageFixturesVisible: boolean;
         surfaceCount: number;
         surfaceEntries: Array<{
             id: number;
@@ -449,6 +504,7 @@ export class StageEngine {
             stageBackdropDepthWrite: this.stageBackdropMat?.depthWrite ?? false,
             stageBackdropDepthTest: this.stageBackdropMat?.depthTest ?? false,
             stageBackdropUvTop: uv ? uv.getY(0) : 0,
+            stageFixturesVisible: this.stageLightRigs.some(r => Boolean(r.fixture?.visible)),
             surfaceCount: this.surfaces.size,
             surfaceEntries: [...this.surfaces.values()].map(s => ({
                 id: s.id,
@@ -634,6 +690,9 @@ export class StageEngine {
         const stageRect: LayoutRect = { x: 0, y: 0, width: this.width, height: this.height };
         for (const rig of this.stageLightRigs) {
             positionLightRig(rig, stageRect, this.width, this.height, scale, true);
+            if (rig.fixture) {
+                rig.fixture.visible = this.config.showLightFixtures;
+            }
         }
     }
 
@@ -928,7 +987,7 @@ export class StageEngine {
             // gated by meshVisible so offscreen 3D lamp housings cannot project back across clip
             // edges while PointLights still provide smooth offscreen illumination.
             record.backPivot.visible = meshVisible || record.lightRigs.length > 0;
-            record.frontPivot.visible = meshVisible && lightsActive;
+            record.frontPivot.visible = this.config.showLightFixtures && meshVisible && lightsActive;
             if (!meshVisible && !lightsActive) {
                 for (const rig of record.lightRigs) {
                     rig.light.intensity = 0;

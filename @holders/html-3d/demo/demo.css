@@ -91,11 +91,17 @@ html, body, #app {
   padding: 16px 24px 48px;
 }
 
-/* Keep LayoutDemo's plain white wrapper frames and FitDemo Scroller transparent so Layer 1 lit
-   textures show through existing unmodified @holders/html demo containers. */
-.existing-demo-wrap .h-FlexCol:has(> .h-Scroller.h-3d-surface, > .h-SplitPane),
-.existing-demo-wrap .h-Scroller.h-3d-surface {
+/* Keep LayoutDemo's plain white wrapper frames and FitDemo Scroller transparent in 3D mode so
+   Layer 1 lit textures show through, and themed in flat fallback mode. */
+.h-3d-stage:not([data-fallback="true"]) .existing-demo-wrap .h-FlexCol:has(> .h-Scroller.h-3d-surface, > .h-SplitPane),
+.h-3d-stage:not([data-fallback="true"]) .existing-demo-wrap .h-Scroller.h-3d-surface {
   background-color: transparent !important;
+  border-color: var(--h-line) !important;
+}
+
+.h-3d-stage[data-fallback="true"] .existing-demo-wrap .h-FlexCol:has(> .h-Scroller, > .h-SplitPane),
+.h-3d-stage[data-fallback="true"] .existing-demo-wrap .h-Scroller {
+  background-color: var(--h-background) !important;
   border-color: var(--h-line) !important;
 }
 

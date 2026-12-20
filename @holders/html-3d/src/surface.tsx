@@ -57,15 +57,21 @@ export interface Surface3dProps {
     style?: CSSProperties;
 }
 
-/** A container whose background is rendered as a lit bump-mapped PBR panel in Layer 1. */
+/** A container whose background is rendered as a lit bump-mapped PBR panel in Layer 1 (or a flat
+ *  themed color when `<Stage3d>` is in WebGL fallback mode). */
 export function Surface3d(p: Surface3dProps) {
+    const stage = useStage3d();
     const ref = useRef<HTMLDivElement>(null);
     const surface = p.surface ?? {};
     useSurface3d(ref, surface);
+    const has3d = Boolean(stage && surface);
+    const fallbackBg = !stage && surface
+        ? (surface.color ?? 'var(--h-background)')
+        : undefined;
     return (
         <div ref={ref}
-             className={p.className ? `h-3d-surface ${p.className}` : 'h-3d-surface'}
-             style={{ backgroundColor: surface ? 'transparent' : undefined, ...p.style }}>
+             className={has3d ? (p.className ? `h-3d-surface ${p.className}` : 'h-3d-surface') : p.className}
+             style={{ backgroundColor: has3d ? 'transparent' : fallbackBg, ...p.style }}>
             {p.children}
         </div>
     );

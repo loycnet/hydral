@@ -80,6 +80,10 @@ export interface LightingPreset {
     fillPosition: readonly [number, number, number];
     sconceMultiplier: number;
     stageBackground: string;
+    /** Flat 2D background color used when `<Stage3d>` runs in WebGL fallback mode. */
+    fallbackBackground: string;
+    /** Flat 2D CSS variables used when `<Stage3d>` runs in WebGL fallback mode. */
+    fallbackCssVars: Record<string, string>;
     bezelColor: string;
     cssVars: Record<string, string>;
 }
@@ -95,6 +99,19 @@ export const LIGHTING_PRESETS: Record<LightingMode, LightingPreset> = {
         fillPosition: [-480, 520, 280],
         sconceMultiplier: 0.65,
         stageBackground: '#dde3ea',
+        fallbackBackground: '#f3f5f8',
+        fallbackCssVars: {
+            '--h-text': '#1f2328',
+            '--h-muted': '#57606a',
+            '--h-line': '#c8d1dc',
+            '--h-field': '#ffffff',
+            '--h-accent': '#0b63c5',
+            '--h-accent-text': '#ffffff',
+            '--h-background': '#ffffff',
+            '--h-btn-default': '#e9edf2',
+            '--h-btn-default-text': '#1f2328',
+            '--h-3d-text-shadow': 'none',
+        },
         bezelColor: '#3a424e',
         cssVars: {
             '--h-text': '#1f2328',
@@ -117,6 +134,19 @@ export const LIGHTING_PRESETS: Record<LightingMode, LightingPreset> = {
         fillPosition: [-220, 320, 680],
         sconceMultiplier: 1.15,
         stageBackground: '#141923',
+        fallbackBackground: '#161b22',
+        fallbackCssVars: {
+            '--h-text': '#e6edf3',
+            '--h-muted': '#8b949e',
+            '--h-line': '#3b4656',
+            '--h-field': '#0d1117',
+            '--h-accent': '#58a6ff',
+            '--h-accent-text': '#0d1117',
+            '--h-background': '#1e2530',
+            '--h-btn-default': '#2b3442',
+            '--h-btn-default-text': '#e6edf3',
+            '--h-3d-text-shadow': 'none',
+        },
         bezelColor: '#222832',
         cssVars: {
             '--h-text': '#e6edf3',

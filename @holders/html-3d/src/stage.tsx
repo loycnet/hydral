@@ -51,10 +51,17 @@ export interface Stage3dProps {
     parallaxStrength?: number;
     /** Whether to draw the 3D metallic outer bezel frame on Layer 3 (default true). */
     bezel?: boolean;
-    /** Lights mounted on the outer bezel edges (default: warm top-left + cool top-right). */
+    /** Lights mounted on the outer bezel edges (default: paired top & bottom tubes). */
     lights?: readonly EdgeLightSpec[];
+    /** Whether to draw physical 3D lamp housings on Layer 3 while keeping all lights active
+     *  (default `true`). Set `false` to keep the illumination without visible fixtures. */
+    showLightFixtures?: boolean;
     /** Global multiplier on mounted sconce light intensities (default 1). */
     lightIntensityScale?: number;
+    /** Flat 2D fallback mode (replaces WebGL, bezel, textures, and 3D parallax/tilt with flat
+     *  light/dark CSS colors): `'auto'` (default) falls back automatically when WebGL fails or is
+     *  lost; `true` forces flat mode (handy on low-power machines); `false` disables auto fallback. */
+    fallback?: boolean | 'auto';
     /** Background surface behind the entire stage in Layer 1, or `false` for flat background. */
     stageSurface?: SurfaceMaterialOptions | false;
     /** Maximum lean angle (radians) for covered overlapping SplitPane panes (default 65 degrees). */
@@ -97,13 +104,32 @@ export function Stage3d(p: Stage3dProps) {
     const frontCanvasRef = useRef<HTMLCanvasElement>(null);
 
     const [engine] = useState(() => new StageEngine(config));
+    const [webglUnavailable, setWebglUnavailable] = useState(false);
+    const prevFallbackProp = useRef(p.fallback);
+    if (prevFallbackProp.current !== p.fallback) {
+        prevFallbackProp.current = p.fallback;
+        if (webglUnavailable) {
+            setWebglUnavailable(false);
+        }
+    }
+    const isFallback = p.fallback === true || (p.fallback !== false && webglUnavailable);
 
     useLayoutEffect(() => {
+        if (isFallback) {
+            engine.unmount();
+            return;
+        }
         const stageEl = stageRef.current;
         const backEl = backCanvasRef.current;
         const frontEl = frontCanvasRef.current;
         if (stageEl && backEl && frontEl) {
-            engine.mount(stageEl, backEl, frontEl, htmlLayerRef.current ?? undefined);
+            const mounted = engine.mount(
+                stageEl, backEl, frontEl, htmlLayerRef.current ?? undefined,
+                p.fallback === false ? undefined : () => setWebglUnavailable(true),
+            );
+            if (!mounted) {
+                return;
+            }
             const observer = typeof ResizeObserver === 'undefined' ? undefined
                 : new ResizeObserver(() => engine.resize());
             observer?.observe(stageEl);
@@ -112,24 +138,26 @@ export function Stage3d(p: Stage3dProps) {
                 engine.unmount();
             };
         }
-    }, [engine]);
+    }, [engine, isFallback, p.fallback]);
 
     useEffect(() => {
         engine.setConfig(config);
     }, [
         engine, config.mode, config.fov, config.perspective, config.positionSkew,
-        config.parallaxStrength, config.bezel, config.lights, config.lightIntensityScale,
-        config.stageSurface, config.maxLeanAngle,
+        config.parallaxStrength, config.bezel, config.lights, config.showLightFixtures,
+        config.lightIntensityScale, config.stageSurface, config.maxLeanAngle,
     ]);
 
     const containerDefaults = useMemo<Stage3dContainerDefaults>(
         () => ({ ...DEFAULT_CONTAINER_DEFAULTS, ...p.containerDefaults }),
         [p.containerDefaults]);
-    const contextValue = useMemo<Stage3dContextValue>(
-        () => ({ engine, containerDefaults }), [engine, containerDefaults]);
+    const contextValue = useMemo<Stage3dContextValue | undefined>(
+        () => (isFallback ? undefined : { engine, containerDefaults }),
+        [isFallback, engine, containerDefaults]);
 
     const preset = LIGHTING_PRESETS[config.mode];
-    const inset = config.bezel ? 10 : 0;
+    const activeVars = isFallback ? preset.fallbackCssVars : preset.cssVars;
+    const inset = !isFallback && config.bezel ? 10 : 0;
     const rootStyle: CSSProperties = {
         position: 'relative',
         display: 'flex',
@@ -137,8 +165,9 @@ export function Stage3d(p: Stage3dProps) {
         padding: inset,
         overflow: 'hidden',
         boxSizing: 'border-box',
-        color: preset.cssVars['--h-text'],
-        ...preset.cssVars as CSSProperties,
+        backgroundColor: isFallback ? preset.fallbackBackground : undefined,
+        color: activeVars['--h-text'],
+        ...activeVars as CSSProperties,
         ...p.style,
     };
     const htmlLayerStyle: CSSProperties = {
@@ -151,15 +180,15 @@ export function Stage3d(p: Stage3dProps) {
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: 'transparent',
-        textShadow: 'var(--h-3d-text-shadow)',
+        textShadow: isFallback ? 'none' : 'var(--h-3d-text-shadow)',
         overflow: p.scrollable ? 'auto' : 'hidden',
     };
 
     return (
         <Stage3dContext.Provider value={contextValue}>
             <div ref={stageRef} className={p.className ? `h-3d-stage ${p.className}` : 'h-3d-stage'}
-                 data-mode={config.mode} style={rootStyle}
-                 onPointerMove={e => {
+                 data-mode={config.mode} data-fallback={isFallback ? 'true' : undefined} style={rootStyle}
+                 onPointerMove={isFallback ? undefined : e => {
                      const el = stageRef.current;
                      if (el) {
                          const rect = el.getBoundingClientRect();
@@ -170,22 +199,24 @@ export function Stage3d(p: Stage3dProps) {
                          }
                      }
                  }}
-                 onPointerLeave={() => engine.resetPointer()}>
-                <canvas ref={backCanvasRef} className="h-3d-back" aria-hidden
-                        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 0,
-                                 pointerEvents: 'none' }}/>
+                 onPointerLeave={isFallback ? undefined : () => engine.resetPointer()}>
+                {!isFallback &&
+                    <canvas ref={backCanvasRef} className="h-3d-back" aria-hidden
+                            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 0,
+                                     pointerEvents: 'none' }}/>}
                 <div ref={htmlLayerRef} className="h-3d-html" style={htmlLayerStyle}>
                     {p.children}
                 </div>
-                <canvas ref={frontCanvasRef} className="h-3d-front" aria-hidden
-                        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 2,
-                                 pointerEvents: 'none' }}/>
+                {!isFallback &&
+                    <canvas ref={frontCanvasRef} className="h-3d-front" aria-hidden
+                            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 2,
+                                     pointerEvents: 'none' }}/>}
             </div>
         </Stage3dContext.Provider>
     );
 }
 
-/** Returns the enclosing `<Stage3d>` context, or `undefined` outside a stage. */
+/** Returns the enclosing `<Stage3d>` context, or `undefined` outside a stage or in fallback mode. */
 export function useStage3d(): Stage3dContextValue | undefined {
     return useContext(Stage3dContext);
 }
@@ -199,6 +230,7 @@ function pickStageConfig(p: Stage3dProps): StageEngineConfig {
         parallaxStrength: p.parallaxStrength,
         bezel: p.bezel,
         lights: p.lights,
+        showLightFixtures: p.showLightFixtures,
         lightIntensityScale: p.lightIntensityScale,
         stageSurface: p.stageSurface,
         maxLeanAngle: p.maxLeanAngle,

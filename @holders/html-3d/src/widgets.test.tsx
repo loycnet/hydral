@@ -39,7 +39,7 @@ describe('@holders/html-3d widgets inside Stage3d', () => {
 
     it('renders the 3-layer stack and switches light/dark CSS tokens via mode', () => {
         const { container, rerender } = render(
-            <Stage3d mode="dark" style={{ width: 800, height: 600 }}>
+            <Stage3d mode="dark" fallback={false} style={{ width: 800, height: 600 }}>
                 <div>Hello 3D</div>
             </Stage3d>,
         );
@@ -55,7 +55,7 @@ describe('@holders/html-3d widgets inside Stage3d', () => {
         expect(stage.style.getPropertyValue('--h-3d-text-shadow')).toContain('0 0 2px');
 
         rerender(
-            <Stage3d mode="light" style={{ width: 800, height: 600 }}>
+            <Stage3d mode="light" fallback={false} style={{ width: 800, height: 600 }}>
                 <div>Hello 3D</div>
             </Stage3d>,
         );
@@ -68,7 +68,7 @@ describe('@holders/html-3d widgets inside Stage3d', () => {
         const restoreMetrics = mockBoxMetrics(500, 400);
         try {
             const { container } = render(
-                <Stage3d mode="dark" perspective={1100} style={{ width: 800, height: 600 }}>
+                <Stage3d mode="dark" fallback={false} perspective={1100} style={{ width: 800, height: 600 }}>
                     <c.SplitPane left={{ size: 350, minSize: 100 }} right={{ size: 300, minSize: 100 }}>
                         <div>Left pane</div>
                         <div>Right pane</div>
@@ -101,7 +101,7 @@ describe('@holders/html-3d widgets inside Stage3d', () => {
     it('renders stumpy scroll bars on Scroller and keeps 3D-backed containers transparent', () => {
         const scrollY = holdValue(0);
         const { container } = render(
-            <Stage3d mode="dark">
+            <Stage3d mode="dark" fallback={false}>
                 <c.Scroller scrollBars="stumpy" scrollY={scrollY}
                             surface3d={{ bumpKind: 'fabric', scrollSync: true, lights: 'auto' }}>
                     <div style={{ height: 1200 }}>Chat message</div>
@@ -133,7 +133,7 @@ describe('@holders/html-3d widgets inside Stage3d', () => {
         try {
             const renderTree = (groupKind: 'grain' | 'fabric') => (
                 <StrictMode>
-                    <Stage3d mode="dark" containerDefaults={{ groupBox: { bumpKind: groupKind } }}>
+                    <Stage3d mode="dark" fallback={false} containerDefaults={{ groupBox: { bumpKind: groupKind } }}>
                         <CaptureEngine onEngine={e => { engine = e; }}/>
                         <c.SplitPane left={{ size: 350 }} right={{ size: 300 }}>
                             <c.SplitPane top={{ size: 150 }}>
@@ -190,7 +190,7 @@ describe('@holders/html-3d widgets inside Stage3d', () => {
         const selected = holdValue('Alpha');
         const options = ['Alpha', 'Beta', 'Gamma'];
         const { container } = render(
-            <Stage3d mode="dark">
+            <Stage3d mode="dark" fallback={false}>
                 <CaptureEngine onEngine={eng => { engine = eng; }}/>
                 <e.ListBox label="Default list" value={selected} options={options}/>
                 <e.ListBox label="Wood list" value={selected} options={options}
@@ -212,7 +212,7 @@ describe('@holders/html-3d widgets inside Stage3d', () => {
     it('scrolls the stage backdrop with 0.6x parallax when the HTML layer scrolls', () => {
         let engine: StageEngine | undefined;
         const { container } = render(
-            <Stage3d mode="dark" scrollable style={{ width: 800, height: 600 }}>
+            <Stage3d mode="dark" fallback={false} scrollable style={{ width: 800, height: 600 }}>
                 <CaptureEngine onEngine={eng => { engine = eng; }}/>
                 <div style={{ height: 2400 }}>Tall content</div>
             </Stage3d>,
@@ -248,7 +248,7 @@ describe('@holders/html-3d widgets inside Stage3d', () => {
         try {
             const rightSize = holdValue(241);
             const renderSplit = () => (
-                <Stage3d mode="dark" fov={75} style={{ width: 800, height: 600 }}>
+                <Stage3d mode="dark" fallback={false} fov={75} style={{ width: 800, height: 600 }}>
                     <CaptureEngine onEngine={eng => { engine = eng; }}/>
                     <c.SplitPane left={{ size: 260, minSize: 100 }} right={{ size: rightSize, minSize: 100 }}>
                         <div>Left</div>
@@ -313,7 +313,7 @@ describe('@holders/html-3d widgets inside Stage3d', () => {
             try {
                 const bottomSize = holdValue(141);
                 const renderSplit = () => (
-                    <Stage3d mode="dark" fov={75}>
+                    <Stage3d mode="dark" fallback={false} fov={75}>
                         <CaptureEngine onEngine={eng => { engine = eng; }}/>
                         <c.SplitPane left={{ size: 350 }} right={{ size: 300 }} surface3d={outerSurface}>
                             <div>Left</div>
@@ -352,7 +352,7 @@ describe('@holders/html-3d widgets inside Stage3d', () => {
         let scrollerTop = 580;
         let innerClipBottom = 420;
         const { container } = render(
-            <Stage3d mode="dark" scrollable style={{ width: 800, height: 500 }}>
+            <Stage3d mode="dark" fallback={false} scrollable style={{ width: 800, height: 500 }}>
                 <CaptureEngine onEngine={eng => { engine = eng; }}/>
                 <div id="x-clip" style={{ overflowX: 'clip', overflowY: 'visible' }}>
                     <c.Scroller id="page-scroller" surface3d={{ lights: 'auto', zOffset: -20 }}>
@@ -439,7 +439,8 @@ describe('@holders/html-3d widgets inside Stage3d', () => {
     it('applies matching recessed HTML parallax to Scroller content and GroupBox without double-shifting', () => {
         let engine: StageEngine | undefined;
         const { container, unmount } = render(
-            <Stage3d mode="dark" perspective={1000} parallaxStrength={100} style={{ width: 800, height: 600 }}>
+            <Stage3d mode="dark" fallback={false} perspective={1000} parallaxStrength={100}
+                     style={{ width: 800, height: 600 }}>
                 <CaptureEngine onEngine={eng => { engine = eng; }}/>
                 <c.Scroller id="recess-scroller" surface3d={{ zOffset: -40 }}>
                     <c.GroupBox id="nested-group" title="Nested" surface3d={{ zOffset: -20 }}>
@@ -492,6 +493,145 @@ describe('@holders/html-3d widgets inside Stage3d', () => {
         unmount();
         expect(scrollerContent.style.transform).toBe('');
         expect(scaledSurface.style.transform).toBe('scale(0.8)');
+    });
+
+    it('hides 3D lamp fixtures while keeping lights active when showLightFixtures is false', () => {
+        let engine: StageEngine | undefined;
+        const hiddenLight = [{ edge: 'top' as const, position: 0.5, color: '#ffe4c4', intensity: 0.9, visible: false }];
+        const renderLit = (showLightFixtures: boolean) => (
+            <Stage3d mode="dark" fallback={false} showLightFixtures={showLightFixtures}
+                     style={{ width: 800, height: 600 }}>
+                <CaptureEngine onEngine={eng => { engine = eng; }}/>
+                <c.Scroller id="lit-scroller" surface3d={{ lights: 'auto', zOffset: -20 }}>
+                    <div>Lit</div>
+                </c.Scroller>
+                <c.Scroller id="hidden-fixture-scroller" surface3d={{ lights: hiddenLight, zOffset: -20 }}>
+                    <div>Fixtureless</div>
+                </c.Scroller>
+            </Stage3d>
+        );
+        const { container, rerender } = render(renderLit(true));
+        const stageEl = container.querySelector('.h-3d-stage') as HTMLElement;
+        const htmlEl = container.querySelector('.h-3d-html') as HTMLElement;
+        setBoxMetrics(stageEl, 800, 600);
+        setBoxMetrics(htmlEl, 780, 580, 10, 10);
+        for (const id of ['#lit-scroller', '#hidden-fixture-scroller']) {
+            const scroller = container.querySelector(id) as HTMLElement;
+            const viewport = scroller.querySelector('.h-viewport') as HTMLElement;
+            setBoxMetrics(scroller, 600, 300, 40, 40);
+            setBoxMetrics(viewport, 600, 300, 40, 40);
+        }
+        const getEntry = (id: string) => {
+            const vp = container.querySelector(`${id} .h-viewport`) as HTMLElement;
+            return engine!.getDebugState().surfaceEntries.find(e => e.element === vp)!;
+        };
+
+        engine!.syncFrame(0, true);
+        const entryOn = getEntry('#lit-scroller');
+        expect(engine!.getDebugState().stageFixturesVisible).toBe(true);
+        expect(entryOn.frontVisible).toBe(true);
+        expect(entryOn.lightIntensity).toBeGreaterThan(0);
+        expect(getEntry('#hidden-fixture-scroller').lightIntensity).toBeGreaterThan(0);
+
+        rerender(renderLit(false));
+        engine!.syncFrame(0, true);
+        const entryOff = getEntry('#lit-scroller');
+        expect(engine!.getDebugState().stageFixturesVisible).toBe(false);
+        expect(entryOff.frontVisible).toBe(false);
+        expect(entryOff.lightIntensity).toBeCloseTo(entryOn.lightIntensity, 4);
+
+        // Re-enabling showLightFixtures restores visible fixtures while per-light visible: false stays hidden
+        rerender(renderLit(true));
+        engine!.syncFrame(0, true);
+        expect(engine!.getDebugState().stageFixturesVisible).toBe(true);
+        expect(getEntry('#lit-scroller').frontVisible).toBe(true);
+        expect(getEntry('#hidden-fixture-scroller').lightIntensity).toBeGreaterThan(0);
+    });
+
+    it('supports explicit flat fallback, auto fallback without WebGL, SplitPane cleanup, and retry', () => {
+        // Default fallback="auto" enters flat fallback immediately when WebGL is absent (e.g. jsdom)
+        const autoMissing = render(
+            <Stage3d mode="dark" style={{ width: 800, height: 600 }}>
+                <c.Scroller id="missing-gl"><div>No WebGL</div></c.Scroller>
+            </Stage3d>,
+        );
+        const missingStage = autoMissing.container.querySelector('.h-3d-stage') as HTMLElement;
+        expect(missingStage.dataset.fallback).toBe('true');
+        expect(autoMissing.container.querySelector('canvas')).toBeNull();
+        expect(autoMissing.container.querySelector('#missing-gl')!.className).not.toContain('h-3d-surface');
+        autoMissing.unmount();
+
+        // Explicit fallback=true in light & dark mode, plus toggling fallback=false -> true cleans SplitPane perspective
+        const restoreMetrics = mockBoxMetrics(500, 400);
+        try {
+            const renderStage = (mode: 'light' | 'dark', fallback: boolean | 'auto') => (
+                <Stage3d mode={mode} fallback={fallback} perspective={1100} style={{ width: 800, height: 600 }}>
+                    <c.SplitPane left={{ size: 350, minSize: 100 }} right={{ size: 300, minSize: 100 }}>
+                        <div>Left</div>
+                        <div>Right</div>
+                    </c.SplitPane>
+                    <c.Scroller id="fb-scroller"><div>Plain scroller</div></c.Scroller>
+                    <Surface3d className="fb-card">Flat card</Surface3d>
+                </Stage3d>
+            );
+            const { container, rerender } = render(renderStage('light', false));
+            const split = container.querySelector('.h-SplitPane') as HTMLElement;
+            expect(split.style.perspective).toBe('1100px');
+
+            rerender(renderStage('light', true));
+            const stage = container.querySelector('.h-3d-stage') as HTMLElement;
+            expect(stage.dataset.fallback).toBe('true');
+            expect(container.querySelector('canvas')).toBeNull();
+            expect(stage.style.backgroundColor).not.toBe('');
+            expect(stage.style.getPropertyValue('--h-3d-text-shadow')).toBe('none');
+            expect(split.style.perspective).toBe('');
+            expect(split.style.perspectiveOrigin).toBe('');
+            expect(container.querySelector('#fb-scroller')!.className).not.toContain('h-3d-surface');
+            expect(container.querySelector('.fb-card')!.className).not.toContain('h-3d-surface');
+
+            // Switching dark fallback updates flat colors cleanly
+            rerender(renderStage('dark', true));
+            expect(stage.dataset.mode).toBe('dark');
+            expect(stage.style.getPropertyValue('--h-background')).toBe('#1e2530');
+
+            // Switching true -> 'auto' retries WebGL (which fails in jsdom -> cleanly re-enters fallback)
+            rerender(renderStage('dark', 'auto'));
+            expect(stage.dataset.fallback).toBe('true');
+
+            // Switching 'auto' -> false re-enables 3D cleanly after an earlier auto fallback
+            rerender(renderStage('dark', false));
+            expect(stage.dataset.fallback).toBeUndefined();
+            expect(container.querySelector('canvas.h-3d-back')).not.toBeNull();
+            expect(split.style.perspective).toBe('1100px');
+        } finally {
+            restoreMetrics();
+        }
+
+        // Auto fallback when a browser exposes WebGLRenderingContext but WebGL context creation fails
+        cleanup();
+        const prevWebGl = (globalThis as Record<string, unknown>).WebGLRenderingContext;
+        (globalThis as Record<string, unknown>).WebGLRenderingContext = function FakeWebGL() {};
+        const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+        const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            const autoRender = render(
+                <Stage3d mode="dark" style={{ width: 800, height: 600 }}>
+                    <c.Scroller id="auto-scroller"><div>Auto fallback</div></c.Scroller>
+                </Stage3d>,
+            );
+            const autoStage = autoRender.container.querySelector('.h-3d-stage') as HTMLElement;
+            expect(autoStage.dataset.fallback).toBe('true');
+            expect(autoRender.container.querySelector('canvas')).toBeNull();
+            expect(autoRender.container.querySelector('#auto-scroller')!.className).not.toContain('h-3d-surface');
+        } finally {
+            getContextSpy.mockRestore();
+            consoleErrorSpy.mockRestore();
+            if (prevWebGl === undefined) {
+                delete (globalThis as Record<string, unknown>).WebGLRenderingContext;
+            } else {
+                (globalThis as Record<string, unknown>).WebGLRenderingContext = prevWebGl;
+            }
+        }
     });
 });
 
