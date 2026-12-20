@@ -22,3 +22,23 @@ export function placePopover(popover: HTMLElement | null, anchor: AnchorRect, op
         }
     }
 }
+
+/** Whether the browser has the Popover API, which shows popovers in the top layer, above
+ *  everything else, including modal dialogs and transformed/clipped containers (jsdom lacks it). */
+export function hasPopoverApi(): boolean {
+    return typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.showPopover === 'function';
+}
+
+/** Shows `element` in the browser's top layer when the Popover API is available. */
+export function showPopover(element: HTMLElement): void {
+    if (hasPopoverApi()) {
+        element.showPopover();
+    }
+}
+
+/** Hides `element` from the browser's top layer when the Popover API is available. */
+export function hidePopover(element: HTMLElement): void {
+    if (hasPopoverApi()) {
+        element.hidePopover();
+    }
+}

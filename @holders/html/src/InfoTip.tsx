@@ -1,35 +1,63 @@
 import { t } from '@holders/core';
 import { reactive, type FullInfoTipProps } from '@holders/core/react';
-import { useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 
-import { placePopover } from './placePopover.js';
+import { hasPopoverApi, hidePopover, placePopover, showPopover } from './placePopover.js';
 import { partClass, useWidgetStyle } from './styling.js';
 
 /** An ⓘ icon (part `icon`) that shows help in a bubble (part `bubble`) while it is hovered or
- *  focused. Escape hides the bubble. Adapted from agentic-react-chat's InfoTip. */
+ *  focused. Uses the Popover API when available so the bubble escapes overflow-clipped or
+ *  transformed ancestors, and repositions on scroll/resize. Escape hides the bubble. */
 export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
     const bubbleId = useId();
     const iconRef = useRef<HTMLSpanElement>(null);
+    const bubbleRef = useRef<HTMLSpanElement>(null);
     const active = useRef({ hovered: false, focused: false });
-    const [anchor, setAnchor] = useState<DOMRect>();
+    const [open, setOpen] = useState(false);
     const root = useWidgetStyle('InfoTip', p);
+
+    useLayoutEffect(() => {
+        const bubble = bubbleRef.current;
+        if (open && bubble) {
+            showPopover(bubble);
+            const placeIfOutside = (e: Event) => {
+                if (!(e.target instanceof Node && bubble.contains(e.target)) && iconRef.current) {
+                    placePopover(bubble, iconRef.current.getBoundingClientRect());
+                }
+            };
+            window.addEventListener('resize', placeIfOutside);
+            window.addEventListener('scroll', placeIfOutside, true);
+            return () => {
+                window.removeEventListener('resize', placeIfOutside);
+                window.removeEventListener('scroll', placeIfOutside, true);
+                hidePopover(bubble);
+            };
+        }
+    }, [open]);
+
+    useLayoutEffect(() => {
+        if (open && bubbleRef.current && iconRef.current) {
+            placePopover(bubbleRef.current, iconRef.current.getBoundingClientRect());
+        }
+    });
+
     return (
         <span {...root} id={p.id} onMouseEnter={() => setActive('hovered', true)}
               onMouseLeave={() => setActive('hovered', false)}>
             <span ref={iconRef} className={partClass('icon')} role="img" tabIndex={0} aria-label={t('More information')}
-                  aria-describedby={anchor && bubbleId} onFocus={() => setActive('focused', true)}
+                  aria-describedby={open ? bubbleId : undefined} onFocus={() => setActive('focused', true)}
                   onBlur={() => setActive('focused', false)}
                   onKeyDown={e => {
-                      if (e.key === 'Escape' && anchor) {
+                      if (e.key === 'Escape' && open) {
                           e.preventDefault();
-                          setAnchor(undefined);
+                          setOpen(false);
                       }
                   }}>
                 {infoIcon}
             </span>
-            {anchor &&
-                <span id={bubbleId} role="tooltip" className={partClass('bubble')}
-                      ref={bubble => placePopover(bubble, anchor)}>
+            {open &&
+                <span ref={bubbleRef} id={bubbleId} role="tooltip" className={partClass('bubble')}
+                      popover={hasPopoverApi() ? 'manual' : undefined}>
                     {p.children}
                 </span>}
         </span>
@@ -37,8 +65,7 @@ export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
 
     function setActive(kind: keyof typeof active.current, isActive: boolean) {
         active.current[kind] = isActive;
-        const isShown = active.current.hovered || active.current.focused;
-        setAnchor(isShown ? iconRef.current?.getBoundingClientRect() : undefined);
+        setOpen(active.current.hovered || active.current.focused);
     }
 });
 

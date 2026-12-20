@@ -105,14 +105,22 @@ const PumpSettingsTab = reactive(function PumpSettingsTab() {
         <c.FlexCol gap={8} style={{ maxWidth: 460 }}>
             <span>Arrow keys, Home and End move between tabs. This form is taller than the tab box so it scrolls:</span>
             <c.GroupBox title="Pump P-7A">
-                <e.TextBox label="Tag" value={tag}/>
-                <e.Select label="Impeller" value={impeller} options={['Closed', 'Semi-open', 'Open']}/>
-                <e.NumberBox label="Flow" value={flow} unit="m³/h" step={0.5}/>
-                <e.NumberBox label="Head" value={head} unit="m" step={1}/>
-                <e.NumberBox label="Speed" value={rpm} unit="RPM" step={50}/>
-                <e.Select label="Seal type" value={seal} options={['Mechanical', 'Packed', 'Magnetic']}/>
-                <e.Switch label="Auto standby" labelAfter value={standby}/>
-                <e.TextArea label="Maintenance" value={notes}/>
+                <e.TextBox label="Tag" value={tag}
+                           tooltip="Equipment identifier shown on P&ID drawings and SCADA alarms"/>
+                <e.Select label="Impeller" value={impeller} options={['Closed', 'Semi-open', 'Open']}
+                          tooltip="Closed impellers maximize efficiency for clean liquids; open handles solids"/>
+                <e.NumberBox label="Flow" value={flow} unit="m³/h" step={0.5}
+                             tooltip="Target volumetric flow rate at the discharge flange"/>
+                <e.NumberBox label="Head" value={head} unit="m" step={1}
+                             tooltip="Total dynamic head required across suction and discharge"/>
+                <e.NumberBox label="Speed" value={rpm} unit="RPM" step={50}
+                             tooltip="VFD drive speed; avoid running below 900 RPM for extended periods"/>
+                <e.Select label="Seal type" value={seal} options={['Mechanical', 'Packed', 'Magnetic']}
+                          tooltip="Magnetic drive eliminates shaft-seal leakage for hazardous fluids"/>
+                <e.Switch label="Auto standby" labelAfter value={standby}
+                          tooltip="Starts the backup pump automatically if discharge pressure drops"/>
+                <e.TextArea label="Maintenance" value={notes}
+                            tooltip="Field notes attached to the next scheduled inspection work order"/>
             </c.GroupBox>
         </c.FlexCol>
     );

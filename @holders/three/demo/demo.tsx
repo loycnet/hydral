@@ -1,8 +1,10 @@
+import type { Holder } from '@holders/core';
 import { mobxReactivityAdapter } from '@holders/core/mobx';
 import {
     c, e, initUi, m, MessageBoxProvider, reactive, useHeldState,
 } from '@holders/core/react';
-import { useMemo } from 'react';
+import { useMeasurement } from '@holders/html';
+import { useMemo, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { LayoutDemo } from '../../html/demo/LayoutDemo.js';
@@ -70,7 +72,9 @@ const INITIAL_MESSAGES: ChatMessage[] = [
     },
 ];
 
-const TEXTURE_KINDS: readonly BumpTextureKind[] = ['plaster', 'fabric', 'grain', 'brushed', 'leather', 'none'];
+const TEXTURE_KINDS: readonly BumpTextureKind[] = [
+    'plaster', 'wood', 'marble', 'fabric', 'grain', 'brushed', 'leather', 'none',
+];
 
 const DemoApp = reactive(function DemoApp() {
     const tab = useHeldState<'showcase' | 'existing'>('showcase');
@@ -79,43 +83,73 @@ const DemoApp = reactive(function DemoApp() {
     const bezel = useHeldState(true);
     const containerLights = useHeldState(true);
     const scrollSync = useHeldState(true);
+    const texturedListBoxes = useHeldState(false);
+    const stageTexture = useHeldState<BumpTextureKind>('grain');
     const bumpKind = useHeldState<BumpTextureKind>('plaster');
+    const textureSeed = useHeldState(7);
     const bumpScale = useHeldState(0.95);
     const roughness = useHeldState(0.32);
     const metalness = useHeldState(0.12);
-    const parallaxStrength = useHeldState(36);
+    const fovDeg = useHeldState(40);
+    const positionSkew = useHeldState(0.45);
+    const parallaxStrength = useHeldState(60);
     const lightIntensity = useHeldState(1.15);
     const maxLeanDeg = useHeldState(65);
-    const chatPrefSize = useHeldState(760);
-    const inspectorPrefSize = useHeldState(540);
+    const chatPrefWidth = useHeldState(760);
+    const inspectorPrefWidth = useHeldState(540);
+    const chatPrefHeight = useHeldState(380);
+    const inspectorPrefHeight = useHeldState(300);
+    const splitWrapRef = useRef<HTMLDivElement>(null);
+    const [splitBox] = useMeasurement(
+        () => ({
+            width: splitWrapRef.current?.clientWidth ?? 0,
+            height: splitWrapRef.current?.clientHeight ?? 0,
+        }),
+        { width: 0, height: 0 },
+        () => [splitWrapRef.current],
+    );
     const draft = useHeldState('');
     const messages = useHeldState<ChatMessage[]>(INITIAL_MESSAGES);
 
     const kindVal = bumpKind.get();
+    const stageKindVal = stageTexture.get();
+    const seedVal = Math.round(textureSeed.get());
     const scaleVal = bumpScale.get();
     const roughVal = roughness.get();
     const metalVal = metalness.get();
     const syncVal = scrollSync.get();
     const lightsVal = containerLights.get();
+    const listTexVal = texturedListBoxes.get();
+
+    const stageSurface = useMemo<SurfaceMaterialOptions>(() => ({
+        bumpKind: stageKindVal,
+        bumpScale: stageKindVal === 'marble' ? 0.55 : 0.65,
+        roughness: stageKindVal === 'marble' ? 0.24 : 0.48,
+        metalness: 0.06,
+        seed: seedVal,
+        zOffset: -56,
+    }), [stageKindVal, seedVal]);
 
     const chatSurface = useMemo<SurfaceMaterialOptions>(() => ({
         bumpKind: kindVal,
         bumpScale: scaleVal,
         roughness: roughVal,
         metalness: metalVal,
+        seed: seedVal,
         zOffset: -20,
         scrollSync: syncVal,
         lights: lightsVal ? 'auto' : false,
-    }), [kindVal, scaleVal, roughVal, metalVal, syncVal, lightsVal]);
+    }), [kindVal, scaleVal, roughVal, metalVal, seedVal, syncVal, lightsVal]);
 
     const paneBackdrop = useMemo<SurfaceMaterialOptions>(() => ({
-        bumpKind: 'grain',
-        bumpScale: 0.45,
-        roughness: 0.46,
+        bumpKind: stageKindVal,
+        bumpScale: 0.5,
+        roughness: stageKindVal === 'marble' ? 0.26 : 0.46,
         metalness: 0.08,
+        seed: seedVal,
         zOffset: -26,
         lights: false,
-    }), []);
+    }), [stageKindVal, seedVal]);
 
     const stageContainerDefaults = useMemo(() => ({
         scroller: {
@@ -123,19 +157,29 @@ const DemoApp = reactive(function DemoApp() {
             bumpScale: scaleVal * 0.8,
             roughness: roughVal,
             metalness: metalVal,
+            seed: seedVal,
             zOffset: -20,
             scrollSync: syncVal,
             lights: lightsVal ? 'auto' as const : false as const,
         },
         groupBox: {
-            bumpKind: 'grain' as const, bumpScale: 0.45,
-            roughness: 0.48, metalness: 0.06, zOffset: -18, lights: false as const,
+            bumpKind: stageKindVal, bumpScale: 0.5,
+            roughness: stageKindVal === 'marble' ? 0.26 : 0.48,
+            metalness: 0.06, seed: seedVal, zOffset: -18, lights: false as const,
         },
         splitPane: {
-            bumpKind: 'grain' as const, bumpScale: 0.5,
-            roughness: 0.44, metalness: 0.08, zOffset: -26, lights: false as const,
+            bumpKind: stageKindVal, bumpScale: 0.5,
+            roughness: stageKindVal === 'marble' ? 0.26 : 0.44,
+            metalness: 0.08, seed: seedVal, zOffset: -26, lights: false as const,
         },
-    }), [kindVal, scaleVal, roughVal, metalVal, syncVal, lightsVal]);
+        listBox: listTexVal
+            ? {
+                bumpKind: kindVal, bumpScale: 0.55,
+                roughness: roughVal, metalness: metalVal,
+                seed: seedVal, zOffset: -16, scrollSync: true, lights: false as const,
+            }
+            : false as const,
+    }), [kindVal, stageKindVal, seedVal, scaleVal, roughVal, metalVal, syncVal, lightsVal, listTexVal]);
 
     const sendMessage = () => {
         const text = draft.get().trim();
@@ -147,22 +191,36 @@ const DemoApp = reactive(function DemoApp() {
     };
 
     const isHorizontal = orientation.get() === 'horizontal';
+    const activeChatPref = isHorizontal ? chatPrefWidth : chatPrefHeight;
+    const activeInspectorPref = isHorizontal ? inspectorPrefWidth : inspectorPrefHeight;
+    const splitAxisSize = isHorizontal ? splitBox.width : splitBox.height;
+    const minPaneSize = isHorizontal ? 135 : 95;
+    const minOtherVisible = isHorizontal ? 120 : 95;
+    const maxPaneSize = splitAxisSize > 0
+        ? Math.max(1, splitAxisSize - Math.min(minOtherVisible, Math.floor(splitAxisSize * 0.35)))
+        : Infinity;
+    const effectiveMinSize = Math.min(minPaneSize, maxPaneSize);
+    const chatSplitSize = capOverlapPaneHolder(activeChatPref, maxPaneSize);
+    const inspectorSplitSize = capOverlapPaneHolder(activeInspectorPref, maxPaneSize);
     const splitSideProps = isHorizontal
         ? {
-            left: { size: chatPrefSize, minSize: 220 },
-            right: { size: inspectorPrefSize, minSize: 220 },
+            left: { size: chatSplitSize, minSize: effectiveMinSize },
+            right: { size: inspectorSplitSize, minSize: effectiveMinSize },
         }
         : {
-            top: { size: chatPrefSize, minSize: 180 },
-            bottom: { size: inspectorPrefSize, minSize: 180 },
+            top: { size: chatSplitSize, minSize: effectiveMinSize },
+            bottom: { size: inspectorSplitSize, minSize: effectiveMinSize },
         };
 
     return (
         <ThreeStage mode={mode.get()}
                     bezel={bezel.get()}
+                    fov={fovDeg.get()}
+                    positionSkew={positionSkew.get()}
                     parallaxStrength={parallaxStrength.get()}
                     lightIntensityScale={lightIntensity.get()}
                     maxLeanAngle={(maxLeanDeg.get() * Math.PI) / 180}
+                    stageSurface={stageSurface}
                     containerDefaults={stageContainerDefaults}
                     scrollable={tab.get() === 'existing'}
                     style={{ width: '100%', height: '100%' }}>
@@ -188,71 +246,88 @@ const DemoApp = reactive(function DemoApp() {
             </c.FlexRow>
 
             {tab.get() === 'showcase' ? (
-                <c.SplitPane {...splitSideProps}
-                             threeSurface={paneBackdrop}
-                             style={{ flex: '1 1 0', minHeight: 0 }}>
-                    <div className="chat-pane">
-                        <div className="chat-header">
-                            Textured Chat (c.Scroller, scrollBars="stumpy") — click either pane to swap focus
+                <div ref={splitWrapRef} style={{ flex: '1 1 0', minHeight: 0, display: 'flex' }}>
+                    <c.SplitPane {...splitSideProps}
+                                 threeSurface={paneBackdrop}
+                                 style={{ flex: '1 1 0', minHeight: 0 }}>
+                        <div className="chat-pane">
+                            <div className="chat-header">
+                                Textured Chat (c.Scroller, scrollBars="stumpy") — click either pane to swap focus
+                            </div>
+                            <c.Scroller scrollBars="stumpy" threeSurface={chatSurface} style={{ flex: '1 1 0' }}>
+                                <div className="chat-messages">
+                                    {messages.get().map(msg => (
+                                        <div key={msg.id} className={msg.self ? 'chat-bubble self' : 'chat-bubble'}>
+                                            <div className="chat-author">{msg.author}</div>
+                                            <div>{msg.text}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </c.Scroller>
+                            <c.FlexRow className="chat-composer" gap={8}>
+                                <e.TextBox label="Message" labelPlacement="none" value={draft}
+                                           placeholder="Type a message and press Enter..."
+                                           style={{ flex: '1 1 auto' }}
+                                           htmlInput={{
+                                               autoComplete: 'off',
+                                               onKeyDown: ev => {
+                                                   if (ev.key === 'Enter') {
+                                                       sendMessage();
+                                                   }
+                                               },
+                                           }}/>
+                                <m.Button primary onClick={sendMessage}>Send</m.Button>
+                            </c.FlexRow>
                         </div>
-                        <c.Scroller scrollBars="stumpy" threeSurface={chatSurface} style={{ flex: '1 1 0' }}>
-                            <div className="chat-messages">
-                                {messages.get().map(msg => (
-                                    <div key={msg.id} className={msg.self ? 'chat-bubble self' : 'chat-bubble'}>
-                                        <div className="chat-author">{msg.author}</div>
-                                        <div>{msg.text}</div>
-                                    </div>
-                                ))}
+
+                        <c.Scroller scrollBars="stumpy" threeSurface={false} style={{ flex: '1 1 0' }}>
+                            <div className="controls-scroll">
+                                <c.GroupBox title="Chat Wall Material" threeSurface={false}>
+                                    <e.SegmentedControl label="Texture" labelPlacement="top" value={bumpKind}
+                                                        options={TEXTURE_KINDS}/>
+                                    <e.Slider label="Texture seed" value={textureSeed} min={1} max={24} step={1}/>
+                                    <e.Slider label="Bump relief" value={bumpScale} min={0} max={2} step={0.05}/>
+                                    <e.Slider label="Roughness" value={roughness} min={0.12} max={0.95} step={0.02}/>
+                                    <e.Slider label="Metalness" value={metalness} min={0} max={0.8} step={0.02}/>
+                                    <e.Switch label="Scroll-synced texture" labelAfter value={scrollSync}/>
+                                </c.GroupBox>
+
+                                <c.GroupBox title="Lighting, Camera & Parallax" threeSurface={false}>
+                                    <e.Slider label="Field of view" value={fovDeg}
+                                              min={10} max={75} step={1} unit="°"/>
+                                    <e.Slider label="Position skew" value={positionSkew} min={0} max={1} step={0.05}/>
+                                    <e.Slider label="Parallax (px)" value={parallaxStrength}
+                                              min={0} max={160} step={4}/>
+                                    <e.Slider label="Lamp intensity" value={lightIntensity}
+                                              min={0.2} max={2.5} step={0.05}/>
+                                    <e.Switch label="Outer 3D bezel" labelAfter value={bezel}/>
+                                    <e.Switch label="Chat container lights" labelAfter value={containerLights}/>
+                                </c.GroupBox>
+
+                                <c.GroupBox title="Half-Covered SplitPane Lean" threeSurface={false}>
+                                    <e.Slider label="Max lean (°)" value={maxLeanDeg} min={15} max={75} step={1}/>
+                                    <e.NumberBox label="Chat size (px)" value={activeChatPref}
+                                                 min={minPaneSize} max={1400} step={40}/>
+                                    <e.NumberBox label="Inspector (px)" value={activeInspectorPref}
+                                                 min={minPaneSize} max={1200} step={40}/>
+                                </c.GroupBox>
                             </div>
                         </c.Scroller>
-                        <c.FlexRow className="chat-composer" gap={8}>
-                            <e.TextBox label="Message" labelPlacement="none" value={draft}
-                                       placeholder="Type a message and press Enter..."
-                                       style={{ flex: '1 1 auto' }}
-                                       htmlInput={{
-                                           onKeyDown: ev => {
-                                               if (ev.key === 'Enter') {
-                                                   sendMessage();
-                                               }
-                                           },
-                                       }}/>
-                            <m.Button primary onClick={sendMessage}>Send</m.Button>
-                        </c.FlexRow>
-                    </div>
-
-                    <c.Scroller scrollBars="stumpy" threeSurface={false} style={{ flex: '1 1 0' }}>
-                        <div className="controls-scroll">
-                            <c.GroupBox title="Chat Wall Material" threeSurface={false}>
-                                <e.SegmentedControl label="Texture" labelPlacement="top" value={bumpKind}
-                                                    options={TEXTURE_KINDS}/>
-                                <e.Slider label="Bump relief" value={bumpScale} min={0} max={2} step={0.05}/>
-                                <e.Slider label="Roughness" value={roughness} min={0.12} max={0.95} step={0.02}/>
-                                <e.Slider label="Metalness" value={metalness} min={0} max={0.8} step={0.02}/>
-                                <e.Switch label="Scroll-synced texture" labelAfter value={scrollSync}/>
-                            </c.GroupBox>
-
-                            <c.GroupBox title="Lighting & Parallax" threeSurface={false}>
-                                <e.Slider label="Parallax (px)" value={parallaxStrength}
-                                          min={0} max={70} step={1}/>
-                                <e.Slider label="Lamp intensity" value={lightIntensity}
-                                          min={0.2} max={2.5} step={0.05}/>
-                                <e.Switch label="Outer 3D bezel" labelAfter value={bezel}/>
-                                <e.Switch label="Chat container lights" labelAfter value={containerLights}/>
-                            </c.GroupBox>
-
-                            <c.GroupBox title="Half-Covered SplitPane Lean" threeSurface={false}>
-                                <e.Slider label="Max lean (°)" value={maxLeanDeg} min={15} max={75} step={1}/>
-                                <e.NumberBox label="Chat size (px)" value={chatPrefSize}
-                                             min={220} max={1400} step={40}/>
-                                <e.NumberBox label="Inspector (px)" value={inspectorPrefSize}
-                                             min={220} max={1200} step={40}/>
-                            </c.GroupBox>
-                        </div>
-                    </c.Scroller>
-                </c.SplitPane>
+                    </c.SplitPane>
+                </div>
             ) : (
                 <div className="existing-demo-wrap">
                     <c.FlexCol gap={24}>
+                        <c.GroupBox title="3D Stage & Widget Textures" threeSurface={false}>
+                            <e.SegmentedControl label="Page wall" labelPlacement="left" value={stageTexture}
+                                                options={TEXTURE_KINDS}/>
+                            <e.SegmentedControl label="Scrollers" labelPlacement="left" value={bumpKind}
+                                                options={TEXTURE_KINDS}/>
+                            <e.Slider label="Texture seed" value={textureSeed} min={1} max={24} step={1}/>
+                            <e.Slider label="Field of view" value={fovDeg} min={10} max={75} step={1} unit="°"/>
+                            <e.Slider label="Position skew" value={positionSkew} min={0} max={1} step={0.05}/>
+                            <e.Switch label="Textured ListBox backgrounds" labelAfter value={texturedListBoxes}/>
+                        </c.GroupBox>
                         <LayoutDemo/>
                         <OverlaysDemo/>
                         <ListsDemo/>
@@ -268,3 +343,15 @@ createRoot(document.getElementById('app')!).render(
         <DemoApp/>
     </MessageBoxProvider>,
 );
+
+/** Caps a SplitPane preferred-size holder at `maxSize` so the opposing pane always retains an
+ *  uncovered strip and never collapses to 0 visible pixels. */
+function capOverlapPaneHolder(base: Holder<number>, maxSize: number): Holder<number> {
+    if (!Number.isFinite(maxSize)) {
+        return base;
+    }
+    return {
+        get: () => Math.min(base.get(), maxSize),
+        set: (value: number) => base.set(Math.min(value, maxSize)),
+    };
+}

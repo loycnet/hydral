@@ -11,10 +11,13 @@ html, body, #app {
 }
 
 .demo-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   padding: 8px 14px;
   border-bottom: 1px solid var(--h-line);
-  background: color-mix(in srgb, var(--h-field) 72%, transparent);
-  backdrop-filter: blur(6px);
+  background: color-mix(in srgb, var(--h-field) 82%, transparent);
+  backdrop-filter: blur(8px);
   flex-shrink: 0;
 }
 

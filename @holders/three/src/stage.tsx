@@ -3,6 +3,7 @@ import {
     type CSSProperties, type ReactNode,
 } from 'react';
 
+import { installThreeDefaultsOnce } from './defaults.js';
 import {
     LIGHTING_PRESETS, type EdgeLightSpec, type LightingMode, type SurfaceMaterialOptions,
 } from './materials.js';
@@ -14,6 +15,7 @@ export interface ThreeStageContainerDefaults {
     scroller?: SurfaceMaterialOptions | false;
     groupBox?: SurfaceMaterialOptions | false;
     splitPane?: SurfaceMaterialOptions | false;
+    listBox?: SurfaceMaterialOptions | false;
 }
 
 /** Shared context provided by `<ThreeStage>` to `ThreeSurface`, `SplitPane`, `Scroller`, and
@@ -37,9 +39,15 @@ export interface ThreeStageProps {
     /** Room lighting mood: `'light'` or `'dark'`. Switches lighting and text CSS variables while
      *  keeping the same neutral PBR surface albedo. */
     mode?: LightingMode;
-    /** Camera distance / CSS `perspective` in pixels (default 1100). */
+    /** Vertical field of view in degrees (default `40` when `perspective` is not set). */
+    fov?: number;
+    /** Explicit camera distance / CSS `perspective` in pixels (used when `fov` is omitted). */
     perspective?: number;
-    /** Maximum mouse-driven camera parallax offset in pixels (default 34; 0 disables parallax). */
+    /** How strongly a SplitPane's perspective vanishing point shifts toward the stage center (`0`
+     *  = widget-centered, independent of page position; `1` = full page-position skew; default
+     *  `0.45`). */
+    positionSkew?: number;
+    /** Maximum mouse-driven camera parallax offset in pixels (default 60; 0 disables parallax). */
     parallaxStrength?: number;
     /** Whether to draw the 3D metallic outer bezel frame on Layer 3 (default true). */
     bezel?: boolean;
@@ -74,14 +82,17 @@ const DEFAULT_CONTAINER_DEFAULTS: ThreeStageContainerDefaults = {
         bumpKind: 'grain', bumpScale: 0.5, roughness: 0.46, metalness: 0.06,
         zOffset: -26, lights: false,
     },
+    listBox: false,
 };
 
 /** Hosts the 3-layer S5 stack: Layer 1 back WebGL canvas (bump-mapped PBR surfaces + lights),
  *  Layer 2 HTML/CSS 3D widgets, and Layer 3 transparent front WebGL canvas (outer 3D bezel +
  *  visibly mounted sconce lamps). */
 export function ThreeStage(p: ThreeStageProps) {
+    installThreeDefaultsOnce();
     const config = pickStageConfig(p);
     const stageRef = useRef<HTMLDivElement>(null);
+    const htmlLayerRef = useRef<HTMLDivElement>(null);
     const backCanvasRef = useRef<HTMLCanvasElement>(null);
     const frontCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -92,7 +103,7 @@ export function ThreeStage(p: ThreeStageProps) {
         const backEl = backCanvasRef.current;
         const frontEl = frontCanvasRef.current;
         if (stageEl && backEl && frontEl) {
-            engine.mount(stageEl, backEl, frontEl);
+            engine.mount(stageEl, backEl, frontEl, htmlLayerRef.current ?? undefined);
             const observer = typeof ResizeObserver === 'undefined' ? undefined
                 : new ResizeObserver(() => engine.resize());
             observer?.observe(stageEl);
@@ -106,8 +117,9 @@ export function ThreeStage(p: ThreeStageProps) {
     useEffect(() => {
         engine.setConfig(config);
     }, [
-        engine, config.mode, config.perspective, config.parallaxStrength, config.bezel,
-        config.lights, config.lightIntensityScale, config.stageSurface, config.maxLeanAngle,
+        engine, config.mode, config.fov, config.perspective, config.positionSkew,
+        config.parallaxStrength, config.bezel, config.lights, config.lightIntensityScale,
+        config.stageSurface, config.maxLeanAngle,
     ]);
 
     const containerDefaults = useMemo<ThreeStageContainerDefaults>(
@@ -117,25 +129,29 @@ export function ThreeStage(p: ThreeStageProps) {
         () => ({ engine, containerDefaults }), [engine, containerDefaults]);
 
     const preset = LIGHTING_PRESETS[config.mode];
+    const inset = config.bezel ? 10 : 0;
     const rootStyle: CSSProperties = {
         position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        padding: inset,
         overflow: 'hidden',
         boxSizing: 'border-box',
         color: preset.cssVars['--h-text'],
         ...preset.cssVars as CSSProperties,
         ...p.style,
     };
-    const padding = config.bezel ? 10 : 0;
     const htmlLayerStyle: CSSProperties = {
         position: 'relative',
         zIndex: 1,
+        flex: '1 1 auto',
+        minHeight: 0,
         width: '100%',
-        height: '100%',
-        padding,
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: 'transparent',
+        textShadow: 'var(--h-three-text-shadow)',
         overflow: p.scrollable ? 'auto' : 'hidden',
     };
 
@@ -158,7 +174,7 @@ export function ThreeStage(p: ThreeStageProps) {
                 <canvas ref={backCanvasRef} className="h-three-back" aria-hidden
                         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 0,
                                  pointerEvents: 'none' }}/>
-                <div className="h-three-html" style={htmlLayerStyle}>
+                <div ref={htmlLayerRef} className="h-three-html" style={htmlLayerStyle}>
                     {p.children}
                 </div>
                 <canvas ref={frontCanvasRef} className="h-three-front" aria-hidden
@@ -177,7 +193,9 @@ export function useThreeStage(): ThreeStageContextValue | undefined {
 function pickStageConfig(p: ThreeStageProps): StageEngineConfig {
     return resolveStageConfig({
         mode: p.mode,
+        fov: p.fov,
         perspective: p.perspective,
+        positionSkew: p.positionSkew,
         parallaxStrength: p.parallaxStrength,
         bezel: p.bezel,
         lights: p.lights,

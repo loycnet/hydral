@@ -115,6 +115,8 @@ const SplitPaneDemo = reactive(function SplitPaneDemo() {
                     <Panel color="#fce7f3">
                         Chat
                         <e.TextBox label="Message" labelPlacement="top" value={message}
+                                   tooltip="Hover or focus this InfoTip while this pane is tilted and covered"
+                                   htmlInput={{ autoComplete: 'off' }}
                                    style={{ alignSelf: 'stretch', margin: '0 12px' }}/>
                     </Panel>
                     <Panel color="#ede9fe">Sidebar</Panel>

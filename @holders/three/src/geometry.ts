@@ -4,8 +4,15 @@ import * as THREE from 'three';
 /** Default maximum tilt angle (65 degrees in radians) for a covered SplitPane pane. */
 export const DEFAULT_MAX_LEAN_ANGLE = (65 * Math.PI) / 180;
 
-/** Default camera distance (CSS `perspective`) in pixels. */
+/** Default vertical field of view in degrees. */
+export const DEFAULT_FOV_DEG = 40;
+
+/** Default camera distance (CSS `perspective`) in pixels when stage height is not yet known. */
 export const DEFAULT_PERSPECTIVE = 1100;
+
+/** Default position-based perspective skew in `0..1` (0 = widget-centered perspective independent
+ *  of page location; 1 = full stage-center vanishing point). */
+export const DEFAULT_POSITION_SKEW = 0.45;
 
 /** Un-transformed layout rectangle of an HTML element relative to its ThreeStage viewport. */
 export interface LayoutRect {
@@ -151,6 +158,66 @@ export function getPaneThreeRotation(horizontal: boolean, paneIndex: PaneIndex,
     }
     // Three.js +Y points up (opposite CSS), so X-axis rotation signs invert relative to CSS.
     return { x: paneIndex === 1 ? -angleRad : angleRad, y: 0 };
+}
+
+/** Converts a vertical field of view (in degrees) and stage height (in CSS pixels) into the
+ *  matching CSS `perspective` / Three.js camera distance `D = height / (2 * tan(fov / 2))`. */
+export function computePerspectiveFromFov(height: number, fovDeg: number): number {
+    const safeHeight = Math.max(1, height);
+    const safeFov = clamp(fovDeg, 5, 120);
+    const halfRad = (safeFov * Math.PI) / 360;
+    return safeHeight / (2 * Math.tan(halfRad));
+}
+
+/** Computes a pane's effective vanishing point `(x, y)` in stage CSS coordinates, blending between
+ *  the split container's own center (`positionSkew = 0`, location-independent) and the stage
+ *  center (`positionSkew = 1`, full page-position skew), then adding mouse parallax `(cameraX,
+ *  -cameraY)`. */
+export function computePaneVanishingPoint(
+    splitRect: LayoutRect,
+    stageWidth: number,
+    stageHeight: number,
+    cameraX: number,
+    cameraY: number,
+    positionSkew: number,
+): { x: number; y: number } {
+    const t = clamp(positionSkew, 0, 1);
+    const splitCenterX = splitRect.x + splitRect.width / 2;
+    const splitCenterY = splitRect.y + splitRect.height / 2;
+    return {
+        x: splitCenterX + (stageWidth / 2 - splitCenterX) * t + cameraX,
+        y: splitCenterY + (stageHeight / 2 - splitCenterY) * t - cameraY,
+    };
+}
+
+/** Builds a 3D linear Z-shear matrix so a plane rendered by the stage camera at `(cameraX,
+ *  cameraY, perspective)` projects identically to a local camera centered at `(vanishX, vanishY)`
+ *  in stage CSS pixels. At `z = 0` this matrix is the identity; when `vanish` equals the stage
+ *  eye, it is also the identity. */
+export function buildVanishingShearMatrix(
+    vanishX: number,
+    vanishY: number,
+    stageWidth: number,
+    stageHeight: number,
+    cameraX: number,
+    cameraY: number,
+    perspective: number,
+    target?: THREE.Matrix4,
+): THREE.Matrix4 {
+    const out = target ?? new THREE.Matrix4();
+    const d = Math.max(1, perspective);
+    const vanishWorldX = vanishX - stageWidth / 2;
+    const vanishWorldY = stageHeight / 2 - vanishY;
+    const shearX = (cameraX - vanishWorldX) / d;
+    const shearY = (cameraY - vanishWorldY) / d;
+    // Row-major entries: X' = X + shearX * Z, Y' = Y + shearY * Z, Z' = Z.
+    out.set(
+        1, 0, shearX, 0,
+        0, 1, shearY, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1,
+    );
+    return out;
 }
 
 /** Computes off-axis perspective frustum bounds for a Three.js camera at `(cameraX, cameraY,

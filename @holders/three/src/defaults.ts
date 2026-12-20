@@ -16,6 +16,15 @@ export const threeDefaultSheet: StyleSheet = {
     'GroupBox.h-three-surface': {
         backgroundColor: 'transparent',
     },
+    'ListBox.h-three-surface > control > frame': {
+        backgroundColor: 'transparent',
+    },
+    'Field > label, GroupBox > title': {
+        color: 'var(--h-text, #1f2328)',
+    },
+    'Button, SegmentedControl option, ListBox option:selected, InfoTip bubble, Popup, Modal': {
+        textShadow: 'none',
+    },
 };
 
 let installed = false;

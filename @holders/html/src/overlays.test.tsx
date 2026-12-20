@@ -166,6 +166,61 @@ describe('T34 HTML popups, menus and modals', () => {
             .toEqual([1, 1, 1]);
         expect(screen.getByRole('dialog')).toBe(dialog);
     });
+
+    test('InfoTip uses the Popover API when available and repositions on ancestor scroll', () => {
+        const prototype = HTMLElement.prototype as Partial<HTMLElement>;
+        const show = vi.fn(), hide = vi.fn();
+        Object.assign(prototype, { showPopover: show, hidePopover: hide });
+        try {
+            let iconTop = 120;
+            render(<div data-testid="scroller"><m.InfoTip>Helpful note</m.InfoTip></div>);
+            const icon = screen.getByRole('img', { name: 'More information' });
+            vi.spyOn(icon, 'getBoundingClientRect').mockImplementation(() => new DOMRect(40, iconTop, 16, 16));
+
+            fireEvent.focus(icon);
+            // jsdom lacks the Popover API's :popover-open pseudo-class, so query by text
+            // (matching the Popup Popover API test above) and verify its tooltip role & placement.
+            const bubble = screen.getByText('Helpful note');
+            expect([bubble.getAttribute('role'), bubble.getAttribute('popover'), show.mock.calls.length])
+                .toEqual(['tooltip', 'manual', 1]);
+            expect([bubble.style.left, bubble.style.top]).toEqual(['40px', '140px']);
+
+            // Scrolling an ancestor or resizing the window updates the bubble's viewport position
+            iconTop = 65;
+            fireEvent.scroll(screen.getByTestId('scroller'));
+            expect(bubble.style.top).toBe('85px');
+
+            iconTop = 90;
+            fireEvent(window, new Event('resize'));
+            expect(bubble.style.top).toBe('110px');
+
+            fireEvent.blur(icon);
+            expect(screen.queryByText('Helpful note')).toBeNull();
+            expect(hide).toHaveBeenCalledTimes(1);
+
+            // Escape inside a Popover-enabled Popup closes only the InfoTip, and unmount hides it
+            cleanup();
+            const popupOpen = holdValue(true);
+            const { unmount } = render(
+                <c.Popup open={popupOpen}><m.InfoTip>Inner note</m.InfoTip></c.Popup>,
+            );
+            const innerIcon = screen.getByRole('img', { name: 'More information', hidden: true });
+            fireEvent.focus(innerIcon);
+            expect(screen.getByText('Inner note')).toBeTruthy();
+            fireEvent.keyDown(innerIcon, { key: 'Escape' });
+            expect(screen.queryByText('Inner note')).toBeNull();
+            expect(popupOpen.get()).toBe(true);
+
+            fireEvent.mouseEnter(innerIcon);
+            expect(screen.getByText('Inner note')).toBeTruthy();
+            const hidesBeforeUnmount = hide.mock.calls.length;
+            unmount();
+            expect(hide.mock.calls.length).toBeGreaterThan(hidesBeforeUnmount);
+        } finally {
+            delete prototype.showPopover;
+            delete prototype.hidePopover;
+        }
+    });
 });
 
 function PopupAt(p: { anchor: PopupAnchor; children: ReactNode }) {

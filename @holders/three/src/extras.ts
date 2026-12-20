@@ -36,4 +36,8 @@ declare module '@holders/core/react' {
         /** Opt-in lit WebGL backdrop + mounted edge lights for a Div. */
         threeSurface?: SurfaceMaterialOptions | false;
     }
+    interface ListBoxExtras {
+        /** Opt-in lit WebGL backdrop + optional scroll-synced texture for a ListBox. */
+        threeSurface?: SurfaceMaterialOptions | false;
+    }
 }

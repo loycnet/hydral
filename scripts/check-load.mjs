@@ -27,9 +27,10 @@ const expectedExports = {
     ],
     '@holders/three': [
         'threeHead', 'ThreeStage', 'ThreeSurface', 'useThreeSurface', 'useThreeStage',
-        'SplitPane', 'Scroller', 'GroupBox', 'StageEngine',
+        'SplitPane', 'Scroller', 'GroupBox', 'ListBox', 'StageEngine',
         'computeHalfCoveredTilt', 'computeClipInset', 'computeOffAxisFrustum',
-        'getProceduralNormalTexture', 'createSurfaceMaterial', 'LIGHTING_PRESETS',
+        'getProceduralNormalTexture', 'getProceduralColorTexture', 'createSurfaceMaterial',
+        'LIGHTING_PRESETS',
     ],
 };
 // Lists, searchable selects, combo boxes and multiple choices

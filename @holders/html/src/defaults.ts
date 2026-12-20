@@ -155,7 +155,8 @@ export const defaultSheet: StyleSheet = {
         display: 'inline-flex', color: muted,
         '& icon': { display: 'inline-flex', cursor: 'help', borderRadius: 8, extends: [focusRing] },
         '& bubble': {
-            position: 'fixed', zIndex: 1000, maxWidth: 320, padding: '6px 8px', borderRadius: 4,
+            position: 'fixed', inset: 'auto', margin: 0, border: 'none', zIndex: 1000, maxWidth: 320,
+            padding: '6px 8px', borderRadius: 4,
             backgroundColor: '#24292f', color: '#ffffff', fontSize: '0.85em', lineHeight: 1.4,
             boxShadow: '0 2px 8px rgb(0 0 0 / 0.25)',
         },

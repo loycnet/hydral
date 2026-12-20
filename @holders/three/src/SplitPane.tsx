@@ -104,7 +104,7 @@ function SplitPaneSlot(props: SplitPaneSlotProps) {
         [parentChain, paneId]);
 
     const focusedSize = overlap ? overlap.sizes[split.focused] : 0;
-    const coveredSize = overlap ? overlap.sizes[index] : 0;
+    const coveredSize = overlap ? overlap.sizes[1 - split.focused] : 0;
     const hasOverlapConfig = Boolean(overlap);
 
     useLayoutEffect(() => {

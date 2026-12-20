@@ -3,20 +3,29 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
 import {
-    buildScreenClipPlanes, computeClipEdgeFade, computeClipInset, computeHalfCoveredTilt,
-    computeOffAxisFrustum, computeParallaxTarget, dampValue, DEFAULT_MAX_LEAN_ANGLE,
-    DEFAULT_PERSPECTIVE, formatPaneClipPath, getPaneCssTransform, getPaneThreeRotation,
-    intersectLayoutRects, measureLayoutRectInStage, measureSurfaceRectInStage, type LayoutRect,
+    buildScreenClipPlanes, buildVanishingShearMatrix, computeClipEdgeFade, computeClipInset,
+    computeHalfCoveredTilt, computeOffAxisFrustum, computePaneVanishingPoint, computeParallaxTarget,
+    computePerspectiveFromFov, dampValue, DEFAULT_FOV_DEG, DEFAULT_MAX_LEAN_ANGLE,
+    DEFAULT_PERSPECTIVE, DEFAULT_POSITION_SKEW, formatPaneClipPath, getPaneCssTransform,
+    getPaneThreeRotation, intersectLayoutRects, measureLayoutRectInStage, measureSurfaceRectInStage,
+    type LayoutRect,
 } from './geometry.js';
 import {
-    createSurfaceMaterial, DEFAULT_STAGE_LIGHTS, LIGHTING_PRESETS, resolveContainerLights,
-    updateSurfaceMaterial, type EdgeLightSpec, type LightingMode, type SurfaceMaterialOptions,
+    createSurfaceMaterial, DEFAULT_STAGE_LIGHTS, disposeSurfaceMaterial, getDefaultTileSizePx,
+    LIGHTING_PRESETS, resolveContainerLights, updateSurfaceMaterial, type EdgeLightSpec,
+    type LightingMode, type SurfaceMaterialOptions,
 } from './materials.js';
 
 /** Live configuration of a `StageEngine` instance. */
 export interface StageEngineConfig {
     mode: LightingMode;
+    /** Vertical field of view in degrees (overrides `perspective` when set; default 40°). */
+    fov?: number;
+    /** Explicit camera distance / CSS `perspective` in pixels (used when `fov` is undefined). */
     perspective: number;
+    /** How strongly a SplitPane's perspective vanishing point shifts toward the stage center (`0`
+     *  = widget-centered, location-independent; `1` = full page-position skew; default `0.45`). */
+    positionSkew: number;
     parallaxStrength: number;
     bezel: boolean;
     bezelThickness: number;
@@ -72,6 +81,8 @@ interface PaneRecord {
     hingeY: number;
     rotX: number;
     rotY: number;
+    vanishX: number;
+    vanishY: number;
     splitRect: LayoutRect;
 }
 
@@ -95,12 +106,15 @@ interface SurfaceRecord {
 const LIGHT_DECAY = 0.5;
 const LIGHT_DISTANCE_SCALE = Math.sqrt(180);
 const BEZEL_Z_CAP = 22;
-const DEFAULT_CONTAINER_LIGHT_Z = 22;
-const DEFAULT_CONTAINER_LIGHT_INTENSITY = 0.58;
+const DEFAULT_CONTAINER_LIGHT_Z = 55;
+const DEFAULT_CONTAINER_LIGHT_INTENSITY = 0.85;
 const FOCUSED_PANE_Z_BOOST = 1.5;
+/** Overlap distance over which focused surfaces gain, or covered surfaces lose, the Z boost. */
+const FOCUSED_BOOST_RAMP_PX = 24;
 const NESTED_SURFACE_Z_STEP = 0.12;
 const STAGE_BACKDROP_Z = -56;
-const TUBE_TILT_RAD = 0.52;
+const STAGE_SCROLL_PARALLAX = 0.6;
+const TUBE_TILT_RAD = 0.36;
 const MIN_AUTO_LIGHT_WIDTH = 260;
 const MIN_AUTO_LIGHT_HEIGHT = 140;
 
@@ -109,10 +123,13 @@ let rectAreaUniformsInitialized = false;
 
 /** Resolves partial stage options with `StageEngine`'s defaults in one place. */
 export function resolveStageConfig(partial?: Partial<StageEngineConfig>): StageEngineConfig {
+    const hasExplicitPerspective = partial?.perspective !== undefined && partial.fov === undefined;
     return {
         mode: partial?.mode ?? 'dark',
+        fov: hasExplicitPerspective ? undefined : (partial?.fov ?? DEFAULT_FOV_DEG),
         perspective: partial?.perspective ?? DEFAULT_PERSPECTIVE,
-        parallaxStrength: partial?.parallaxStrength ?? 34,
+        positionSkew: partial?.positionSkew ?? DEFAULT_POSITION_SKEW,
+        parallaxStrength: partial?.parallaxStrength ?? 60,
         bezel: partial?.bezel ?? true,
         bezelThickness: partial?.bezelThickness ?? 10,
         bezelDepth: partial?.bezelDepth ?? 20,
@@ -130,6 +147,7 @@ export function resolveStageConfig(partial?: Partial<StageEngineConfig>): StageE
 export class StageEngine {
     private config: StageEngineConfig;
     private stageElement: HTMLElement | undefined;
+    private scrollElement: HTMLElement | undefined;
     private backRenderer: THREE.WebGLRenderer | undefined;
     private frontRenderer: THREE.WebGLRenderer | undefined;
     private readonly backScene = new THREE.Scene();
@@ -168,6 +186,7 @@ export class StageEngine {
     private readonly tempComposed = new THREE.Matrix4();
     private readonly tempPaneMat = new THREE.Matrix4();
     private readonly tempRotMat = new THREE.Matrix4();
+    private readonly tempShearMat = new THREE.Matrix4();
     private readonly tempEuler = new THREE.Euler();
 
     constructor(initial?: Partial<StageEngineConfig>) {
@@ -185,9 +204,11 @@ export class StageEngine {
     }
 
     /** Attaches the DOM container and Layer 1 / Layer 3 canvases and starts the animation loop. */
-    mount(stageElement: HTMLElement, backCanvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement): void {
+    mount(stageElement: HTMLElement, backCanvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement,
+          scrollElement?: HTMLElement): void {
         this.disposed = false;
         this.stageElement = stageElement;
+        this.scrollElement = scrollElement;
         this.ensureSceneResources();
         this.applyConfig();
         this.backRenderer?.dispose();
@@ -214,6 +235,7 @@ export class StageEngine {
         this.backRenderer = undefined;
         this.frontRenderer = undefined;
         this.stageElement = undefined;
+        this.scrollElement = undefined;
         this.disposeSceneResources();
     }
 
@@ -267,6 +289,8 @@ export class StageEngine {
             hingeY: 0,
             rotX: 0,
             rotY: 0,
+            vanishX: 0,
+            vanishY: 0,
             splitRect: { x: 0, y: 0, width: 0, height: 0 },
         };
         this.panes.set(id, record);
@@ -342,7 +366,7 @@ export class StageEngine {
                 this.backScene.remove(record.backPivot);
                 this.frontScene.remove(record.frontPivot);
                 record.geometry.dispose();
-                record.material.dispose();
+                disposeSurfaceMaterial(record.material);
             },
         };
     }
@@ -385,7 +409,7 @@ export class StageEngine {
             this.backScene.remove(record.backPivot);
             this.frontScene.remove(record.frontPivot);
             record.geometry.dispose();
-            record.material.dispose();
+            disposeSurfaceMaterial(record.material);
         }
         this.surfaces.clear();
         this.panes.clear();
@@ -395,6 +419,7 @@ export class StageEngine {
     getDebugState(): {
         stageBackdropDepthWrite: boolean;
         stageBackdropDepthTest: boolean;
+        stageBackdropUvTop: number;
         surfaceCount: number;
         surfaceEntries: Array<{
             id: number;
@@ -404,12 +429,16 @@ export class StageEngine {
             scrollX: number;
             scrollY: number;
             visible: boolean;
+            frontVisible: boolean;
+            lightIntensity: number;
             pivotMatrix: THREE.Matrix4;
         }>;
     } {
+        const uv = this.stageBackdropGeo?.attributes.uv as THREE.BufferAttribute | undefined;
         return {
             stageBackdropDepthWrite: this.stageBackdropMat?.depthWrite ?? false,
             stageBackdropDepthTest: this.stageBackdropMat?.depthTest ?? false,
+            stageBackdropUvTop: uv ? uv.getY(0) : 0,
             surfaceCount: this.surfaces.size,
             surfaceEntries: [...this.surfaces.values()].map(s => ({
                 id: s.id,
@@ -419,6 +448,8 @@ export class StageEngine {
                 scrollX: s.scrollX,
                 scrollY: s.scrollY,
                 visible: s.backPivot.visible,
+                frontVisible: s.frontPivot.visible,
+                lightIntensity: s.lightRigs[0]?.light.intensity ?? 0,
                 pivotMatrix: s.backPivot.matrix.clone(),
             })),
         };
@@ -466,8 +497,10 @@ export class StageEngine {
         }
         this.stageBackdropGeo?.dispose();
         this.stageBackdropGeo = undefined;
-        this.stageBackdropMat?.dispose();
-        this.stageBackdropMat = undefined;
+        if (this.stageBackdropMat) {
+            disposeSurfaceMaterial(this.stageBackdropMat);
+            this.stageBackdropMat = undefined;
+        }
         for (const bar of this.bezelBars) {
             this.bezelGroup.remove(bar);
             bar.geometry.dispose();
@@ -502,6 +535,8 @@ export class StageEngine {
         this.ambientLight.intensity = preset.ambientIntensity;
         this.fillLight.color.set(preset.fillColor);
         this.fillLight.intensity = preset.fillIntensity;
+        this.fillLight.position.set(
+            preset.fillPosition[0], preset.fillPosition[1], preset.fillPosition[2]);
         this.bezelMat?.color.set(preset.bezelColor);
         this.bezelGroup.visible = this.config.bezel;
 
@@ -527,10 +562,17 @@ export class StageEngine {
         this.updateStageLights();
     }
 
+    private getEffectivePerspective(): number {
+        return this.config.fov !== undefined
+            ? computePerspectiveFromFov(this.height, this.config.fov)
+            : this.config.perspective;
+    }
+
     private updateCamera(): void {
+        const d = this.getEffectivePerspective();
         const frustum = computeOffAxisFrustum(
-            this.width, this.height, this.config.perspective, this.camX, this.camY, 10, 6000);
-        this.camera.position.set(this.camX, this.camY, this.config.perspective);
+            this.width, this.height, d, this.camX, this.camY, 10, Math.max(6000, d * 4));
+        this.camera.position.set(this.camX, this.camY, d);
         this.camera.rotation.set(0, 0, 0);
         this.camera.projectionMatrix.makePerspective(
             frustum.left, frustum.right, frustum.top, frustum.bottom, frustum.near, frustum.far);
@@ -541,15 +583,18 @@ export class StageEngine {
     private updateStageBackdrop(): void {
         if (this.stageBackdropMesh?.visible && this.stageBackdropGeo && this.config.stageSurface !== false) {
             const z = this.config.stageSurface.zOffset ?? STAGE_BACKDROP_Z;
-            const d = Math.max(1, this.config.perspective);
+            const d = Math.max(1, this.getEffectivePerspective());
             const margin = computeRecessedMargin(
                 this.width, this.height, z, d, this.config.parallaxStrength);
             const w = this.width + margin.x * 2;
             const h = this.height + margin.y * 2;
             this.stageBackdropMesh.position.set(0, 0, z);
             this.stageBackdropMesh.scale.set(w, h, 1);
-            const tile = this.config.stageSurface.tileSizePx ?? 192;
-            updatePlaneUvs(this.stageBackdropGeo, this.width, this.height, 0, 0, tile, margin.x, margin.y);
+            const tile = this.config.stageSurface.tileSizePx ?? getDefaultTileSizePx(this.config.stageSurface.bumpKind);
+            const scrollX = (this.scrollElement?.scrollLeft ?? 0) * STAGE_SCROLL_PARALLAX;
+            const scrollY = (this.scrollElement?.scrollTop ?? 0) * STAGE_SCROLL_PARALLAX;
+            updatePlaneUvs(
+                this.stageBackdropGeo, this.width, this.height, scrollX, scrollY, tile, margin.x, margin.y);
         }
     }
 
@@ -595,23 +640,31 @@ export class StageEngine {
             return;
         }
         const { reg } = record;
+        const d = this.getEffectivePerspective();
         const splitRect = measureLayoutRectInStage(reg.splitElement, stageEl);
         record.splitRect = splitRect;
 
-        // Apply stage-matched perspective directly on SplitPane so intermediate overflow:hidden
-        // ancestors cannot break CSS 3D projection.
+        const restVanish = computePaneVanishingPoint(
+            splitRect, this.width, this.height, 0, 0, this.config.positionSkew);
+        const liveVanish = computePaneVanishingPoint(
+            splitRect, this.width, this.height, this.camX, this.camY, this.config.positionSkew);
+        record.vanishX = liveVanish.x;
+        record.vanishY = liveVanish.y;
+
+        // Apply perspective directly on SplitPane so intermediate overflow:hidden ancestors cannot
+        // break CSS 3D projection, blended by positionSkew between local and stage center.
         if (!styledSplits || !styledSplits.has(reg.splitElement)) {
             styledSplits?.add(reg.splitElement);
-            const originX = this.width / 2 + this.camX - splitRect.x;
-            const originY = this.height / 2 - this.camY - splitRect.y;
-            reg.splitElement.style.perspective = `${this.config.perspective}px`;
+            const originX = liveVanish.x - splitRect.x;
+            const originY = liveVanish.y - splitRect.y;
+            reg.splitElement.style.perspective = `${Math.round(d)}px`;
             reg.splitElement.style.perspectiveOrigin = `${originX.toFixed(2)}px ${originY.toFixed(2)}px`;
         }
 
         const boundaryCss = reg.horizontal
             ? splitRect.x + (reg.paneIndex === 1 ? reg.focusedSize : reg.containerSize - reg.focusedSize)
             : splitRect.y + (reg.paneIndex === 1 ? reg.focusedSize : reg.containerSize - reg.focusedSize);
-        const boundaryOffsetFromCenter = boundaryCss - (reg.horizontal ? this.width / 2 : this.height / 2);
+        const boundaryOffsetFromVanish = boundaryCss - (reg.horizontal ? restVanish.x : restVanish.y);
 
         const targetAngle = reg.overlapping && reg.isCovered
             ? computeHalfCoveredTilt({
@@ -619,8 +672,8 @@ export class StageEngine {
                 focusedSize: reg.focusedSize,
                 coveredSize: reg.coveredSize,
                 coveredPane: reg.paneIndex,
-                boundaryOffsetFromCenter,
-                perspective: this.config.perspective,
+                boundaryOffsetFromCenter: boundaryOffsetFromVanish,
+                perspective: d,
                 maxLeanAngle: reg.maxLeanAngle ?? this.config.maxLeanAngle,
             })
             : 0;
@@ -650,9 +703,9 @@ export class StageEngine {
                 coveredSize: reg.coveredSize,
                 coveredPane: reg.paneIndex,
                 angleRad: record.currentAngle,
-                boundaryOffsetFromCenter,
+                boundaryOffsetFromCenter: boundaryOffsetFromVanish,
                 eyeOffsetCss,
-                perspective: this.config.perspective,
+                perspective: d,
             });
             reg.paneElement.style.clipPath = formatPaneClipPath(reg.horizontal, reg.paneIndex, inset) ?? '';
         } else {
@@ -694,30 +747,40 @@ export class StageEngine {
 
         for (const { record, depth: nestingDepth } of orderedSurfaces) {
             const rect = measureSurfaceRectInStage(record.element, stageEl);
-            let clipRect = computeAncestorClipRect(record.element, stageEl, stageRect);
-            let hasFocusedOverlap = false;
-            let hasCoveredOverlap = false;
-            let isInOverlapSplit = false;
+            const clips = computeAncestorClipRects(record.element, stageEl, this.scrollElement, stageRect);
+            let clipRect = clips.clipRect;
+            let innerClipRect = clips.innerClipRect;
+            let isInOverlapCapableSplit = false;
+            let focusedOverlapPx = 0;
+            let coveredOverlapPx = 0;
 
             for (const paneId of record.paneChain) {
                 const pane = this.panes.get(paneId);
-                if (pane && pane.reg.overlapping) {
-                    isInOverlapSplit = true;
-                    if (pane.reg.isCovered) {
-                        hasCoveredOverlap = true;
-                        clipRect = intersectLayoutRects(clipRect, getUncoveredPaneClipRect(pane));
-                    } else {
-                        hasFocusedOverlap = true;
+                if (pane) {
+                    isInOverlapCapableSplit = true;
+                    if (pane.reg.overlapping) {
+                        const overlapPx = Math.max(
+                            0, pane.reg.focusedSize + pane.reg.coveredSize - pane.reg.containerSize);
+                        if (pane.reg.isCovered) {
+                            coveredOverlapPx = Math.max(coveredOverlapPx, overlapPx);
+                            const uncovered = getUncoveredPaneClipRect(pane);
+                            clipRect = intersectLayoutRects(clipRect, uncovered);
+                            innerClipRect = innerClipRect
+                                ? intersectLayoutRects(innerClipRect, uncovered)
+                                : uncovered;
+                        } else {
+                            focusedOverlapPx = Math.max(focusedOverlapPx, overlapPx);
+                        }
                     }
                 }
             }
 
-            // Surfaces outside overlapping SplitPanes can recess behind z = 0 (oversized and
-            // self-clipped to `rect` so no edge gaps appear). Overlapping SplitPane surfaces stay
-            // flush at z >= 0 and clip only to `clipRect` so tilted corners are never clipped off
-            // and leaning never causes a depth/margin discontinuity.
+            // Surfaces outside overlap-capable SplitPanes can recess behind z = 0 (oversized and
+            // self-clipped to `rect` so no edge gaps appear). Surfaces inside an overlap-capable
+            // SplitPane stay flush at z >= 0 whether the panes currently overlap or fit side by
+            // side, so crossing the overlap boundary never causes a depth/zoom discontinuity.
             const rawZ = record.options.zOffset ?? 0;
-            const allowRecess = !isInOverlapSplit && rawZ < 0;
+            const allowRecess = !isInOverlapCapableSplit && rawZ < 0;
             const effectiveClip = allowRecess ? intersectLayoutRects(clipRect, rect) : clipRect;
             const meshVisible = rect.width > 0 && rect.height > 0
                 && effectiveClip.width > 0 && effectiveClip.height > 0
@@ -725,25 +788,55 @@ export class StageEngine {
                 && intersectLayoutRects(clipRect, rect).height > 0;
             const autoSmall = record.options.lights === 'auto'
                 && (rect.width < MIN_AUTO_LIGHT_WIDTH || rect.height < MIN_AUTO_LIGHT_HEIGHT);
-            // Fade container lights against the effective ancestor/overlap clip box so containers
-            // scrolled out of an ancestor (such as Tabs) turn off smoothly instead of lighting
-            // unrelated areas of the stage.
-            const edgeFade = autoSmall || record.lightRigs.length === 0 ? 0
-                : computeClipEdgeFade(rect, clipRect, 140);
+            const maxDistance = Math.max(200, Math.max(rect.width, rect.height) * 1.15);
+            // Fade container lights against inner clipping ancestors (like Tabs or covered
+            // SplitPanes) so hidden containers never light unrelated areas. Against the stage
+            // viewport itself, keep lights active across their physical attenuation reach so
+            // scrolling into a container on a small window brightens smoothly instead of popping.
+            let edgeFade = 0;
+            if (!autoSmall && record.lightRigs.length > 0) {
+                const innerFade = innerClipRect ? computeClipEdgeFade(rect, innerClipRect, 140) : 1;
+                let reach = 0;
+                for (const rig of record.lightRigs) {
+                    const dist = rig.spec.kind === 'tube' ? maxDistance : (rig.spec.distance ?? 480);
+                    reach = Math.max(reach, Math.min(dist, maxDistance));
+                }
+                const stageReachRect: LayoutRect = {
+                    x: stageRect.x - reach,
+                    y: stageRect.y - reach,
+                    width: stageRect.width + reach * 2,
+                    height: stageRect.height + reach * 2,
+                };
+                edgeFade = innerFade * computeClipEdgeFade(rect, stageReachRect, 140);
+            }
             const lightsActive = edgeFade > 0.005;
 
             record.mesh.visible = meshVisible;
-            record.backPivot.visible = meshVisible || lightsActive;
+            // Keep backPivot visible whenever lights are attached so Three.js never recompiles
+            // shaders on scroll when NUM_POINT_LIGHTS would otherwise change. Keep frontPivot
+            // gated by meshVisible so offscreen 3D lamp housings cannot project back across clip
+            // edges while PointLights still provide smooth offscreen illumination.
+            record.backPivot.visible = meshVisible || record.lightRigs.length > 0;
             record.frontPivot.visible = meshVisible && lightsActive;
-            if (!record.backPivot.visible) {
+            if (!meshVisible && !lightsActive) {
+                for (const rig of record.lightRigs) {
+                    rig.light.intensity = 0;
+                    if (rig.glowMaterial) {
+                        rig.glowMaterial.opacity = 0;
+                    }
+                }
                 continue;
             }
 
+            const d = this.getEffectivePerspective();
             buildScreenClipPlanes(
                 effectiveClip, this.width, this.height, this.camX, this.camY,
-                this.config.perspective, record.clipPlanes);
+                d, record.clipPlanes);
 
-            const focusedBoost = hasFocusedOverlap && !hasCoveredOverlap ? FOCUSED_PANE_Z_BOOST : 0;
+            // A covered inner pane suppresses an outer focused boost gradually as overlap grows.
+            const focusedBoost = FOCUSED_PANE_Z_BOOST
+                * Math.min(1, focusedOverlapPx / FOCUSED_BOOST_RAMP_PX)
+                * (1 - Math.min(1, coveredOverlapPx / FOCUSED_BOOST_RAMP_PX));
             const baseZ = allowRecess ? rawZ : Math.max(0, rawZ);
             const ancestorZ = findNearestAncestorZ(record.element, computedZ, stageEl);
             const desiredZ = baseZ + focusedBoost + nestingDepth * NESTED_SURFACE_Z_STEP;
@@ -752,7 +845,7 @@ export class StageEngine {
                 : desiredZ;
             computedZ.set(record.element, zOffset);
 
-            this.composePaneTransform(record.paneChain, this.tempComposed);
+            this.composePaneTransform(record.paneChain, d, this.tempComposed);
             record.backPivot.matrix.copy(this.tempComposed);
             record.backPivot.matrixWorldNeedsUpdate = true;
             record.frontPivot.matrix.copy(this.tempComposed);
@@ -760,7 +853,7 @@ export class StageEngine {
 
             const margin = allowRecess && zOffset < 0
                 ? computeRecessedMargin(this.width, this.height, zOffset,
-                                        Math.max(1, this.config.perspective), this.config.parallaxStrength)
+                                        Math.max(1, d), this.config.parallaxStrength)
                 : { x: 0, y: 0 };
             const cx = rect.x + rect.width / 2 - this.width / 2;
             const cy = this.height / 2 - (rect.y + rect.height / 2);
@@ -769,23 +862,23 @@ export class StageEngine {
             record.mesh.renderOrder = (focusedBoost > 0 ? 500 : 100) + nestingDepth * 10;
 
             const containerLightScale = lightScale * edgeFade;
-            const maxDistance = Math.max(200, Math.max(rect.width, rect.height) * 1.15);
             for (const rig of record.lightRigs) {
                 positionLightRig(
                     rig, rect, this.width, this.height, containerLightScale, false,
                     Math.max(0, zOffset), maxDistance);
             }
 
-            const tile = record.options.tileSizePx ?? 192;
+            const tile = record.options.tileSizePx ?? getDefaultTileSizePx(record.options.bumpKind);
             const sx = record.options.scrollSync ? record.scrollX : 0;
             const sy = record.options.scrollSync ? record.scrollY : 0;
             updatePlaneUvs(record.geometry, rect.width, rect.height, sx, sy, tile, margin.x, margin.y);
         }
     }
 
-    /** Composes `T(hinge) * R(rotX, rotY) * T(-hinge)` for every active pane in `paneChain` from
-     *  outermost to innermost, so nested SplitPanes and surfaces share exact 3D hierarchy math. */
-    private composePaneTransform(paneChain: readonly number[], out: THREE.Matrix4): void {
+    /** Composes `S_i * T(hinge_i) * R(rotX_i, rotY_i) * T(-hinge_i)` per leaning pane from
+     *  outermost to innermost so each nesting level keeps its own vanishing-point shear with zero
+     *  discontinuity as an inner pane begins tilting. */
+    private composePaneTransform(paneChain: readonly number[], perspective: number, out: THREE.Matrix4): void {
         out.identity();
         for (const paneId of paneChain) {
             const pane = this.panes.get(paneId);
@@ -796,6 +889,10 @@ export class StageEngine {
                 this.tempPaneMat.multiply(this.tempRotMat);
                 this.tempRotMat.makeTranslation(-pane.hingeX, -pane.hingeY, 0);
                 this.tempPaneMat.multiply(this.tempRotMat);
+                buildVanishingShearMatrix(
+                    pane.vanishX, pane.vanishY,
+                    this.width, this.height, this.camX, this.camY, perspective, this.tempShearMat);
+                this.tempPaneMat.premultiply(this.tempShearMat);
                 out.multiply(this.tempPaneMat);
             }
         }
@@ -956,7 +1053,7 @@ function positionLightRig(rig: LightRig, rect: LayoutRect, stageW: number, stage
     const pos = computeEdgePoint(rig.spec, rect, isStageBezel ? 7 : 5);
     const x3d = pos.x - stageW / 2;
     const y3d = stageH / 2 - pos.y;
-    const zLight = baseZ + (rig.spec.zOffset ?? (isStageBezel ? 36 : DEFAULT_CONTAINER_LIGHT_Z));
+    const zLight = baseZ + (rig.spec.zOffset ?? (isStageBezel ? 95 : DEFAULT_CONTAINER_LIGHT_Z));
     const isHorizontalEdge = rig.spec.edge === 'top' || rig.spec.edge === 'bottom';
     const edgeSpan = isHorizontalEdge ? rect.width : rect.height;
 
@@ -1041,9 +1138,19 @@ function findNearestAncestorZ(element: HTMLElement, computedZ: ReadonlyMap<HTMLE
     return undefined;
 }
 
-function computeAncestorClipRect(element: HTMLElement, stageEl: HTMLElement,
-                                 stageRect: LayoutRect): LayoutRect {
-    let clip = stageRect;
+/** Computes both the full clip rect (`stageRect` intersected with every clipping ancestor) and
+ *  the optional inner clip rect (only clipping ancestors strictly inside the stage scroll layer,
+ *  such as `Tabs` or nested containers), keeping unclipped axes unbounded in `innerClipRect` so
+ *  single-axis inner overflow never imports viewport bounds on the orthogonal axis. */
+function computeAncestorClipRects(element: HTMLElement, stageEl: HTMLElement,
+                                  scrollEl: HTMLElement | undefined,
+                                  stageRect: LayoutRect): {
+    clipRect: LayoutRect;
+    innerClipRect: LayoutRect | undefined;
+} {
+    const UNBOUNDED = 1e6;
+    let clipRect = stageRect;
+    let innerClipRect: LayoutRect | undefined;
     let cur = element.parentElement;
     while (cur && cur !== stageEl) {
         if (typeof getComputedStyle === 'function') {
@@ -1053,17 +1160,28 @@ function computeAncestorClipRect(element: HTMLElement, stageEl: HTMLElement,
             if (clipsX || clipsY) {
                 const r = measureLayoutRectInStage(cur, stageEl);
                 const ancestorClip: LayoutRect = {
-                    x: clipsX ? r.x : clip.x,
-                    y: clipsY ? r.y : clip.y,
-                    width: clipsX ? r.width : clip.width,
-                    height: clipsY ? r.height : clip.height,
+                    x: clipsX ? r.x : clipRect.x,
+                    y: clipsY ? r.y : clipRect.y,
+                    width: clipsX ? r.width : clipRect.width,
+                    height: clipsY ? r.height : clipRect.height,
                 };
-                clip = intersectLayoutRects(clip, ancestorClip);
+                clipRect = intersectLayoutRects(clipRect, ancestorClip);
+                if (cur !== scrollEl) {
+                    const innerAxisClip: LayoutRect = {
+                        x: clipsX ? r.x : -UNBOUNDED,
+                        y: clipsY ? r.y : -UNBOUNDED,
+                        width: clipsX ? r.width : UNBOUNDED * 2,
+                        height: clipsY ? r.height : UNBOUNDED * 2,
+                    };
+                    innerClipRect = innerClipRect
+                        ? intersectLayoutRects(innerClipRect, innerAxisClip)
+                        : innerAxisClip;
+                }
             }
         }
         cur = cur.parentElement;
     }
-    return clip;
+    return { clipRect, innerClipRect };
 }
 
 function isClippingOverflow(value: string): boolean {

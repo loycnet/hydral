@@ -4,7 +4,7 @@ import {
 import { useLayoutEffect, useRef } from 'react';
 
 import { useOverlay } from './overlays.js';
-import { placePopover } from './placePopover.js';
+import { hasPopoverApi, hidePopover, placePopover, showPopover } from './placePopover.js';
 import { mergeProps, useWidgetStyle } from './styling.js';
 
 export { getAnchorRect } from '@holders/core/react';
@@ -61,20 +61,4 @@ function getAnchorElement(anchor: PopupAnchor | undefined): Element | undefined 
 
 function getAnchorTarget(anchor: PopupAnchor | undefined) {
     return anchor && 'current' in anchor ? anchor.current : anchor;
-}
-
-/** Whether the browser has the Popover API, which shows popovers in the top layer, above
- *  everything else, including modal dialogs (jsdom lacks it). */
-function hasPopoverApi(): boolean {
-    return typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.showPopover === 'function';
-}
-
-function showPopover(element: HTMLElement): void {
-    if (hasPopoverApi())
-        element.showPopover();
-}
-
-function hidePopover(element: HTMLElement): void {
-    if (hasPopoverApi())
-        element.hidePopover();
 }

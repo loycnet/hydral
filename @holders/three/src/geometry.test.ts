@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 
 import {
-    buildScreenClipPlanes, computeClipEdgeFade, computeClipInset, computeHalfCoveredTilt,
-    computeOffAxisFrustum, computeParallaxTarget, dampValue, formatPaneClipPath,
-    getPaneCssTransform, getPaneThreeRotation, intersectLayoutRects, measureSurfaceRectInStage,
+    buildScreenClipPlanes, buildVanishingShearMatrix, computeClipEdgeFade, computeClipInset,
+    computeHalfCoveredTilt, computeOffAxisFrustum, computePaneVanishingPoint, computeParallaxTarget,
+    computePerspectiveFromFov, dampValue, DEFAULT_FOV_DEG, formatPaneClipPath, getPaneCssTransform,
+    getPaneThreeRotation, intersectLayoutRects, measureSurfaceRectInStage,
 } from './geometry.js';
 
 describe('computeHalfCoveredTilt', () => {
@@ -206,6 +207,68 @@ describe('measureSurfaceRectInStage and computeClipEdgeFade', () => {
         expect(computeClipEdgeFade({ x: 60, y: 360, width: 300, height: 120 }, ancestorClip, 140)).toBe(0);
         const emptyClip = { x: 0, y: 0, width: 0, height: 0 };
         expect(computeClipEdgeFade({ x: 60, y: 120, width: 300, height: 120 }, emptyClip)).toBe(0);
+    });
+});
+
+describe('computePerspectiveFromFov, computePaneVanishingPoint, and buildVanishingShearMatrix', () => {
+    it('computes perspective distance from vertical FOV and blends vanishing points by positionSkew', () => {
+        expect(DEFAULT_FOV_DEG).toBe(40);
+        expect(computePerspectiveFromFov(900, 90)).toBeCloseTo(450, 4);
+        expect(computePerspectiveFromFov(900, 30)).toBeGreaterThan(1600);
+
+        const splitRect = { x: 100, y: 500, width: 600, height: 200 };
+        // positionSkew = 0 centers vanishing point on the split pane itself (400, 600)
+        expect(computePaneVanishingPoint(splitRect, 1000, 800, 12, -8, 0)).toEqual({ x: 412, y: 608 });
+        // positionSkew = 1 puts vanishing point at stage center (500, 400)
+        expect(computePaneVanishingPoint(splitRect, 1000, 800, 12, -8, 1)).toEqual({ x: 512, y: 408 });
+    });
+
+    it('shears 3D points so stage-camera projection matches a local CSS perspective-origin identically', () => {
+        const stageW = 1000, stageH = 800, d = 1400, camX = 25, camY = -18;
+        const vanishX = 320, vanishY = 640;
+        const frustum = computeOffAxisFrustum(stageW, stageH, d, camX, camY, 10, 6000);
+        const camera = new THREE.PerspectiveCamera();
+        camera.position.set(camX, camY, d);
+        camera.projectionMatrix.makePerspective(
+            frustum.left, frustum.right, frustum.top, frustum.bottom, frustum.near, frustum.far);
+        camera.updateMatrixWorld();
+
+        const shear = buildVanishingShearMatrix(vanishX, vanishY, stageW, stageH, camX, camY, d);
+        const points = [
+            { xCss: 200, yCss: 540, z: 0 },
+            { xCss: 200, yCss: 540, z: -140 },
+            { xCss: 520, yCss: 710, z: -210 },
+        ];
+        for (const p of points) {
+            const world = new THREE.Vector3(p.xCss - stageW / 2, stageH / 2 - p.yCss, p.z).applyMatrix4(shear);
+            const ndc = world.project(camera);
+            const threeScreenX = ((ndc.x + 1) * stageW) / 2;
+            const threeScreenY = ((1 - ndc.y) * stageH) / 2;
+            const cssScreenX = vanishX + ((p.xCss - vanishX) * d) / (d - p.z);
+            const cssScreenY = vanishY + ((p.yCss - vanishY) * d) / (d - p.z);
+            expect(threeScreenX).toBeCloseTo(cssScreenX, 4);
+            expect(threeScreenY).toBeCloseTo(cssScreenY, 4);
+        }
+    });
+
+    it('keeps nested pane vanishing-point shears continuous when an inner pane starts tilting', () => {
+        const stageW = 1000, stageH = 800, d = 1400, camX = 20, camY = -10;
+        const outerShear = buildVanishingShearMatrix(480, 410, stageW, stageH, camX, camY, d);
+        const innerShear = buildVanishingShearMatrix(260, 620, stageW, stageH, camX, camY, d);
+        const makeRotAround = (hx: number, hy: number, ry: number) =>
+            new THREE.Matrix4().makeTranslation(hx, hy, 0)
+                .multiply(new THREE.Matrix4().makeRotationY(ry))
+                .multiply(new THREE.Matrix4().makeTranslation(-hx, -hy, 0));
+
+        const outerMat = outerShear.clone().multiply(makeRotAround(-400, 0, 0.55));
+        const innerFlat = outerMat.clone();
+        const innerTiny = outerMat.clone().multiply(
+            innerShear.clone().multiply(makeRotAround(-120, -180, 0.0002)));
+
+        const sample = new THREE.Vector3(-240, -180, 0);
+        const pFlat = sample.clone().applyMatrix4(innerFlat);
+        const pTiny = sample.clone().applyMatrix4(innerTiny);
+        expect(pFlat.distanceTo(pTiny)).toBeLessThan(0.5);
     });
 });
 
