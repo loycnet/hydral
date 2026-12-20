@@ -1,4 +1,5 @@
-import { c, e, reactive, useHeldState } from '@holders/core/react';
+import { c, e, m, reactive, useHeldState } from '@holders/core/react';
+import { ModelView } from './ModelView.js';
 
 const wells = Array.from({ length: 10000 }, (_, i) => `Well ${String(i + 1).padStart(5, '0')}`);
 const pumps = ['Centrifugal', 'Diaphragm', 'Gear', 'Jet', 'Lobe', 'Peristaltic', 'Piston', 'Plunger',
@@ -8,7 +9,7 @@ const cities = ['Calgary', 'Edmonton', 'Red Deer', 'Lethbridge', 'Medicine Hat',
                 'Lloydminster', 'Brooks', 'Camrose'];
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/** Shows the list widgets of the HTML head: a virtualized ListBox, a searchable Select, a
+/** Shows the list widgets of a head: a virtualized ListBox, a searchable Select, a
  *  ComboBox, ToggleButtons and a CheckBoxGroup. */
 export const ListsDemo = reactive(function ListsDemo() {
     const well = useHeldState('Well 00042');
@@ -24,8 +25,8 @@ export const ListsDemo = reactive(function ListsDemo() {
     };
     return (
         <c.FlexCol gap={12}>
-            <h2>Lists, searchable selects and combo boxes</h2>
-            <c.FlexCol gap={10} style={{ maxWidth: 'min(100%, 560px)' }}>
+            <m.Heading level={2}>Lists, searchable selects and combo boxes</m.Heading>
+            <c.FlexCol gap={10} style={{ maxWidth: 560 }}>
                 <e.ListBox label="Well (10,000)" value={well} options={wells}/>
                 <e.ListBox multiple label="Wells to compare" value={chosenWells} options={wells}
                            tooltip="Shift+click chooses a range; Ctrl+click (⌘ on a Mac) adds or removes one"/>
@@ -36,7 +37,7 @@ export const ListsDemo = reactive(function ListsDemo() {
                 <e.ToggleButtons label="Pump days" value={pumpDays} options={days}/>
                 <e.CheckBoxGroup label="Alarms" value={alarms} options={['High level', 'Low level', 'Leak']}/>
             </c.FlexCol>
-            <pre className="model">{JSON.stringify(chosen, null, 2)}</pre>
+            <ModelView model={chosen}/>
         </c.FlexCol>
     );
 });

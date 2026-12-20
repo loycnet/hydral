@@ -1,12 +1,13 @@
-import { makeAutoObservable } from 'mobx';
+import { makeAutoObservable, runInAction } from 'mobx';
 
 import { holdProps, Message, Unit, type ValidationIssues } from '@holders/core';
 import {
     c, e, IssuesContext, LabelPlacementContext, m, reactive, ReadOnlyContext, TooltipModeContext, useHeldState,
-    type LabelPlacement, type TooltipMode,
+    useMessageBox, type LabelPlacement, type TooltipMode,
 } from '@holders/core/react';
 import { LayoutDemo } from './LayoutDemo.js';
 import { ListsDemo } from './ListsDemo.js';
+import { ModelView } from './ModelView.js';
 import { OverlaysDemo } from './OverlaysDemo.js';
 
 const cubicMeters = new Unit('m³', 1, { decimals: 2 });
@@ -29,8 +30,8 @@ class Tank {
 
 const tank = makeAutoObservable(new Tank());
 
-/** The demo's page, which every HTML-based head's demo shows. Labels start where
- *  `initialPlacement` says. */
+/** The demo's page, which the HTML-based heads' demos and the terminal head's demo show. Labels
+ *  start where `initialPlacement` says. */
 export const DemoPage = reactive(function DemoPage(p: { initialPlacement: LabelPlacement }) {
     const placement = useHeldState<LabelPlacement>(p.initialPlacement);
     const tooltipMode = useHeldState<TooltipMode>('infotip');
@@ -63,7 +64,7 @@ export const DemoPage = reactive(function DemoPage(p: { initialPlacement: LabelP
                     </ReadOnlyContext.Provider>
                 </TooltipModeContext.Provider>
             </LabelPlacementContext.Provider>
-            <pre className="model">{JSON.stringify(tank, (key, v) => v instanceof Unit ? v.name : v, 2)}</pre>
+            <ModelView model={tank}/>
             <OverlaysDemo/>
             <LayoutDemo/>
             <ListsDemo/>
@@ -74,8 +75,9 @@ export const DemoPage = reactive(function DemoPage(p: { initialPlacement: LabelP
 const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdProps<Tank, keyof Tank>> }) {
     const units = t.units.get();
     const inlets = useHeldState(2);
+    const showMsg = useMessageBox();
     return (
-        <c.FlexCol gap={10} style={{ maxWidth: 'min(100%, 560px)' }}>
+        <c.FlexCol gap={10} style={{ maxWidth: 560 }}>
             <e.TextBox label="Name" value={t.name} tooltip="Shown on the site map" htmlInput={{ autoComplete: 'off' }}/>
             <e.NumberBox label="Volume" value={t.volume} unit={units} hideUnit min={0}
                          atEnd={<e.Select value={t.units} options={[liters, cubicMeters, cubicFeet]}
@@ -92,8 +94,9 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
             <e.Switch label="Alarms" value={t.alarms}/>
             <e.TextArea label="Notes" value={t.notes} placeholder="Anything unusual about this tank"/>
             <c.FlexRow>
-                <m.Button primary onClick={() => alert('Saved (not really)')}>Save</m.Button>
-                <m.Button tooltip="Restores the values from the last save" onClick={() => location.reload()}>
+                <m.Button primary onClick={() => showMsg('Saved (not really)', 1500)}>Save</m.Button>
+                <m.Button tooltip="Restores the values from the last save"
+                          onClick={() => runInAction(() => Object.assign(tank, new Tank()))}>
                     Revert
                 </m.Button>
             </c.FlexRow>

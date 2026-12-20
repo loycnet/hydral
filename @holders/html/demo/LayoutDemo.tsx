@@ -9,7 +9,7 @@ const frame = { border: '1px solid #afb8c1', backgroundColor: '#ffffff' };
 export const LayoutDemo = reactive(function LayoutDemo() {
     return (
         <c.FlexCol gap={12}>
-            <h2>Layout</h2>
+            <m.Heading level={2}>Layout</m.Heading>
             <c.Expander title="A diagram in a Scroller, with a title bar and stumpy scroll bars as adornments" open>
                 <DiagramDemo/>
             </c.Expander>
@@ -44,14 +44,14 @@ const DiagramDemo = reactive(function DiagramDemo() {
                     <Diagram zoom={zoom.get()}/>
                 </c.Scroller>
             </c.FlexCol>
-            <span>
+            <m.Span>
                 Scrolled to {Math.round(scrollX.get())}, {Math.round(scrollY.get())}. Scrolling to an end clears the
                 adornments there: the title bar and buttons (top) and the scroll bars (right, bottom). The two
-                top-right buttons stack side by side. <code>scrollBars="stumpy"</code> adds the scroll bars:
+                top-right buttons stack side by side. <m.Span class="code">scrollBars="stumpy"</m.Span> adds the scroll bars:
                 the vertical one keeps the corner, and each starts with a thumb 5% of the visible size
                 (16 to 40px). If the bar is too long for its edge, it and its thumb shrink in proportion.
                 The dotted rectangle marks the edges of the diagram, which has a 40px margin around its units.
-            </span>
+            </m.Span>
         </c.FlexCol>
     );
 
@@ -74,8 +74,8 @@ function Diagram({ zoom }: { zoom: number }) {
     const unitFill = linearGradient('#dbeafe', '#ffffff', '#dbeafe');
     const units = [...Array(24).keys()].map(i => ({ i, x: 40 + i % 6 * 190, y: 40 + Math.floor(i / 6) * 170 }));
     return (
-        <m.Svg width={1150 * zoom} height={650 * zoom} viewBox="0 0 1150 650"
-                 style={{ display: 'block', outline: '1px dotted #8c959f', outlineOffset: -1 }}>
+        <m.Svg width={1150 * zoom} height={650 * zoom} viewBox="0 0 1150 650" style={{ display: 'block' }}>
+            <s.Rect x={0.5} y={0.5} width={1149} height={649} fill="none" stroke="#8c959f" strokeDasharray="2 2"/>
             {units.map(({ i, x, y }) =>
                 <s.G key={i} stroke="#afb8c1" strokeWidth={2}>
                     {i % 6 < 5 && <s.Line x1={x + 120} y1={y + 30} x2={x + 190} y2={y + 30}/>}
@@ -94,9 +94,9 @@ const SplitPaneDemo = reactive(function SplitPaneDemo() {
     const treeWidth = useHeldState(180), message = useHeldState('');
     return (
         <c.FlexCol gap={12}>
-            <span>
+            <m.Span>
                 One pane has a size and the other takes the rest. Drag a separator, or focus it and press arrow keys.
-            </span>
+            </m.Span>
             <c.FlexCol style={{ ...frame, height: 320 }}>
                 <c.SplitPane left={{ size: treeWidth, minSize: 80 }}>
                     <Panel color="#dbeafe">Tree, {Math.round(treeWidth.get())}px wide</Panel>
@@ -106,10 +106,10 @@ const SplitPaneDemo = reactive(function SplitPaneDemo() {
                     </c.SplitPane>
                 </c.SplitPane>
             </c.FlexCol>
-            <span>
+            <m.Span>
                 Both panes have preferred sizes (480px and 420px). When both fit, the pane you clicked last keeps its
                 size and the other takes the rest; when they do not, they overlap, with that pane on top.
-            </span>
+            </m.Span>
             <c.FlexCol style={{ ...frame, height: 240 }}>
                 <c.SplitPane left={{ size: 480, minSize: 120 }} right={{ size: 420, minSize: 120 }}>
                     <Panel color="#fce7f3">
@@ -143,12 +143,12 @@ function Panel({ color, children }: { color: string; children: ReactNode }) {
 const FitDemo = reactive(function FitDemo() {
     const lines = useHeldState(3);
     return (
-        <c.FlexRow gap={16} style={{ alignItems: 'start' }}>
+        <c.FlexRow gap={16} style={{ alignItems: 'flex-start' }}>
             <c.FlexCol style={{ height: 180, width: 240 }}>
                 <c.Scroller sizing="fit" style={frame} scrollBars="none"
                             adornments={[{ at: 'right-top', content: <m.VScrollBar/> }]}>
                     {[...Array(lines.get()).keys()].map(i =>
-                        <div key={i} style={{ padding: '2px 8px' }}>Line {i + 1}</div>)}
+                        <c.Div key={i} style={{ padding: '2px 8px' }}>Line {i + 1}</c.Div>)}
                 </c.Scroller>
             </c.FlexCol>
             <m.Button onClick={() => lines.set(lines.get() + 1)}>Add a line</m.Button>
