@@ -63,6 +63,26 @@ describe('T14 useTextEditing', () => {
         act(() => result.current.onBlur());
         expect(result.current.text).toBe('1.5');
     });
+
+    test('shows a value changed elsewhere while focused, e.g. a box cleared after sending its text', () => {
+        const { result, value, rerender } = renderTextEditing({ value: holdValue('') });
+        act(() => result.current.onFocus());
+        act(() => result.current.onTextChange('Hello'));
+        value.set('');
+        rerender();
+        expect(result.current.text).toBe('');
+        act(() => result.current.onTextChange('x'));
+        expect([value.get(), result.current.text]).toEqual(['x', 'x']);
+    });
+
+    test('drops unparseable text and its error when the value changes elsewhere', () => {
+        const { result, value, rerender } = renderTextEditing({ value: holdValue(1), parse: parseInteger });
+        act(() => result.current.onFocus());
+        act(() => result.current.onTextChange('x'));
+        value.set(2);
+        rerender();
+        expect([result.current.text, result.current.error]).toEqual(['2', undefined]);
+    });
 });
 
 describe('T15 useNumberEditing', () => {

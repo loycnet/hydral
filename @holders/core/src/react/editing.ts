@@ -106,6 +106,9 @@ export interface TextEditing<T = unknown> {
 interface TextEditingState {
     /** Text that differs from the stored value: unparseable text, or text being typed. */
     tempText?: string;
+    /** The stored value's text when `tempText` was typed. If the value changes elsewhere, e.g.
+     *  when an app clears a box after sending its text, the box shows the new value instead. */
+    tempTextFor?: string;
     error?: Message;
     hasFocus?: boolean;
     /** Whether the box had an error when it last lost focus. */
@@ -122,12 +125,14 @@ export function useTextEditing<T>(p: StringEditorProps<T>, stringifyForEditing?:
     const readOnly = useReadOnly(p);
     const update = (change: TextEditingState) => setState(s => ({ ...s, ...change }));
     const value = p.value.get();
-    const showError = !p.keepBadText || p.showErrorEarly || state.hadError;
+    const valueText = stringifyValue(p, value);
+    const isStale = state.tempText !== undefined && state.tempTextFor !== valueText;
+    const tempText = isStale ? undefined : state.tempText;
+    const showError = (!p.keepBadText || p.showErrorEarly || state.hadError) && !isStale;
     const isEditable = !readOnly && !p.disabled;
     const revert = () => update({ tempText: undefined, error: undefined });
     return {
-        text: state.tempText
-            ?? (state.hasFocus && stringifyForEditing ? stringifyForEditing(value) : stringifyValue(p, value)),
+        text: tempText ?? (state.hasFocus && stringifyForEditing ? stringifyForEditing(value) : valueText),
         error: showError ? state.error : undefined,
         onTextChange(text: string) {
             if (isEditable) {
@@ -138,9 +143,12 @@ export function useTextEditing<T>(p: StringEditorProps<T>, stringifyForEditing?:
                     parsed = e instanceof Error ? e : new Error(String(e));
                 }
                 const error = trySet(parsed);
+                // The text of the value stored (or kept), so that a later change elsewhere shows
+                const tempTextFor = stringifyValue(p, error || parsed instanceof Error ? value : parsed);
                 // Keeping the typed text while focused stops reformatting from moving the caret,
                 // but it would hide changes made elsewhere while the box is not focused.
-                update(error ? { tempText: text, error } : { tempText: state.hasFocus ? text : undefined, error });
+                update(error ? { tempText: text, tempTextFor, error }
+                       : { tempText: state.hasFocus ? text : undefined, tempTextFor, error });
             }
         },
         store(result: T | Error) {
@@ -155,7 +163,7 @@ export function useTextEditing<T>(p: StringEditorProps<T>, stringifyForEditing?:
                    : { hasFocus: false, hadError: !!state.error, tempText: undefined, error: undefined });
         },
         onKey(key: string) {
-            const isReverting = key === 'Escape' && (state.tempText !== undefined || !!state.error);
+            const isReverting = key === 'Escape' && (tempText !== undefined || !!state.error);
             if (isReverting)
                 revert();
             return isReverting;
