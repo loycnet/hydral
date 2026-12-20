@@ -258,6 +258,23 @@ describe('T44 HTML layout widgets', () => {
             .toEqual([null, 'covered', '300px']);
     });
 
+    test('SplitPane with both sides: a focused holder sets the pane on top, and clicks set it', () => {
+        mockLayout((element, metric) =>
+            element.classList.contains('h-SplitPane') && metric === 'clientWidth' ? 500 : 0);
+        const focused = holdValue<0 | 1>(0);
+        const renderSplit = () => <c.SplitPane left={{ size: 300 }} right={{ size: 400 }} focused={focused}>
+            <span>Chat</span><span>Sidebar</span>
+        </c.SplitPane>;
+        const { container, rerender } = render(renderSplit());
+        const [chat, sidebar] = container.querySelectorAll<HTMLElement>('.h-pane');
+        expect([chat.getAttribute('data-state'), sidebar.getAttribute('data-state')]).toEqual([null, 'covered']);
+        fireEvent.pointerDown(screen.getByText('Sidebar'));
+        expect(focused.get()).toBe(1);
+        focused.set(0);
+        rerender(renderSplit());
+        expect(sidebar.getAttribute('data-state')).toBe('covered');
+    });
+
     test('Bug_2026_12_SplitPaneFocusDoesNotMoveSeparatorWhenBothFit', () => {
         mockLayout((element, metric) =>
             element.classList.contains('h-SplitPane') && metric === 'clientWidth' ? 1000 : 0);

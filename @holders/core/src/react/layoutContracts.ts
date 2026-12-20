@@ -61,6 +61,11 @@ export interface SplitPaneProps extends WidgetProps {
     /** Props forwarded to the `m.Draggable` separator. Its `keyStep`, the pixels that an arrow
      *  key moves the separator, is 10 by default. */
     inSeparator?: FullDraggableProps;
+    /** When both panes have settings, the pane drawn on top if they overlap, and whose size the
+     *  separator changes: 0 (left or top) or 1 (right or bottom), in a holder that the caller
+     *  controls, e.g. to bring a pane forward when it opens. Clicking or focusing a pane sets it.
+     *  By default, the SplitPane holds it itself, starting with 1. */
+    focused?: Holder<0 | 1>;
     /** Omits the container and renders only the panes and the separator, for a parent that is
      *  already a flex container in the right direction. Ignored when both panes have settings. */
     noContainer?: boolean;

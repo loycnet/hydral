@@ -75,7 +75,7 @@ export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
         <View {...events} nativeID={p.id} style={root.view}>
             {p.tabs.map((tab, i) => (p.keepMounted || tab.id === selected) &&
                 // iOS cannot refer to the tab, so the tab's text names the panel
-                <View key={tab.id} role="tabpanel" nativeID={getTabId(p.idPrefix, 'panel', i)}
+                <View key={tab.id} role="tabpanel" nativeID={tab.panelId ?? getTabId(p.idPrefix, 'panel', i)}
                       aria-label={getNodeText(tab.label)}
                       style={tab.id === selected ? panel.view : [panel.view, { display: 'none' }]}>
                     {panel.provideToView(tab.content)}

@@ -33,7 +33,8 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
         <div {...root} id={p.id} role="tablist" aria-orientation={p.vertical ? 'vertical' : 'horizontal'}>
             {p.tabs.map((tab, i) =>
                 <button key={tab.id} type="button" role="tab" ref={element => { tabElements.current[i] = element; }}
-                        id={getTabId(p.idPrefix, 'tab', i)} aria-controls={getTabId(p.idPrefix, 'panel', i)}
+                        id={getTabId(p.idPrefix, 'tab', i)}
+                        aria-controls={tab.panelId ?? getTabId(p.idPrefix, 'panel', i)}
                         aria-selected={tab.id === selected} tabIndex={i === focusable ? 0 : -1}
                         className={partClass('tab')} data-state={tab.id === selected ? 'selected' : undefined}
                         aria-keyshortcuts={tab.closable ? 'Delete' : undefined}
@@ -75,7 +76,7 @@ export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
     return (
         <div {...root} id={p.id}>
             {p.tabs.map((tab, i) => (p.keepMounted || tab.id === selected) &&
-                <div key={tab.id} role="tabpanel" id={getTabId(p.idPrefix, 'panel', i)}
+                <div key={tab.id} role="tabpanel" id={tab.panelId ?? getTabId(p.idPrefix, 'panel', i)}
                      aria-labelledby={getTabId(p.idPrefix, 'tab', i)} tabIndex={0} className={partClass('panel')}
                      hidden={tab.id !== selected}>
                     {tab.content}

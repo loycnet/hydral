@@ -506,6 +506,12 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByLabelText<HTMLInputElement>('Note').value).toBe('kept');
         });
 
+        test('a tab\'s panelId names its panel', () => {
+            const named = tabs.map(tab => ({ ...tab, panelId: 'panel-' + tab.id }));
+            render(<c.TabPanels tabs={named} selected={holdValue('b')}/>);
+            expect(screen.getByRole('tabpanel').id).toBe('panel-b');
+        });
+
         test('ButtonBar groups its buttons', () => {
             render(<c.ButtonBar><m.Button>Undo</m.Button><m.Button>Redo</m.Button></c.ButtonBar>);
             expect(screen.getByRole('group').textContent).toBe('UndoRedo');

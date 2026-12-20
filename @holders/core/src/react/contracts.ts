@@ -404,6 +404,9 @@ export interface TabInfo {
     content?: ReactNode;
     /** Shows a close button on the tab, which calls `onClose`, as the Delete key does. */
     closable?: boolean;
+    /** The id of the tab's panel (`aria-controls`), for a TabStrip whose app shows the panels
+     *  itself; by default, an id made from the `idPrefix`, which TabPanels uses too. */
+    panelId?: string;
 }
 
 /** Props of a row (or column) of tabs. Arrow keys, Home and End select other tabs. */

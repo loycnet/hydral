@@ -606,9 +606,10 @@ the repository root starts an emulator if needed and runs it there.
   all accept either a `MessageBoxFn` or a `MessageBoxRef`, and return undefined when the user
   closes the box with Escape.
 - **Tabs** is a `TabStrip` and the `TabPanels` of the same `tabs` (`{ id, label, icon, content,
-  closable }`) and `selected` id. Use the two apart to put the strip elsewhere, giving both the
-  same `idPrefix`. `keepMounted` keeps unselected panels mounted (but hidden), for content such
-  as terminals and iframes that would lose their state. A closable tab calls `onClose(id)`,
+  closable, panelId }`) and `selected` id. Use the two apart to put the strip elsewhere, giving
+  both the same `idPrefix`, or give each tab the `panelId` of a panel that the app shows itself.
+  `keepMounted` keeps unselected panels mounted (but hidden), for content such as terminals and
+  iframes that would lose their state. A closable tab calls `onClose(id)`,
   from its × or the Delete key; the app removes the tab and selects another.
 - **ButtonBar** joins its children, such as `m.Button`s and `m.MenuButton`s, into one bar.
 
@@ -643,7 +644,8 @@ geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
   `bottom`), each pane has a preferred size: when both fit, the pane that had focus when the
   separator was last moved keeps its preferred size and the other takes the space left over, so
   switching focus does not move the separator; when they do not fit, the panes overlap and the
-  pane clicked or focused last is drawn on top, while the other gets the state `covered`.
+  pane clicked or focused last is drawn on top, while the other gets the state `covered`; a
+  `focused` holder (0 or 1) lets the caller choose or follow that pane.
   `minSizeLT` is the minimum size of the left or top pane, whichever side's settings it is in.
   The separator is the registered `m.Draggable`; `inSeparator` passes it props, and arrow keys
   move it 10px by default.

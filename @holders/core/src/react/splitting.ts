@@ -1,5 +1,5 @@
 import type { Holder } from '../holders.js';
-import { useHeldState, useHeldStateIfNotHolder } from './hooks.js';
+import { useHeldState, useHeldStateIfNotGivenBy, useHeldStateIfNotHolder } from './hooks.js';
 import type { SplitPaneProps, SplitPaneSide } from './layoutContracts.js';
 
 // Head-neutral behavior and geometry of a SplitPane. Pane 0 is the left or top pane, and pane 1
@@ -46,7 +46,7 @@ export interface SplitPaneState {
 export function useSplitPane(p: SplitPaneProps, available: number): SplitPaneState {
     const { horizontal, sides } = getSplitPaneSides(p);
     const holders = [useHeldStateIfNotHolder(sides[0]?.size ?? 0), useHeldStateIfNotHolder(sides[1]?.size ?? 0)];
-    const focusedPane = useHeldState<PaneIndex>(1);
+    const focusedPane = useHeldStateIfNotGivenBy<PaneIndex>(p.focused, 1);
     const lastResizedPane = useHeldState<PaneIndex>(1);
     const [size0, size1] = [sides[0] && holders[0].get(), sides[1] && holders[1].get()];
     const minSizeLT = Math.max(0, ...sides.map(side => side?.minSizeLT ?? 0));
