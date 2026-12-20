@@ -2,7 +2,10 @@
   "name": "@loyc/hydra-html-mui",
   "version": "0.1.0",
   "description": "The MUI head of @loyc/hydra: widgets bound to holders (TextBox, NumberBox, Select...), rendered with Material UI",
-  "license": "ISC",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "author": "David Piepgrass",
   "repository": {
     "type": "git",

@@ -2,7 +2,10 @@
   "name": "@loyc/hydra",
   "version": "1.0.0",
   "description": "Holder<T>, a get/set wrapper around a value, and functions that create holders: the renderer-neutral core of the @loyc/hydra packages",
-  "license": "ISC",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "author": "David Piepgrass",
   "repository": {
     "type": "git",
