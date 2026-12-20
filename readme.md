@@ -165,12 +165,12 @@ is optional; any editor given a holder without `set` automatically becomes read-
 export type Holder<T, TSet = T> = {
   get: () => T;
   set(this: HolderGet<T, TSet>, newValue: TSet): void;
-  readonly name?: string;
+  readonly $name?: string;
 };
 ```
 
 If `cacheSize` is a `Holder<number>` object, `cacheSize.get()` returns the current value and
-`cacheSize.set(v)` updates `cacheSize` with a new value. The optional `name` identifies the held
+`cacheSize.set(v)` updates `cacheSize` with a new value. The optional `$name` identifies the held
 property so widgets can look up validation messages in `IssuesContext`.
 
 `@holders/core` does not use or need React or JSX, and includes helpers to create holders (and you
@@ -180,8 +180,16 @@ can write your own custom holders as necessary):
 - `holdValue(initialValue, onChanging?, delayedWrite?, onChangingThis?)` — mutable standalone
   holder.
 - `holdProp(model, attr, options?)`, `holdProps(model, propNames, options?)`,
-  `holdAllProps(model, options?)` — wrap properties of an object, setting each holder's `name`
+  `holdAllProps(model, options?)` — wrap properties of an object, setting each holder's `$name`
   (with an optional `prefix`, plus `onChanging` and `delayedWrite` in `HoldOptions`).
+- `holdTree(model, options?)` — returns a Proxy over `model` where every property (and nested
+  object property) yields a cached `Holder` with a dotted `$name` such as `'hydraulics.pumpSize'`.
+  The root exposes only child holders. Nested nodes reserve `get`, `set`, and `$name` for the
+  holder API; read model properties with those names through the node's `get()` result.
+  Replacing a parent object preserves its child holders. Missing intermediate objects make
+  descendant reads return `undefined`; writes require the parent object to exist. Arrays and
+  built-in values such as `Date`, `Map`, and `Set` expose only the holder API in TypeScript.
+  `onChanging` receives the unprefixed dotted path; `prefix` affects only `$name`.
 - `holdStates(component, stateNames, ...)` — wrap React class component state.
 - `holdWithUnit(holder, unit)` — adapt a numeric holder between a base unit and a display `Unit`.
 - In `@holders/core/react`: `useHeldState(initial)` (wraps React `useState(initial)` in a
@@ -237,7 +245,7 @@ Editors display validation errors and warnings from four sources:
 2. The `value.set` function throwing a `new Error`
 3. The `messages` prop (`readonly Message[]`) passed directly to an editor
 4. `IssuesContext`, which provides a `ValidationIssues` map (`ReadonlyMap<string, readonly Message[]>`)
-   matched against each holder's `name` (prefixed by any enclosing `<IssueScope prefix="...">` or
+   matched against each holder's `$name` (prefixed by any enclosing `<IssueScope prefix="...">` or
    `HoldOptions.prefix`)
 
 An editor displays its own parse/`set` error first, or else the most severe `Message` (`Error`,

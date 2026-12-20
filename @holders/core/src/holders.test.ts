@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, expectTypeOf, test } from 'vitest';
 
-import { hold, holdAllProps, holdProp, holdProps, holdValue, type Holder, type HolderGet } from './holders.js';
+import { hold, holdAllProps, holdProp, holdProps, holdTree, holdValue, type Holder, type HolderGet } from './holders.js';
 
 describe('holders', () => {
     test('holdValue keeps what set() receives', () => {
@@ -33,10 +33,10 @@ describe('holders', () => {
 
     test('T22: holders made from properties are named after them, with an optional prefix', () => {
         const model = { pumpSize: 3, pipeLength: 10 };
-        expect(holdProp(model, 'pumpSize').name).toBe('pumpSize');
+        expect(holdProp(model, 'pumpSize').$name).toBe('pumpSize');
         const held = holdProps(model, ['pumpSize', 'pipeLength'], { prefix: 'hydraulics.' });
-        expect([held.pumpSize.name, held.pipeLength.name]).toEqual(['hydraulics.pumpSize', 'hydraulics.pipeLength']);
-        expect(holdAllProps(model, { prefix: 'h.' }).pipeLength.name).toBe('h.pipeLength');
+        expect([held.pumpSize.$name, held.pipeLength.$name]).toEqual(['hydraulics.pumpSize', 'hydraulics.pipeLength']);
+        expect(holdAllProps(model, { prefix: 'h.' }).pipeLength.$name).toBe('h.pipeLength');
     });
 
     test('T22: HoldOptions works like the positional arguments', () => {
@@ -44,5 +44,125 @@ describe('holders', () => {
         const held = holdProp(model, 'x', { onChanging: newValue => { changes.push(newValue); }, delayedWrite: true });
         held.set(2);
         expect([changes, model.x]).toEqual([[2], 2]);
+    });
+
+    test('holdTree creates cached recursive holders with dotted $names and nested .name properties', async () => {
+        const tank = {
+            name: 'Tank 7',
+            hydraulics: { name: 'Main loop', pumpSize: 12 },
+            optional: undefined as { count: number } | undefined,
+        };
+        const log: Array<[unknown, unknown, string]> = [];
+        const t = holdTree(tank, {
+            prefix: 'site.',
+            onChanging(next, prev, path) { log.push([next, prev, path]); },
+        });
+        expect('get' in t).toBe(false);
+        expect('get' in t.hydraulics && 'set' in t.hydraulics).toBe(true);
+        // Nested object has both its own `$name` and a child `.name` holder without collision
+        expect([t.name.$name, t.hydraulics.$name, t.hydraulics.name.$name, t.hydraulics.pumpSize.$name])
+            .toEqual(['site.name', 'site.hydraulics', 'site.hydraulics.name', 'site.hydraulics.pumpSize']);
+        expect([t.name.get(), t.hydraulics.name.get(), t.hydraulics.pumpSize.get()])
+            .toEqual(['Tank 7', 'Main loop', 12]);
+        // Proxies are cached per path for stable object identity
+        expect(t.hydraulics).toBe(t.hydraulics);
+        expect(t.hydraulics.pumpSize).toBe(t.hydraulics.pumpSize);
+
+        // Mutations update the model, fire onChanging with dotted path, and survive parent replacement
+        t.hydraulics.pumpSize.set(20);
+        expect([tank.hydraulics.pumpSize, log]).toEqual([20, [[20, 12, 'hydraulics.pumpSize']]]);
+        t.hydraulics.set({ name: 'Aux loop', pumpSize: 5 });
+        expect([t.hydraulics.name.get(), t.hydraulics.pumpSize.get()]).toEqual(['Aux loop', 5]);
+
+        // Nullable/optional intermediate objects read as undefined and throw clearly on set
+        expect(t.optional.count.get()).toBeUndefined();
+        expect(() => t.optional.count.set(3)).toThrow(/optional\.count/);
+        t.optional.set({ count: 3 });
+        expect(t.optional.count.get()).toBe(3);
+
+        // Spread and await work cleanly (not treated as thenables)
+        expect(Object.keys({ ...t })).toEqual(['name', 'hydraulics', 'optional']);
+        expect(await Promise.resolve(t)).toBe(t);
+        expect(await Promise.resolve(t.hydraulics)).toBe(t.hydraulics);
+    });
+
+    test('Regression_2026_12_TreeReflection: reflects model children at the root and nested nodes', () => {
+        const key = Symbol('key');
+        const model = { name: 'Tank', nested: { count: 1, [key]: 2 }, [key]: 3 };
+        const held = holdTree(model);
+        expect('name' in held).toBe(true);
+        expect('count' in held.nested).toBe(true);
+        expect('missing' in held.nested).toBe(false);
+        expect([held[key].get(), held.nested[key].get()]).toEqual([3, 2]);
+        expect(Reflect.ownKeys({ ...held })).toEqual(['name', 'nested', key]);
+        expect(Reflect.ownKeys({ ...held.nested })).toEqual(['count', key]);
+        expect(Object.getOwnPropertyDescriptor(held.nested, 'count')?.value).toBe(held.nested.count);
+        model.nested = { count: 4, [key]: 5 };
+        expect(held.nested[key].get()).toBe(5);
+    });
+
+    test('Regression_2026_12_TreeNames: exposes own Object.prototype names and reserves only nested holder names',
+        async () => {
+            const model = { get: 1, set: 2, $name: 3, toString: 'text', then: 4,
+                nested: { get: 5, set: 6, $name: 7, toString: 'nested', then: 8 } };
+            const held = holdTree(model);
+            expect([held.get.get(), held.set.get(), held.$name.get(), held.toString.get(), held.then.get()])
+                .toEqual([1, 2, 3, 'text', 4]);
+            expect([held.nested.toString.get(), held.nested.then.get(), held.nested.$name])
+                .toEqual(['nested', 8, 'nested']);
+            expectTypeOf(held.nested.get).toEqualTypeOf<() => typeof model.nested>();
+            expectTypeOf(held.nested.$name).toEqualTypeOf<string | undefined>();
+            expect(held.nested.get()).toBe(model.nested);
+            expect(await Promise.resolve(held)).toBe(held);
+            expect(await Promise.resolve(held.nested)).toBe(held.nested);
+            expect(String(holdTree({ nested: {} }).nested)).toBe('[object Object]');
+        });
+
+    test('Regression_2026_12_TreeOptionalTypes: descendants include undefined when an ancestor is absent', () => {
+        const held = holdTree({ optional: undefined as { count: number } | undefined,
+            nullable: null as { child: { count: number } } | null, values: [1, 2], date: new Date() });
+        expectTypeOf(held.optional.count.get()).toEqualTypeOf<number | undefined>();
+        expectTypeOf(held.optional.count.set).parameter(0).toEqualTypeOf<number>();
+        expectTypeOf(held.nullable.child.count.get()).toEqualTypeOf<number | undefined>();
+        expectTypeOf(held.values).not.toHaveProperty('length');
+        expectTypeOf(held.date).not.toHaveProperty('getTime');
+        expect(held.nullable.child.count.get()).toBeUndefined();
+    });
+
+    test('Regression_2026_12_TreeMissingParent: rejects unchanged writes through a missing parent', () => {
+        const held = holdTree({ missing: undefined as { value: undefined } | undefined });
+        expect(() => held.missing.value.set(undefined)).toThrow(/missing\.value/);
+    });
+
+    test('Regression_2026_12_TreePrototype: exposes properties declared on model prototypes', async () => {
+        const key = Symbol('key');
+        class Model {
+            get [key]() { return 1; }
+            then() { return 2; }
+            toString() { return 'model'; }
+        }
+        const held = holdTree(new Model());
+        expect(held[key].get()).toBe(1);
+        expect(held.then.get()()).toBe(2);
+        expect(held.toString.get()()).toBe('model');
+        expect(await Promise.resolve(held)).toBe(held);
+    });
+
+    test.each([false, true])('Regression_2026_12_TreeWrite: follows replaced parent (delayedWrite=%s)', delayedWrite => {
+        const model = { nested: { count: 1 } };
+        const context = { calls: 0 };
+        const held = holdTree(model, {
+            prefix: 'site.', delayedWrite, onChangingThis: context,
+            onChanging(next, previous, path) {
+                expect(this).toBe(context);
+                expect([next, previous, path, model.nested.count])
+                    .toEqual([2, 1, 'nested.count', delayedWrite ? 1 : 2]);
+                this.calls++;
+                model.nested = { count: 5 };
+                return 4;
+            },
+        });
+        held.nested.count.set(2);
+        expect([model.nested.count, context.calls, held.nested.count.$name]).toEqual([4, 1, 'site.nested.count']);
     });
 });

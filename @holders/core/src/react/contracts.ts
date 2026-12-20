@@ -440,7 +440,7 @@ export type FullButtonBarProps = ButtonBarProps & ButtonBarExtras;
 /** The props of an editor that do not depend on the type of its value: what `useField`,
  *  `useEditorAction` and the heads' frame helpers use. Every editor's props fit this type. */
 export interface UntypedEditorProps extends Omit<EditorProps<unknown>, 'value'> {
-    value: { get(): unknown; readonly name?: string; set?: unknown };
+    value: { get(): unknown; readonly $name?: string; set?: unknown };
 }
 
 /** Props of editors that choose any number of options. The value is an array, as models usually

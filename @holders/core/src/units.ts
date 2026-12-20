@@ -82,7 +82,7 @@ export class Unit {
 /** Wraps a holder of a number in a base unit, to get and set the number in `unit`. */
 export function holdWithUnit(holder: Holder<number>, unit: Unit): Holder<number> {
     return {
-        name: holder.name,
+        $name: holder.$name,
         get: () => unit.toDisplay(holder.get(), true),
         set: (display: number) => holder.set(unit.toBase(display)),
     };

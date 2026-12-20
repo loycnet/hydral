@@ -11,7 +11,7 @@ export class Message {
         public context?: string) {}
 }
 
-/** Validation messages keyed by the `name` of the holder they are about, such as
+/** Validation messages keyed by the `$name` of the holder they are about, such as
  *  `'hydraulics.pumpSize'`. The key `''` means the object as a whole. */
 export type ValidationIssues = ReadonlyMap<string, readonly Message[]>;
 

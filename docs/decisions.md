@@ -256,6 +256,21 @@ Also settled:
 - HTML `styling.ts` keeps a flat property in the generated class when a nested self-rule (such as
   `&:hover`) sets the same property or shorthand family, so inline specificity does not beat `:hover`.
 
+## 2026-12-20: `Holder.$name` and `holdTree`
+
+> **D1.** Rename `Holder.name` to `$name` or a `Symbol` so nested objects in `holdTree(model)` do
+> not collide with a model property named `name`?
+>
+> "$name"
+
+As a result:
+
+- `Holder.name` and `HolderGet.name` are renamed to `$name` across `@holders/core` and
+  `IssuesContext` lookup (`useField`).
+- `holdTree(model, options?)` returns a Proxy whose root exposes child `HeldTreeNode` proxies (the
+  root itself is not a `Holder`) and whose nested object nodes are both a `Holder<T>` and a parent
+  of cached child nodes with dotted `$name` paths (`'hydraulics.pumpSize'`).
+
 ## SVG drawings
 
 > **P1.** Install `svg.Svg` and its children with each head by default (option 1, a required

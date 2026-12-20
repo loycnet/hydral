@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import { holdProps, holdValue, type Holder } from '../holders.js';
+import { holdProps, holdTree, holdValue, type Holder } from '../holders.js';
 import { Unit } from '../units.js';
 import { Message, type ValidationIssues } from '../validation.js';
 import { IssueScope, IssuesContext, LabelPlacementContext, ReadOnlyContext, TooltipModeContext } from './contexts.js';
@@ -189,6 +189,14 @@ describe('T18 validation messages', () => {
             <IssuesContext.Provider value={issues}>{children}</IssuesContext.Provider>;
         const field = renderHook(() => useField({ value: held.capacity }), { wrapper }).result.current;
         expect([field.message?.message, field.states]).toEqual(['Odd', ['warning']]);
+    });
+
+    test('holdTree nested holders resolve dotted names in IssuesContext automatically', () => {
+        const held = holdTree({ hydraulics: { pumpSize: 1 } });
+        const wrapper = ({ children }: { children?: ReactNode }) =>
+            <IssuesContext.Provider value={issues}>{children}</IssuesContext.Provider>;
+        const field = renderHook(() => useField({ value: held.hydraulics.pumpSize }), { wrapper }).result.current;
+        expect([field.message?.message, field.states]).toEqual(['Required', ['invalid']]);
     });
 
     test("an editor's own error beats validation messages", () => {

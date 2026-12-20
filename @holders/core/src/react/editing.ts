@@ -43,7 +43,7 @@ export function useField(p: UntypedEditorProps, ownError?: Message): FieldState 
     const readOnly = useReadOnly(p);
     const labelPlacementContext = useContext(LabelPlacementContext);
     const tooltipModeContext = useContext(TooltipModeContext);
-    const message = useFieldMessage(p.value.name, ownError, p.messages);
+    const message = useFieldMessage(p.value.$name, ownError, p.messages);
     const labelPlacement = p.labelPlacement ?? labelPlacementContext;
     const tooltipMode = p.tooltipMode ?? tooltipModeContext;
     const states: string[] = [];
