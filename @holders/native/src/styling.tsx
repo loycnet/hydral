@@ -1,12 +1,8 @@
 import {
-    parseColor, StyleEngine, type ComputedStyle, type ComputedValue, type Rgba, type StyledNode, type StyleProperties,
-    type StyleSheet,
+    parseColor, StyleEngine, type ComputedStyle, type ComputedValue, type Rgba, type StyleSheet,
 } from '@holders/core/css';
-import { getClassNames, m, wrapBareText, type WidgetProps } from '@holders/core/react';
-import {
-    Children, cloneElement, createContext, Fragment, isValidElement, useContext, useMemo, type ReactElement,
-    type ReactNode,
-} from 'react';
+import { m, makeEngineStyler, wrapBareText, type StyledPartBase } from '@holders/core/react';
+import { type ReactElement, type ReactNode } from 'react';
 import {
     Dimensions, Platform, Text, useWindowDimensions, View, type TextProps, type TextStyle, type ViewProps,
     type ViewStyle,
@@ -14,17 +10,16 @@ import {
 
 import { defaultSheet } from './defaults.js';
 
+export { getPositionStates, getStyleExtending } from '@holders/core/react';
+
 // How the React Native head styles its widgets. React Native has no CSS, so `StyleEngine` from
 // @holders/core/css computes each node's style from the head's default style sheet and the app's
-// themes, and `toViewStyle` and `toTextStyle` turn the result into React Native styles. Since text
-// styles do not inherit outside <Text> in React Native, the engine does the inheriting: every node
-// knows its ancestors, through `NodeContext` across widgets and through `StyledPart.part()` within
-// one widget.
+// themes (through the core's `makeEngineStyler`, which tells every node its ancestors, since text
+// styles do not inherit outside <Text> in React Native), and `toViewStyle` and `toTextStyle` turn
+// the result into React Native styles.
 
 /** A styled node (a widget's root or a part of it), with its computed style. */
-export interface StyledPart {
-    readonly node: StyledNode;
-    readonly computed: ComputedStyle;
+export interface StyledPart extends StyledPartBase<StyledPart> {
     /** The computed style as a React Native style for a View. */
     readonly view: ViewStyle;
     /** The text properties of the computed style, for a Text. */
@@ -34,9 +29,6 @@ export interface StyledPart {
     /** Limits this node's text to one line when `whiteSpace` is `nowrap` (see `toTextLines`).
      *  React Native applies these props only to a Text with no Text ancestor. */
     readonly lines: TextLines;
-    /** Styles a part of this node, such as `'label'`, with states of its own if given, and the
-     *  classes and style in `own`, such as a SplitPane's settings for a pane. */
-    part(name: string, states?: readonly string[], own?: WidgetProps): StyledPart;
     /** Makes this node the parent of the widgets in `children`, which go in a View. Bare text goes
      *  in a <Text> with this node's text style; in a block, adjacent inline elements join it. */
     provideToView(children: ReactNode): ReactNode;
@@ -48,19 +40,7 @@ export interface StyledPart {
  *  `whiteSpace` and `textOverflow` styles. */
 export type TextLines = Pick<TextProps, 'numberOfLines' | 'ellipsizeMode'>;
 
-const NodeContext = createContext<StyledPart | undefined>(undefined);
-/** The position states that `givePositionStates` gives a widget whose parent is `parent`. */
-const PositionContext = createContext<{ parent: StyledPart; states: readonly string[] } | undefined>(undefined);
 const themes: StyleSheet[] = [];
-/** The children styled so far of each styled node (or of `topLevel`). Nodes with
- *  the same parent, type, classes, states and style object share a StyledPart, so that a form of
- *  many TextBoxes computes their styles once. */
-let childCache = new WeakMap<object, Map<string, StyledPart>>();
-const topLevel = {};
-const styleIds = new WeakMap<StyleProperties, number>();
-/** Changes whenever the style sheets change, so that widgets that render again restyle. */
-let sheetVersion = 0;
-let nextStyleId = 0;
 let engine: StyleEngine | undefined;
 // Yoga defaults alignContent to flex-start; the engine defaults it to stretch.
 const initialStyle: ComputedStyle = { ...new StyleEngine([]).computeStyle({}), alignContent: 'flex-start' };
@@ -70,164 +50,56 @@ const initialStyle: ComputedStyle = { ...new StyleEngine([]).computeStyle({}), a
  *  they next render. */
 export function installTheme(sheet: StyleSheet): () => void {
     themes.push(sheet);
-    resetEngine();
+    engine = undefined;
     return () => {
         const index = themes.indexOf(sheet);
         if (index >= 0) {
             themes.splice(index, 1);
-            resetEngine();
+            engine = undefined;
         }
     };
 }
 
-/** Computes the style of a widget's root using its `type`, `className`, `class`, `style` and states
- *  (including those from `givePositionStates`). Its parent is the nearest enclosing styled node. */
-export function useWidgetStyle(type: string, p: Pick<WidgetProps, 'className' | 'class' | 'style'>,
-    states?: readonly string[]): StyledPart {
-    const parent = useContext(NodeContext);
-    const position = useContext(PositionContext);
-    const { width, height } = useWindowDimensions();
-    getEngine();
-    if (position && position.parent === parent)
-        states = [...states ?? [], ...position.states];
-    const statesKey = states?.join(' ') ?? '', classNames = getClassNames(p);
-    return useMemo(() => {
-        const key = JSON.stringify([type, classNames, statesKey, p.style && getStyleId(p.style)]);
-        return getChild(parent, key, () => ({
-            type, classes: splitClasses(classNames), states: new Set(states), style: p.style, parent: parent?.node,
-        }));
-        // `states` is represented by `statesKey`, and `sheetVersion` makes the widget restyle
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [type, classNames, p.style, statesKey, parent, sheetVersion, width, height]);
-}
-
-/** Styles a part of the nearest enclosing styled node, such as the `input` part of the frame in
- *  which an editor's Field puts its control. */
-export function usePart(name: string, states?: readonly string[]): StyledPart {
-    const parent = useContext(NodeContext);
-    if (!parent)
-        throw new Error(`@holders/native: the part "${name}" has no styled node around it`);
-    return parent.part(name, states);
-}
-
-/** Like `usePart`, but for an optional part: gets undefined when `name` is. */
-export function usePartIfNamed(name: string | undefined, states?: readonly string[]): StyledPart | undefined {
-    const parent = useContext(NodeContext);
-    return name === undefined ? undefined : parent?.part(name, states);
-}
-
-/** Gives the widgets among `children` the states `first-child`, `last-child` and `only-child`
- *  (see `getPositionStates`), which browsers track but React Native cannot, so that a container
- *  such as ButtonBar can style its first and last children as the HTML head does
- *  (`'& > Button:first-child'`). `parent` is the container's node, which must provide itself to
- *  the children (`provideToView`); only widgets whose parent node is `parent` take the states,
- *  not the widgets inside them. Elements in fragments count as children, but a component that
- *  renders several widgets counts as one child, and all its widgets take its states. Bare text
- *  does not count. */
-export function givePositionStates(parent: StyledPart, children: ReactNode): ReactNode {
-    const nodes = flattenFragments(children);
-    const count = nodes.filter(node => isValidElement(node)).length;
-    let index = 0;
-    return nodes.map(node => !isValidElement(node) ? node :
-        <PositionContext.Provider key={node.key} value={{ parent, states: getPositionStates(index++, count) }}>
-            {node}
-        </PositionContext.Provider>);
-}
-
-/** Gets the position states of child number `index` among `count` children: `first-child`,
- *  `last-child`, and `only-child` (which comes with both of the others). */
-export function getPositionStates(index: number, count: number): string[] {
-    return count === 1 ? ['first-child', 'last-child', 'only-child']
-        : index === 0 ? ['first-child'] : index === count - 1 ? ['last-child'] : [];
-}
-
-/** Gets the style engine, creating it when the style sheets have changed. */
+/** Gets the style engine, creating it when the style sheets or the window's size have changed. */
 export function getEngine(): StyleEngine {
     const viewport = Dimensions.get('window');
-    if (!engine) {
+    if (!engine || engine.viewport.width !== viewport.width || engine.viewport.height !== viewport.height) {
         engine = new StyleEngine([defaultSheet, ...themes], {
             viewport,
             onWarning: message => console.warn(`@holders/native: ${message}`),
         });
-    } else if (engine.viewport.width !== viewport.width || engine.viewport.height !== viewport.height) {
-        childCache = new WeakMap();
-        sheetVersion++;
-        engine.viewport = viewport;
     }
     return engine;
 }
 
-/** Lists `children` with the children of fragments in place of the fragments, keeping the
- *  keys of elements unique. */
-function flattenFragments(children: ReactNode, keyPrefix = ''): ReactNode[] {
-    return Children.toArray(children).flatMap(child =>
-        !isValidElement<{ children?: ReactNode }>(child) ? [child]
-            : child.type === Fragment ? flattenFragments(child.props.children, keyPrefix + child.key + '/')
-            : [keyPrefix ? cloneElement(child, { key: keyPrefix + child.key }) : child]);
-}
+const styler = makeEngineStyler<StyledPart>({
+    name: '@holders/native',
+    useEngine() {
+        // Widgets render again, and restyle, when the window's size changes
+        useWindowDimensions();
+        return getEngine();
+    },
+    makePart(base) {
+        const { computed } = base;
+        const view = toViewStyle(computed), font = toTextStyle(computed), lines = toTextLines(computed);
+        return {
+            ...base, view, font, lines,
+            text: { ...view, ...font },
+            provideToView(children: ReactNode) {
+                return base.provide(wrapBareText(children, run => <Text style={font} {...lines}>{run}</Text>,
+                                                 computed.display === 'block' ? isInlineElement : undefined));
+            },
+            provideToText: base.provide,
+        };
+    },
+});
 
-function resetEngine() {
-    engine = undefined;
-    childCache = new WeakMap();
-    sheetVersion++;
-}
-
-/** Gets the StyledPart of a child of `parent` (a root, if undefined) from the cache, or makes it. */
-function getChild(parent: StyledPart | undefined, key: string, makeNode: () => StyledNode): StyledPart {
-    const owner = parent?.computed ?? topLevel;
-    let children = childCache.get(owner);
-    if (!children)
-        childCache.set(owner, children = new Map());
-    let child = children.get(key);
-    if (!child) {
-        // A widget whose `style` is a new object on every render would fill the cache
-        if (children.size >= 500)
-            children.clear();
-        const node = makeNode();
-        child = makeStyledPart(node, getEngine().computeStyle(node, parent?.computed));
-        children.set(key, child);
-    }
-    return child;
-}
-
-function splitClasses(classNames: string | undefined): string[] | undefined {
-    return classNames?.split(/\s+/).filter(Boolean);
-}
+/** See `EngineStyler` in @holders/core/react. */
+export const { useWidgetStyle, usePart, usePartIfNamed, givePositionStates } = styler;
 
 /** Identifies native text elements that `provideToView` can include in a block's paragraph. */
 function isInlineElement(element: ReactElement): boolean {
     return element.type === m.Span || element.type === Text;
-}
-
-function getStyleId(style: StyleProperties): number {
-    let id = styleIds.get(style);
-    if (id === undefined)
-        styleIds.set(style, id = ++nextStyleId);
-    return id;
-}
-
-function makeStyledPart(node: StyledNode, computed: ComputedStyle): StyledPart {
-    const view = toViewStyle(computed), font = toTextStyle(computed), lines = toTextLines(computed);
-    const styled: StyledPart = {
-        node, computed, view, font, lines,
-        text: { ...view, ...font },
-        part(name: string, states?: readonly string[], own?: WidgetProps) {
-            const classNames = own && getClassNames(own);
-            const ownKey = own ? JSON.stringify([classNames, own.style && getStyleId(own.style)]) : '';
-            return getChild(styled, `:${name} ${states?.join(' ') ?? ''} ${ownKey}`, () => ({
-                part: name, classes: splitClasses(classNames), states: new Set(states), style: own?.style,
-                parent: node,
-            }));
-        },
-        provideToView(children: ReactNode) {
-            return styled.provideToText(wrapBareText(children, run => <Text style={font} {...lines}>{run}</Text>,
-                                                     computed.display === 'block' ? isInlineElement : undefined));
-        },
-        provideToText(children: ReactNode) {
-            return <NodeContext.Provider value={styled}>{children}</NodeContext.Provider>;
-        },
-    };
-    return styled;
 }
 
 /** Turns the layout and box properties of a computed style into a React Native View style,
@@ -356,23 +228,6 @@ function getFontFamily(stack: string): string | undefined {
     if (first === 'serif')
         return Platform.OS === 'ios' ? 'Times New Roman' : 'serif';
     return first;
-}
-
-const extendingStyles = new Map<string, WeakMap<StyleProperties, StyleProperties>>();
-const noStyle: StyleProperties = {};
-
-/** Adds `type` to the types that a widget's root counts as, as if `style` had `extends: [type]`,
- *  keeping the style object stable, so that the root's style is computed again only when its own
- *  style changes. An editor's root counts as a `Field` this way, and a MenuButton as a `Button`
- *  that counts as a `MenuButton`. */
-export function getStyleExtending(type: string, style: StyleProperties | undefined): StyleProperties {
-    let styles = extendingStyles.get(type);
-    if (!styles)
-        extendingStyles.set(type, styles = new WeakMap());
-    let extended = styles.get(style ?? noStyle);
-    if (!extended)
-        styles.set(style ?? noStyle, extended = { ...style, extends: [type, ...style?.extends ?? []] });
-    return extended;
 }
 
 /** Renders a Text as the part `part` of the nearest styled node. */
