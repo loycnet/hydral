@@ -11,6 +11,7 @@ export type * from './extras.js';
 export * from './Field.js';
 export * from './GroupBox.js';
 export * from './head.js';
+export * from './headParts.js';
 export * from './InfoTip.js';
 export * from './ListBox.js';
 export * from './measuring.js';

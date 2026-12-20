@@ -578,12 +578,15 @@ the repository root starts an emulator if needed and runs it there.
 ## The MUI head
 
 `@holders/html-mui` renders the widgets with Material UI 9 (`@mui/material` and Emotion). Its
-`htmlMuiHead` is `htmlHead` with the widgets that MUI has replaced: the editors, `m.Field`,
+`htmlMuiHead` is like `htmlHead`, with the widgets that MUI has replaced: the editors, `m.Field`,
 `m.Button`, `c.ButtonBar` (a `ButtonGroup`), `c.Popup` (a `Paper`), `c.Modal` (a `Dialog`), `m.Menu`
 (a `MenuList` of `MenuItem`s), `m.TabStrip` (MUI's `Tabs`), `c.GroupBox` (an outlined `Paper`
 fieldset) and `c.Expander` (an `Accordion`). The rest come from the HTML head: containers, `m.Span`,
 `m.Svg`, steppers, InfoTips, separators, SplitPane, Scroller, scroll bars, Draggable, and widgets
 that only arrange others through the registries, such as `c.Tabs`, `m.MenuButton` and `m.ContextMenu`.
+To keep the HTML head's replaced controls out of bundles, `htmlMuiHead` is built from
+`htmlStructureHead` (the HTML head's widgets that are not controls) and a few controls named one by
+one, not from `htmlHead`, which is `htmlStructureHead` plus `htmlControlsHead`.
 Its widgets behave as the HTML head's do, through hooks that the HTML head exports for heads built
 on it (`usePopup`, `useOverlay`, `useMenuItems`, `useListBox`, `useComboBox`, `useDropDownSelect`,
 `SelectList`), so it passes the same conformance tests.

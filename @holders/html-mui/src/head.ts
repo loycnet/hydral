@@ -1,5 +1,5 @@
 import type { Head } from '@holders/core/react';
-import { htmlHead } from '@holders/html';
+import { htmlStructureHead, InfoTip, Separator, StepperButtons } from '@holders/html';
 
 import { Button, ButtonBar } from './Button.js';
 import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Select, Switch, ToggleButtons } from './Choices.js';
@@ -11,12 +11,14 @@ import { Modal, Popup } from './Popup.js';
 import { TabStrip } from './Tabs.js';
 import { NumberBox, Slider, TextArea, TextBox } from './TextBox.js';
 
-/** The MUI head of `@holders`, for `initUi({ heads: htmlMuiHead })`: every widget of `htmlHead`,
- *  with those that MUI has replaced by widgets made of MUI components (see docs/widgets.md). */
+/** The MUI head of `@holders`, for `initUi({ heads: htmlMuiHead })`: `htmlStructureHead` and a few
+ *  controls of `htmlHead` (InfoTip, Separator, StepperButtons), with widgets made of MUI components
+ *  in place of the HTML head's other controls (see docs/widgets.md). It leaves out `htmlHead`
+ *  itself, so that bundles do not carry the HTML controls that it replaces. */
 export const htmlMuiHead = {
-    ...htmlHead,
-    e: { ...htmlHead.e, TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl, Select,
-         ListBox, ComboBox, ToggleButtons, CheckBoxGroup },
-    c: { ...htmlHead.c, Popup, Modal, ButtonBar, GroupBox, Expander },
-    m: { ...htmlHead.m, Button, Field, Menu, TabStrip },
+    ...htmlStructureHead,
+    e: { ...htmlStructureHead.e, TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl,
+         Select, ListBox, ComboBox, ToggleButtons, CheckBoxGroup },
+    c: { ...htmlStructureHead.c, Popup, Modal, ButtonBar, GroupBox, Expander },
+    m: { ...htmlStructureHead.m, InfoTip, Separator, StepperButtons, Button, Field, Menu, TabStrip },
 } satisfies Head;
