@@ -4,7 +4,7 @@ import {
     type WidgetMouseEvent,
 } from '@holders/core/react';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, type HostInstance, type KeyDownEvent } from 'react-native';
+import { I18nManager, Pressable, ScrollView, type HostInstance, type KeyDownEvent } from 'react-native';
 
 import { getStates, useFocused, usePressed } from './Button.js';
 import { getStyleExtending, PartText, PartView, usePart, useWidgetStyle } from './styling.js';
@@ -133,7 +133,8 @@ const MenuList = reactive(function MenuList(p: MenuListProps) {
 
     function onKeyDown(e: KeyDownEvent, index: number) {
         const { key, ctrlKey, altKey, metaKey } = e.nativeEvent;
-        const action = ctrlKey || altKey || metaKey ? undefined : getMenuKeyAction(p.items, index, key, p.isSubmenu);
+        const action = ctrlKey || altKey || metaKey ? undefined
+            : getMenuKeyAction(p.items, index, key, p.isSubmenu, { isRtl: I18nManager.isRTL });
         if (action) {
             if (action !== 'closeAll')
                 e.preventDefault(); // Tab still moves the focus

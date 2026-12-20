@@ -1,10 +1,11 @@
 import { t } from '@holders/core';
 import {
-    c, getTabId, getTabKeyAction, m, reactive, type FullTabPanelsProps, type FullTabsProps,
+    c, getListAxis, getTabId, getTabKeyAction, m, reactive, type FullTabPanelsProps, type FullTabsProps,
     type FullTabStripProps,
 } from '@holders/core/react';
 import { useId, useRef, type KeyboardEvent } from 'react';
 
+import { isRtl } from './measuring.js';
 import { partClass, mergeProps, useWidgetStyle } from './styling.js';
 
 /** An `m.TabStrip` followed by the `c.TabPanels` of its tabs, in an element with the class
@@ -55,7 +56,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
     );
 
     function onKeyDown(e: KeyboardEvent, index: number) {
-        const action = getTabKeyAction(p.tabs, index, e.key, !!p.vertical);
+        const action = getTabKeyAction(p.tabs, index, e.key, getListAxis(!!p.vertical, isRtl(e.currentTarget)));
         if (action) {
             e.preventDefault();
             if ('close' in action) {

@@ -12,8 +12,9 @@ import { CheckIcon, ChevronRightIcon } from './icons.js';
 import { useMuiStyle } from './styling.js';
 
 /** A popup menu: a `c.Popup` (a MUI `Paper`) holding a MUI `MenuList` (class `h-MuiMenu`) of
- *  `MenuItem`s and `Divider`s. It behaves as the HTML head's Menu does (see `useMenuItems`), not as
- *  MUI's: a submenu is another `c.Popup` beside its item. */
+ *  `MenuItem`s and `Divider`s. MUI's arrow keys, Home, End and typing move the focus; the other
+ *  keys, and submenus (each another `c.Popup` beside its item), work as in the HTML head's Menu
+ *  (see `useMenuItems`). */
 export const Menu = reactive(function Menu(p: FullMenuProps) {
     return <MenuPopup {...p} closeAll={() => p.open.set(false)} isSubmenu={false} autoFocus/>;
 });
@@ -29,10 +30,10 @@ function MenuPopup(p: MenuListProps) {
 /** The items of an open menu, and the submenu of one of them. */
 const MenuBody = reactive(function MenuBody(p: MenuListProps) {
     const root = useMuiStyle('Menu', p);
-    const menu = useMenuItems(p);
+    const menu = useMenuItems(p, { headMovesFocus: true });
     return (
         <MuiMenuList variant="menu" {...mergeProps(undefined, root, { onContextMenu: stopContextMenu })} id={p.id}
-                     sx={{ minWidth: 160 }}>
+                     sx={{ minWidth: 160 }} disabledItemsFocusable onKeyDown={stopMenuKeyPropagation}>
             {p.items.map((item, i) => item === '-'
                 ? <Divider key={i} role="separator" className="h-separator" sx={{ my: 1 }}/>
                 : <Fragment key={i}>
@@ -52,12 +53,9 @@ const MenuBody = reactive(function MenuBody(p: MenuListProps) {
                       className={item.disabled ? 'h-item Mui-disabled' : 'h-item'}
                       onKeyDown={(e: KeyboardEvent) => {
                           onKeyDown(e);
-                          // Keeps MenuItem from clicking itself, and MenuList from moving the focus, for
-                          // a key that the menu has used
-                          if (e.defaultPrevented) {
+                          // Keeps MenuItem from clicking itself for a key that the menu has used
+                          if (e.defaultPrevented)
                               Object.assign(e, { defaultMuiPrevented: true });
-                              e.stopPropagation();
-                          }
                       }}>
                 {menu.hasChecks &&
                     <ListItemIcon className="h-check">{checked && <CheckIcon fontSize="small"/>}</ListItemIcon>}
@@ -73,3 +71,12 @@ const MenuBody = reactive(function MenuBody(p: MenuListProps) {
         );
     }
 });
+
+/** Stops handled keys and unmodified typing before React bubbles them through portals to parent
+ *  MenuLists. MenuList calls this after its own handling; its type-ahead ignores
+ *  `defaultPrevented`. Escape and Tab remain available to the overlay and browser. */
+function stopMenuKeyPropagation(e: KeyboardEvent) {
+    const hasModifier = e.ctrlKey || e.altKey || e.metaKey;
+    if (e.defaultPrevented || !hasModifier && e.key.length === 1)
+        e.stopPropagation();
+}

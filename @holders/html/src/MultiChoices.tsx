@@ -1,11 +1,12 @@
 import {
-    getMultiChoice, getOptionKey, getRovingIndex, m, reactive, useEditorAction, useField, type CheckBoxGroupProps,
-    type ToggleButtonsProps,
+    getListAxis, getMultiChoice, getOptionKey, getRovingIndex, m, reactive, useEditorAction, useField,
+    type CheckBoxGroupProps, type ToggleButtonsProps,
 } from '@holders/core/react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 
 import { getGroupAttributes } from './Choices.js';
 import { getFieldFrameProps } from './Field.js';
+import { isRtl } from './measuring.js';
 import { partClass } from './styling.js';
 
 /** Check boxes, one per option, each in a `<label>` with the class `h-option` and, if checked,
@@ -57,11 +58,17 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
     );
 
     function onKeyDown(e: KeyboardEvent) {
-        const count = p.options.length;
-        const target = getRovingIndex(e.key, focusable, count, false) ?? getRovingIndex(e.key, focusable, count, true);
+        const target = getWrappingRowIndex(e, focusable, p.options.length);
         if (target !== undefined) {
             e.preventDefault();
             buttons.current[target]?.focus();
         }
     }
 });
+
+/** Finds the index that a key moves the focus to among `count` items in a row that may wrap onto
+ *  more lines, where arrow keys of both axes move it (see `getRovingIndex`). */
+export function getWrappingRowIndex(e: KeyboardEvent, index: number, count: number): number | undefined {
+    return getRovingIndex(e.key, index, count, getListAxis(false, isRtl(e.currentTarget)))
+        ?? getRovingIndex(e.key, index, count, 'vertical');
+}

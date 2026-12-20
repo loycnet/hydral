@@ -50,3 +50,8 @@ export function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
     else if (ref)
         ref.current = value;
 }
+
+/** Checks whether an element's CSS `direction` is right to left, as set by `dir="rtl"`. */
+export function isRtl(element: Element): boolean {
+    return getComputedStyle(element).direction === 'rtl';
+}

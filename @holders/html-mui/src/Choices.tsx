@@ -1,12 +1,12 @@
 import {
-    areOptionsEqual, c, getChoice, getMultiChoice, getOptionKey, getRovingIndex, getSelectRowKey, getSelectRows,
+    areOptionsEqual, c, getChoice, getMultiChoice, getOptionKey, getSelectRowKey, getSelectRows,
     isSearchable, m, reactive, useEditorAction, useField, type BoolEditorProps, type CheckBoxGroupProps,
     type CheckBoxProps, type FieldState, type RadioGroupProps, type SegmentedControlProps, type SelectProps,
     type SwitchProps, type ToggleButtonsProps,
 } from '@holders/core/react';
 import {
-    getControlAttributes, getFieldFrameProps, getGroupAttributes, getSelectRowLabel, getSelectRowText, SelectList,
-    useDropDownSelect,
+    getControlAttributes, getFieldFrameProps, getGroupAttributes, getSelectRowLabel, getSelectRowText,
+    getWrappingRowIndex, SelectList, useDropDownSelect,
 } from '@holders/html';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -161,8 +161,7 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
     );
 
     function onKeyDown(e: KeyboardEvent) {
-        const count = p.options.length;
-        const target = getRovingIndex(e.key, focusable, count, false) ?? getRovingIndex(e.key, focusable, count, true);
+        const target = getWrappingRowIndex(e, focusable, p.options.length);
         if (target !== undefined) {
             e.preventDefault();
             buttons.current[target]?.focus();

@@ -337,6 +337,59 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.queryByRole('menu')).toBeNull();
         });
 
+        test('keys in a submenu move the focus within it, even a letter that no item starts with', () => {
+            renderOpenMenu([{ label: 'Open' },
+                            { label: 'Recent', submenu: [{ label: 'a.txt' }, { label: 'b.txt' }] }]);
+            pressKey('ArrowDown');
+            pressKey('ArrowRight');
+            pressKey('b');
+            expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'b.txt' }));
+            pressKey('ArrowUp');
+            expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'a.txt' }));
+            pressKey('o');
+            expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'a.txt' }));
+        });
+
+        test('Regression_2026_12_MenuHoverKeyboardFocus: navigation, Escape and Tab close hovered submenus', () => {
+            renderOpenMenu([{ label: 'Recent', submenu: [{ label: 'a.txt' }] }, { label: 'Open' }]);
+            const parent = screen.getByRole('menuitem', { name: 'Recent' });
+            fireEvent.mouseEnter(parent);
+            expect(document.activeElement).toBe(parent);
+            expect(screen.getAllByRole('menu')).toHaveLength(2);
+            pressKey('ArrowDown');
+            expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Open' }));
+            expect(screen.queryByRole('menuitem', { name: 'a.txt' })).toBeNull();
+            fireEvent.mouseEnter(parent);
+            pressKey('Escape');
+            expect(screen.queryByRole('menuitem', { name: 'a.txt' })).toBeNull();
+            expect(document.activeElement).toBe(parent);
+            fireEvent.mouseEnter(parent);
+            const child = screen.getByRole('menuitem', { name: 'a.txt' });
+            fireEvent.mouseEnter(child);
+            expect(document.activeElement).toBe(child);
+            expect(screen.getAllByRole('menu')).toHaveLength(2);
+            pressKey('Escape');
+            expect(screen.queryByRole('menuitem', { name: 'a.txt' })).toBeNull();
+            expect(document.activeElement).toBe(parent);
+            pressKey('ArrowRight');
+            expect(fireEvent.keyDown(document.activeElement!, { key: 'Tab' })).toBe(true);
+            expect(screen.queryByRole('menu')).toBeNull();
+        });
+
+        test('Regression_2026_12_MenuModifiedKeysBubble: unused shortcuts reach ancestor handlers', () => {
+            const keys: string[] = [];
+            render(<div onKeyDown={event => keys.push(event.key)}>
+                <WithHeld initial={true} render={open =>
+                    <m.Menu open={open} items={[{ label: 'Copy' }, { label: 'Open' }]}/>}/>
+            </div>);
+            const first = screen.getByRole('menuitem', { name: 'Copy' });
+            for (const modifier of ['ctrlKey', 'altKey', 'metaKey'])
+                fireEvent.keyDown(first, { key: 'o', [modifier]: true });
+            expect(keys).toEqual(['o', 'o', 'o']);
+            expect(document.activeElement).toBe(first);
+            expect(screen.getByRole('menu')).toBeTruthy();
+        });
+
         test('MenuButton opens its menu; choosing an item runs it and returns the focus to the button', () => {
             const runs: string[] = [];
             render(<m.MenuButton items={[{ label: 'Delete', run: () => runs.push('delete') }]}>Actions</m.MenuButton>);
@@ -488,6 +541,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByRole('tabpanel', { name: 'Alpha' }).textContent).toBe('A content');
             fireEvent.click(screen.getByRole('tab', { name: 'Beta' }));
             expect(screen.getByRole('tab', { name: 'Beta' }).getAttribute('aria-selected')).toBe('true');
+            act(() => screen.getByRole('tab', { name: 'Beta' }).focus()); // as a click does in browsers
             fireEvent.keyDown(screen.getByRole('tab', { name: 'Beta' }), { key: 'ArrowRight' });
             expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Gamma' }));
             expect(screen.getByRole('tabpanel', { name: 'Gamma' })).toBeTruthy();

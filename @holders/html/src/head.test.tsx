@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 
-import { describeHeadConformance } from '../../../test-kit/headConformance.js';
+import { describeHeadConformance, WithHeld } from '../../../test-kit/headConformance.js';
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
 import { htmlHead } from './head.js';
 import { installTheme } from './styling.js';
@@ -58,6 +58,14 @@ describe('HTML head', () => {
     afterEach(() => {
         cleanup();
         initUi({ heads: htmlHead });
+    });
+
+    test('Bug_2026_12_A: in right-to-left text, ArrowLeft selects the next tab', () => {
+        render(<div dir="rtl"><WithHeld initial="a" render={selected =>
+            <c.Tabs selected={selected} tabs={[{ id: 'a', label: 'Alpha', content: 'A' },
+                                               { id: 'b', label: 'Beta', content: 'B' }]}/>}/></div>);
+        fireEvent.keyDown(screen.getByRole('tab', { name: 'Alpha' }), { key: 'ArrowLeft' });
+        expect(screen.getByRole('tab', { name: 'Beta' }).getAttribute('aria-selected')).toBe('true');
     });
 
     test('T16: replacing m.Field changes the frame of every editor', () => {

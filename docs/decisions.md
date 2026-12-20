@@ -470,11 +470,26 @@ autonomously. Decided without asking (revisit if wrong):
   each head choose).
 - **D5.** Roots get `h-Mui<Type>` classes instead of `h-<Type>`, so the HTML head's style sheet
   does not fight MUI's styles.
-- **D6.** Menus, tabs and lists keep the core's keyboard behavior (e.g. submenus, typing a letter,
-  Delete closing a tab) rather than MUI's: a handled key stops there, so MUI's `MenuList` and `Tabs`
-  do not move the focus again.
+- **D6.** (Replaced by D6b below.) Menus, tabs and lists keep the core's keyboard behavior (e.g.
+  submenus, typing a letter, Delete closing a tab) rather than MUI's: a handled key stops there, so
+  MUI's `MenuList` and `Tabs` do not move the focus again.
 - **D7.** `HtmlHeadColors` sets the HTML head's `--h-*` colors from the MUI palette, so the widgets
   that the MUI head borrows match the theme, including dark mode.
 - **D8.** The conformance test of MessageBox timers advances fake time 20 ms before counting
   timers: jsdom schedules a rendering frame when the focus moves, as when MUI's Dialog focuses
   itself.
+
+### Review of the MUI head (2026-12-20)
+
+> **D6b.** Should the MUI head's menus and tabs replace MUI's keyboard handling with the core's
+> (one behavior in every head), or let MUI move the focus and add only the keys MUI lacks? MUI's
+> handling also swaps ArrowLeft and ArrowRight in right-to-left text, which the core's did not
+> (B1), and its typing matches several letters.
+>
+> "Why do you hesitate to go with the "extend MUI's existing way" approach?" ... "yes on P7 and B1"
+
+So MUI's `Tabs` (with `selectionFollowsFocus`) and `MenuList` move the focus with arrow keys, Home
+and End, and `MenuList` also handles typing. The core adds Delete on tabs, and Enter, Space,
+Escape, Tab and the submenu arrows on menus (`getTabKeyAction` without an axis,
+`getMenuKeyAction` with `headMovesFocus`). The core's arrow keys now follow the text direction
+(`ListAxis`).

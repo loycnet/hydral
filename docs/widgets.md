@@ -589,7 +589,10 @@ To keep the HTML head's replaced controls out of bundles, `htmlMuiHead` is built
 one, not from `htmlHead`, which is `htmlStructureHead` plus `htmlControlsHead`.
 Its widgets behave as the HTML head's do, through hooks that the HTML head exports for heads built
 on it (`usePopup`, `useOverlay`, `useMenuItems`, `useListBox`, `useComboBox`, `useDropDownSelect`,
-`SelectList`), so it passes the same conformance tests.
+`SelectList`), so it passes the same conformance tests. Its `Tabs` and `MenuList` move the focus
+themselves, with MUI's arrow keys, Home and End. `MenuList` also matches several letters typed
+quickly to a label's start; the core's keys add the rest (Delete closing a tab, submenus, Enter,
+Escape).
 
 ```tsx
 import { initUi } from '@holders/core/react';

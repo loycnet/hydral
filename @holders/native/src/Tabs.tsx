@@ -1,10 +1,10 @@
 import { t } from '@holders/core';
 import {
-    c, getNodeText, getTabId, getTabKeyAction, m, reactive, type FullTabPanelsProps, type FullTabsProps,
+    c, getListAxis, getNodeText, getTabId, getTabKeyAction, m, reactive, type FullTabPanelsProps, type FullTabsProps,
     type FullTabStripProps, type TabInfo,
 } from '@holders/core/react';
 import { useId, useRef } from 'react';
-import { Pressable, ScrollView, Text, View, type HostInstance, type KeyDownEvent } from 'react-native';
+import { I18nManager, Pressable, ScrollView, Text, View, type HostInstance, type KeyDownEvent } from 'react-native';
 
 import { getStates, useFocused, usePressed } from './Button.js';
 import { PartText, PartView, usePart, useWidgetStyle } from './styling.js';
@@ -51,7 +51,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
     );
 
     function onKeyDown(e: KeyDownEvent, index: number) {
-        const action = getTabKeyAction(p.tabs, index, e.nativeEvent.key, !!p.vertical);
+        const action = getTabKeyAction(p.tabs, index, e.nativeEvent.key, getListAxis(!!p.vertical, I18nManager.isRTL));
         if (action) {
             e.preventDefault();
             if ('close' in action) {

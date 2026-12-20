@@ -1,9 +1,11 @@
 import {
     c, getMenuKeyAction, m, mergeRefs, reactive, runMenuCommand, useHeldState, type FullContextMenuProps,
-    type FullMenuButtonProps, type FullMenuProps, type MenuCommand, type MenuKeyAction, type PopupAnchor,
+    type FullMenuButtonProps, type FullMenuProps, type MenuCommand, type MenuKeyAction, type MenuKeyOptions,
+    type PopupAnchor,
 } from '@holders/core/react';
 import { Fragment, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 
+import { isRtl } from './measuring.js';
 import { joinClasses, partClass, mergeProps, useWidgetStyle } from './styling.js';
 
 /** A popup menu. Inside its `c.Popup` is an element with the class `h-Menu` and the role
@@ -121,8 +123,9 @@ const MenuList = reactive(function MenuList(p: MenuListProps) {
 /** The behavior of an open menu's items, for heads that render them: focusing the first item on
  *  opening, the keys of `getMenuKeyAction`, focusing items on hover, and opening submenus. Give
  *  each command's element `getItemProps(i)`, and render a submenu after it with
- *  `getSubmenuProps(i)` if that is defined. */
-export function useMenuItems(p: MenuListProps) {
+ *  `getSubmenuProps(i)` if that is defined. A head whose menus move the focus themselves passes
+ *  `headMovesFocus` (see `getMenuKeyAction`). */
+export function useMenuItems(p: MenuListProps, options: Pick<MenuKeyOptions, 'headMovesFocus'> = {}) {
     const itemElements = useRef<Array<HTMLElement | null>>([]);
     const [submenu, setSubmenu] = useState<{ index: number; anchor?: Element; autoFocus: boolean }>();
     const submenuOpen = {
@@ -162,6 +165,8 @@ export function useMenuItems(p: MenuListProps) {
                 'aria-haspopup': item.submenu ? 'menu' as const : undefined,
                 'aria-expanded': item.submenu ? isExpanded : undefined,
                 onKeyDown: (e: KeyboardEvent) => onKeyDown(e, i),
+                // Closes the submenu of another item, also when the head moved the focus
+                onFocus: () => submenu && submenu.index !== i && setSubmenu(undefined),
                 onMouseEnter: () => focusItem(i, true),
                 onClick: () => item.submenu ? focusItem(i, true) : runItem(i),
             };
@@ -180,7 +185,7 @@ export function useMenuItems(p: MenuListProps) {
         // The overlay stack handles Escape even when focus is in the parent of a hovered submenu.
         const hasModifier = e.ctrlKey || e.altKey || e.metaKey;
         const action = hasModifier || e.key === 'Escape' ? undefined
-            : getMenuKeyAction(p.items, index, e.key, p.isSubmenu);
+            : getMenuKeyAction(p.items, index, e.key, p.isSubmenu, { ...options, isRtl: isRtl(e.currentTarget) });
         if (action) {
             if (action !== 'closeAll')
                 e.preventDefault(); // Tab still moves the focus
