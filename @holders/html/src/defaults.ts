@@ -1,5 +1,7 @@
 import { getTriangleStyle, type StyleSheet } from '@holders/core/css';
-import { getButtonColorProperties, getRaisedStyle, headingSheet, spanTagSheet } from '@holders/core/react';
+import {
+    getButtonColorProperties, getRaisedStyle, headingSheet, paragraphSheet, spanTagSheet,
+} from '@holders/core/react';
 
 // The look of the HTML head: plain and compact, with labels on the left, thin borders, little
 // rounding and no animation. Colors come from CSS variables, so a theme can change them all:
@@ -37,6 +39,7 @@ const labelOnBorder = {
 export const defaultSheet: StyleSheet = {
     ...spanTagSheet,
     ...headingSheet,
+    ...paragraphSheet,
     'FlexRow, FlexCol': { extends: [box], gap: 8 },
     FlexRow: { flexDirection: 'row', alignItems: 'center' },
     FlexCol: { flexDirection: 'column' },

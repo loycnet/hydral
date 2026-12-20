@@ -510,3 +510,40 @@ So the HTML head's `m.Span` renders the element that its first `spanTagSheet` cl
 wrong): the MUI and 3D heads borrow the HTML head's Heading (MUI's `Typography` variants are far
 larger, e.g. h1 is 96px), and default headings keep the browser's margins, which do not collapse
 in React Native or in flex containers.
+
+## 2026-12-20: HTML-like JSX (`@holders/core/jsx`)
+
+P9 (a JSX runtime that turns lowercase tags into widgets) and P16 (wrapping any JSX runtime, so
+that it composes with others such as Emotion's) became one feature. Questions are condensed;
+answers are quoted.
+
+> Should the runtime be able to forward to another runtime?
+>
+> "I'm thinking we should at least _be able to_ forward to a non-React "underlying" jsx()
+> function after converting the lowercase args we support." ... "let's make "supporting
+> HTML-like elements" an optional feature" ... (on rejecting unknown props in development builds)
+> "agreed"
+>
+> **Name** of the function that wraps a runtime (`makeHtmlLikeJsx` was proposed): does it belong
+> in non-HTML heads rather than core? (No: it maps tags to the registries, which every head
+> fills, and in the HTML head the widgets still render `<b>`, `<h2>`...)
+>
+> "convertJsxTagsToWidgets"
+>
+> On the per-element cost: "This is a very hot path. Make it as efficient as you can."
+
+So a wrapped `jsx` passes components straight through after one `typeof` check, and converts a
+lowercase tag by looking it up in a `Map` and changing `props` in place, as React 19's `jsx()`
+also owns its `props` object; nothing is allocated per element. Only `jsxDEV` checks props.
+
+Decided without asking (revisit if wrong):
+
+- The import source is `@holders/core/jsx`, not `@holders/core`: TypeScript and Babel import
+  `createElement` from the import source itself when a `key` follows a spread, and the core's
+  root does not depend on React.
+- The tags are `span`, the `spanTagSheet` text elements, `div`, `p` (a `c.Div` with the class
+  `p`, which `paragraphSheet` gives HTML's margins), `h1`...`h6` and `br` (`"\n"`, or `<br>` in
+  heads that render HTML). Tables wait for the grid (P19, P21, P22); `<a href>` waits for a link
+  widget.
+- Other lowercase tags reach the underlying runtime unchanged rather than throwing, so HTML heads
+  still render them; the types reject them.

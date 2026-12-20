@@ -20,6 +20,9 @@ const expectedExports = {
         'ScrollerContext', 'useScrollBar', 'computeScrollThumb', 'layoutAdornments', 'getAnchorRect', 'placePopup',
     ],
     '@holders/core/mobx': ['mobxReactivityAdapter'],
+    '@holders/core/jsx': ['convertJsxTagsToWidgets', 'createElement'],
+    '@holders/core/jsx/jsx-runtime': ['jsx', 'jsxs', 'Fragment'],
+    '@holders/core/jsx/jsx-dev-runtime': ['jsxDEV', 'Fragment'],
     '@holders/html': [
         'TextBox', 'CheckBox', 'htmlHead', 'installTheme', 'Popup', 'Menu', 'MenuButton', 'ContextMenu', 'Modal',
         'Tabs', 'TabStrip', 'TabPanels', 'ButtonBar', 'getAnchorRect', 'Svg', 'htmlSvg',

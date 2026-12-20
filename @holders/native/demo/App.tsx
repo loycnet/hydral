@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StatusBar, View } from 'react-native';
 
 import { Benchmark } from './Benchmark';
+import { HtmlLikeSection } from './HtmlLike';
 
 initUi({ heads: nativeHead });
 
@@ -66,6 +67,7 @@ export default function App() {
                 </c.GroupBox>
                 <OverlaysDemo/>
                 <ListsSection/>
+                <HtmlLikeSection/>
                 <m.Span style={{ fontSize: 18, fontWeight: 700 }}>Layout</m.Span>
                 <e.Slider label="Level" value={level} step={5} unit="%"/>
                 <LevelGauge level={level.get()} setLevel={value => level.set(value)}/>

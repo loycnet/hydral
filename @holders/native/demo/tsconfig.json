@@ -8,6 +8,9 @@
       "@holders/core/css": ["../../core/src/css/index.ts"],
       "@holders/core/react": ["../../core/src/react/index.ts"],
       "@holders/core/mobx": ["../../core/src/mobx.ts"],
+      "@holders/core/jsx": ["../../core/src/jsx/index.ts"],
+      "@holders/core/jsx/jsx-runtime": ["../../core/src/jsx/jsx-runtime.ts"],
+      "@holders/core/jsx/jsx-dev-runtime": ["../../core/src/jsx/jsx-dev-runtime.ts"],
       "@holders/native": ["../src/index.ts"]
     }
   },

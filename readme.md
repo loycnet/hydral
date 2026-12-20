@@ -97,6 +97,9 @@ const TankForm = reactive(function TankForm() {
 Head-neutral components use `<m.Span>` instead of HTML elements such as `<span>` or `<b>` for
 inline text, and `<m.Heading level={2}>` instead of `<h2>`, since non-HTML heads such as React
 Native cannot render HTML elements.
+Code written as HTML can instead opt in to HTML-like JSX with
+`"jsxImportSource": "@holders/core/jsx"`, which turns `<b>`, `<div>`, `<p>`, `<h2>`, `<br/>` and
+a few other tags into those widgets (see docs/widgets.md).
 
 ## The multi-headed architecture
 
@@ -329,7 +332,8 @@ Most of these come from React Native, which has no browser underneath.
   component `span` must be a function". That includes elements rendered by third-party npm
   packages. In head-neutral code, write `<m.Span>` (`<m.Span class="b">` looks like `<b>`, and the
   HTML head renders it as `<b>`), `<m.Heading level={1}>` for `<h1>`, and containers such as
-  `c.FlexCol` in place of `<div>`.
+  `c.FlexCol` in place of `<div>`, or opt in to HTML-like JSX (`@holders/core/jsx`), which
+  converts the JSX of your own files, but not elements made by packages or `createElement`.
 - **Use `c.Html` with a `fallback` for HTML-only features.** For example, a floated note becomes
   a right-aligned note under its paragraph: `<c.Html fallback={<c.FlexRow style={{ justifyContent:
   'flex-end' }}>{note}</c.FlexRow>}><div style={{ float: 'right' }}>{note}</div></c.Html>`.

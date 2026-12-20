@@ -381,6 +381,23 @@ accidental use of these props.
   bold, with the browser's font size and vertical margins for that level (`Heading.h2` in a
   theme restyles it). The HTML head renders `<h1>`...`<h6>`; the React Native head renders a
   `<Text role="heading">`, since React Native does not tell screen readers a heading's level.
+- **HTML-like JSX** (optional): files compiled with `"jsxImportSource": "@holders/core/jsx"` in
+  tsconfig (or Babel), or with the comment `/** @jsxImportSource @holders/core/jsx */` at the
+  top, can write a few lowercase tags, which become widgets: `<span>` an `m.Span`; `<b>`,
+  `<strong>`, `<i>`, `<em>`, `<u>`, `<s>`, `<code>`, `<small>` and `<mark>` an `m.Span` with the
+  tag as its first class; `<div>` a `c.Div`, and `<p>` a `c.Div` with the class `p`
+  (`paragraphSheet` gives it HTML's margins); `<h1>`...`<h6>` an `m.Heading`; and `<br/>` a
+  `"\n"` (a `<br>` in heads that render HTML). These tags take only `WidgetProps` (`class`,
+  `style`, `onClick`, `aria-*`...), plus React's `key`; other props and tags are type errors,
+  and `jsxDEV` throws if a converted tag has another prop. Other lowercase tags reach the head
+  unchanged, so `c.Html`'s HTML children need `React.createElement` or a file without the
+  feature. Only the JSX of those files changes: elements that libraries or `createElement` from
+  `react` make still reach the head as they are. `@holders/core/jsx/jsx-runtime` and
+  `jsx-dev-runtime` wrap React's runtimes with `convertJsxTagsToWidgets(runtime)`, which an app
+  can apply to another runtime, such as Emotion's, in a folder of its own that it names in
+  `jsxImportSource` (see the function's comment). `@holders/core/jsx` also exports
+  `createElement`, which compiled JSX calls when a `key` follows a spread (`<b {...p} key="k"/>`),
+  so it must be the import source rather than `@holders/core`, which does not depend on React.
 - **Blocks:** a container with `display: 'block'` lays out its children as a CSS block does: they
   stack, each as wide as the container, and its flex container properties (`flexDirection`,
   `alignItems`, `gap`...) have no effect. Text and `m.Span`s among its children flow together

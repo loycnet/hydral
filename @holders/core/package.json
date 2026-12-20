@@ -63,6 +63,36 @@
         "types": "./dist/cjs/mobx.d.ts",
         "default": "./dist/cjs/mobx.js"
       }
+    },
+    "./jsx": {
+      "import": {
+        "types": "./dist/esm/jsx/index.d.ts",
+        "default": "./dist/esm/jsx/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/jsx/index.d.ts",
+        "default": "./dist/cjs/jsx/index.js"
+      }
+    },
+    "./jsx/jsx-runtime": {
+      "import": {
+        "types": "./dist/esm/jsx/jsx-runtime.d.ts",
+        "default": "./dist/esm/jsx/jsx-runtime.js"
+      },
+      "require": {
+        "types": "./dist/cjs/jsx/jsx-runtime.d.ts",
+        "default": "./dist/cjs/jsx/jsx-runtime.js"
+      }
+    },
+    "./jsx/jsx-dev-runtime": {
+      "import": {
+        "types": "./dist/esm/jsx/jsx-dev-runtime.d.ts",
+        "default": "./dist/esm/jsx/jsx-dev-runtime.js"
+      },
+      "require": {
+        "types": "./dist/cjs/jsx/jsx-dev-runtime.d.ts",
+        "default": "./dist/cjs/jsx/jsx-dev-runtime.js"
+      }
     }
   },
   "typesVersions": {
@@ -75,6 +105,15 @@
       ],
       "mobx": [
         "./dist/cjs/mobx.d.ts"
+      ],
+      "jsx": [
+        "./dist/cjs/jsx/index.d.ts"
+      ],
+      "jsx/jsx-runtime": [
+        "./dist/cjs/jsx/jsx-runtime.d.ts"
+      ],
+      "jsx/jsx-dev-runtime": [
+        "./dist/cjs/jsx/jsx-dev-runtime.d.ts"
       ]
     }
   },

@@ -12,6 +12,9 @@ const sourcePaths = {
     '@holders/core/css': '@holders/core/src/css/index.ts',
     '@holders/core/react': '@holders/core/src/react/index.ts',
     '@holders/core/mobx': '@holders/core/src/mobx.ts',
+    '@holders/core/jsx': '@holders/core/src/jsx/index.ts',
+    '@holders/core/jsx/jsx-runtime': '@holders/core/src/jsx/jsx-runtime.ts',
+    '@holders/core/jsx/jsx-dev-runtime': '@holders/core/src/jsx/jsx-dev-runtime.ts',
     '@holders/native': '@holders/native/src/index.ts',
 };
 

@@ -31,6 +31,8 @@ const spanTagStyles = {
 
 /** An HTML text element that an `m.Span` can stand for (see `spanTagSheet`). */
 export type SpanTag = keyof typeof spanTagStyles;
+/** The HTML text elements that an `m.Span` can stand for. */
+export const spanTags = Object.keys(spanTagStyles) as readonly SpanTag[];
 
 /** Rules that every head puts in its default style sheet, so that `m.Span`s with the class of an
  *  HTML text element (`<m.Span class="b">`) look like that element does in a browser. */
@@ -52,6 +54,11 @@ export const headingSheet: StyleSheet = {
     ...Object.fromEntries([[2, 0.67], [1.5, 0.83], [1.17, 1], [1, 1.33], [0.83, 1.67], [0.67, 2.33]]
         .map(([size, margin], i) => [`Heading.h${i + 1}`, { fontSize: `${size}em`, margin: `${margin}em 0` }])),
 };
+
+/** A rule that every head puts in its default style sheet, so that a `c.Div` with the class `p`
+ *  (which `<p>` becomes under `@holders/core/jsx`) has the vertical margins of HTML's `<p>`. Unlike
+ *  a browser's, they add up between paragraphs in heads without margin collapsing. */
+export const paragraphSheet: StyleSheet = { 'Div.p': { margin: '1em 0' } };
 
 /** Gets an `m.Heading`'s props with its classes in `className`: `h<level>`, then its own
  *  `className` and `class`. */

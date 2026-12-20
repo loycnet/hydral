@@ -1,5 +1,7 @@
 import { getTriangleStyle, type StyleSheet } from '@holders/core/css';
-import { getButtonColorProperties, getRaisedStyle, headingSheet, spanTagSheet } from '@holders/core/react';
+import {
+    getButtonColorProperties, getRaisedStyle, headingSheet, paragraphSheet, spanTagSheet,
+} from '@holders/core/react';
 import { Platform } from 'react-native';
 
 // The look of the React Native head: the HTML head's colors and plain style, with controls at
@@ -41,6 +43,7 @@ const labelOnBorder = {
 export const defaultSheet: StyleSheet = {
     ...spanTagSheet,
     ...headingSheet,
+    ...paragraphSheet,
     // iOS has no font named `monospace`
     ...Platform.OS === 'ios' ? { 'Span.code': { fontFamily: 'Menlo' } } : {},
     'FlexRow, FlexCol': { gap: 8, color: text, fontSize: 16 },

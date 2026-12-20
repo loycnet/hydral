@@ -1,0 +1,204 @@
+import {
+    createElement as createReactElement, Fragment as ReactFragment, type JSX as ReactJSX, type Key, type ReactElement,
+    type ReactNode,
+} from 'react';
+import type { JSXSource } from 'react/jsx-dev-runtime';
+
+import type { DivProps, HeadingLevel, HeadingProps, SpanProps } from '../react/contracts.js';
+import { widgetEventNames } from '../react/events.js';
+import { c, isHtmlHead, m } from '../react/registry.js';
+import { spanTags, type SpanTag } from '../react/styling.js';
+
+// HTML-like JSX, an optional feature: files compiled with `"jsxImportSource": "@holders/core/jsx"`
+// (or the comment `/** @jsxImportSource @holders/core/jsx */`) can write `<b>`, `<div>`, `<br/>`
+// and a few other lowercase tags, which become widgets of the registries (see `IntrinsicElements`
+// below and docs/widgets.md), so that head-neutral code written like HTML renders in every head.
+// Only the JSX of those files changes: elements that libraries or `React.createElement` make with
+// lowercase tags still reach the head as they are.
+
+/** A JSX runtime: the functions that compiled JSX calls, such as the exports of `react/jsx-runtime`
+ *  (`jsx`, `jsxs`, `Fragment`) or of `react/jsx-dev-runtime` (`jsxDEV`, `Fragment`). `Element`
+ *  is the underlying runtime's result, which need not be a React element. */
+export interface JsxRuntime<Element = ReactElement> {
+    // Methods, whose parameters TypeScript checks bivariantly, so that runtimes whose `type` is
+    // React's ElementType, which only allows the tags of React's JSX, fit.
+    /** Makes an element with zero or one child (in `props.children`). */
+    jsx?(type: JsxType, props: JsxProps, key?: Key): Element;
+    /** Makes an element whose children are an array written in the source. */
+    jsxs?(type: JsxType, props: JsxProps, key?: Key): Element;
+    /** The development builds' `jsx`, which also gets where the element is in the source. */
+    jsxDEV?(type: JsxType, props: JsxProps, key: Key | undefined, isStaticChildren: boolean, source?: JSXSource,
+            self?: unknown): Element;
+    /** The type of `<>...</>`. */
+    Fragment: JsxType;
+}
+/** The exports of a runtime like `react/jsx-runtime`, which production builds of JSX call. */
+export interface JsxProductionRuntime<Element = ReactElement> extends JsxRuntime<Element> {
+    jsx: JsxFunction<Element>;
+    jsxs: JsxFunction<Element>;
+}
+/** The exports of a runtime like `react/jsx-dev-runtime`, which development builds of JSX call. */
+export interface JsxDevelopmentRuntime<Element = ReactElement> extends JsxRuntime<Element> {
+    jsxDEV: JsxDevFunction<Element>;
+}
+
+/** The type of an element: a tag or a component. */
+export type JsxType = ReactJSX.ElementType;
+/** The mutable props object that compiled JSX supplies for one element. */
+export type JsxProps = Record<string, unknown>;
+/** Makes an element through a production JSX runtime. */
+export type JsxFunction<Element = ReactElement> = NonNullable<JsxRuntime<Element>['jsx']>;
+/** Makes an element through a development JSX runtime, including its source location. */
+export type JsxDevFunction<Element = ReactElement> = NonNullable<JsxRuntime<Element>['jsxDEV']>;
+
+/** Wraps a JSX runtime, whose functions must accept React components, so that its JSX can use the
+ *  lowercase tags of `JSX.IntrinsicElements`: they become widgets, such as `m.Span` for `<b>`,
+ *  before `underlying` makes the elements. Other types reach `underlying` unchanged. It wraps
+ *  the functions that `underlying` has; only `jsxDEV`, which development builds call, checks that
+ *  the props of a converted tag are props of its widget, and throws if not.
+ *
+ *  `@holders/core/jsx/jsx-runtime` and `jsx-dev-runtime` wrap React's runtimes. An app whose JSX
+ *  goes to another runtime, such as Emotion's, can make its own folder for `jsxImportSource`:
+ *
+ *      // jsx-runtime.ts
+ *      import * as emotion from '@emotion/react/jsx-runtime';
+ *      export const { jsx, jsxs, Fragment } = convertJsxTagsToWidgets(emotion);
+ *      export type { JSX } from '@holders/core/jsx';
+ *
+ *  likewise `jsx-dev-runtime.ts` with `jsxDEV`, and an `index.ts` with `createElement` for the
+ *  compiler's key-after-spread fallback. That fallback must use the same underlying runtime;
+ *  the `createElement` exported here uses React.
+ *
+ *  Like React's `jsx()`, the functions take ownership of `props`, which they may change: compiled
+ *  JSX makes a new object for each element. */
+export function convertJsxTagsToWidgets<Element>(underlying: JsxProductionRuntime<Element>)
+    : JsxProductionRuntime<Element>;
+export function convertJsxTagsToWidgets<Element>(underlying: JsxDevelopmentRuntime<Element>)
+    : JsxDevelopmentRuntime<Element>;
+export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>): JsxRuntime<Element>;
+export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>): JsxRuntime<Element> {
+    const { jsx, jsxs, jsxDEV, Fragment } = underlying;
+    const conversions = makeConversions(Fragment);
+    return {
+        Fragment,
+        ...jsx && { jsx: convertTagsFor(jsx) },
+        ...jsxs && { jsxs: convertTagsFor(jsxs) },
+        ...jsxDEV && {
+            jsxDEV: (type, props, key, isStaticChildren, source, self) => jsxDEV(
+                typeof type === 'string' ? convertTag(type, props, true) : type,
+                props, key, isStaticChildren, source, self),
+        } satisfies Partial<JsxRuntime<Element>>,
+    };
+
+    // This is the hot path: a component costs one typeof check and one call.
+    function convertTagsFor(create: JsxFunction<Element>): JsxFunction<Element> {
+        return (type, props, key) => create(typeof type === 'string' ? convertTag(type, props) : type, props, key);
+    }
+    function convertTag(tag: string, props: JsxProps, checkProps?: boolean): JsxType {
+        const convert = conversions.get(tag);
+        if (!convert)
+            return tag;
+        if (checkProps)
+            throwIfNotWidgetProps(tag, props);
+        return convert(props);
+    }
+}
+
+/** `React.createElement`, converting the tags that `convertJsxTagsToWidgets` converts. Compiled
+ *  JSX calls it instead of `jsx` when a `key` follows a spread (`<b {...p} key="k"/>`). */
+export function createElement(type: JsxType, props?: JsxProps | null, ...children: ReactNode[]): ReactElement {
+    if (typeof type === 'string') {
+        const convert = defaultConversions.get(type);
+        if (convert) {
+            props = { ...props };
+            type = convert(props);
+        }
+    }
+    return createReactElement(type, props, ...children);
+}
+
+/** The types of JSX in files compiled with `@holders/core/jsx`: React's, except that the lowercase
+ *  tags are only those that become widgets. */
+export namespace JSX {
+    export type ElementType = ReactJSX.ElementType;
+    export interface Element extends ReactJSX.Element {}
+    export interface ElementClass extends ReactJSX.ElementClass {}
+    export interface ElementAttributesProperty extends ReactJSX.ElementAttributesProperty {}
+    export interface ElementChildrenAttribute extends ReactJSX.ElementChildrenAttribute {}
+    export type LibraryManagedAttributes<C, P> = ReactJSX.LibraryManagedAttributes<C, P>;
+    export interface IntrinsicAttributes extends ReactJSX.IntrinsicAttributes {}
+    export interface IntrinsicClassAttributes<T> extends ReactJSX.IntrinsicClassAttributes<T> {}
+    /** `<span>` and HTML's text elements become `m.Span`s with the tag as a class (`<b class="x">`
+     *  is `<m.Span class="b x">`); `<div>` becomes a `c.Div`, and `<p>` one with the class `p`;
+     *  `<h1>`...`<h6>` become `m.Heading`s; `<br/>` becomes a line break (`"\n"`, or `<br>` in heads
+     *  that render HTML). */
+    export interface IntrinsicElements
+        extends Record<SpanTag | 'span', KeyedProps<SpanProps>>,
+            Record<`h${HeadingLevel}`, KeyedProps<Omit<HeadingProps, 'level'>>> {
+        div: KeyedProps<DivProps>;
+        p: KeyedProps<DivProps>;
+        br: KeyedProps<{ children?: never }>;
+    }
+}
+
+/** Adds React's `key`, which the runtime consumes before calling a widget. */
+type KeyedProps<P> = P & ReactJSX.IntrinsicAttributes;
+
+/** Converts a tag's props, in place, to those of its widget, and returns the widget. */
+type Conversion = (props: JsxProps) => JsxType;
+
+const defaultConversions = makeConversions(ReactFragment);
+/** The props of `WidgetProps`, and `children`, except the events and the `aria-*` props. */
+const plainWidgetProps = new Set(['children', 'className', 'class', 'style', 'id', 'role', 'title']);
+
+/** Makes the conversions of the tags of `JSX.IntrinsicElements`. They read the registries when
+ *  called, as `initUi` may fill them after this runs. */
+function makeConversions(fragment: JsxType): ReadonlyMap<string, Conversion> {
+    const conversions = new Map<string, Conversion>([
+        ['span', () => m.Span],
+        ['div', () => c.Div],
+        ['p', props => {
+            addClass(props, 'p');
+            return c.Div;
+        }],
+        ['br', props => {
+            if (isHtmlHead())
+                return 'br';
+            props.children = '\n';
+            return fragment;
+        }],
+    ]);
+    for (const tag of spanTags) {
+        conversions.set(tag, props => {
+            addClass(props, tag);
+            return m.Span;
+        });
+    }
+    for (const level of [1, 2, 3, 4, 5, 6] as const) {
+        conversions.set('h' + level, props => {
+            props.level = level;
+            return m.Heading;
+        });
+    }
+    return conversions;
+
+    function addClass(props: JsxProps, tag: string) {
+        if (props.className)
+            props.className = tag + ' ' + props.className;
+        else
+            props.class = props.class ? tag + ' ' + props.class : tag;
+    }
+}
+
+function throwIfNotWidgetProps(tag: string, props: JsxProps) {
+    for (const name in props) {
+        if (name !== 'key') {
+            if (tag === 'br')
+                throw new Error(`<br/> has no prop '${name}': under @holders/core/jsx, it takes no props`);
+            if (!(plainWidgetProps.has(name) || name.startsWith('aria-') || widgetEventNames.has(name))) {
+                throw new Error(`<${tag}> has no prop '${name}': under @holders/core/jsx, it is a widget, `
+                                + 'which takes the props of WidgetProps (see JSX.IntrinsicElements)');
+            }
+        }
+    }
+}

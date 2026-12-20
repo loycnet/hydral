@@ -12,6 +12,10 @@ export const workspaceSourceAliases = [
     { find: /^@holders\/core\/css$/, replacement: getPackageSourcePath('core/src/css/index.ts') },
     { find: /^@holders\/core\/react$/, replacement: getPackageSourcePath('core/src/react/index.ts') },
     { find: /^@holders\/core\/mobx$/, replacement: getPackageSourcePath('core/src/mobx.ts') },
+    { find: /^@holders\/core\/jsx$/, replacement: getPackageSourcePath('core/src/jsx/index.ts') },
+    { find: /^@holders\/core\/jsx\/jsx-runtime$/, replacement: getPackageSourcePath('core/src/jsx/jsx-runtime.ts') },
+    { find: /^@holders\/core\/jsx\/jsx-dev-runtime$/,
+      replacement: getPackageSourcePath('core/src/jsx/jsx-dev-runtime.ts') },
     { find: /^@holders\/html$/, replacement: getPackageSourcePath('html/src/index.ts') },
 ];
 
