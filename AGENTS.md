@@ -43,6 +43,7 @@ to push it. If your tool does not list the skill, find it with a Grep for `^desc
 
 ### Prime directives
 
+- Goals: succinct, elegant code that stays small when compiled or minified, uses system resources efficiently at run time, communicates intent clearly, is flexible and extensible, and above all is convenient for developers to use. When you see a more well-rounded solution, suggest it. Assume until the heads (`@loyc/hydra-html` etc.) reach version 1.0.0 that this project has no users: anything may change to serve these goals, and no back-compat code is needed.
 - Concise, elegant, reuseable and reused code are crucial to maximize agents' productivity. Concise does NOT mean minimizing newlines. Instead, follow the generalized DRY principle: factor code to avoid repeating patterns of any kind. When adding features, actively seek out similar functionality to find opportunities for code re-use. Make the code concise via in-function refactoring during the Second Pass. Do not without approval add large ancillary code blocks to handle special cases.
 - Care about Separation of Concerns and Information Hiding
 - To give reviewers a simpler diff, avoid unnecessary changes during tasks (but you can ignore added/removed BOMs)
