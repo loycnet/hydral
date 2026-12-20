@@ -154,8 +154,13 @@ class RenderTracker {
     readonly subscribe = (onChange: () => void) => {
         this.onChange = onChange;
         return () => {
-            // Dependencies stay, as StrictMode subscribes again without rendering again
+            // Dependencies stay until a microtask finds it unsubscribed, as StrictMode subscribes
+            // again without rendering again; once unmounted, its cells stop referring to it
             this.onChange = undefined;
+            queueMicrotask(() => {
+                if (!this.onChange)
+                    this.detach();
+            });
         };
     };
 
