@@ -157,7 +157,7 @@ class RenderTracker {
             // Dependencies stay until a microtask finds it unsubscribed, as StrictMode subscribes
             // again without rendering again; once unmounted, its cells stop referring to it
             this.onChange = undefined;
-            queueMicrotask(() => {
+            void Promise.resolve().then(() => {
                 if (!this.onChange)
                     this.detach();
             });
