@@ -8,7 +8,8 @@
     "@holders/html",
     "@holders/native",
     "@holders/native/demo",
-    "@holders/html-3d"
+    "@holders/html-3d",
+    "@holders/html-mui"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
@@ -18,7 +19,8 @@
     "check-load": "node scripts/check-load.mjs",
     "demo": "npm run demo -w @holders/html --",
     "demo:3d": "npm run demo -w @holders/html-3d --",
-    "android": "npm run android -w @holders/native-demo --"
+    "android": "npm run android -w @holders/native-demo --",
+    "demo:mui": "npm run demo -w @holders/html-mui --"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.1",

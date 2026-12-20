@@ -450,3 +450,31 @@ widget, in every head. Decided without the user (who was asleep); revisit if wro
 - **D44.** The React Native head passes `role` and the `aria-*` props that React Native's Views
   take (`toNativeAccessibilityProps`), turning `'true'` and `'false'` into booleans, and ignores
   `title` (a TODO: show it on a long press).
+
+## 2026-12-20: `@holders/html-mui`, the MUI head
+
+The user asked for a head for the newest MUI (9.6), "probably called html-mui", built
+autonomously. Decided without asking (revisit if wrong):
+
+- **D1.** The head extends `htmlHead`, as `@holders/html-3d` does, replacing the widgets for which
+  MUI has components (see widgets.md) and keeping the HTML head's other widgets. A head written
+  from scratch would have duplicated the layout widgets, which MUI has no counterparts for.
+- **D2.** To share behavior rather than copy it, `@holders/html` exports hooks that its widgets
+  now use, for heads built on it: `usePopup`, `useOverlay` (which now reads its element when it
+  needs it, since MUI's portals render a render late), `closeLastOverlay`, `useMenuItems`,
+  `useListBox`, `useComboBox`, `useDropDownSelect`, `useDropDown`, `useVirtualRows` and
+  `SelectList`.
+- **D3.** MUI 9.6 has no `NumberField`, so (per D11 of 2026-12-17) NumberBox is an
+  `OutlinedInput` that parses as the other heads do.
+- **D4.** The default label placement is `border` (MUI's floating label; D12 of 2026-12-17 lets
+  each head choose).
+- **D5.** Roots get `h-Mui<Type>` classes instead of `h-<Type>`, so the HTML head's style sheet
+  does not fight MUI's styles.
+- **D6.** Menus, tabs and lists keep the core's keyboard behavior (e.g. submenus, typing a letter,
+  Delete closing a tab) rather than MUI's: a handled key stops there, so MUI's `MenuList` and `Tabs`
+  do not move the focus again.
+- **D7.** `HtmlHeadColors` sets the HTML head's `--h-*` colors from the MUI palette, so the widgets
+  that the MUI head borrows match the theme, including dark mode.
+- **D8.** The conformance test of MessageBox timers advances fake time 20 ms before counting
+  timers: jsdom schedules a rendering frame when the focus moves, as when MUI's Dialog focuses
+  itself.

@@ -72,7 +72,8 @@ export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps
     );
 });
 
-interface MenuListProps extends FullMenuProps {
+/** Props of the items of an open menu (see `useMenuItems`). */
+export interface MenuListProps extends FullMenuProps {
     /** Closes the top menu, and so its submenus. */
     closeAll(): void;
     isSubmenu: boolean;
@@ -91,7 +92,38 @@ function MenuPopup(p: MenuListProps) {
 /** The items of an open menu, and the submenu of one of them. */
 const MenuList = reactive(function MenuList(p: MenuListProps) {
     const root = useWidgetStyle('Menu', p);
-    const itemElements = useRef<Array<HTMLDivElement | null>>([]);
+    const menu = useMenuItems(p);
+    return (
+        <div {...mergeProps(undefined, root, { onContextMenu: stopContextMenu })} id={p.id} role="menu">
+            {p.items.map((item, i) => item === '-'
+                ? <div key={i} role="separator" className={partClass('separator')}/>
+                : <Fragment key={i}>
+                    {renderItem(item, i)}
+                    {menu.getSubmenuProps(i) && <MenuPopup {...menu.getSubmenuProps(i)!}/>}
+                </Fragment>)}
+        </div>
+    );
+
+    function renderItem(item: MenuCommand, i: number) {
+        const { checked, states } = menu.getItemState(i);
+        return (
+            <div {...menu.getItemProps(i)} className={partClass('item')} data-state={states.join(' ') || undefined}>
+                {menu.hasChecks && <span className={partClass('check')} aria-hidden="true">{checked ? '✓' : ''}</span>}
+                {menu.hasIcons && <span className={partClass('icon')}>{item.icon}</span>}
+                <span className={partClass('text')}>{item.label}</span>
+                {item.shortcut !== undefined && <span className={partClass('shortcut')}>{item.shortcut}</span>}
+                {item.submenu && <span className={partClass('arrow')} aria-hidden="true">›</span>}
+            </div>
+        );
+    }
+});
+
+/** The behavior of an open menu's items, for heads that render them: focusing the first item on
+ *  opening, the keys of `getMenuKeyAction`, focusing items on hover, and opening submenus. Give
+ *  each command's element `getItemProps(i)`, and render a submenu after it with
+ *  `getSubmenuProps(i)` if that is defined. */
+export function useMenuItems(p: MenuListProps) {
+    const itemElements = useRef<Array<HTMLElement | null>>([]);
     const [submenu, setSubmenu] = useState<{ index: number; anchor?: Element; autoFocus: boolean }>();
     const submenuOpen = {
         get: () => submenu !== undefined,
@@ -100,46 +132,49 @@ const MenuList = reactive(function MenuList(p: MenuListProps) {
                 setSubmenu(undefined);
         },
     };
-    const hasChecks = p.items.some(item => item !== '-' && item.checked);
-    const hasIcons = p.items.some(item => item !== '-' && item.icon !== undefined);
     useLayoutEffect(() => {
         if (p.autoFocus)
             perform(getMenuKeyAction(p.items, -1, 'Home', p.isSubmenu));
     }, [p.autoFocus]);
-    return (
-        <div {...mergeProps(undefined, root, { onContextMenu: stopContextMenu })} id={p.id} role="menu">
-            {p.items.map((item, i) => item === '-'
-                ? <div key={i} role="separator" className={partClass('separator')}/>
-                : <Fragment key={i}>
-                    {renderItem(item, i)}
-                    {submenu?.index === i && item.submenu &&
-                        <MenuPopup items={item.submenu} open={submenuOpen} anchor={submenu.anchor} beside
-                                   closeAll={p.closeAll} isSubmenu autoFocus={submenu.autoFocus}/>}
-                </Fragment>)}
-        </div>
-    );
-
-    function renderItem(item: MenuCommand, i: number) {
-        const checked = item.checked?.get();
-        const isExpanded = submenu?.index === i;
-        const states = [...item.disabled ? ['disabled'] : [], ...checked ? ['checked'] : [],
-                        ...isExpanded ? ['expanded'] : []];
-        return (
-            <div ref={element => { itemElements.current[i] = element; }} tabIndex={-1}
-                 role={item.checked ? 'menuitemcheckbox' : 'menuitem'} className={partClass('item')}
-                 data-state={states.join(' ') || undefined} aria-disabled={item.disabled || undefined}
-                 aria-checked={item.checked ? !!checked : undefined} aria-haspopup={item.submenu ? 'menu' : undefined}
-                 aria-expanded={item.submenu ? isExpanded : undefined}
-                 onKeyDown={e => onKeyDown(e, i)} onMouseEnter={() => focusItem(i, true)}
-                 onClick={() => item.submenu ? focusItem(i, true) : runItem(i)}>
-                {hasChecks && <span className={partClass('check')} aria-hidden="true">{checked ? '✓' : ''}</span>}
-                {hasIcons && <span className={partClass('icon')}>{item.icon}</span>}
-                <span className={partClass('text')}>{item.label}</span>
-                {item.shortcut !== undefined && <span className={partClass('shortcut')}>{item.shortcut}</span>}
-                {item.submenu && <span className={partClass('arrow')} aria-hidden="true">›</span>}
-            </div>
-        );
-    }
+    return {
+        /** Whether any item is a check item, so that every item should leave room for a check. */
+        hasChecks: p.items.some(item => item !== '-' && item.checked),
+        hasIcons: p.items.some(item => item !== '-' && item.icon !== undefined),
+        /** Whether command number `i` is checked and its states: `disabled`, `checked` and
+         *  `expanded` (its submenu is open). */
+        getItemState(i: number) {
+            const item = p.items[i] as MenuCommand;
+            const checked = !!item.checked?.get();
+            const states = [...item.disabled ? ['disabled'] : [], ...checked ? ['checked'] : [],
+                            ...submenu?.index === i ? ['expanded'] : []];
+            return { checked, states };
+        },
+        /** The attributes and handlers of the element of command number `i`. */
+        getItemProps(i: number) {
+            const item = p.items[i] as MenuCommand;
+            const isExpanded = submenu?.index === i;
+            return {
+                ref: (element: HTMLElement | null) => { itemElements.current[i] = element; },
+                tabIndex: -1,
+                role: item.checked ? 'menuitemcheckbox' : 'menuitem',
+                'aria-disabled': item.disabled || undefined,
+                'aria-checked': item.checked ? !!item.checked.get() : undefined,
+                'aria-haspopup': item.submenu ? 'menu' as const : undefined,
+                'aria-expanded': item.submenu ? isExpanded : undefined,
+                onKeyDown: (e: KeyboardEvent) => onKeyDown(e, i),
+                onMouseEnter: () => focusItem(i, true),
+                onClick: () => item.submenu ? focusItem(i, true) : runItem(i),
+            };
+        },
+        /** The props of the submenu of command number `i`, if it is open. */
+        getSubmenuProps(i: number): MenuListProps | undefined {
+            const item = p.items[i];
+            return submenu?.index === i && item !== '-' && item.submenu
+                ? { items: item.submenu, open: submenuOpen, anchor: submenu.anchor, beside: true,
+                    closeAll: p.closeAll, isSubmenu: true, autoFocus: submenu.autoFocus }
+                : undefined;
+        },
+    };
 
     function onKeyDown(e: KeyboardEvent, index: number) {
         // The overlay stack handles Escape even when focus is in the parent of a hovered submenu.
@@ -185,10 +220,10 @@ const MenuList = reactive(function MenuList(p: MenuListProps) {
             runMenuCommand(item);
         }
     }
-});
+}
 
 /** Stops a context menu inside a menu from reaching a ContextMenu around it, or the browser. */
-function stopContextMenu(e: MouseEvent) {
+export function stopContextMenu(e: MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
 }

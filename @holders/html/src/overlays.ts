@@ -19,7 +19,8 @@ export interface OverlayOptions {
 }
 
 interface OpenOverlay {
-    element: HTMLElement;
+    /** The overlay's element, read when needed: MUI's portals mount it in a subsequent render. */
+    ref: RefObject<HTMLElement | null>;
     options: RefObject<OverlayOptions>;
 }
 
@@ -27,9 +28,10 @@ interface OpenOverlay {
 const openOverlays: OpenOverlay[] = [];
 
 /** Shows an overlay element while the calling component is mounted: calls `show` in a layout
- *  effect, lets Escape (and maybe pressing outside) close it, and on unmount calls `hide` and
- *  returns the focus to where it was if the focus was inside. Returns whether the element has
- *  been shown: render its content only then, since `autoFocus` fails in a hidden element. */
+ *  effect (if the element exists by then), lets Escape (and maybe pressing outside) close it, and
+ *  on unmount calls `hide` and returns the focus to where it was if the focus was inside. Returns
+ *  whether the element has been shown: render its content only then, since `autoFocus` fails in a
+ *  hidden element. */
 export function useOverlay(ref: RefObject<HTMLElement | null>, options: OverlayOptions): boolean {
     const [isShown, setShown] = useState(false);
     const latestOptions = useRef(options);
@@ -37,16 +39,18 @@ export function useOverlay(ref: RefObject<HTMLElement | null>, options: OverlayO
         latestOptions.current = options;
     });
     useLayoutEffect(() => {
-        const element = ref.current!;
         const previousFocus = document.activeElement;
-        const overlay = { element, options: latestOptions };
-        latestOptions.current.show(element);
+        const overlay = { ref, options: latestOptions };
+        if (ref.current)
+            latestOptions.current.show(ref.current);
         addOverlay(overlay);
         setShown(true);
         return () => {
-            const hadFocus = element.contains(document.activeElement);
+            const element = ref.current;
+            const hadFocus = !!element?.contains(document.activeElement);
             removeOverlay(overlay);
-            latestOptions.current.hide(element);
+            if (element)
+                latestOptions.current.hide(element);
             if (hadFocus && previousFocus instanceof HTMLElement)
                 previousFocus.focus();
         };
@@ -72,10 +76,16 @@ function removeOverlay(overlay: OpenOverlay): void {
     }
 }
 
+/** Closes the overlay opened last, as Escape does. Call it for overlays whose own handling of
+ *  Escape keeps the key from reaching the document, such as MUI's Dialog. */
+export function closeLastOverlay(): void {
+    openOverlays[openOverlays.length - 1]?.options.current.close();
+}
+
 function onKeyDown(e: KeyboardEvent): void {
     if (e.key === 'Escape' && !e.defaultPrevented && openOverlays.length) {
         e.preventDefault(); // stops a modal dialog from closing itself, too
-        openOverlays[openOverlays.length - 1].options.current.close();
+        closeLastOverlay();
     }
 }
 
@@ -86,9 +96,9 @@ function onKeyDown(e: KeyboardEvent): void {
 function onMouseDown(e: MouseEvent): void {
     const target = e.target instanceof Node ? e.target : null;
     for (let i = openOverlays.length - 1; i >= 0; i--) {
-        const { element, options } = openOverlays[i];
+        const { ref, options } = openOverlays[i];
         const getAnchor = options.current.closeOnPressOutside;
-        if (!getAnchor || element.contains(target) || getAnchor()?.contains(target))
+        if (!getAnchor || ref.current?.contains(target) || getAnchor()?.contains(target))
             break;
         options.current.close();
     }

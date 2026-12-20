@@ -1,8 +1,8 @@
 # @holders
 
 A multi-headed React UI toolkit: write components once against renderer-neutral widget contracts,
-and swap **heads** at startup to render them as HTML (`@holders/html`), React Native
-(`@holders/native`), or another UI framework.
+and swap **heads** at startup to render them as HTML (`@holders/html`), Material UI
+(`@holders/html-mui`), React Native (`@holders/native`), or another UI framework.
 
 > **Note:** `holders` 5.0.1 was the last release of the `holders` package (git tag `v5.0.1`). This
 > repository now holds its redesigned successors, which are not published to npm yet:
@@ -37,6 +37,7 @@ and swap **heads** at startup to render them as HTML (`@holders/html`), React Na
 | `@holders/core/mobx` | `mobxReactivityAdapter` for MobX + `mobx-react-lite`. |
 | `@holders/core/css` | Style language types, `compileStyleSheets()` / `compileNodeStyle()` for browser heads, and `StyleEngine` for non-browser heads. |
 | `@holders/html` | HTML head (`htmlHead`), styled by compiling its `defaultSheet` and app themes to CSS. Requires React `>=18`. |
+| `@holders/html-mui` | MUI head (`htmlMuiHead`): `htmlHead` with its editors, buttons, menus, dialogs, tabs and lists made of Material UI 9 components, themed by MUI's `ThemeProvider`. Requires `@mui/material` `^9.6` and Emotion. |
 | `@holders/native` | React Native head (`nativeHead`), styled by `StyleEngine`. Requires React `>=19`, React Native `>=0.82` (New Architecture) and `react-native-svg` `^15.16.2`. |
 
 Every package is written in TypeScript and built to both ES modules (`dist/esm`) and CommonJS

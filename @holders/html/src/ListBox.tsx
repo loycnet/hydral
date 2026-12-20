@@ -2,7 +2,7 @@ import {
     getOptionKey, getOptionLabel, m, mergeRefs, reactive, useField, useListEditing, type Editors,
     type KeyModifiers, type ListBoxProps, type MultiListBoxProps,
 } from '@holders/core/react';
-import { useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react';
+import { useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
 
 import { getGroupAttributes } from './Choices.js';
 import { getFieldFrameProps } from './Field.js';
@@ -19,10 +19,38 @@ const defaultRowHeight = 24;
  *  `aria-activedescendant` names the row of the cursor, whose id is
  *  `getListOptionId(listId, index)`. */
 export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T> | MultiListBoxProps<T>) {
+    const listBox = useListBox(p, defaultRowHeight);
+    return (
+        <m.Field {...getFieldFrameProps('ListBox', p, listBox.field)}>
+            <div {...listBox.listProps} className={partClass('list')}>
+                {listBox.rows.slots.map(slot => 'row' in slot ? renderRow(slot.row)
+                    : <div key={'gap ' + slot.gapBefore} className={partClass('gap')}
+                           style={{ height: slot.height }}/>)}
+                {!p.options.length && p.placeholder !== undefined
+                    && <div className={partClass('placeholder')}>{p.placeholder}</div>}
+            </div>
+        </m.Field>
+    );
+
+    function renderRow(index: number) {
+        const { key, states, ...row } = listBox.getRowProps(index);
+        return (
+            <div key={key} {...row} className={partClass('option')} data-state={states.join(' ') || undefined}>
+                {getOptionLabel(p, p.options[index])}
+            </div>
+        );
+    }
+});
+
+/** The behavior of a ListBox, for heads that render it: give the element that scrolls `listProps`,
+ *  render `rows.slots` (rows, and gaps that stand in for rows that are not rendered), and give each
+ *  row's element `getRowProps(index)`, whose `states` are `selected` and `cursor`. Rows are
+ *  `rowHeight` pixels tall until measured, unless `p.rowHeight` says otherwise. */
+export function useListBox<T>(p: ListBoxProps<T> | MultiListBoxProps<T>, rowHeight: number) {
     const editing = useListEditing(p);
     const field = useField(p, editing.error);
-    const list = useRef<HTMLDivElement>(null);
-    const rowHeight = p.rowHeight ?? defaultRowHeight;
+    const list = useRef<HTMLElement>(null);
+    rowHeight = p.rowHeight ?? rowHeight;
     const isFocusable = p.focusable !== false;
     const cursor = editing.cursor;
     const rows = useVirtualRows(list, p.options.length, rowHeight, p.virtualize ?? p.options.length > 100,
@@ -36,44 +64,43 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
         showRow(p.options.findIndex((_, i) => editing.isSelected(i)));
     }, []);
     useLayoutEffect(() => showRow(cursor), [cursor]);
-    return (
-        <m.Field {...getFieldFrameProps('ListBox', p, field)}>
-            <div role="listbox" {...app} {...getGroupAttributes(p, field)} ref={mergeRefs(list, app?.ref)}
-                 className={partClass('list')} tabIndex={isFocusable ? 0 : undefined}
-                 aria-multiselectable={p.multiple || undefined} aria-readonly={field.readOnly || undefined}
-                 aria-disabled={field.disabled || undefined}
-                 aria-activedescendant={cursorId}
-                 onKeyDown={onKeyDown}
-                 onFocus={e => {
-                     app?.onFocus?.(e);
-                     editing.onFocus();
-                 }}
-                 onMouseDown={e => {
-                     app?.onMouseDown?.(e);
-                     if (!isFocusable)
-                         e.preventDefault(); // keeps the focus where it is
-                 }}>
-                {rows.slots.map(slot => 'row' in slot ? renderRow(slot.row)
-                    : <div key={'gap ' + slot.gapBefore} className={partClass('gap')}
-                           style={{ height: slot.height }}/>)}
-                {!p.options.length && p.placeholder !== undefined
-                    && <div className={partClass('placeholder')}>{p.placeholder}</div>}
-            </div>
-        </m.Field>
-    );
-
-    function renderRow(index: number) {
-        const isSelected = editing.isSelected(index);
-        const states = [...isSelected ? ['selected'] : [], ...index === cursor ? ['cursor'] : []];
-        return (
-            <div key={'option ' + getOptionKey(p, index)} id={getListOptionId(field.controlId, index)} role="option"
-                 ref={rows.measureRow(index)} className={partClass('option')} aria-selected={isSelected}
-                 data-state={states.join(' ') || undefined}
-                 onClick={e => editing.onRowClick(index, getKeyModifiers(e))}>
-                {getOptionLabel(p, p.options[index])}
-            </div>
-        );
-    }
+    return {
+        field,
+        rows,
+        listProps: {
+            role: 'listbox',
+            ...app,
+            ...getGroupAttributes(p, field),
+            ref: mergeRefs(list, app?.ref),
+            tabIndex: isFocusable ? 0 : undefined,
+            'aria-multiselectable': p.multiple || undefined,
+            'aria-readonly': field.readOnly || undefined,
+            'aria-disabled': field.disabled || undefined,
+            'aria-activedescendant': cursorId,
+            onKeyDown,
+            onFocus: (e: FocusEvent<HTMLDivElement>) => {
+                app?.onFocus?.(e);
+                editing.onFocus();
+            },
+            onMouseDown: (e: MouseEvent<HTMLDivElement>) => {
+                app?.onMouseDown?.(e);
+                if (!isFocusable)
+                    e.preventDefault(); // keeps the focus where it is
+            },
+        },
+        getRowProps(index: number) {
+            const isSelected = editing.isSelected(index);
+            return {
+                key: 'option ' + getOptionKey(p, index),
+                id: getListOptionId(field.controlId, index),
+                role: 'option',
+                ref: rows.measureRow(index),
+                'aria-selected': isSelected,
+                states: [...isSelected ? ['selected'] : [], ...index === cursor ? ['cursor'] : []],
+                onClick: (e: MouseEvent) => editing.onRowClick(index, getKeyModifiers(e)),
+            };
+        },
+    };
 
     /** Scrolls the list, but not the page, so that a row is visible. */
     function showRow(index: number) {
@@ -100,7 +127,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
         const cursorRow = document.getElementById(getListOptionId(field.controlId, cursor));
         return Math.max(1, Math.floor((list.current?.clientHeight ?? 0) / (cursorRow?.offsetHeight || rowHeight)));
     }
-});
+}
 
 /** The id of the element of option number `index` of the ListBox whose list has the id `listId`. */
 export function getListOptionId(listId: string, index: number): string {

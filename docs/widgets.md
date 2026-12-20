@@ -575,6 +575,60 @@ the repository root starts an emulator if needed and runs it there.
   to the value, and a `thumb`. A touch on the input moves the thumb there, and dragging moves it
   on, in whole `step`s from `min` (`getSliderValue`).
 
+## The MUI head
+
+`@holders/html-mui` renders the widgets with Material UI 9 (`@mui/material` and Emotion). Its
+`htmlMuiHead` is `htmlHead` with the widgets that MUI has replaced: the editors, `m.Field`,
+`m.Button`, `c.ButtonBar` (a `ButtonGroup`), `c.Popup` (a `Paper`), `c.Modal` (a `Dialog`), `m.Menu`
+(a `MenuList` of `MenuItem`s), `m.TabStrip` (MUI's `Tabs`), `c.GroupBox` (an outlined `Paper`
+fieldset) and `c.Expander` (an `Accordion`). The rest come from the HTML head: containers, `m.Span`,
+`m.Svg`, steppers, InfoTips, separators, SplitPane, Scroller, scroll bars, Draggable, and widgets
+that only arrange others through the registries, such as `c.Tabs`, `m.MenuButton` and `m.ContextMenu`.
+Its widgets behave as the HTML head's do, through hooks that the HTML head exports for heads built
+on it (`usePopup`, `useOverlay`, `useMenuItems`, `useListBox`, `useComboBox`, `useDropDownSelect`,
+`SelectList`), so it passes the same conformance tests.
+
+```tsx
+import { initUi } from '@holders/core/react';
+import { HtmlHeadColors, htmlMuiHead } from '@holders/html-mui';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
+
+initUi({ heads: htmlMuiHead });
+<ThemeProvider theme={createTheme({ palette: { mode: 'dark' } })}>
+    <HtmlHeadColors/>  {/* the HTML head's --h-* colors from the theme, for the widgets it lends */}
+    <App/>
+</ThemeProvider>
+```
+
+- **Styles:** MUI's theme styles the MUI components. A widget's root has the class `h-Mui<Type>`
+  (`h-MuiField h-MuiTextBox`), not `h-<Type>`, so that the HTML head's style sheet leaves it alone,
+  while themes (`installTheme` from `@holders/html`) and nested rules in `style` can still style it
+  as `MuiTextBox`; `className`, `class`, `data-state` and flat `style` properties work as in the HTML
+  head. Parts carry MUI's classes, and some also `h-<part>` (`h-frame`, `h-label`, `h-message`,
+  `h-option`, `h-list`...). Controls are MUI's `small` size.
+- **Labels:** the default placement is `border`, MUI's look: a text editor's `InputLabel` floats in
+  the outline of its `OutlinedInput`, whose notch is as wide as the label's text (drawn by CSS, so the
+  text is not on the page twice). Other editors' labels go above them, except that a CheckBox's or
+  Switch's goes after it (in a `FormControlLabel`). `left` puts `FormLabel`s in a column, as wide as
+  `--h-label-width` (9em by default), and `top` above.
+- **Text editors** (TextBox, TextArea, NumberBox, Select, ComboBox) are `OutlinedInput`s whose
+  adornments (`atStart`, `atEnd`, units, a NumberBox's stepper, a ComboBox's arrow) are
+  `InputAdornment`s. MUI 9 has no `NumberField`, so NumberBox parses as the other heads do
+  (`useNumberEditing`). A Select is a `NativeSelect` unless it is searchable or `htmlNative={false}`;
+  then it is a picker (role `combobox`) whose drop-down holds the HTML head's `SelectList`.
+- **Buttons:** a `primary` button is contained, others outlined. A color set is a palette color of
+  the MUI theme, including any the theme adds; `default` and unknown sets are `inherit`.
+- **Escape:** MUI's Dialog keeps Escape from reaching the document, where the HTML head's overlays
+  listen, so the Modal passes Escape to `closeLastOverlay()` unless a widget used it.
+- **Head-specific props** start with `mui` (`muiInput`, `muiSlider`, `muiCheckbox`, `muiSwitch`,
+  `muiButton`, `muiDialog`, `muiTabs`) and go to the MUI component. The HTML head's props that
+  name an element, such as `htmlInput`, work where the MUI component renders that element.
+- **Tests** set react-transition-group's `config.disabled`, since MUI's transitions leave timers
+  running after their components unmount. The Modal unmounts its Dialog when it closes, so the
+  Dialog fades in but not out.
+- **Demo:** `npm run demo:mui` shows the HTML head's demo page (`DemoPage`) with this head and a
+  light/dark switch.
+
 ## Popups, menus, dialogs and tabs
 
 | Registry | Widgets |

@@ -435,6 +435,9 @@ export function describeHeadConformance(headName: string, head: Head): void {
                 await Promise.resolve();
                 expect(resolved).toHaveBeenCalledTimes(1);
                 expect(show.current).toBeUndefined();
+                // jsdom schedules a rendering frame (16.7 ms) when the focus moves, as when a dialog
+                // focuses itself; the message's timeout of 1000 ms would outlast it
+                vi.advanceTimersByTime(20);
                 expect(vi.getTimerCount()).toBe(0);
             } finally {
                 vi.useRealTimers();

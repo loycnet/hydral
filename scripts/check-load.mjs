@@ -33,16 +33,30 @@ const expectedExports = {
         'getProceduralNormalTexture', 'getProceduralColorTexture', 'createSurfaceMaterial',
         'LIGHTING_PRESETS',
     ],
+    '@holders/html-mui': [
+        'htmlMuiHead', 'Field', 'TextBox', 'NumberBox', 'Button', 'Menu', 'Modal', 'Popup', 'TabStrip', 'ListBox',
+        'ComboBox', 'DropDownSelect', 'GroupBox', 'Expander',
+    ],
 };
 // Lists, searchable selects, combo boxes and multiple choices
 expectedExports['@holders/core/react'].push('useListEditing', 'planRows', 'RowTreeNode', 'findMatches');
 expectedExports['@holders/html'].push('ListBox', 'ComboBox', 'DropDownSelect', 'ToggleButtons', 'CheckBoxGroup');
+// Hooks that heads built on the HTML head reuse
+expectedExports['@holders/html'].push('usePopup', 'useOverlay', 'closeLastOverlay', 'useMenuItems', 'useListBox',
+                                      'useComboBox', 'useDropDownSelect', 'useDropDown', 'useVirtualRows', 'SelectList');
 
 for (const [packageName, names] of Object.entries(expectedExports)) {
     const loaded = { import: await import(packageName), require: require(packageName) };
     for (const [how, module] of Object.entries(loaded)) {
         for (const name of names) {
             assert.notEqual(module[name], undefined, `${how} '${packageName}' should give ${name}`);
+        }
+        if (packageName === '@holders/html-mui') {
+            const { e, m, initUi } = how === 'import'
+                ? await import('@holders/core/react') : require('@holders/core/react');
+            initUi({ heads: module.htmlMuiHead });
+            assert.equal(e.TextBox, module.TextBox, `${how} MUI head should install its TextBox`);
+            assert.equal(m.Field, module.Field, `${how} MUI head should install its Field`);
         }
         if (packageName === '@holders/html') {
             const { e, c, m, s, initUi } = how === 'import'

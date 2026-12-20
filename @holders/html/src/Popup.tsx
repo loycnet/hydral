@@ -1,7 +1,7 @@
 import {
     getAnchorRect, mergeRefs, reactive, useEffectIf, type FullPopupProps, type PopupAnchor,
 } from '@holders/core/react';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 import { useOverlay } from './overlays.js';
 import { hasPopoverApi, hidePopover, placePopover, showPopover } from './placePopover.js';
@@ -19,6 +19,21 @@ export const Popup = reactive(function Popup(p: FullPopupProps) {
 function OpenPopup(p: FullPopupProps) {
     const ref = useRef<HTMLDivElement>(null);
     const root = useWidgetStyle('Popup', p);
+    const isShown = usePopup(p, ref);
+    return (
+        <div {...mergeProps(p.htmlDiv, root)} id={p.id} ref={mergeRefs(ref, p.htmlDiv?.ref)}
+             popover={hasPopoverApi() ? 'manual' : undefined}>
+            {isShown && p.children}
+        </div>
+    );
+}
+
+/** Shows the element `ref` of an open popup, for heads that render popups with other elements:
+ *  in the top layer (give the element `popover="manual"` when `hasPopoverApi()`), next to the
+ *  anchor, following it when the page scrolls, and closing when the user presses Escape or the
+ *  mouse outside it (see `useOverlay`). Returns whether it is shown: render the content only then. */
+export function usePopup(p: Pick<FullPopupProps, 'open' | 'anchor' | 'beside'>, ref: RefObject<HTMLElement | null>)
+    : boolean {
     const isShown = useOverlay(ref, {
         show: showPopover,
         hide: hidePopover,
@@ -45,12 +60,7 @@ function OpenPopup(p: FullPopupProps) {
             window.removeEventListener('scroll', placeIfOutside, true);
         };
     }, []);
-    return (
-        <div {...mergeProps(p.htmlDiv, root)} id={p.id} ref={mergeRefs(ref, p.htmlDiv?.ref)}
-             popover={hasPopoverApi() ? 'manual' : undefined}>
-            {isShown && p.children}
-        </div>
-    );
+    return isShown;
 }
 
 /** Gets the element that an anchor is or refers to, if any. */

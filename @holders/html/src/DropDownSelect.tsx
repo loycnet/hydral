@@ -17,36 +17,52 @@ import { partClass } from './styling.js';
  *  on a row chooses the row, and Escape closes the list. The list's height is capped to the room
  *  below the field, or above it if there is more room there. */
 export const DropDownSelect = reactive(function DropDownSelect<T>(p: SelectProps<T>) {
-    const editing = useEditorAction(p);
-    const field = useField(p, editing.error);
-    const button = useRef<HTMLButtonElement>(null);
-    const dropDown = useDropDown(button);
-    /** A key typed on the button, which opens the list and starts the search. */
-    const [initialQuery, setInitialQuery] = useState('');
-    const value = p.value.get();
-    const chosen = getSelectRows(p, '').find(row => areOptionsEqual(p, row.value, value));
-    const isOpen = dropDown.open.get();
-    const listId = field.controlId + '-list';
+    const select = useDropDownSelect(p);
     return (
-        <m.Field {...getFieldFrameProps('Select', p, field)}>
-            <button type="button" {...getControlAttributes(p, field)} ref={button} role="combobox"
-                    className={`${partClass('input')} ${partClass('picker')}`} aria-haspopup="listbox"
-                    aria-expanded={isOpen} aria-controls={isOpen ? listId : undefined} disabled={!field.editable}
-                    autoFocus={p.autoFocus} onClick={() => isOpen ? dropDown.open.set(false) : open('')}
-                    onKeyDown={onKeyDown}>
-                <span className={partClass('text')}>{chosen && getSelectRowLabel(p, chosen)}</span>
+        <m.Field {...getFieldFrameProps('Select', p, select.field)}>
+            <button type="button" {...select.pickerProps} className={`${partClass('input')} ${partClass('picker')}`}>
+                <span className={partClass('text')}>{select.chosen && getSelectRowLabel(p, select.chosen)}</span>
                 <span className={partClass('arrow')} aria-hidden="true">▾</span>
             </button>
-            <c.Popup open={dropDown.open} anchor={dropDown.anchor} className="h-DropDown" style={dropDown.style}>
-                <SelectList {...p} searchable={isSearchable(p)} listId={listId} initialQuery={initialQuery}
-                            choose={row => {
-                                editing.change(() => p.value.set?.(row.value));
-                                dropDown.open.set(false);
-                            }}
-                            close={() => dropDown.open.set(false)}/>
+            <c.Popup {...select.popupProps}>
+                <SelectList {...select.listProps}/>
             </c.Popup>
         </m.Field>
     );
+});
+
+/** The behavior of a DropDownSelect, for heads that render it: give the picker (the element that
+ *  shows the `chosen` row, and that has the focus) `pickerProps`, and render a `c.Popup` with
+ *  `popupProps` holding a `SelectList` with `listProps`. */
+export function useDropDownSelect<T>(p: SelectProps<T>) {
+    const editing = useEditorAction(p);
+    const field = useField(p, editing.error);
+    const picker = useRef<HTMLElement>(null);
+    const dropDown = useDropDown(picker);
+    /** A key typed on the picker, which opens the list and starts the search. */
+    const [initialQuery, setInitialQuery] = useState('');
+    const value = p.value.get();
+    const isOpen = dropDown.open.get();
+    const listId = field.controlId + '-list';
+    return {
+        field,
+        chosen: getSelectRows(p, '').find(row => areOptionsEqual(p, row.value, value)),
+        pickerProps: {
+            ...getControlAttributes(p, field), role: 'combobox',
+            ref: (element: HTMLElement | null) => { picker.current = element; }, 'aria-haspopup': 'listbox' as const,
+            'aria-expanded': isOpen, 'aria-controls': isOpen ? listId : undefined, disabled: !field.editable,
+            autoFocus: p.autoFocus, onClick: () => isOpen ? dropDown.open.set(false) : open(''), onKeyDown,
+        },
+        popupProps: { open: dropDown.open, anchor: dropDown.anchor, className: 'h-DropDown', style: dropDown.style },
+        listProps: {
+            ...p, searchable: isSearchable(p), listId, initialQuery,
+            choose(row: SelectRow<T>) {
+                editing.change(() => p.value.set?.(row.value));
+                dropDown.open.set(false);
+            },
+            close: () => dropDown.open.set(false),
+        },
+    };
 
     function onKeyDown(e: KeyboardEvent) {
         const isTyping = e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey;
@@ -60,17 +76,19 @@ export const DropDownSelect = reactive(function DropDownSelect<T>(p: SelectProps
         setInitialQuery(query);
         dropDown.show();
     }
-});
+}
 
-interface SelectListProps<T> extends SelectProps<T> {
+/** Props of `SelectList`. */
+export interface SelectListProps<T> extends SelectProps<T> {
     listId: string;
     initialQuery: string;
     choose(row: SelectRow<T>): void;
     close(): void;
 }
 
-/** The content of an open DropDownSelect: the search box, and the list of its rows. */
-const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
+/** The content of an open DropDownSelect: the search box (an `e.TextBox`), and the list of its rows
+ *  (an `e.ListBox`), which other heads built on this one reuse with their own drop-down button. */
+export const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
     const { query, rows, cursor, cursorIndex, highlight } = useSelectSearch(p, p.initialQuery);
     const list = useRef<HTMLDivElement>(null), search = useRef<HTMLInputElement>(null);
     return (
