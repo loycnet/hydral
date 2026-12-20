@@ -93,8 +93,8 @@ html, body, #app {
 
 /* Keep LayoutDemo's plain white wrapper frames and FitDemo Scroller transparent so Layer 1 lit
    textures show through existing unmodified @holders/html demo containers. */
-.existing-demo-wrap .h-FlexCol:has(> .h-Scroller.h-three-surface, > .h-SplitPane),
-.existing-demo-wrap .h-Scroller.h-three-surface {
+.existing-demo-wrap .h-FlexCol:has(> .h-Scroller.h-3d-surface, > .h-SplitPane),
+.existing-demo-wrap .h-Scroller.h-3d-surface {
   background-color: transparent !important;
   border-color: var(--h-line) !important;
 }

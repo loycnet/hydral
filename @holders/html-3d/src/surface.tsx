@@ -3,17 +3,17 @@ import {
 } from 'react';
 
 import type { SurfaceMaterialOptions } from './materials.js';
-import { PaneTransformContext, useThreeStage } from './stage.js';
+import { PaneTransformContext, useStage3d } from './stage.js';
 import type { SurfaceHandle } from './stageEngine.js';
 
 /** Registers an HTML element as a pixel-locked Layer 1 WebGL bump-mapped backdrop inside the
- *  enclosing `<ThreeStage>` (and inherits any ancestor `SplitPane` lean transforms automatically). */
-export function useThreeSurface(
+ *  enclosing `<Stage3d>` (and inherits any ancestor `SplitPane` lean transforms automatically). */
+export function useSurface3d(
     elementRef: RefObject<HTMLElement | null>,
     options: SurfaceMaterialOptions | false | undefined,
     paneChainOverride?: readonly number[],
 ): RefObject<SurfaceHandle | undefined> {
-    const stage = useThreeStage();
+    const stage = useStage3d();
     const engine = stage?.engine;
     const inheritedChain = useContext(PaneTransformContext);
     const paneChain = paneChainOverride ?? inheritedChain;
@@ -49,8 +49,8 @@ export function useThreeSurface(
     return handleRef;
 }
 
-/** Props of `<ThreeSurface>`, a convenience wrapper that gives any region a lit 3D backdrop. */
-export interface ThreeSurfaceProps {
+/** Props of `<Surface3d>`, a convenience wrapper that gives any region a lit 3D backdrop. */
+export interface Surface3dProps {
     children?: ReactNode;
     surface?: SurfaceMaterialOptions | false;
     className?: string;
@@ -58,13 +58,13 @@ export interface ThreeSurfaceProps {
 }
 
 /** A container whose background is rendered as a lit bump-mapped PBR panel in Layer 1. */
-export function ThreeSurface(p: ThreeSurfaceProps) {
+export function Surface3d(p: Surface3dProps) {
     const ref = useRef<HTMLDivElement>(null);
     const surface = p.surface ?? {};
-    useThreeSurface(ref, surface);
+    useSurface3d(ref, surface);
     return (
         <div ref={ref}
-             className={p.className ? `h-three-surface ${p.className}` : 'h-three-surface'}
+             className={p.className ? `h-3d-surface ${p.className}` : 'h-3d-surface'}
              style={{ backgroundColor: surface ? 'transparent' : undefined, ...p.style }}>
             {p.children}
         </div>

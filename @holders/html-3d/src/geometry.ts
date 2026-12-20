@@ -14,7 +14,7 @@ export const DEFAULT_PERSPECTIVE = 1100;
  *  of page location; 1 = full stage-center vanishing point). */
 export const DEFAULT_POSITION_SKEW = 0.45;
 
-/** Un-transformed layout rectangle of an HTML element relative to its ThreeStage viewport. */
+/** Un-transformed layout rectangle of an HTML element relative to its Stage3d viewport. */
 export interface LayoutRect {
     x: number;
     y: number;
@@ -250,6 +250,20 @@ export function computeParallaxTarget(pointerNormX: number, pointerNormY: number
         x: -clamp(pointerNormX, -1, 1) * strength,
         y: clamp(pointerNormY, -1, 1) * strength,
     };
+}
+
+/** Computes the CSS-pixel `(x, y)` parallax translation of a recessed HTML layer at depth
+ *  `zOffset < 0` viewed from off-axis camera `(cameraX, cameraY, perspective)`, matching the
+ *  exact screen shift of a Layer 1 WebGL backdrop at `z = zOffset`. */
+export function computeRecessedParallaxOffset(
+    zOffset: number, cameraX: number, cameraY: number, perspective: number,
+): { x: number; y: number } {
+    if (zOffset >= 0) {
+        return { x: 0, y: 0 };
+    }
+    const d = Math.max(1, perspective);
+    const factor = -zOffset / (d - zOffset);
+    return { x: cameraX * factor, y: -cameraY * factor };
 }
 
 /** Frame-rate-independent exponential damping from `current` toward `target`. */

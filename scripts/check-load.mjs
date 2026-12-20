@@ -25,10 +25,11 @@ const expectedExports = {
         'Tabs', 'TabStrip', 'TabPanels', 'ButtonBar', 'getAnchorRect', 'Svg', 'htmlSvg',
         'Draggable', 'SplitPane', 'Scroller', 'HScrollBar', 'VScrollBar', 'GroupBox', 'Expander', 'Separator',
     ],
-    '@holders/three': [
-        'threeHead', 'ThreeStage', 'ThreeSurface', 'useThreeSurface', 'useThreeStage',
+    '@holders/html-3d': [
+        'html3dHead', 'Stage3d', 'Surface3d', 'useSurface3d', 'useStage3d',
         'SplitPane', 'Scroller', 'GroupBox', 'ListBox', 'StageEngine',
         'computeHalfCoveredTilt', 'computeClipInset', 'computeOffAxisFrustum',
+        'computeRecessedParallaxOffset',
         'getProceduralNormalTexture', 'getProceduralColorTexture', 'createSurfaceMaterial',
         'LIGHTING_PRESETS',
     ],

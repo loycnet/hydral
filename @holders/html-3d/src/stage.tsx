@@ -3,26 +3,26 @@ import {
     type CSSProperties, type ReactNode,
 } from 'react';
 
-import { installThreeDefaultsOnce } from './defaults.js';
+import { installHtml3dDefaultsOnce } from './defaults.js';
 import {
     LIGHTING_PRESETS, type EdgeLightSpec, type LightingMode, type SurfaceMaterialOptions,
 } from './materials.js';
 import { resolveStageConfig, StageEngine, type StageEngineConfig } from './stageEngine.js';
 
-/** Default surface textures/lights automatically applied to containers inside `<ThreeStage>` when
- *  a container does not pass its own `threeSurface` prop. */
-export interface ThreeStageContainerDefaults {
+/** Default surface textures/lights automatically applied to containers inside `<Stage3d>` when
+ *  a container does not pass its own `surface3d` prop. */
+export interface Stage3dContainerDefaults {
     scroller?: SurfaceMaterialOptions | false;
     groupBox?: SurfaceMaterialOptions | false;
     splitPane?: SurfaceMaterialOptions | false;
     listBox?: SurfaceMaterialOptions | false;
 }
 
-/** Shared context provided by `<ThreeStage>` to `ThreeSurface`, `SplitPane`, `Scroller`, and
+/** Shared context provided by `<Stage3d>` to `Surface3d`, `SplitPane`, `Scroller`, and
  *  `GroupBox`. */
-export interface ThreeStageContextValue {
+export interface Stage3dContextValue {
     engine: StageEngine;
-    containerDefaults: ThreeStageContainerDefaults;
+    containerDefaults: Stage3dContainerDefaults;
 }
 
 const EMPTY_PANE_CHAIN: readonly number[] = [];
@@ -31,10 +31,10 @@ const EMPTY_PANE_CHAIN: readonly number[] = [];
  *  innermost) so nested SplitPanes and 3D surfaces compose their lean transforms cleanly. */
 export const PaneTransformContext = createContext<readonly number[]>(EMPTY_PANE_CHAIN);
 
-export const ThreeStageContext = createContext<ThreeStageContextValue | undefined>(undefined);
+export const Stage3dContext = createContext<Stage3dContextValue | undefined>(undefined);
 
-/** Props of `<ThreeStage>`, the 3-layer synced WebGL + HTML/CSS 3D host. */
-export interface ThreeStageProps {
+/** Props of `<Stage3d>`, the 3-layer synced WebGL + HTML/CSS 3D host. */
+export interface Stage3dProps {
     children?: ReactNode;
     /** Room lighting mood: `'light'` or `'dark'`. Switches lighting and text CSS variables while
      *  keeping the same neutral PBR surface albedo. */
@@ -60,8 +60,8 @@ export interface ThreeStageProps {
     /** Maximum lean angle (radians) for covered overlapping SplitPane panes (default 65 degrees). */
     maxLeanAngle?: number;
     /** Default 3D surface options for containers (`Scroller`, `GroupBox`, `SplitPane` panes) that
-     *  don't pass explicit `threeSurface` props. */
-    containerDefaults?: ThreeStageContainerDefaults;
+     *  don't pass explicit `surface3d` props. */
+    containerDefaults?: Stage3dContainerDefaults;
     /** Whether the HTML layer scrolls vertically when content is taller than the stage (default
      *  false, for full-viewport app layouts). */
     scrollable?: boolean;
@@ -69,7 +69,7 @@ export interface ThreeStageProps {
     style?: CSSProperties;
 }
 
-const DEFAULT_CONTAINER_DEFAULTS: ThreeStageContainerDefaults = {
+const DEFAULT_CONTAINER_DEFAULTS: Stage3dContainerDefaults = {
     scroller: {
         bumpKind: 'plaster', bumpScale: 0.7, roughness: 0.42, metalness: 0.08,
         zOffset: -20, lights: 'auto',
@@ -88,8 +88,8 @@ const DEFAULT_CONTAINER_DEFAULTS: ThreeStageContainerDefaults = {
 /** Hosts the 3-layer S5 stack: Layer 1 back WebGL canvas (bump-mapped PBR surfaces + lights),
  *  Layer 2 HTML/CSS 3D widgets, and Layer 3 transparent front WebGL canvas (outer 3D bezel +
  *  visibly mounted sconce lamps). */
-export function ThreeStage(p: ThreeStageProps) {
-    installThreeDefaultsOnce();
+export function Stage3d(p: Stage3dProps) {
+    installHtml3dDefaultsOnce();
     const config = pickStageConfig(p);
     const stageRef = useRef<HTMLDivElement>(null);
     const htmlLayerRef = useRef<HTMLDivElement>(null);
@@ -122,10 +122,10 @@ export function ThreeStage(p: ThreeStageProps) {
         config.stageSurface, config.maxLeanAngle,
     ]);
 
-    const containerDefaults = useMemo<ThreeStageContainerDefaults>(
+    const containerDefaults = useMemo<Stage3dContainerDefaults>(
         () => ({ ...DEFAULT_CONTAINER_DEFAULTS, ...p.containerDefaults }),
         [p.containerDefaults]);
-    const contextValue = useMemo<ThreeStageContextValue>(
+    const contextValue = useMemo<Stage3dContextValue>(
         () => ({ engine, containerDefaults }), [engine, containerDefaults]);
 
     const preset = LIGHTING_PRESETS[config.mode];
@@ -151,13 +151,13 @@ export function ThreeStage(p: ThreeStageProps) {
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: 'transparent',
-        textShadow: 'var(--h-three-text-shadow)',
+        textShadow: 'var(--h-3d-text-shadow)',
         overflow: p.scrollable ? 'auto' : 'hidden',
     };
 
     return (
-        <ThreeStageContext.Provider value={contextValue}>
-            <div ref={stageRef} className={p.className ? `h-three-stage ${p.className}` : 'h-three-stage'}
+        <Stage3dContext.Provider value={contextValue}>
+            <div ref={stageRef} className={p.className ? `h-3d-stage ${p.className}` : 'h-3d-stage'}
                  data-mode={config.mode} style={rootStyle}
                  onPointerMove={e => {
                      const el = stageRef.current;
@@ -171,26 +171,26 @@ export function ThreeStage(p: ThreeStageProps) {
                      }
                  }}
                  onPointerLeave={() => engine.resetPointer()}>
-                <canvas ref={backCanvasRef} className="h-three-back" aria-hidden
+                <canvas ref={backCanvasRef} className="h-3d-back" aria-hidden
                         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 0,
                                  pointerEvents: 'none' }}/>
-                <div ref={htmlLayerRef} className="h-three-html" style={htmlLayerStyle}>
+                <div ref={htmlLayerRef} className="h-3d-html" style={htmlLayerStyle}>
                     {p.children}
                 </div>
-                <canvas ref={frontCanvasRef} className="h-three-front" aria-hidden
+                <canvas ref={frontCanvasRef} className="h-3d-front" aria-hidden
                         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 2,
                                  pointerEvents: 'none' }}/>
             </div>
-        </ThreeStageContext.Provider>
+        </Stage3dContext.Provider>
     );
 }
 
-/** Returns the enclosing `<ThreeStage>` context, or `undefined` outside a stage. */
-export function useThreeStage(): ThreeStageContextValue | undefined {
-    return useContext(ThreeStageContext);
+/** Returns the enclosing `<Stage3d>` context, or `undefined` outside a stage. */
+export function useStage3d(): Stage3dContextValue | undefined {
+    return useContext(Stage3dContext);
 }
 
-function pickStageConfig(p: ThreeStageProps): StageEngineConfig {
+function pickStageConfig(p: Stage3dProps): StageEngineConfig {
     return resolveStageConfig({
         mode: p.mode,
         fov: p.fov,

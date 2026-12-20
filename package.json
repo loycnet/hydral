@@ -8,7 +8,7 @@
     "@holders/html",
     "@holders/native",
     "@holders/native/demo",
-    "@holders/three"
+    "@holders/html-3d"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
@@ -17,7 +17,7 @@
     "test:watch": "vitest",
     "check-load": "node scripts/check-load.mjs",
     "demo": "npm run demo -w @holders/html --",
-    "demo:three": "npm run demo -w @holders/three --",
+    "demo:3d": "npm run demo -w @holders/html-3d --",
     "android": "npm run android -w @holders/native-demo --"
   },
   "devDependencies": {

@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 
-/** Procedural surface textures built into `@holders/three` with zero external asset fetches. */
+/** Procedural surface textures built into `@holders/html-3d` with zero external asset fetches. */
 export type BumpTextureKind = 'plaster' | 'fabric' | 'brushed' | 'grain' | 'leather' | 'wood' | 'marble' | 'none';
 
 /** Lighting mood preset: switches between light mode and dark mode by changing room lighting and
  *  text CSS tokens while keeping the same physical surface albedo. */
 export type LightingMode = 'light' | 'dark';
 
-/** Describes a light mounted on an edge of `<ThreeStage>` or a 3D container. */
+/** Describes a light mounted on an edge of `<Stage3d>` or a 3D container. */
 export interface EdgeLightSpec {
     /** Optional stable key for diffing. */
     id?: string;
@@ -59,6 +59,9 @@ export interface SurfaceMaterialOptions {
     opacity?: number;
     /** Z offset in CSS pixels relative to the stage plane (`z = 0`, negative recesses behind). */
     zOffset?: number;
+    /** Whether recessed containers (`zOffset < 0`) also apply matching off-axis HTML parallax
+     *  (`translate3d`) to their content so widgets glide with their 3D backdrop (default `true`). */
+    recessHtml?: boolean;
     /** Whether scrolling inside this surface shifts the texture UV to follow the content. */
     scrollSync?: boolean;
     /** Lights mounted on this container's own edges: `'auto'` adds a default top pair, or pass an
@@ -103,7 +106,7 @@ export const LIGHTING_PRESETS: Record<LightingMode, LightingPreset> = {
             '--h-background': 'transparent',
             '--h-btn-default': '#dfe4ec',
             '--h-btn-default-text': '#1f2328',
-            '--h-three-text-shadow': '0 0 2px rgba(255, 255, 255, 0.85)',
+            '--h-3d-text-shadow': '0 0 2px rgba(255, 255, 255, 0.85)',
         },
     },
     dark: {
@@ -125,13 +128,13 @@ export const LIGHTING_PRESETS: Record<LightingMode, LightingPreset> = {
             '--h-background': 'transparent',
             '--h-btn-default': '#2b3442',
             '--h-btn-default-text': '#e6edf3',
-            '--h-three-text-shadow': '0 0 2px rgba(0, 0, 0, 0.9)',
+            '--h-3d-text-shadow': '0 0 2px rgba(0, 0, 0, 0.9)',
         },
     },
 };
 
 /** Default separated fluorescent-tube bezel lights mounted in pairs along the top and bottom
- *  edges of `<ThreeStage>`. Positioned high in `+Z` (`zOffset: 95`) so light spreads broadly across
+ *  edges of `<Stage3d>`. Positioned high in `+Z` (`zOffset: 95`) so light spreads broadly across
  *  the page rather than pooling only at the rim. */
 export const DEFAULT_STAGE_LIGHTS: readonly EdgeLightSpec[] = [
     {

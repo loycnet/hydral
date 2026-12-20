@@ -5,10 +5,10 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import {
     buildScreenClipPlanes, buildVanishingShearMatrix, computeClipEdgeFade, computeClipInset,
     computeHalfCoveredTilt, computeOffAxisFrustum, computePaneVanishingPoint, computeParallaxTarget,
-    computePerspectiveFromFov, dampValue, DEFAULT_FOV_DEG, DEFAULT_MAX_LEAN_ANGLE,
-    DEFAULT_PERSPECTIVE, DEFAULT_POSITION_SKEW, formatPaneClipPath, getPaneCssTransform,
-    getPaneThreeRotation, intersectLayoutRects, measureLayoutRectInStage, measureSurfaceRectInStage,
-    type LayoutRect,
+    computePerspectiveFromFov, computeRecessedParallaxOffset, dampValue, DEFAULT_FOV_DEG,
+    DEFAULT_MAX_LEAN_ANGLE, DEFAULT_PERSPECTIVE, DEFAULT_POSITION_SKEW, formatPaneClipPath,
+    getPaneCssTransform, getPaneThreeRotation, intersectLayoutRects, measureLayoutRectInStage,
+    measureSurfaceRectInStage, type LayoutRect,
 } from './geometry.js';
 import {
     createSurfaceMaterial, DEFAULT_STAGE_LIGHTS, disposeSurfaceMaterial, getDefaultTileSizePx,
@@ -101,6 +101,9 @@ interface SurfaceRecord {
     clipPlanes: [THREE.Plane, THREE.Plane, THREE.Plane, THREE.Plane];
     lightRigs: LightRig[];
     lightsKey: string;
+    recessTarget?: HTMLElement;
+    baseTransform: string;
+    lastHtmlTransform: string;
 }
 
 const LIGHT_DECAY = 0.5;
@@ -236,6 +239,9 @@ export class StageEngine {
         this.frontRenderer = undefined;
         this.stageElement = undefined;
         this.scrollElement = undefined;
+        for (const surface of this.surfaces.values()) {
+            clearRecessTransform(surface);
+        }
         this.disposeSceneResources();
     }
 
@@ -344,6 +350,8 @@ export class StageEngine {
             clipPlanes,
             lightRigs: [],
             lightsKey: '',
+            baseTransform: '',
+            lastHtmlTransform: '',
         };
         this.syncSurfaceLights(record);
         this.surfaces.set(id, record);
@@ -362,6 +370,7 @@ export class StageEngine {
             },
             dispose: () => {
                 this.surfaces.delete(id);
+                clearRecessTransform(record);
                 this.disposeLightRigs(record.lightRigs, record.backPivot, record.frontPivot);
                 this.backScene.remove(record.backPivot);
                 this.frontScene.remove(record.frontPivot);
@@ -431,6 +440,7 @@ export class StageEngine {
             visible: boolean;
             frontVisible: boolean;
             lightIntensity: number;
+            htmlTransform: string;
             pivotMatrix: THREE.Matrix4;
         }>;
     } {
@@ -450,6 +460,7 @@ export class StageEngine {
                 visible: s.backPivot.visible,
                 frontVisible: s.frontPivot.visible,
                 lightIntensity: s.lightRigs[0]?.light.intensity ?? 0,
+                htmlTransform: s.recessTarget?.style.transform ?? '',
                 pivotMatrix: s.backPivot.matrix.clone(),
             })),
         };
@@ -741,13 +752,28 @@ export class StageEngine {
         }
 
         const computedZ = new Map<HTMLElement, number>();
+        const appliedHtmlOffset = new Map<HTMLElement, { x: number; y: number }>();
+        const d = this.getEffectivePerspective();
         const orderedSurfaces = [...this.surfaces.values()]
             .map(record => ({ record, depth: countAncestorSurfaces(record.element, surfaceElements, stageEl) }))
             .sort((a, b) => a.depth - b.depth);
 
         for (const { record, depth: nestingDepth } of orderedSurfaces) {
+            // If an element has no offsetParent inside stageEl (e.g. position: fixed), temporarily
+            // restore its base transform while measuring so getBoundingClientRect() never double-
+            // counts the previous frame's parallax offset.
+            const needsCleanMeasure = Boolean(
+                record.recessTarget && record.lastHtmlTransform
+                && !hasOffsetParentInsideStage(record.element, stageEl));
+            if (needsCleanMeasure && record.recessTarget) {
+                record.recessTarget.style.transform = record.baseTransform;
+            }
             const rect = measureSurfaceRectInStage(record.element, stageEl);
-            const clips = computeAncestorClipRects(record.element, stageEl, this.scrollElement, stageRect);
+            if (needsCleanMeasure && record.recessTarget) {
+                record.recessTarget.style.transform = record.lastHtmlTransform;
+            }
+            const clips = computeAncestorClipRects(
+                record.element, stageEl, this.scrollElement, stageRect, appliedHtmlOffset);
             let clipRect = clips.clipRect;
             let innerClipRect = clips.innerClipRect;
             let isInOverlapCapableSplit = false;
@@ -781,11 +807,96 @@ export class StageEngine {
             // side, so crossing the overlap boundary never causes a depth/zoom discontinuity.
             const rawZ = record.options.zOffset ?? 0;
             const allowRecess = !isInOverlapCapableSplit && rawZ < 0;
-            const effectiveClip = allowRecess ? intersectLayoutRects(clipRect, rect) : clipRect;
-            const meshVisible = rect.width > 0 && rect.height > 0
+            // A covered inner pane suppresses an outer focused boost gradually as overlap grows.
+            const focusedBoost = FOCUSED_PANE_Z_BOOST
+                * Math.min(1, focusedOverlapPx / FOCUSED_BOOST_RAMP_PX)
+                * (1 - Math.min(1, coveredOverlapPx / FOCUSED_BOOST_RAMP_PX));
+            const baseZ = allowRecess ? rawZ : Math.max(0, rawZ);
+            const ancestorZ = findNearestAncestorValue(record.element, computedZ, stageEl);
+            const desiredZ = baseZ + focusedBoost + nestingDepth * NESTED_SURFACE_Z_STEP;
+            const zOffset = ancestorZ !== undefined
+                ? Math.max(desiredZ, ancestorZ + NESTED_SURFACE_Z_STEP)
+                : desiredZ;
+            computedZ.set(record.element, zOffset);
+
+            // Apply matching off-axis HTML parallax to recessed containers (on Scroller's inner
+            // `.h-content` so borders/adornments stay at z = 0, or on the element itself for
+            // GroupBox/Surface3d/single-sided panes), subtracting any ancestor's applied shift.
+            // Flat / `recessHtml: false` children inside a recessed ancestor counter-shift back to
+            // `(0, 0)` so their HTML stays locked to their unshifted WebGL backdrop; overlapping
+            // SplitPanes keep ownership of `paneElement.style.transform` and offset their rect.
+            const shouldRecessHtml = allowRecess && zOffset < 0 && record.options.recessHtml !== false;
+            const desiredShift = shouldRecessHtml
+                ? computeRecessedParallaxOffset(zOffset, this.camX, this.camY, d)
+                : { x: 0, y: 0 };
+            const parentElementShift = findNearestAncestorValue(record.element, appliedHtmlOffset, stageEl)
+                ?? { x: 0, y: 0 };
+            const candidateTarget = !isInOverlapCapableSplit ? resolveRecessTarget(record.element) : undefined;
+            let effectiveElementShift = parentElementShift;
+            if (candidateTarget) {
+                const parentShift = findNearestAncestorValue(candidateTarget, appliedHtmlOffset, stageEl)
+                    ?? { x: 0, y: 0 };
+                // When targeting `.h-content` inside a nested Scroller, the outer `.h-viewport`
+                // still inherits `parentElementShift`, so keep `desiredShift` aligned with it.
+                const targetDesired = shouldRecessHtml
+                    ? desiredShift
+                    : (candidateTarget === record.element ? { x: 0, y: 0 } : parentShift);
+                const localDx = targetDesired.x - parentShift.x;
+                const localDy = targetDesired.y - parentShift.y;
+                const hasLocalShift = Math.abs(localDx) >= 0.01 || Math.abs(localDy) >= 0.01;
+                if (hasLocalShift || shouldRecessHtml) {
+                    if (record.recessTarget && record.recessTarget !== candidateTarget) {
+                        clearRecessTransform(record);
+                    }
+                    // Detect any user/React inline transform changes while preserving baseTransform.
+                    if (record.recessTarget !== candidateTarget
+                        || candidateTarget.style.transform !== record.lastHtmlTransform) {
+                        record.baseTransform = candidateTarget.style.transform;
+                    }
+                    const translatePart = hasLocalShift
+                        ? `translate3d(${localDx.toFixed(2)}px, ${localDy.toFixed(2)}px, 0px)`
+                        : '';
+                    const nextTransform = translatePart && record.baseTransform
+                        ? `${translatePart} ${record.baseTransform}`
+                        : (translatePart || record.baseTransform);
+                    if (record.recessTarget !== candidateTarget || record.lastHtmlTransform !== nextTransform) {
+                        candidateTarget.style.transform = nextTransform;
+                        record.recessTarget = candidateTarget;
+                        record.lastHtmlTransform = candidateTarget.style.transform;
+                    }
+                    appliedHtmlOffset.set(candidateTarget, targetDesired);
+                    if (candidateTarget === record.element) {
+                        effectiveElementShift = targetDesired;
+                    }
+                } else {
+                    clearRecessTransform(record);
+                }
+            } else {
+                clearRecessTransform(record);
+            }
+
+            // For containers whose own box moved (via own parallax or inherited ancestor shift),
+            // align the WebGL rect/clip box so HTML borders and WebGL backdrops stay pixel-locked.
+            const meshRect: LayoutRect = isInOverlapCapableSplit || (candidateTarget !== record.element
+                && (Math.abs(effectiveElementShift.x) >= 0.01 || Math.abs(effectiveElementShift.y) >= 0.01))
+                ? {
+                    x: rect.x + effectiveElementShift.x,
+                    y: rect.y + effectiveElementShift.y,
+                    width: rect.width,
+                    height: rect.height,
+                }
+                : rect;
+            const selfClipBox: LayoutRect = {
+                x: rect.x + effectiveElementShift.x,
+                y: rect.y + effectiveElementShift.y,
+                width: rect.width,
+                height: rect.height,
+            };
+            const effectiveClip = allowRecess ? intersectLayoutRects(clipRect, selfClipBox) : clipRect;
+            const meshVisible = meshRect.width > 0 && meshRect.height > 0
                 && effectiveClip.width > 0 && effectiveClip.height > 0
-                && intersectLayoutRects(clipRect, rect).width > 0
-                && intersectLayoutRects(clipRect, rect).height > 0;
+                && intersectLayoutRects(clipRect, selfClipBox).width > 0
+                && intersectLayoutRects(clipRect, selfClipBox).height > 0;
             const autoSmall = record.options.lights === 'auto'
                 && (rect.width < MIN_AUTO_LIGHT_WIDTH || rect.height < MIN_AUTO_LIGHT_HEIGHT);
             const maxDistance = Math.max(200, Math.max(rect.width, rect.height) * 1.15);
@@ -795,7 +906,7 @@ export class StageEngine {
             // scrolling into a container on a small window brightens smoothly instead of popping.
             let edgeFade = 0;
             if (!autoSmall && record.lightRigs.length > 0) {
-                const innerFade = innerClipRect ? computeClipEdgeFade(rect, innerClipRect, 140) : 1;
+                const innerFade = innerClipRect ? computeClipEdgeFade(selfClipBox, innerClipRect, 140) : 1;
                 let reach = 0;
                 for (const rig of record.lightRigs) {
                     const dist = rig.spec.kind === 'tube' ? maxDistance : (rig.spec.distance ?? 480);
@@ -807,7 +918,7 @@ export class StageEngine {
                     width: stageRect.width + reach * 2,
                     height: stageRect.height + reach * 2,
                 };
-                edgeFade = innerFade * computeClipEdgeFade(rect, stageReachRect, 140);
+                edgeFade = innerFade * computeClipEdgeFade(selfClipBox, stageReachRect, 140);
             }
             const lightsActive = edgeFade > 0.005;
 
@@ -828,22 +939,9 @@ export class StageEngine {
                 continue;
             }
 
-            const d = this.getEffectivePerspective();
             buildScreenClipPlanes(
                 effectiveClip, this.width, this.height, this.camX, this.camY,
                 d, record.clipPlanes);
-
-            // A covered inner pane suppresses an outer focused boost gradually as overlap grows.
-            const focusedBoost = FOCUSED_PANE_Z_BOOST
-                * Math.min(1, focusedOverlapPx / FOCUSED_BOOST_RAMP_PX)
-                * (1 - Math.min(1, coveredOverlapPx / FOCUSED_BOOST_RAMP_PX));
-            const baseZ = allowRecess ? rawZ : Math.max(0, rawZ);
-            const ancestorZ = findNearestAncestorZ(record.element, computedZ, stageEl);
-            const desiredZ = baseZ + focusedBoost + nestingDepth * NESTED_SURFACE_Z_STEP;
-            const zOffset = ancestorZ !== undefined
-                ? Math.max(desiredZ, ancestorZ + NESTED_SURFACE_Z_STEP)
-                : desiredZ;
-            computedZ.set(record.element, zOffset);
 
             this.composePaneTransform(record.paneChain, d, this.tempComposed);
             record.backPivot.matrix.copy(this.tempComposed);
@@ -855,16 +953,16 @@ export class StageEngine {
                 ? computeRecessedMargin(this.width, this.height, zOffset,
                                         Math.max(1, d), this.config.parallaxStrength)
                 : { x: 0, y: 0 };
-            const cx = rect.x + rect.width / 2 - this.width / 2;
-            const cy = this.height / 2 - (rect.y + rect.height / 2);
+            const cx = meshRect.x + meshRect.width / 2 - this.width / 2;
+            const cy = this.height / 2 - (meshRect.y + meshRect.height / 2);
             record.mesh.position.set(cx, cy, zOffset);
-            record.mesh.scale.set(rect.width + margin.x * 2, rect.height + margin.y * 2, 1);
+            record.mesh.scale.set(meshRect.width + margin.x * 2, meshRect.height + margin.y * 2, 1);
             record.mesh.renderOrder = (focusedBoost > 0 ? 500 : 100) + nestingDepth * 10;
 
             const containerLightScale = lightScale * edgeFade;
             for (const rig of record.lightRigs) {
                 positionLightRig(
-                    rig, rect, this.width, this.height, containerLightScale, false,
+                    rig, meshRect, this.width, this.height, containerLightScale, false,
                     Math.max(0, zOffset), maxDistance);
             }
 
@@ -1125,17 +1223,56 @@ function countAncestorSurfaces(element: HTMLElement, surfaceElements: ReadonlySe
     return depth;
 }
 
-function findNearestAncestorZ(element: HTMLElement, computedZ: ReadonlyMap<HTMLElement, number>,
-                              stageEl: HTMLElement): number | undefined {
+function findNearestAncestorValue<T>(element: HTMLElement, values: ReadonlyMap<HTMLElement, T>,
+                                     stageEl: HTMLElement): T | undefined {
     let cur = element.parentElement;
     while (cur && cur !== stageEl) {
-        const z = computedZ.get(cur);
-        if (z !== undefined) {
-            return z;
+        const value = values.get(cur);
+        if (value !== undefined) {
+            return value;
         }
         cur = cur.parentElement;
     }
     return undefined;
+}
+
+/** Chooses the DOM element that receives recessed parallax translation: Scroller's inner
+ *  `.h-content` wrapper so its border and adornments remain anchored at `z = 0`, or the registered
+ *  container element itself for GroupBox, Surface3d, and non-overlapping panes. */
+function resolveRecessTarget(element: HTMLElement): HTMLElement {
+    if (element.classList.contains('h-viewport')) {
+        const first = element.firstElementChild;
+        if (first instanceof HTMLElement && first.classList.contains('h-content')) {
+            return first;
+        }
+    }
+    return element;
+}
+
+function clearRecessTransform(record: SurfaceRecord): void {
+    if (record.recessTarget) {
+        if (record.recessTarget.style.transform === record.lastHtmlTransform) {
+            record.recessTarget.style.transform = record.baseTransform;
+        }
+        record.recessTarget = undefined;
+        record.baseTransform = '';
+        record.lastHtmlTransform = '';
+    }
+}
+
+function hasOffsetParentInsideStage(element: HTMLElement, stageEl: HTMLElement): boolean {
+    let node: HTMLElement | null = element;
+    while (node && node !== stageEl) {
+        const parent: Element | null = node.offsetParent;
+        if (!(parent instanceof HTMLElement)) {
+            return false;
+        }
+        if (parent === stageEl) {
+            return true;
+        }
+        node = parent;
+    }
+    return node === stageEl;
 }
 
 /** Computes both the full clip rect (`stageRect` intersected with every clipping ancestor) and
@@ -1144,7 +1281,8 @@ function findNearestAncestorZ(element: HTMLElement, computedZ: ReadonlyMap<HTMLE
  *  single-axis inner overflow never imports viewport bounds on the orthogonal axis. */
 function computeAncestorClipRects(element: HTMLElement, stageEl: HTMLElement,
                                   scrollEl: HTMLElement | undefined,
-                                  stageRect: LayoutRect): {
+                                  stageRect: LayoutRect,
+                                  appliedHtmlOffset?: ReadonlyMap<HTMLElement, { x: number; y: number }>): {
     clipRect: LayoutRect;
     innerClipRect: LayoutRect | undefined;
 } {
@@ -1158,7 +1296,11 @@ function computeAncestorClipRects(element: HTMLElement, stageEl: HTMLElement,
             const clipsX = isClippingOverflow(style.overflowX || style.overflow);
             const clipsY = isClippingOverflow(style.overflowY || style.overflow);
             if (clipsX || clipsY) {
-                const r = measureLayoutRectInStage(cur, stageEl);
+                const raw = measureLayoutRectInStage(cur, stageEl);
+                const shift = appliedHtmlOffset?.get(cur);
+                const r: LayoutRect = shift
+                    ? { x: raw.x + shift.x, y: raw.y + shift.y, width: raw.width, height: raw.height }
+                    : raw;
                 const ancestorClip: LayoutRect = {
                     x: clipsX ? r.x : clipRect.x,
                     y: clipsY ? r.y : clipRect.y,

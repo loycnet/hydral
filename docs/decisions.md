@@ -367,12 +367,12 @@ So widgets take the DOM's touch events (`onTouchStart`... with `touches`, `targe
 >
 > "Call it initUi instead of installHolders." (So: `initUi(settings: UiSettings)`.)
 
-## 2026-12-19: `@holders/three` — 3D-backdrop + HTML-foreground head (Phase 1)
+## 2026-12-19: `@holders/html-3d` — 3D-backdrop + HTML-foreground head (Phase 1)
 
 For non-game web apps, pure WebGL UI (`@react-three/uikit`) loses native OS text, copy-paste,
 Ctrl+F, and accessibility and duplicates all 38 widgets. We chose the synced 3-layer hybrid
-(`@holders/three` composing with `@holders/html`) in two phases. Questions are condensed; answers
-are quoted.
+(`@holders/html-3d` composing with `@holders/html`, originally prototyped as `@holders/three`) in
+two phases. Questions are condensed; answers are quoted.
 
 > **D1.** Pure WebGL 3D (`three` + `@react-three/fiber` + `@react-three/uikit`) or a synced 3D
 > backdrop with HTML/CSS foregrounds (`D1b`), and in phases?
@@ -402,10 +402,10 @@ are quoted.
 
 As a result:
 
-- `@holders/three` composes with `@holders/html` (`threeHead` extends `htmlHead` with 3D-aware
-  `SplitPane`, `Scroller`, `GroupBox`, `FlexRow`, `FlexCol`, and `Div`) and depends only on `three`
-  (no `@react-three/fiber` or `@react-three/uikit`).
-- `<ThreeStage>` mounts three synchronized layers sharing one off-axis camera projection (matching
+- `@holders/html-3d` composes with `@holders/html` (`html3dHead` extends `htmlHead` with 3D-aware
+  `SplitPane`, `Scroller`, `GroupBox`, `FlexRow`, `FlexCol`, `Div`, and `ListBox`) and depends only
+  on `three` (no `@react-three/fiber` or `@react-three/uikit`).
+- `<Stage3d>` mounts three synchronized layers sharing one off-axis camera projection (matching
   CSS `perspective` + `perspective-origin` identically): Layer 1 back WebGL canvas (lit
   normal-mapped PBR surfaces), Layer 2 middle HTML/CSS 3D widgets, and Layer 3 transparent front
   WebGL canvas (`pointer-events: none`, outer 3D bezel + visibly mounted edge sconces).

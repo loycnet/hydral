@@ -7,21 +7,21 @@ import {
     useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject,
 } from 'react';
 
-import { installThreeDefaultsOnce } from './defaults.js';
-import type { ThreeSplitPaneSurfaces } from './extras.js';
+import { installHtml3dDefaultsOnce } from './defaults.js';
+import type { SplitPaneSurfaces3d } from './extras.js';
 import type { SurfaceMaterialOptions } from './materials.js';
-import { PaneTransformContext, useThreeStage, type ThreeStageContextValue } from './stage.js';
+import { PaneTransformContext, useStage3d, type Stage3dContextValue } from './stage.js';
 import type { PaneHandle } from './stageEngine.js';
-import { useThreeSurface } from './surface.js';
+import { useSurface3d } from './surface.js';
 
-/** 3D-aware SplitPane for `@holders/three`. Outside `<ThreeStage>` it behaves identically to
- *  `@holders/html`'s `SplitPane`. Inside `<ThreeStage>`, when both panes have sizes and overlap,
+/** 3D-aware SplitPane for `@holders/html-3d`. Outside `<Stage3d>` it behaves identically to
+ *  `@holders/html`'s `SplitPane`. Inside `<Stage3d>`, when both panes have sizes and overlap,
  *  the covered pane smoothly leans back around its outer edge by the exact half-covered tilt angle
  *  and applies a live `clip-path: inset(...)` so its HTML never bleeds through the focused pane's
- *  WebGL-backed background. Nested `SplitPane`s and `ThreeSurface`s compose their 3D transforms. */
+ *  WebGL-backed background. Nested `SplitPane`s and `Surface3d`s compose their 3D transforms. */
 export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
-    installThreeDefaultsOnce();
-    const stage = useThreeStage();
+    installHtml3dDefaultsOnce();
+    const stage = useStage3d();
     const rootRef = useRef<HTMLDivElement>(null);
     const paneRefs = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)] as const;
     const isHorizontal = Boolean(p.left || p.right);
@@ -36,12 +36,12 @@ export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
         ...overlap?.overlapping ? ['overlapping'] : [],
     ]);
     const separator = p.inSeparator;
-    const paneSurfaces = resolvePaneSurfaces(p.threeSurface, stage);
+    const paneSurfaces = resolvePaneSurfaces(p.surface3d, stage);
 
     const content = <>
         <SplitPaneSlot index={0} split={split} available={available} sideName={sideNames[0]}
                        paneRef={paneRefs[0]} splitRef={rootRef} stage={stage}
-                       surface={paneSurfaces[0]} maxLeanAngle={p.threeMaxLeanAngle}>
+                       surface={paneSurfaces[0]} maxLeanAngle={p.maxLeanAngle3d}>
             {p.children[0]}
         </SplitPaneSlot>
         <m.Draggable {...separator} className={joinClasses('h-separator', separator?.className)}
@@ -59,7 +59,7 @@ export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
                      }}/>
         <SplitPaneSlot index={1} split={split} available={available} sideName={sideNames[1]}
                        paneRef={paneRefs[1]} splitRef={rootRef} stage={stage}
-                       surface={paneSurfaces[1]} maxLeanAngle={p.threeMaxLeanAngle}>
+                       surface={paneSurfaces[1]} maxLeanAngle={p.maxLeanAngle3d}>
             {p.children[1]}
         </SplitPaneSlot>
     </>;
@@ -81,7 +81,7 @@ interface SplitPaneSlotProps {
     sideName: string;
     paneRef: RefObject<HTMLDivElement | null>;
     splitRef: RefObject<HTMLDivElement | null>;
-    stage: ThreeStageContextValue | undefined;
+    stage: Stage3dContextValue | undefined;
     surface: SurfaceMaterialOptions | false | undefined;
     maxLeanAngle: number | undefined;
     children: ReactNode;
@@ -157,12 +157,12 @@ function SplitPaneSlot(props: SplitPaneSlotProps) {
         available, focusedSize, coveredSize, maxLeanAngle,
     ]);
 
-    useThreeSurface(paneRef, surface, paneChain);
+    useSurface3d(paneRef, surface, paneChain);
     const hasSurface = Boolean(engine && surface);
 
     return (
         <div ref={paneRef} {...paneRoot}
-             className={joinClasses(paneRoot.className, hasSurface && 'h-three-surface')}
+             className={joinClasses(paneRoot.className, hasSurface && 'h-3d-surface')}
              id={split.sides[index]?.id}
              style={{
                  ...getPaneLayout(split, index),
@@ -178,8 +178,8 @@ function SplitPaneSlot(props: SplitPaneSlotProps) {
 }
 
 function resolvePaneSurfaces(
-    prop: ThreeSplitPaneSurfaces | undefined,
-    stage: ThreeStageContextValue | undefined,
+    prop: SplitPaneSurfaces3d | undefined,
+    stage: Stage3dContextValue | undefined,
 ): [SurfaceMaterialOptions | false | undefined, SurfaceMaterialOptions | false | undefined] {
     if (!stage || prop === false) {
         return [false, false];

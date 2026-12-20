@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import {
     buildScreenClipPlanes, buildVanishingShearMatrix, computeClipEdgeFade, computeClipInset,
     computeHalfCoveredTilt, computeOffAxisFrustum, computePaneVanishingPoint, computeParallaxTarget,
-    computePerspectiveFromFov, dampValue, DEFAULT_FOV_DEG, formatPaneClipPath, getPaneCssTransform,
+    computePerspectiveFromFov, computeRecessedParallaxOffset, dampValue, DEFAULT_FOV_DEG,
+    formatPaneClipPath, getPaneCssTransform,
     getPaneThreeRotation, intersectLayoutRects, measureSurfaceRectInStage,
 } from './geometry.js';
 
@@ -215,6 +216,11 @@ describe('computePerspectiveFromFov, computePaneVanishingPoint, and buildVanishi
         expect(DEFAULT_FOV_DEG).toBe(40);
         expect(computePerspectiveFromFov(900, 90)).toBeCloseTo(450, 4);
         expect(computePerspectiveFromFov(900, 30)).toBeGreaterThan(1600);
+        // Recessed HTML parallax matches Layer 1 off-axis projection shift
+        expect(computeRecessedParallaxOffset(0, -60, 60, 1000)).toEqual({ x: 0, y: 0 });
+        const shift = computeRecessedParallaxOffset(-20, -60, 60, 1000);
+        expect(shift.x).toBeCloseTo((-60 * 20) / 1020, 5);
+        expect(shift.y).toBeCloseTo((-60 * 20) / 1020, 5);
 
         const splitRect = { x: 100, y: 500, width: 600, height: 200 };
         // positionSkew = 0 centers vanishing point on the split pane itself (400, 600)

@@ -1,22 +1,22 @@
 import type { StyleSheet } from '@holders/core/css';
 import { installTheme } from '@holders/html';
 
-/** Phase 1 unlighted CSS additions for `@holders/three`: keeps 3D-backed containers transparent so
- *  Layer 1's lit WebGL surfaces shine through while preserving normal HTML widget chrome. */
-export const threeDefaultSheet: StyleSheet = {
-    'SplitPane:overlapping > pane.h-three-surface': {
+/** Phase 1 unlighted CSS additions for `@holders/html-3d`: keeps 3D-backed containers transparent
+ *  so Layer 1's lit WebGL surfaces shine through while preserving normal HTML widget chrome. */
+export const html3dDefaultSheet: StyleSheet = {
+    'SplitPane:overlapping > pane.h-3d-surface': {
         backgroundColor: 'transparent',
     },
     'SplitPane:overlapping > pane:not(:covered)': {
         boxShadow: '0 0 18px rgb(0 0 0 / 0.35)',
     },
-    'Scroller.h-three-surface': {
+    'Scroller.h-3d-surface': {
         backgroundColor: 'transparent',
     },
-    'GroupBox.h-three-surface': {
+    'GroupBox.h-3d-surface': {
         backgroundColor: 'transparent',
     },
-    'ListBox.h-three-surface > control > frame': {
+    'ListBox.h-3d-surface > control > frame': {
         backgroundColor: 'transparent',
     },
     'Field > label, GroupBox > title': {
@@ -29,10 +29,10 @@ export const threeDefaultSheet: StyleSheet = {
 
 let installed = false;
 
-/** Installs `threeDefaultSheet` once in the browser so Layer 1 backdrops show through 3D containers. */
-export function installThreeDefaultsOnce(): void {
+/** Installs `html3dDefaultSheet` once in the browser so Layer 1 backdrops show through 3D containers. */
+export function installHtml3dDefaultsOnce(): void {
     if (!installed && typeof document !== 'undefined') {
         installed = true;
-        installTheme(threeDefaultSheet);
+        installTheme(html3dDefaultSheet);
     }
 }

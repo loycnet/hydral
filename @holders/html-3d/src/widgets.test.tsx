@@ -4,10 +4,10 @@ import { cleanup, fireEvent, render } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { threeHead } from './head.js';
-import { ThreeStage, useThreeStage } from './stage.js';
+import { html3dHead } from './head.js';
+import { Stage3d, useStage3d } from './stage.js';
 import { resolveStageConfig, type StageEngine } from './stageEngine.js';
-import { ThreeSurface } from './surface.js';
+import { Surface3d } from './surface.js';
 
 function setBoxMetrics(el: HTMLElement, width: number, height: number, left = 0, top = 0): void {
     Object.defineProperty(el, 'clientWidth', { configurable: true, value: width });
@@ -21,16 +21,16 @@ function setBoxMetrics(el: HTMLElement, width: number, height: number, left = 0,
 }
 
 function CaptureEngine({ onEngine }: { onEngine: (engine: StageEngine) => void }) {
-    const stage = useThreeStage();
+    const stage = useStage3d();
     if (stage) {
         onEngine(stage.engine);
     }
     return null;
 }
 
-describe('@holders/three widgets inside ThreeStage', () => {
+describe('@holders/html-3d widgets inside Stage3d', () => {
     beforeEach(() => {
-        initUi({ heads: threeHead });
+        initUi({ heads: html3dHead });
     });
 
     afterEach(() => {
@@ -39,41 +39,41 @@ describe('@holders/three widgets inside ThreeStage', () => {
 
     it('renders the 3-layer stack and switches light/dark CSS tokens via mode', () => {
         const { container, rerender } = render(
-            <ThreeStage mode="dark" style={{ width: 800, height: 600 }}>
+            <Stage3d mode="dark" style={{ width: 800, height: 600 }}>
                 <div>Hello 3D</div>
-            </ThreeStage>,
+            </Stage3d>,
         );
-        const stage = container.querySelector('.h-three-stage') as HTMLElement;
+        const stage = container.querySelector('.h-3d-stage') as HTMLElement;
         expect(stage).not.toBeNull();
         expect(stage.dataset.mode).toBe('dark');
-        expect(container.querySelector('canvas.h-three-back')).not.toBeNull();
-        const htmlLayer = container.querySelector('.h-three-html') as HTMLElement;
+        expect(container.querySelector('canvas.h-3d-back')).not.toBeNull();
+        const htmlLayer = container.querySelector('.h-3d-html') as HTMLElement;
         expect(htmlLayer).not.toBeNull();
         expect(htmlLayer.style.position).toBe('relative');
-        expect(container.querySelector('canvas.h-three-front')).not.toBeNull();
+        expect(container.querySelector('canvas.h-3d-front')).not.toBeNull();
         expect(stage.style.getPropertyValue('--h-text')).toBe('#e6edf3');
-        expect(stage.style.getPropertyValue('--h-three-text-shadow')).toContain('0 0 2px');
+        expect(stage.style.getPropertyValue('--h-3d-text-shadow')).toContain('0 0 2px');
 
         rerender(
-            <ThreeStage mode="light" style={{ width: 800, height: 600 }}>
+            <Stage3d mode="light" style={{ width: 800, height: 600 }}>
                 <div>Hello 3D</div>
-            </ThreeStage>,
+            </Stage3d>,
         );
         expect(stage.dataset.mode).toBe('light');
         expect(stage.style.getPropertyValue('--h-text')).toBe('#1f2328');
-        expect(stage.style.getPropertyValue('--h-three-text-shadow')).toContain('rgba(255, 255, 255');
+        expect(stage.style.getPropertyValue('--h-3d-text-shadow')).toContain('rgba(255, 255, 255');
     });
 
     it('tilts the covered overlapping SplitPane pane and applies clip-path occlusion', () => {
         const restoreMetrics = mockBoxMetrics(500, 400);
         try {
             const { container } = render(
-                <ThreeStage mode="dark" perspective={1100} style={{ width: 800, height: 600 }}>
+                <Stage3d mode="dark" perspective={1100} style={{ width: 800, height: 600 }}>
                     <c.SplitPane left={{ size: 350, minSize: 100 }} right={{ size: 300, minSize: 100 }}>
                         <div>Left pane</div>
                         <div>Right pane</div>
                     </c.SplitPane>
-                </ThreeStage>,
+                </Stage3d>,
             );
             const split = container.querySelector('.h-SplitPane') as HTMLElement;
             const leftPane = container.querySelector('.h-left') as HTMLElement;
@@ -101,23 +101,23 @@ describe('@holders/three widgets inside ThreeStage', () => {
     it('renders stumpy scroll bars on Scroller and keeps 3D-backed containers transparent', () => {
         const scrollY = holdValue(0);
         const { container } = render(
-            <ThreeStage mode="dark">
+            <Stage3d mode="dark">
                 <c.Scroller scrollBars="stumpy" scrollY={scrollY}
-                            threeSurface={{ bumpKind: 'fabric', scrollSync: true, lights: 'auto' }}>
+                            surface3d={{ bumpKind: 'fabric', scrollSync: true, lights: 'auto' }}>
                     <div style={{ height: 1200 }}>Chat message</div>
                 </c.Scroller>
                 <c.GroupBox title="Lights">
-                    <ThreeSurface surface={{ bumpKind: 'brushed' }}>Inside surface</ThreeSurface>
+                    <Surface3d surface={{ bumpKind: 'brushed' }}>Inside surface</Surface3d>
                 </c.GroupBox>
-            </ThreeStage>,
+            </Stage3d>,
         );
         const scroller = container.querySelector('.h-Scroller') as HTMLElement;
         const groupBox = container.querySelector('.h-GroupBox') as HTMLElement;
-        expect(scroller.className).toContain('h-three-surface');
+        expect(scroller.className).toContain('h-3d-surface');
         expect(scroller.style.backgroundColor).toBe('transparent');
         expect(container.querySelector('.h-VScrollBar')).not.toBeNull();
         expect(container.querySelector('.h-HScrollBar')).not.toBeNull();
-        expect(groupBox.className).toContain('h-three-surface');
+        expect(groupBox.className).toContain('h-3d-surface');
         expect(groupBox.style.backgroundColor).toBe('transparent');
 
         const viewport = container.querySelector('.h-viewport') as HTMLElement;
@@ -133,19 +133,19 @@ describe('@holders/three widgets inside ThreeStage', () => {
         try {
             const renderTree = (groupKind: 'grain' | 'fabric') => (
                 <StrictMode>
-                    <ThreeStage mode="dark" containerDefaults={{ groupBox: { bumpKind: groupKind } }}>
+                    <Stage3d mode="dark" containerDefaults={{ groupBox: { bumpKind: groupKind } }}>
                         <CaptureEngine onEngine={e => { engine = e; }}/>
                         <c.SplitPane left={{ size: 350 }} right={{ size: 300 }}>
                             <c.SplitPane top={{ size: 150 }}>
                                 <c.Scroller scrollBars="stumpy"
-                                            threeSurface={{ bumpKind: 'plaster', scrollSync: true }}>
+                                            surface3d={{ bumpKind: 'plaster', scrollSync: true }}>
                                     <div>Nested chat</div>
                                 </c.Scroller>
                                 <div>Lower</div>
                             </c.SplitPane>
                             <div>Right</div>
                         </c.SplitPane>
-                    </ThreeStage>
+                    </Stage3d>
                 </StrictMode>
             );
             const { container, rerender } = render(renderTree('grain'));
@@ -190,16 +190,16 @@ describe('@holders/three widgets inside ThreeStage', () => {
         const selected = holdValue('Alpha');
         const options = ['Alpha', 'Beta', 'Gamma'];
         const { container } = render(
-            <ThreeStage mode="dark">
+            <Stage3d mode="dark">
                 <CaptureEngine onEngine={eng => { engine = eng; }}/>
                 <e.ListBox label="Default list" value={selected} options={options}/>
                 <e.ListBox label="Wood list" value={selected} options={options}
-                           threeSurface={{ bumpKind: 'wood', scrollSync: true }}/>
-            </ThreeStage>,
+                           surface3d={{ bumpKind: 'wood', scrollSync: true }}/>
+            </Stage3d>,
         );
         const listBoxes = container.querySelectorAll('.h-ListBox');
-        expect(listBoxes[0].className).not.toContain('h-three-surface');
-        expect(listBoxes[1].className).toContain('h-three-surface');
+        expect(listBoxes[0].className).not.toContain('h-3d-surface');
+        expect(listBoxes[1].className).toContain('h-3d-surface');
 
         const woodList = listBoxes[1].querySelector('.h-list') as HTMLElement;
         woodList.scrollTop = 64;
@@ -212,12 +212,12 @@ describe('@holders/three widgets inside ThreeStage', () => {
     it('scrolls the stage backdrop with 0.6x parallax when the HTML layer scrolls', () => {
         let engine: StageEngine | undefined;
         const { container } = render(
-            <ThreeStage mode="dark" scrollable style={{ width: 800, height: 600 }}>
+            <Stage3d mode="dark" scrollable style={{ width: 800, height: 600 }}>
                 <CaptureEngine onEngine={eng => { engine = eng; }}/>
                 <div style={{ height: 2400 }}>Tall content</div>
-            </ThreeStage>,
+            </Stage3d>,
         );
-        const htmlLayer = container.querySelector('.h-three-html') as HTMLElement;
+        const htmlLayer = container.querySelector('.h-3d-html') as HTMLElement;
         engine!.syncFrame(0, true);
         const beforeUvTop = engine!.getDebugState().stageBackdropUvTop;
 
@@ -228,7 +228,7 @@ describe('@holders/three widgets inside ThreeStage', () => {
         expect(beforeUvTop - afterUvTop).toBeCloseTo(1.0, 4);
     });
 
-    it('works gracefully outside ThreeStage without throwing', () => {
+    it('works gracefully outside Stage3d without throwing', () => {
         const { container } = render(
             <c.SplitPane left={{ size: 200 }}>
                 <c.Scroller scrollBars="stumpy">
@@ -238,7 +238,7 @@ describe('@holders/three widgets inside ThreeStage', () => {
             </c.SplitPane>,
         );
         const scroller = container.querySelector('.h-Scroller') as HTMLElement;
-        expect(scroller.className).not.toContain('h-three-surface');
+        expect(scroller.className).not.toContain('h-3d-surface');
         expect(container.querySelector('.h-SplitPane')).not.toBeNull();
     });
 
@@ -248,7 +248,7 @@ describe('@holders/three widgets inside ThreeStage', () => {
         try {
             const rightSize = holdValue(241);
             const renderSplit = () => (
-                <ThreeStage mode="dark" fov={75} style={{ width: 800, height: 600 }}>
+                <Stage3d mode="dark" fov={75} style={{ width: 800, height: 600 }}>
                     <CaptureEngine onEngine={eng => { engine = eng; }}/>
                     <c.SplitPane left={{ size: 260, minSize: 100 }} right={{ size: rightSize, minSize: 100 }}>
                         <div>Left</div>
@@ -258,7 +258,7 @@ describe('@holders/three widgets inside ThreeStage', () => {
                         <div>Single left</div>
                         <div>Single right</div>
                     </c.SplitPane>
-                </ThreeStage>
+                </Stage3d>
             );
             // 1px overlap: 260 + 241 = 501 > 500
             const { container, rerender } = render(renderSplit());
@@ -313,21 +313,21 @@ describe('@holders/three widgets inside ThreeStage', () => {
             try {
                 const bottomSize = holdValue(141);
                 const renderSplit = () => (
-                    <ThreeStage mode="dark" fov={75}>
+                    <Stage3d mode="dark" fov={75}>
                         <CaptureEngine onEngine={eng => { engine = eng; }}/>
-                        <c.SplitPane left={{ size: 350 }} right={{ size: 300 }} threeSurface={outerSurface}>
+                        <c.SplitPane left={{ size: 350 }} right={{ size: 300 }} surface3d={outerSurface}>
                             <div>Left</div>
                             <c.SplitPane top={{ size: 260 }} bottom={{ size: bottomSize }}>
                                 <div>Top</div>
-                                <ThreeSurface surface={{ zOffset: 8 }}>Raised bottom content</ThreeSurface>
+                                <Surface3d surface={{ zOffset: 8 }}>Raised bottom content</Surface3d>
                             </c.SplitPane>
                         </c.SplitPane>
-                    </ThreeStage>
+                    </Stage3d>
                 );
                 const { container, rerender } = render(renderSplit());
                 const topPane = container.querySelector('.h-top') as HTMLElement;
                 const bottomPane = container.querySelector('.h-bottom') as HTMLElement;
-                const raisedContent = bottomPane.querySelector('.h-three-surface') as HTMLElement;
+                const raisedContent = bottomPane.querySelector('.h-3d-surface') as HTMLElement;
                 const getZ = (el: HTMLElement) => engine!.getDebugState().surfaceEntries.find(s => s.element === el)!.z;
                 engine!.syncFrame(0, true);
                 const topOverlapZ = getZ(topPane);
@@ -352,22 +352,22 @@ describe('@holders/three widgets inside ThreeStage', () => {
         let scrollerTop = 580;
         let innerClipBottom = 420;
         const { container } = render(
-            <ThreeStage mode="dark" scrollable style={{ width: 800, height: 500 }}>
+            <Stage3d mode="dark" scrollable style={{ width: 800, height: 500 }}>
                 <CaptureEngine onEngine={eng => { engine = eng; }}/>
                 <div id="x-clip" style={{ overflowX: 'clip', overflowY: 'visible' }}>
-                    <c.Scroller id="page-scroller" threeSurface={{ lights: 'auto', zOffset: -20 }}>
+                    <c.Scroller id="page-scroller" surface3d={{ lights: 'auto', zOffset: -20 }}>
                         <div>Pump station P-7</div>
                     </c.Scroller>
                 </div>
                 <div id="inner-clip" style={{ overflow: 'auto', height: 220 }}>
-                    <c.Scroller id="nested-scroller" threeSurface={{ lights: 'auto', zOffset: 0 }}>
+                    <c.Scroller id="nested-scroller" surface3d={{ lights: 'auto', zOffset: 0 }}>
                         <div>Nested inside Tabs</div>
                     </c.Scroller>
                 </div>
-            </ThreeStage>,
+            </Stage3d>,
         );
-        const stageEl = container.querySelector('.h-three-stage') as HTMLElement;
-        const htmlEl = container.querySelector('.h-three-html') as HTMLElement;
+        const stageEl = container.querySelector('.h-3d-stage') as HTMLElement;
+        const htmlEl = container.querySelector('.h-3d-html') as HTMLElement;
         const xClip = container.querySelector('#x-clip') as HTMLElement;
         const pageScroller = container.querySelector('#page-scroller') as HTMLElement;
         const pageViewport = pageScroller.querySelector('.h-viewport') as HTMLElement;
@@ -434,6 +434,64 @@ describe('@holders/three widgets inside ThreeStage', () => {
         nestedTop = 620;
         engine!.syncFrame(0, true);
         expect(getEntry(nestedViewport).lightIntensity).toBe(0);
+    });
+
+    it('applies matching recessed HTML parallax to Scroller content and GroupBox without double-shifting', () => {
+        let engine: StageEngine | undefined;
+        const { container, unmount } = render(
+            <Stage3d mode="dark" perspective={1000} parallaxStrength={100} style={{ width: 800, height: 600 }}>
+                <CaptureEngine onEngine={eng => { engine = eng; }}/>
+                <c.Scroller id="recess-scroller" surface3d={{ zOffset: -40 }}>
+                    <c.GroupBox id="nested-group" title="Nested" surface3d={{ zOffset: -20 }}>
+                        <div>Inner</div>
+                    </c.GroupBox>
+                    <c.GroupBox id="nested-flat" title="NestedFlat" surface3d={{ zOffset: -20, recessHtml: false }}>
+                        <div>Counter-shifted</div>
+                    </c.GroupBox>
+                </c.Scroller>
+                <c.GroupBox id="flat-group" title="Flat" surface3d={{ zOffset: -30, recessHtml: false }}>
+                    <div>No HTML shift</div>
+                </c.GroupBox>
+                <Surface3d surface={{ zOffset: -40 }} style={{ transform: 'scale(0.8)' }}>
+                    Scaled surface
+                </Surface3d>
+            </Stage3d>,
+        );
+        const scrollerContent = container.querySelector('#recess-scroller .h-content') as HTMLElement;
+        const nestedGroup = container.querySelector('#nested-group') as HTMLElement;
+        const nestedFlat = container.querySelector('#nested-flat') as HTMLElement;
+        const flatGroup = container.querySelector('#flat-group') as HTMLElement;
+        const scaledSurface = container.querySelector('.h-3d-surface[style*="scale(0.8)"]') as HTMLElement;
+
+        // Pointer at bottom-right (+1, +1) -> camX = -100, camY = +100
+        engine!.setPointer(1, 1);
+        engine!.syncFrame(0, true);
+        // Scroller content at z = -40 shifts by (-100 * 40 / 1040) = -3.85px on both X and Y
+        expect(scrollerContent.style.transform).toBe('translate3d(-3.85px, -3.85px, 0px)');
+        // Nested GroupBox (clamped above ancestor z = -40 to -20) applies only its delta shift
+        expect(nestedGroup.style.transform).toContain('translate3d(');
+        expect(nestedGroup.style.transform).not.toBe('translate3d(-3.85px, -3.85px, 0px)');
+        // A recessHtml: false child inside a recessed ancestor counter-shifts back to 0 screen offset
+        expect(nestedFlat.style.transform).toBe('translate3d(3.85px, 3.85px, 0px)');
+        expect(flatGroup.style.transform).toBe('');
+        // Existing inline transforms (e.g. scale(0.8)) are composed rather than overwritten
+        expect(scaledSurface.style.transform).toBe('translate3d(-3.85px, -3.85px, 0px) scale(0.8)');
+
+        // Returning pointer to center restores original transforms cleanly
+        engine!.resetPointer();
+        engine!.syncFrame(0, true);
+        expect(scrollerContent.style.transform).toBe('');
+        expect(nestedGroup.style.transform).toBe('');
+        expect(nestedFlat.style.transform).toBe('');
+        expect(scaledSurface.style.transform).toBe('scale(0.8)');
+
+        // Unmounting while shifted also restores original inline transforms
+        engine!.setPointer(1, 1);
+        engine!.syncFrame(0, true);
+        expect(scaledSurface.style.transform).toBe('translate3d(-3.85px, -3.85px, 0px) scale(0.8)');
+        unmount();
+        expect(scrollerContent.style.transform).toBe('');
+        expect(scaledSurface.style.transform).toBe('scale(0.8)');
     });
 });
 

@@ -7,19 +7,19 @@ import {
 } from '@holders/html';
 import { useRef, type CSSProperties } from 'react';
 
-import { installThreeDefaultsOnce } from './defaults.js';
-import { useThreeStage } from './stage.js';
-import { useThreeSurface } from './surface.js';
+import { installHtml3dDefaultsOnce } from './defaults.js';
+import { useStage3d } from './stage.js';
+import { useSurface3d } from './surface.js';
 
-/** 3D-aware GroupBox for `@holders/three`: attaches a subtle lit backdrop inside `<ThreeStage>`
+/** 3D-aware GroupBox for `@holders/html-3d`: attaches a subtle lit backdrop inside `<Stage3d>`
  *  while preserving the `<fieldset>`/`<legend>` semantics of `@holders/html`'s `GroupBox`. */
 export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
-    installThreeDefaultsOnce();
-    const stage = useThreeStage();
+    installHtml3dDefaultsOnce();
+    const stage = useStage3d();
     const rootRef = useRef<HTMLFieldSetElement>(null);
     const surface = !stage ? false
-        : p.threeSurface !== undefined ? p.threeSurface : stage.containerDefaults.groupBox;
-    useThreeSurface(rootRef, surface);
+        : p.surface3d !== undefined ? p.surface3d : stage.containerDefaults.groupBox;
+    useSurface3d(rootRef, surface);
     const hasSurface = Boolean(stage && surface);
     const root = useWidgetStyle('GroupBox', p);
     const style: CSSProperties | undefined = hasSurface || p.gap !== undefined
@@ -28,7 +28,7 @@ export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
         : root.style;
     return (
         <fieldset ref={rootRef} {...root}
-                  className={joinClasses(root.className, hasSurface && 'h-three-surface')}
+                  className={joinClasses(root.className, hasSurface && 'h-3d-surface')}
                   id={p.id} style={style}>
             {p.title !== undefined && <legend className={partClass('title')}>{p.title}</legend>}
             {p.children}
@@ -36,36 +36,36 @@ export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
     );
 });
 
-/** 3D-aware FlexRow that accepts an opt-in `threeSurface` prop inside `<ThreeStage>`. */
+/** 3D-aware FlexRow that accepts an opt-in `surface3d` prop inside `<Stage3d>`. */
 export const FlexRow = reactive(function FlexRow(p: FullFlexProps) {
-    const surfaceProps = useThreeDivSurfaceProps(p);
+    const surfaceProps = useDivSurface3dProps(p);
     return surfaceProps ? <HtmlFlexRow {...p} {...surfaceProps}/> : <HtmlFlexRow {...p}/>;
 });
 
-/** 3D-aware FlexCol that accepts an opt-in `threeSurface` prop inside `<ThreeStage>`. */
+/** 3D-aware FlexCol that accepts an opt-in `surface3d` prop inside `<Stage3d>`. */
 export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
-    const surfaceProps = useThreeDivSurfaceProps(p);
+    const surfaceProps = useDivSurface3dProps(p);
     return surfaceProps ? <HtmlFlexCol {...p} {...surfaceProps}/> : <HtmlFlexCol {...p}/>;
 });
 
-/** 3D-aware Div that accepts an opt-in `threeSurface` prop inside `<ThreeStage>`. */
+/** 3D-aware Div that accepts an opt-in `surface3d` prop inside `<Stage3d>`. */
 export const Div = reactive(function Div(p: FullDivProps) {
-    const surfaceProps = useThreeDivSurfaceProps(p);
+    const surfaceProps = useDivSurface3dProps(p);
     return surfaceProps ? <HtmlDiv {...p} {...surfaceProps}/> : <HtmlDiv {...p}/>;
 });
 
-function useThreeDivSurfaceProps(p: FullFlexProps | FullDivProps) {
-    installThreeDefaultsOnce();
-    const stage = useThreeStage();
+function useDivSurface3dProps(p: FullFlexProps | FullDivProps) {
+    installHtml3dDefaultsOnce();
+    const stage = useStage3d();
     const divRef = useRef<HTMLDivElement | null>(null);
-    const surface = stage ? p.threeSurface : false;
-    useThreeSurface(divRef, surface);
+    const surface = stage ? p.surface3d : false;
+    useSurface3d(divRef, surface);
     if (!stage || !surface) {
         return undefined;
     }
     const userDiv = p.htmlDiv;
     return {
-        className: joinClasses(p.className, 'h-three-surface'),
+        className: joinClasses(p.className, 'h-3d-surface'),
         style: { backgroundColor: 'transparent', ...p.style },
         htmlDiv: {
             ...userDiv,

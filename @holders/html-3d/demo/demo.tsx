@@ -11,10 +11,10 @@ import { LayoutDemo } from '../../html/demo/LayoutDemo.js';
 import { ListsDemo } from '../../html/demo/ListsDemo.js';
 import { OverlaysDemo } from '../../html/demo/OverlaysDemo.js';
 import {
-    threeHead, ThreeStage, type BumpTextureKind, type LightingMode, type SurfaceMaterialOptions,
+    html3dHead, Stage3d, type BumpTextureKind, type LightingMode, type SurfaceMaterialOptions,
 } from '../src/index.js';
 
-initUi({ heads: threeHead, reactivity: mobxReactivityAdapter });
+initUi({ heads: html3dHead, reactivity: mobxReactivityAdapter });
 
 interface ChatMessage {
     id: number;
@@ -58,7 +58,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
     {
         id: 7, author: 'Ada',
         text: 'Switch to the "Existing HTML Demo" tab above to see LayoutDemo, OverlaysDemo, and '
-            + 'ListsDemo from @holders/html running unmodified inside ThreeStage.',
+            + 'ListsDemo from @holders/html running unmodified inside Stage3d.',
     },
     {
         id: 8, author: 'You', self: true,
@@ -213,21 +213,21 @@ const DemoApp = reactive(function DemoApp() {
         };
 
     return (
-        <ThreeStage mode={mode.get()}
-                    bezel={bezel.get()}
-                    fov={fovDeg.get()}
-                    positionSkew={positionSkew.get()}
-                    parallaxStrength={parallaxStrength.get()}
-                    lightIntensityScale={lightIntensity.get()}
-                    maxLeanAngle={(maxLeanDeg.get() * Math.PI) / 180}
-                    stageSurface={stageSurface}
-                    containerDefaults={stageContainerDefaults}
-                    scrollable={tab.get() === 'existing'}
-                    style={{ width: '100%', height: '100%' }}>
+        <Stage3d mode={mode.get()}
+                 bezel={bezel.get()}
+                 fov={fovDeg.get()}
+                 positionSkew={positionSkew.get()}
+                 parallaxStrength={parallaxStrength.get()}
+                 lightIntensityScale={lightIntensity.get()}
+                 maxLeanAngle={(maxLeanDeg.get() * Math.PI) / 180}
+                 stageSurface={stageSurface}
+                 containerDefaults={stageContainerDefaults}
+                 scrollable={tab.get() === 'existing'}
+                 style={{ width: '100%', height: '100%' }}>
             <c.FlexRow className="demo-topbar" gap={16}
                        style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
                 <c.FlexRow gap={12}>
-                    <span className="demo-title">@holders/three — Phase 1</span>
+                    <span className="demo-title">@holders/html-3d — Phase 1</span>
                     <e.SegmentedControl label="View" labelPlacement="none" value={tab}
                                         options={['showcase', 'existing'] as const}
                                         optionLabel={v => (v === 'showcase'
@@ -248,13 +248,13 @@ const DemoApp = reactive(function DemoApp() {
             {tab.get() === 'showcase' ? (
                 <div ref={splitWrapRef} style={{ flex: '1 1 0', minHeight: 0, display: 'flex' }}>
                     <c.SplitPane {...splitSideProps}
-                                 threeSurface={paneBackdrop}
+                                 surface3d={paneBackdrop}
                                  style={{ flex: '1 1 0', minHeight: 0 }}>
                         <div className="chat-pane">
                             <div className="chat-header">
                                 Textured Chat (c.Scroller, scrollBars="stumpy") — click either pane to swap focus
                             </div>
-                            <c.Scroller scrollBars="stumpy" threeSurface={chatSurface} style={{ flex: '1 1 0' }}>
+                            <c.Scroller scrollBars="stumpy" surface3d={chatSurface} style={{ flex: '1 1 0' }}>
                                 <div className="chat-messages">
                                     {messages.get().map(msg => (
                                         <div key={msg.id} className={msg.self ? 'chat-bubble self' : 'chat-bubble'}>
@@ -280,9 +280,9 @@ const DemoApp = reactive(function DemoApp() {
                             </c.FlexRow>
                         </div>
 
-                        <c.Scroller scrollBars="stumpy" threeSurface={false} style={{ flex: '1 1 0' }}>
+                        <c.Scroller scrollBars="stumpy" surface3d={false} style={{ flex: '1 1 0' }}>
                             <div className="controls-scroll">
-                                <c.GroupBox title="Chat Wall Material" threeSurface={false}>
+                                <c.GroupBox title="Chat Wall Material" surface3d={false}>
                                     <e.SegmentedControl label="Texture" labelPlacement="top" value={bumpKind}
                                                         options={TEXTURE_KINDS}/>
                                     <e.Slider label="Texture seed" value={textureSeed} min={1} max={24} step={1}/>
@@ -292,7 +292,7 @@ const DemoApp = reactive(function DemoApp() {
                                     <e.Switch label="Scroll-synced texture" labelAfter value={scrollSync}/>
                                 </c.GroupBox>
 
-                                <c.GroupBox title="Lighting, Camera & Parallax" threeSurface={false}>
+                                <c.GroupBox title="Lighting, Camera & Parallax" surface3d={false}>
                                     <e.Slider label="Field of view" value={fovDeg}
                                               min={10} max={75} step={1} unit="°"/>
                                     <e.Slider label="Position skew" value={positionSkew} min={0} max={1} step={0.05}/>
@@ -304,7 +304,7 @@ const DemoApp = reactive(function DemoApp() {
                                     <e.Switch label="Chat container lights" labelAfter value={containerLights}/>
                                 </c.GroupBox>
 
-                                <c.GroupBox title="Half-Covered SplitPane Lean" threeSurface={false}>
+                                <c.GroupBox title="Half-Covered SplitPane Lean" surface3d={false}>
                                     <e.Slider label="Max lean (°)" value={maxLeanDeg} min={15} max={75} step={1}/>
                                     <e.NumberBox label="Chat size (px)" value={activeChatPref}
                                                  min={minPaneSize} max={1400} step={40}/>
@@ -318,7 +318,7 @@ const DemoApp = reactive(function DemoApp() {
             ) : (
                 <div className="existing-demo-wrap">
                     <c.FlexCol gap={24}>
-                        <c.GroupBox title="3D Stage & Widget Textures" threeSurface={false}>
+                        <c.GroupBox title="3D Stage & Widget Textures" surface3d={false}>
                             <e.SegmentedControl label="Page wall" labelPlacement="left" value={stageTexture}
                                                 options={TEXTURE_KINDS}/>
                             <e.SegmentedControl label="Scrollers" labelPlacement="left" value={bumpKind}
@@ -334,7 +334,7 @@ const DemoApp = reactive(function DemoApp() {
                     </c.FlexCol>
                 </div>
             )}
-        </ThreeStage>
+        </Stage3d>
     );
 });
 

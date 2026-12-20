@@ -221,6 +221,24 @@ describe('T34 HTML popups, menus and modals', () => {
             delete prototype.hidePopover;
         }
     });
+
+    test('InfoTip portals its bubble to document.body when the Popover API is absent', () => {
+        render(
+            <div data-testid="transformed"
+                 style={{ transform: 'translate3d(4px, 4px, 0)', overflow: 'hidden', fontFamily: 'monospace' }}>
+                <m.InfoTip>Fallback note</m.InfoTip>
+            </div>,
+        );
+        const icon = screen.getByRole('img', { name: 'More information' });
+        fireEvent.focus(icon);
+        const bubble = screen.getByRole('tooltip');
+        const wrapper = bubble.closest('.h-InfoTip') as HTMLElement;
+        expect(wrapper.parentElement).toBe(document.body);
+        expect(wrapper.style.fontFamily).toBe('monospace');
+        expect(screen.getByTestId('transformed').contains(bubble)).toBe(false);
+        fireEvent.keyDown(icon, { key: 'Escape' });
+        expect(screen.queryByRole('tooltip')).toBeNull();
+    });
 });
 
 function PopupAt(p: { anchor: PopupAnchor; children: ReactNode }) {

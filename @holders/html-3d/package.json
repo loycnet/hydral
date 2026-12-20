@@ -1,5 +1,5 @@
 {
-  "name": "@holders/three",
+  "name": "@holders/html-3d",
   "version": "0.1.0",
   "description": "The 3D-backdrop + HTML-foreground head of @holders: Three.js lit bump-mapped backdrops, bezel lights, parallax and leaning SplitPanes over @holders/html",
   "license": "ISC",
@@ -7,7 +7,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/qwertie/holders.git",
-    "directory": "@holders/three"
+    "directory": "@holders/html-3d"
   },
   "bugs": "https://github.com/qwertie/holders/issues",
   "homepage": "https://github.com/qwertie/holders#readme",

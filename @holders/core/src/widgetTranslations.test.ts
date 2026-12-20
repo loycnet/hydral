@@ -1,6 +1,6 @@
 // @vitest-environment node
 /// <reference types="node" />
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -37,8 +37,12 @@ function getPlaceholders(text: string): string[] {
  *  not be checked. */
 function findTranslatedPhrases(packagesFolder: string): string[] {
     const phrases: string[] = [];
-    for (const packageName of readdirSync(packagesFolder))
-        addPhrasesInFolder(join(packagesFolder, packageName, 'src'));
+    for (const packageName of readdirSync(packagesFolder)) {
+        const srcFolder = join(packagesFolder, packageName, 'src');
+        if (existsSync(srcFolder)) {
+            addPhrasesInFolder(srcFolder);
+        }
+    }
     return phrases;
 
     function addPhrasesInFolder(folder: string) {
