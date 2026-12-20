@@ -70,7 +70,7 @@ describe('toCssDeclaration', () => {
         ['opacity', 0.5, 'opacity: 0.5'],
         ['lineHeight', 1.5, 'line-height: 1.5'],
         ['flex', 1, 'flex: 1'],
-        ['gridTemplateColumns', 'auto 1fr', 'grid-template-columns: auto 1fr'],
+        ['gridTemplateColumns', 'auto 1fr', 'grid-template-columns: auto minmax(0, 1fr)'],
         ['columnWidth', 100, 'column-width: 100px'],
         ['WebkitLineClamp', 2, '-webkit-line-clamp: 2'],
         ['--accent', 3, '--accent: 3'],

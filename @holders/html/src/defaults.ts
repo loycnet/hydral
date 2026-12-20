@@ -44,6 +44,9 @@ export const defaultSheet: StyleSheet = {
     FlexRow: { flexDirection: 'row', alignItems: 'center' },
     FlexCol: { flexDirection: 'column' },
     Div: { display: 'block', boxSizing: 'border-box' },
+    // A grid without columns reads the count of columns that Grid infers from its GridRows
+    Grid: { display: 'grid', gridTemplateColumns: 'var(--h-grid-columns)', boxSizing: 'border-box' },
+    GridRow: { display: 'grid', gridColumn: '1 / -1', gridTemplateColumns: 'subgrid' },
 
     Field: {
         display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', alignItems: 'center', columnGap: 8, rowGap: 2,

@@ -723,9 +723,25 @@ geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
 
 | Registry | Widgets |
 |---|---|
-| `c` | `SplitPane`, `Scroller`, `GroupBox` (a titled frame), `Expander` (a header that hides its children) |
+| `c` | `Grid`, `GridRow`, `SplitPane`, `Scroller`, `GroupBox` (a titled frame), `Expander` (a header that hides its children) |
 | `m` | `Draggable`, `HScrollBar`, `VScrollBar`, `Separator` |
 
+- **Grid** lays out its children in columns, as a CSS grid does, and stands in for HTML's
+  `<table>`. Its `columns` prop (or `style.gridTemplateColumns`, which style sheets can set too)
+  lists the columns, such as `'120px 1fr auto'`: lengths, `Nfr`, `auto`, `minmax(min, max)` and
+  `repeat(count, columns)`. Each child is a cell in the next free columns of the current row; a
+  cell spans several with `style={{ gridColumn: 'span 2' }}` (in its own style, as the React
+  Native head reads it there), and rows can't be spanned. A `c.GridRow` child takes a row of its
+  own, and its children are its cells, so its style covers the whole row: a background (which
+  fills the gaps between cells, unlike a CSS grid's cells), borders, `alignItems`, events. Its
+  padding and borders inset its first and last cells. Style the cells with a nested rule such as
+  `'& > *': { padding: 4 }`. Without columns, a grid has as many `auto` columns as its widest
+  GridRow has cells, as a table would. Unlike in CSS, `1fr` means `minmax(0, 1fr)`, so that one
+  long word cannot make the grid wider than its container. Columns are sized as in a browser (see
+  `computeGridColumns`): `auto` columns fit their content when there is room, narrow ones keep
+  their content's width when there is not, and without `fr` columns they share the leftover.
+  The HTML head renders a CSS grid, whose GridRows are subgrids spanning it (`display: grid;
+  grid-column: 1 / -1; grid-template-columns: subgrid`).
 - **Draggable** changes `xValue`/`yValue` by the distance dragged times `xPerPixel`/`yPerPixel`.
   `hasMovedEnough` delays the drag (releasing before then calls `onClick`), Escape cancels a drag
   and restores the values, and with `keyStep` it is focusable and arrow keys move it.

@@ -28,7 +28,7 @@ const inherited = true;
  *  they follow Yoga (the flexbox engine of React Native) instead: every node is a column flexbox
  *  that is positioned relative to its normal place, does not shrink, and has no minimum size. */
 export const longhands = {
-    display: { kind: ['flex', 'block', 'none'], initial: 'flex' },
+    display: { kind: ['flex', 'block', 'grid', 'none'], initial: 'flex' },
     flexDirection: { kind: ['column', 'row', 'column-reverse', 'row-reverse'], initial: 'column' },
     flexWrap: { kind: ['nowrap', 'wrap', 'wrap-reverse'], initial: 'nowrap' },
     flexGrow: { kind: 'number', initial: '0' },
@@ -40,6 +40,10 @@ export const longhands = {
                            'space-evenly'], initial: 'stretch' },
     justifyContent: { kind: ['flex-start', 'flex-end', 'center', 'space-between', 'space-around',
                              'space-evenly'], initial: 'flex-start' },
+    /** A grid's columns, in a subset of CSS's syntax (see `parseGridColumns` in grid.ts). */
+    gridTemplateColumns: { kind: 'raw', initial: 'none' },
+    /** The columns that a grid's cell spans: `'span 2'` (see `getGridSpan`). */
+    gridColumn: { kind: 'raw', initial: 'auto' },
     rowGap: { kind: 'length', initial: '0', nonNegative: true },
     columnGap: { kind: 'length', initial: '0', nonNegative: true },
     position: { kind: ['relative', 'absolute'], initial: 'relative' },

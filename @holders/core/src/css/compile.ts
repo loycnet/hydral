@@ -1,3 +1,4 @@
+import { toCssGridColumns } from './grid.js';
 import { areNumbersPixels, isLonghandName, isShorthandName } from './properties.js';
 import { parseSelector, type CompoundSelector, type Selector } from './selectors.js';
 import { flattenNodeStyle, flattenStyleSheet, type FlatRule } from './sheet.js';
@@ -82,7 +83,9 @@ export function toCssDeclaration(property: string, value: StyleValue): string {
     const isPixels = typeof value === 'number' && value !== 0 && !isCustom
         && (isLonghandName(property) || isShorthandName(property) ? areNumbersPixels(property)
             : !unitlessProperties.has(property));
-    return `${name}: ${isPixels ? `${value}px` : value}`;
+    // In the style language, `1fr` is CSS's `minmax(0, 1fr)` (see grid.ts)
+    const css = property === 'gridTemplateColumns' && typeof value === 'string' ? toCssGridColumns(value) : value;
+    return `${name}: ${isPixels ? `${value}px` : css}`;
 }
 
 function compileRule(rule: FlatRule, compiler: SelectorCompiler): string {

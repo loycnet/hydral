@@ -13,8 +13,8 @@ import type {
     CheckBoxGroupProps, ComboBoxProps, ListBoxProps, MultiListBoxProps, ToggleButtonsProps,
 } from './contracts.js';
 import type {
-    FullDraggableProps, FullExpanderProps, FullGroupBoxProps, FullScrollBarProps, FullScrollerProps,
-    FullSeparatorProps, FullSplitPaneProps,
+    FullDraggableProps, FullExpanderProps, FullGridProps, FullGridRowProps, FullGroupBoxProps, FullScrollBarProps,
+    FullScrollerProps, FullSeparatorProps, FullSplitPaneProps,
 } from './layoutContracts.js';
 import type { SvgElements, SvgImplementations, SvgProps } from './svg.js';
 
@@ -56,6 +56,10 @@ export interface Containers {
     /** A container with `display: block`: inline children (text, `m.Span`s) flow in paragraphs
      *  and block children stack, as in an HTML `<div>`. */
     Div(props: FullDivProps): ReactNode;
+    /** Cells in columns, as in a CSS grid, standing in for HTML's `<table>` (see `GridProps`). */
+    Grid(props: FullGridProps): ReactNode;
+    /** A row of a Grid, whose children are its cells. */
+    GridRow(props: FullGridRowProps): ReactNode;
 
     /** Content shown above the page, next to an anchor, until the user closes it. */
     Popup(props: FullPopupProps): ReactNode;
@@ -117,7 +121,7 @@ export interface Head {
 export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox', 'Slider', 'Stepper', 'CheckBox',
                                              'Switch', 'RadioGroup', 'SegmentedControl', 'Select',
                                              'ListBox', 'ComboBox', 'ToggleButtons', 'CheckBoxGroup']);
-export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div',
+export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div', 'Grid', 'GridRow',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander', 'Html']);
 export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span', 'Heading', 'Svg', 'StepperButtons',

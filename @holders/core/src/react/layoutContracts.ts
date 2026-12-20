@@ -4,7 +4,7 @@ import type { Holder } from '../holders.js';
 import type { FlexProps, WidgetProps } from './contracts.js';
 
 // Props of the layout widgets: Draggable, SplitPane, Scroller and its scroll bars, GroupBox,
-// Expander and Separator. Like the props in contracts.ts, each includes an empty `...Extras`
+// Expander, Separator, Grid and GridRow. Like the props in contracts.ts, each includes an empty `...Extras`
 // interface that heads augment (see docs/widgets.md).
 
 /** Props of a handle that changes numeric holders as the user drags it. */
@@ -148,6 +148,25 @@ export interface ExpanderProps extends Omit<FlexProps, 'title'> {
 /** Props of a Separator: a line between widgets, across a row or a column. */
 export interface SeparatorProps extends WidgetProps {}
 
+/** Props of `c.Grid`: a container that lays out its children in columns, as a CSS grid does, and
+ *  stands in for HTML's `<table>`. Each child is a cell, placed in the next columns of the current
+ *  row (it spans several if its own style has `gridColumn: 'span N'`), except that a `c.GridRow`
+ *  takes a row of its own. Its style's `gridTemplateColumns` gives the columns (see
+ *  docs/widgets.md); without it, the grid has as many `auto` columns as its widest GridRow. */
+export interface GridProps extends WidgetProps {
+    children?: ReactNode;
+    /** The columns, such as `'120px 1fr auto'`: a shorthand for `style.gridTemplateColumns`. */
+    columns?: string;
+}
+
+/** Props of `c.GridRow`, a row of a `c.Grid` whose children are its cells, in the grid's columns.
+ *  Its style (background, borders, padding, events) applies to the whole row; its padding and
+ *  borders inset its first and last cells. Style its cells with a rule such as
+ *  `'& > *': { padding: 4 }`. */
+export interface GridRowProps extends WidgetProps {
+    children?: ReactNode;
+}
+
 export interface DraggableExtras {}
 export interface SplitPaneExtras {}
 export interface ScrollerExtras {}
@@ -155,6 +174,8 @@ export interface ScrollBarExtras {}
 export interface GroupBoxExtras {}
 export interface ExpanderExtras {}
 export interface SeparatorExtras {}
+export interface GridExtras {}
+export interface GridRowExtras {}
 
 export type FullDraggableProps = DraggableProps & DraggableExtras;
 export type FullSplitPaneProps = SplitPaneProps & SplitPaneExtras;
@@ -163,3 +184,5 @@ export type FullScrollBarProps = ScrollBarProps & ScrollBarExtras;
 export type FullGroupBoxProps = GroupBoxProps & GroupBoxExtras;
 export type FullExpanderProps = ExpanderProps & ExpanderExtras;
 export type FullSeparatorProps = SeparatorProps & SeparatorExtras;
+export type FullGridProps = GridProps & GridExtras;
+export type FullGridRowProps = GridRowProps & GridRowExtras;

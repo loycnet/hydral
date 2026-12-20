@@ -31,6 +31,8 @@ declare module '@holders/core/react' {
     interface ButtonExtras { htmlButton?: HtmlButtonProps }
     interface FlexExtras { htmlDiv?: HtmlDivProps }
     interface DivExtras { htmlDiv?: HtmlDivProps }
+    interface GridExtras { htmlDiv?: HtmlDivProps }
+    interface GridRowExtras { htmlDiv?: HtmlDivProps }
     interface SpanExtras { htmlSpan?: HtmlSpanProps }
     interface HeadingExtras { htmlHeading?: HtmlHeadingProps }
 }

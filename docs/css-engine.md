@@ -67,9 +67,14 @@ whose cascade matches the engine's (see `compile.ts` and widgets.md).
 - **Initial values** follow Yoga, React Native's flexbox engine, where CSS's own initial values make
   layout fragile: every node is a column flexbox with `position: relative`, `flexShrink: 0` and no
   minimum size. The HTML head must apply the same defaults so that both behave alike.
-- **`display`** is `flex` (the initial value), `block` or `none`. Heads without CSS blocks lay out
+- **`display`** is `flex` (the initial value), `block`, `grid` or `none`. Heads without CSS blocks lay out
   a block as a column whose children stretch, ignoring its flex container properties, and flow
   the text among its children as one paragraph (see widgets.md).
+- **Grids** take `gridTemplateColumns` and, on cells, `gridColumn: 'span N'` (grid.ts), in a
+  subset of CSS's syntax: lengths, `Nfr`, `auto`, `minmax()` and `repeat()`. In the style
+  language, `1fr` means CSS's `minmax(0, 1fr)`, so `compileStyleSheets` writes it that way: in
+  CSS, an fr column cannot get narrower than its longest word. Heads without CSS grids size the
+  columns with `computeGridColumns` (see widgets.md).
 - **Errors** do not throw (except an `extends` cycle). An invalid value is skipped and reported to
   `onWarning`, as browsers skip invalid CSS. A value that becomes invalid after `var()` substitution
   acts as `unset`, without revealing earlier declarations; an invalid shorthand unsets all its
