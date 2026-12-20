@@ -256,11 +256,14 @@ unsaved text.
 
 ### Reactivity
 
-Heads wrap widgets in `reactive()` from `@holders/core/react`. By default, `reactive()` is a
-no-op, so plain React state and `useHeldState` work with zero extra dependencies. Passing
+Heads wrap widgets in `reactive()` from `@holders/core/react`. By default (`plainReactivityAdapter`),
+`reactive()` components re-render when a `box()` they read changes, so apps can keep state in boxes
+(or in objects made by `makeReactiveState`, whose fields are boxes) with zero extra dependencies;
+plain React state and `useHeldState` work too. `runInAction()` batches changes, and `Observer`
+tracks a render function inside a component that is not `reactive()`. Passing
 `mobxReactivityAdapter` (from `@holders/core/mobx`) to `initUi({ reactivity: mobxReactivityAdapter })`
 or `installReactivityAdapter(mobxReactivityAdapter)` makes every widget observe MobX state
-automatically and runs widget updates inside MobX actions.
+automatically, makes `box()` return MobX boxes, and runs widget updates inside MobX actions.
 
 ## Translation
 

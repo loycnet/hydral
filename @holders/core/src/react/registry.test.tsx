@@ -8,7 +8,8 @@ import { getLanguage, setLanguage, setTranslators, t, type Translator } from '..
 import { makeTranslator } from '../translationMaps.js';
 import { useHeldState } from './hooks.js';
 import {
-    getReactivityAdapter, installReactivityAdapter, plainReactivityAdapter, reactive,
+    box, getReactivityAdapter, installReactivityAdapter, makeReactiveState, plainReactivityAdapter, reactive,
+    runInAction as runInAdapterAction,
 } from './reactivity.js';
 import { e, initUi, m, s, type Editors } from './registry.js';
 
@@ -82,6 +83,49 @@ describe('T21 reactivity', () => {
             expect(screen.getByText('Abbrechen')).toBeTruthy();
         } finally {
             setTranslators();
+        }
+    });
+});
+
+describe('T22 the plain adapter tracks boxes', () => {
+    test('a reactive widget re-renders when a box it read changes, and runInAction batches changes', () => {
+        const state = makeReactiveState({ a: 1, b: 2 }), renders: string[] = [];
+        const Show = reactive(function Show() {
+            renders.push(`${state.a}+${state.b}`);
+            return <span>{state.a + state.b}</span>;
+        });
+        render(<Show/>);
+        act(() => { state.a = 10; });
+        expect(screen.getByText('12')).toBeTruthy();
+        act(() => runInAdapterAction(() => { state.a = 20; state.b = 30; }));
+        expect(screen.getByText('50')).toBeTruthy();
+        expect(renders).toEqual(['1+2', '10+2', '20+30']);
+    });
+
+    test('a widget stops re-rendering for a box it no longer reads', () => {
+        const flag = box(true), other = box('x');
+        let renders = 0;
+        const Show = reactive(function Show() {
+            renders++;
+            return <span>{flag.get() ? other.get() : 'off'}</span>;
+        });
+        render(<Show/>);
+        act(() => flag.set(false));
+        const before = renders;
+        act(() => other.set('y'));
+        expect([screen.getByText('off') !== null, renders]).toEqual([true, before]);
+    });
+
+    test('the MobX adapter makes boxes that MobX observers track', () => {
+        installReactivityAdapter(mobxReactivityAdapter);
+        try {
+            const value = box('mobx before');
+            const Show = reactive(function Show() { return <span>{value.get()}</span>; });
+            render(<Show/>);
+            act(() => value.set('mobx after'));
+            expect(screen.getByText('mobx after')).toBeTruthy();
+        } finally {
+            installReactivityAdapter(plainReactivityAdapter);
         }
     });
 });
