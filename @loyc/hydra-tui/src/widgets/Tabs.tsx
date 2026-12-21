@@ -1,13 +1,13 @@
 import { t } from '@loyc/hydra';
 import {
-    c, getListAxis, getTabId, getTabKeyAction, m, mergeProps, pickAccessibilityProps, pickWidgetEvents, reactive,
+    c, getListAxis, getTabId, getTabKeyAction, m, mergeProps, pickAccessibilityProps, reactive,
     type FullTabPanelsProps, type FullTabsProps, type FullTabStripProps, type TabInfo, type WidgetKeyEvent,
 } from '@loyc/hydra/react';
 import { Fragment, useId, useRef } from 'react';
 
 import { Box } from '../host/components.js';
 import type { HostNode } from '../host/nodes.js';
-import { getStates, PartText, useFocused, useHovered, usePart, useWidgetStyle } from './styling.js';
+import { getStates, PartText, pickEvents, useFocused, useHovered, usePart, useWidgetStyle } from './styling.js';
 
 /** An `m.TabStrip` followed by the `c.TabPanels` of its tabs, in a Box with the type `Tabs` and,
  *  if `vertical`, the state `vertical` (which puts the strip on the left). */
@@ -15,7 +15,7 @@ export const Tabs = reactive(function Tabs(p: FullTabsProps) {
     const idPrefix = useId();
     const root = useWidgetStyle('Tabs', p, p.vertical ? ['vertical'] : undefined);
     return (
-        <Box {...pickAccessibilityProps(p)} id={p.id} style={root.style} {...pickWidgetEvents(p)}>
+        <Box {...pickAccessibilityProps(p)} id={p.id} style={root.style} {...pickEvents(p)}>
             {root.provideToBox(<>
                 <m.TabStrip tabs={p.tabs} selected={p.selected} vertical={p.vertical} onClose={p.onClose}
                             idPrefix={idPrefix}/>
@@ -38,7 +38,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
     const focusable = Math.max(0, p.tabs.findIndex(tab => tab.id === selected));
     return (
         <Box {...pickAccessibilityProps(p)} id={p.id} role="tablist"
-             aria-orientation={p.vertical ? 'vertical' : 'horizontal'} style={root.style} {...pickWidgetEvents(p)}>
+             aria-orientation={p.vertical ? 'vertical' : 'horizontal'} style={root.style} {...pickEvents(p)}>
             {root.provideToBox(p.tabs.map((tab, i) =>
                 <Fragment key={tab.id}>
                     {i > 0 && !p.vertical && <PartText part="divider" aria-hidden>│</PartText>}
@@ -99,7 +99,7 @@ export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
     const panel = root.part('panel');
     const selected = p.selected.get();
     return (
-        <Box {...pickAccessibilityProps(p)} id={p.id} style={root.style} {...pickWidgetEvents(p)}>
+        <Box {...pickAccessibilityProps(p)} id={p.id} style={root.style} {...pickEvents(p)}>
             {root.provideToBox(<c.Scroller sizing="fit" direction="vertical">
                 {p.tabs.map((tab, i) => (p.keepMounted || tab.id === selected) &&
                     <Box key={tab.id} role="tabpanel" id={tab.panelId ?? getTabId(p.idPrefix, 'panel', i)}

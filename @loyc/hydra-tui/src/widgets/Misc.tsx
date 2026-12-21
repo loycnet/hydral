@@ -1,12 +1,12 @@
 import {
-    getProgress, mergeProps, mergeRefs, pickAccessibilityProps, pickWidgetEvents, reactive, type FullImageProps,
+    getProgress, mergeProps, mergeRefs, pickAccessibilityProps, reactive, type FullImageProps,
     type FullLinkProps, type FullProgressBarProps, type WidgetKeyEvent,
 } from '@loyc/hydra/react';
 import { useRef, useState } from 'react';
 
 import { Box, Text } from '../host/components.js';
 import type { HostNode } from '../host/nodes.js';
-import { getStates, useFocused, useHovered, usePressed, useWidgetStyle } from './styling.js';
+import { getStates, pickEvents, useFocused, useHovered, usePressed, useWidgetStyle } from './styling.js';
 
 /** A bar that fills as a task progresses: a Box with the role `progressbar` (see `getProgress`)
  *  holding a row of the part `fill`, as wide as the part of the task done: full blocks (█), then a
@@ -22,7 +22,7 @@ export const ProgressBar = reactive(function ProgressBar(p: FullProgressBarProps
         },
     };
     return (
-        <Box {...mergeProps(p.tuiBox, { ...pickWidgetEvents(p) }, own)} {...pickAccessibilityProps(p)}
+        <Box {...mergeProps(p.tuiBox, { ...pickEvents(p) }, own)} {...pickAccessibilityProps(p)}
              {...progress.attributes} ref={mergeRefs(node, p.tuiBox?.ref)} id={p.id} style={root.style}>
             <Text style={root.part('fill').style}>{drawBar(progress.fraction, width)}</Text>
         </Box>
@@ -35,7 +35,7 @@ export const ProgressBar = reactive(function ProgressBar(p: FullProgressBarProps
 export const Image = reactive(function Image(p: FullImageProps) {
     const root = useWidgetStyle('Image', p);
     return (
-        <Box {...mergeProps(p.tuiBox, { ...pickWidgetEvents(p) })} {...pickAccessibilityProps(p)} role="img"
+        <Box {...mergeProps(p.tuiBox, { ...pickEvents(p) })} {...pickAccessibilityProps(p)} role="img"
              aria-label={p['aria-label'] ?? p.alt} id={p.id} style={root.style}>
             {p.alt && <Text style={root.part('alt').style}>[{p.alt}]</Text>}
         </Box>
@@ -62,7 +62,7 @@ export const Link = reactive(function Link(p: FullLinkProps) {
         },
     };
     return (
-        <Text {...mergeProps(p.tuiText, { ...pickWidgetEvents(p) }, own)} {...pickAccessibilityProps(p)}
+        <Text {...mergeProps(p.tuiText, { ...pickEvents(p) }, own)} {...pickAccessibilityProps(p)}
               ref={mergeRefs(node, p.tuiText?.ref)} id={p.id} role="link" href={p.href} tabIndex={0}
               style={root.style}>
             {root.provideToText(p.children)}

@@ -1,5 +1,5 @@
 import {
-    addHeadingClass, getButtonStyle, mergeProps, mergeRefs, pickAccessibilityProps, pickWidgetEvents, reactive,
+    addHeadingClass, getButtonStyle, mergeProps, mergeRefs, pickAccessibilityProps, reactive,
     type FullButtonProps, type FullDivProps, type FullFlexProps, type FullHeadingProps, type FullHtmlProps,
     type FullSpanProps, type WidgetKeyEvent,
 } from '@loyc/hydra/react';
@@ -7,7 +7,7 @@ import { useMemo, useRef, type Ref } from 'react';
 
 import { Box, Text } from '../host/components.js';
 import type { HostNode } from '../host/nodes.js';
-import { getStates, useFocused, useHovered, usePressed, useWidgetStyle } from './styling.js';
+import { getStates, pickEvents, useFocused, useHovered, usePressed, useWidgetStyle } from './styling.js';
 
 /** A push button, colored by its `color` set (see `getButtonStyle`), with the states `pressed`,
  *  `hover`, `focus`, `primary` and `disabled`. Enter and Space click it, as in a browser. */
@@ -28,7 +28,7 @@ export const Button = reactive(function Button(p: FullButtonProps) {
             }
         },
     };
-    const events = pickWidgetEvents(p);
+    const events = pickEvents(p);
     // React only stores the element in its ref, which may be a ref to a supertype (Measurable)
     return (
         <Box {...mergeProps(p.tuiBox, { ...events, onClick: p.disabled ? undefined : events?.onClick }, own)}
@@ -73,7 +73,7 @@ export function Html(p: FullHtmlProps) {
 // Called unconditionally by Span and Heading, so it may use hooks
 function renderText(type: string, p: FullSpanProps) {
     const root = useWidgetStyle(type, p);
-    return <Text {...mergeProps(p.tuiText, { ...pickWidgetEvents(p) })} {...pickAccessibilityProps(p)} id={p.id}
+    return <Text {...mergeProps(p.tuiText, { ...pickEvents(p) })} {...pickAccessibilityProps(p)} id={p.id}
                  style={root.style}>
         {root.provideToText(p.children)}
     </Text>;
@@ -84,7 +84,7 @@ function renderFlex(type: string, p: FullFlexProps) {
     const style = useMemo(() => p.gap === undefined ? p.style : { ...p.style, gap: p.gap }, [p.style, p.gap]);
     const root = useWidgetStyle(type, { ...p, style });
     return (
-        <Box {...mergeProps(p.tuiBox, { ...pickWidgetEvents(p) })} {...pickAccessibilityProps(p)} id={p.id}
+        <Box {...mergeProps(p.tuiBox, { ...pickEvents(p) })} {...pickAccessibilityProps(p)} id={p.id}
              style={root.style}>
             {root.provideToBox(p.children)}
         </Box>

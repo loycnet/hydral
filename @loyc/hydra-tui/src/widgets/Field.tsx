@@ -1,11 +1,11 @@
 import {
-    m, mergeProps, pickAccessibilityProps, pickWidgetEvents, reactive, type FullFieldFrameProps,
+    m, mergeProps, pickAccessibilityProps, reactive, type FullFieldFrameProps,
     type WidgetPointerEvent,
 } from '@loyc/hydra/react';
 import { useState, type ReactNode } from 'react';
 
 import { Box, Text } from '../host/components.js';
-import { getStates, getStyleExtending, useFocused, useWidgetStyle } from './styling.js';
+import { getStates, getStyleExtending, pickEvents, useFocused, useWidgetStyle } from './styling.js';
 
 /** The frame around an editor's control: the label, the adornments (`atStart`, `atEnd`) in a frame
  *  around the control, the tooltip, and the message. The root counts as a `Field` and as the
@@ -43,7 +43,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
     };
     return (
         <Box {...pickAccessibilityProps(p)} id={p.id} style={root.style}
-             {...mergeProps(pickWidgetEvents(p), { ...focusEvents, onPointerEnter: showHelp,
+             {...mergeProps(pickEvents(p), { ...focusEvents, onPointerEnter: showHelp,
                                                    onPointerLeave: () => setHelp(undefined) })}>
             <Box style={line.style}>
                 {!isOnBorder && labelNode}

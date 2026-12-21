@@ -1,5 +1,5 @@
 import {
-    c, getMenuKeyAction, m, mergeProps, mergeRefs, pickAccessibilityProps, pickWidgetEvents, reactive,
+    c, getMenuKeyAction, m, mergeProps, mergeRefs, pickAccessibilityProps, reactive,
     runMenuCommand, useHeldState, type FullContextMenuProps, type FullMenuButtonProps, type FullMenuProps,
     type Measurable, type MenuCommand, type MenuKeyAction, type PopupAnchor, type WidgetEvent, type WidgetKeyEvent,
     type WidgetPointerEvent,
@@ -9,7 +9,9 @@ import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { Box } from '../host/components.js';
 import type { HostEvent } from '../host/dispatch.js';
 import { cellHeight, type HostNode } from '../host/nodes.js';
-import { getStates, getStyleExtending, PartBox, PartText, useFocused, usePart, useWidgetStyle } from './styling.js';
+import {
+    getStates, getStyleExtending, PartBox, PartText, pickEvents, useFocused, usePart, useWidgetStyle,
+} from './styling.js';
 
 /** A popup menu: inside its `c.Popup` is a Box with the type `Menu` and the role `menu`, whose
  *  parts are `separator` (a line joined to the popup's border: `├───┤`) and `item` (with the states
@@ -51,9 +53,9 @@ export const MenuButton = reactive(function MenuButton(p: FullMenuButtonProps) {
     );
 });
 
-/** Shows a menu when the user asks for the context menu of its children: at the mouse for a right
- *  click or a long press, and under the focused node for Shift+F10 or the Menu key. Its root (with
- *  the type `ContextMenu`) is a Box around the children, which takes part in layout. */
+/** Shows a menu when the user asks for the context menu of its children: at the pointer for a right
+ *  click or a long press, and under the focused node for keyboard shortcuts outside pointer mode.
+ *  Its root (with the type `ContextMenu`) is a Box around the children, which takes part in layout. */
 export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps) {
     const at = useHeldState<PopupAnchor>();
     const root = useWidgetStyle('ContextMenu', p);
@@ -66,11 +68,11 @@ export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps
     };
     return (
         <Box {...pickAccessibilityProps(p)} id={p.id} style={root.style}
-             {...mergeProps(p.tuiBox, { ...pickWidgetEvents(p) }, {
+             {...mergeProps(p.tuiBox, { ...pickEvents(p) }, {
                  onContextMenu: (e: WidgetPointerEvent & HostEvent) => {
                      e.preventDefault(); // no hover instead
-                     // A context menu asked for from the keyboard opens under the focused node
-                     at.set(e.pointerType === '' ? e.target : { x: e.clientX, y: e.clientY });
+                     // Keyboard shortcuts have no pressed pointer button; pointer mode does
+                     at.set(e.pointerType === '' && !e.buttons ? e.target : { x: e.clientX, y: e.clientY });
                  },
              })}>
             {root.provideToBox(p.children)}

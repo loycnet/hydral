@@ -1,11 +1,11 @@
 import {
     getClassNames, getPaneLayout, getSeparatorPosition, getSplitPaneSides, m, pickAccessibilityProps,
-    pickWidgetEvents, reactive, useSplitPane, type FullSplitPaneProps, type PaneIndex,
+    reactive, useSplitPane, type FullSplitPaneProps, type PaneIndex,
 } from '@loyc/hydra/react';
 
 import { Box } from '../host/components.js';
 import { getLength, useLayoutSizes } from './measuring.js';
-import { useWidgetStyle } from './styling.js';
+import { pickEvents, useWidgetStyle } from './styling.js';
 
 /** Two panes and a separator between them. The panes are parts named `pane`, with the class of
  *  their side (`left`, `right`, `top` or `bottom`) and the classes and style of their side's
@@ -45,7 +45,7 @@ export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
     </>;
     return p.noContainer && !overlap ? content
         : <Box {...pickAccessibilityProps(p)} id={p.id} style={root.style} onLayout={onLayoutOf(0)}
-               {...pickWidgetEvents(p)}>
+               {...pickEvents(p)}>
             {root.provideToBox(content)}
         </Box>;
 

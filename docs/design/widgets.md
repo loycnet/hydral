@@ -779,6 +779,13 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   Native head: a long press asks for a context menu and, if nothing prevents it, hovers; a click
   that nothing handles hovers until the next click. Emulated and keyboard hover have `pointerType`
   '' and `pointerId` -1.
+- **Pointer mode:** F8 lets the keyboard drive a pointer (a cell in reverse video) to reach what Tab
+  cannot: arrows jump to the nearest *stop* that way (a widget with the app's pointer handlers, or
+  pointer behavior that keys cannot do, such as a Draggable without `keyStep`; `pointerTarget`
+  overrides), Enter and Space click, the Menu key right-clicks, Alt+arrows drag, `-`, `=`, `[` and
+  `]` turn the wheel, and what the pointer rests on hovers. F1 lists the keys; Esc or F8 leaves.
+  The `pointerMode` option of `renderTui` changes the keys and adds more (`onKey` with a
+  `PointerControl`). Its events have `pointerType` '' and `pointerId` -1.
 - **Text editing:** `TextInput` keeps the caret and selection, handles the editing keys and the
   mouse, copies with OSC 52 (which works over SSH) and takes bracketed pastes. Where the app sets
   the text, the caret goes to its end.

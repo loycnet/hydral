@@ -1,9 +1,9 @@
 import {
-    mergeProps, pickAccessibilityProps, pickWidgetEvents, reactive, type FullButtonBarProps,
+    mergeProps, pickAccessibilityProps, reactive, type FullButtonBarProps,
 } from '@loyc/hydra/react';
 
 import { Box } from '../host/components.js';
-import { givePositionStates, useWidgetStyle } from './styling.js';
+import { givePositionStates, pickEvents, useWidgetStyle } from './styling.js';
 
 /** A row (or, if `vertical`, a column) of joined command buttons: a Box with the role `group` and,
  *  if `vertical`, the state `vertical`. Its children have the states `first-child`, `last-child`
@@ -13,7 +13,7 @@ export const ButtonBar = reactive(function ButtonBar(p: FullButtonBarProps) {
     const root = useWidgetStyle('ButtonBar', p, p.vertical ? ['vertical'] : undefined);
     return (
         <Box role="group" {...pickAccessibilityProps(p)} id={p.id} style={root.style}
-             {...mergeProps(p.tuiBox, { ...pickWidgetEvents(p) })}>
+             {...mergeProps(p.tuiBox, { ...pickEvents(p) })}>
             {root.provideToBox(givePositionStates(root, p.children))}
         </Box>
     );

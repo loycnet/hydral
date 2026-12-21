@@ -1,7 +1,7 @@
 # The terminal head (`@loyc/hydra-tui`): design
 
-Status (2026-12-21): milestones M1, M2, M3 and M5 are built; M4 (the SSH demo server, pointer mode and
-`m.Svg`) is not. The user chose P1, P5 and the D3 proposal (S10); the rest was decided without
+Status (2026-12-21): milestones M1, M2, M3 and M5 are built, and pointer mode (S6.4); the rest of M4
+(the SSH demo server and `m.Svg`) is not. The user chose P1, P5 and the D3 proposal (S10); the rest was decided without
 asking and can be revisited.
 
 `@loyc/hydra-tui` renders the widgets in a text terminal, from Node.js 24, including over SSH. It is a
@@ -416,7 +416,7 @@ React Native head does:
 A key (F12 by default) turns mouse reporting off and on, so the user can select text with
 the terminal itself.
 
-### S6.4 Pointer mode (not built yet)
+### S6.4 Pointer mode
 
 One key, F8 by default, enters pointer mode, in which the keyboard moves a simulated mouse
 pointer. It reaches what Tab cannot: a table row with `onClick`, a shape in an `m.Svg`, a click
@@ -474,6 +474,7 @@ renderTui(<App/>, {
     pointerMode: {
         enter: ['F8'],
         leave: ['F8', 'Escape'],
+        help: ['F1'],
         click: ['Enter', ' '],
         contextMenu: ['ContextMenu'],
         wheelUp: ['-'], wheelDown: ['=', '+'], wheelLeft: ['['], wheelRight: [']'],
@@ -485,8 +486,16 @@ renderTui(<App/>, {
 ```
 
 `PointerControl` is what the built-in keys use too, so that an app can remap or add keys without
-replacing the head: `moveTo(x, y)` and `moveBy(dx, dy)` (layout pixels), `findStop(direction)`,
-`press(button)`, `release()`, `wheel(dx, dy)` and `exit()`.
+replacing the head: `x` and `y`, `moveTo(x, y)` and `moveBy(dx, dy)` (layout pixels),
+`findStop(direction)` (the stop and its center), `press(button, modifiers?)`, `release()`,
+`wheel(dx, dy)` (layout pixels) and `exit()`.
+
+As built (host/pointerMode.tsx): the help overlay closes at any key; every event of pointer mode
+(clicks and drags too, not only hover) has `pointerType` '' and `pointerId` -1, and pointer capture
+works for that id; pointer mode has no long press; every move of the pointer sends `onPointerMove`;
+during a sticky drag, plain arrows and Shift+arrows keep dragging, with the modifiers of the
+Alt+arrow that started it; and a span inside a paragraph is a stop only where its paragraph's
+center is (`getBoundingClientRect` gives a span its paragraph's area).
 
 ### S6.3 Text editing
 
@@ -548,7 +557,7 @@ Later (M4), `npm run demo:tui -- --ssh 2222` would serve it over SSH with the `s
   CheckBoxGroup.
 - **M3. Layout widgets:** Scroller and scroll bars, SplitPane, Draggable, Slider, GroupBox,
   Expander, Separator, Stepper.
-- **M4. Extras:** the SSH demo server, pointer mode (S6.4), `m.Svg`.
+- **M4. Extras:** the SSH demo server, pointer mode (S6.4, built), `m.Svg`.
 - **M5 (if wanted). Inline mode:** rendering in the normal screen below the shell prompt (as Ink
   does, for CLI wizards) instead of the alternate screen; the app grows with its content, scrolling
   the screen up, but no taller than the screen (the root gets a `maxHeight`), so that a

@@ -1,11 +1,11 @@
 import {
-    pickAccessibilityProps, pickWidgetEvents, type DrawingHandle, type SvgImplementations, type SvgProps,
+    pickAccessibilityProps, type DrawingHandle, type SvgImplementations, type SvgProps,
 } from '@loyc/hydra/react';
 import { useImperativeHandle } from 'react';
 
 import { Box } from '../host/components.js';
 import { replaceAutoSizes } from './measuring.js';
-import { useWidgetStyle } from './styling.js';
+import { pickEvents, useWidgetStyle } from './styling.js';
 
 /** An SVG surface, which the terminal cannot draw yet (a later milestone will draw shapes with
  *  blocks or braille dots): an empty Box, styled as `Svg`, as wide and tall as the drawing's
@@ -15,7 +15,7 @@ export function Svg(p: SvgProps) {
     const root = useWidgetStyle('Svg', p);
     useImperativeHandle(p.ref, () => emptyDrawing, []);
     return <Box {...pickAccessibilityProps(p)} id={p.id} style={replaceAutoSizes(root.style, p)}
-                {...pickWidgetEvents(p)}/>;
+                {...pickEvents(p)}/>;
 }
 
 const emptyDrawing: DrawingHandle = {

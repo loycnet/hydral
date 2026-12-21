@@ -66,7 +66,7 @@ export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: F
         ...pickAccessibilityProps(p),
         type, className: getClassNames(p), style: p.style, label: p.label, tooltip: p.tooltip, atStart: p.atStart,
         atEnd: p.atEnd, labelPlacement: field.labelPlacement, tooltipMode: field.tooltipMode,
-        message: field.message, states: field.states, controlId: field.controlId,
+        message: field.message, states: field.states, controlId: field.controlId, pointerTarget: p.pointerTarget,
     };
 }
 

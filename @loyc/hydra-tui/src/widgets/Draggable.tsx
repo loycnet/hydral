@@ -1,10 +1,10 @@
 import {
-    mergeProps, pickAccessibilityProps, pickWidgetEvents, reactive, useDragging, type FullDraggableProps,
+    mergeProps, pickAccessibilityProps, reactive, useDragging, type FullDraggableProps,
     type WidgetKeyEvent, type WidgetPointerEvent,
 } from '@loyc/hydra/react';
 
 import { Box } from '../host/components.js';
-import { getStates, useFocused, useWidgetStyle } from './styling.js';
+import { getStates, pickEvents, useFocused, useWidgetStyle } from './styling.js';
 
 /** A Box that the mouse drags to change `xValue` and `yValue`, capturing the mouse while its
  *  button is down. Its states are `dragging` during a drag, `horizontal` or `vertical` if it has
@@ -17,7 +17,7 @@ export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
     const root = useWidgetStyle('Draggable', p, [...dragging.states, ...getStates({ focus: focused })]);
     const box = p.tuiBox;
     return (
-        <Box {...mergeProps(box, { ...pickWidgetEvents(p, ['onClick']) }, {
+        <Box {...mergeProps(box, { ...pickEvents(p, ['onClick'], p.keyStep === undefined) }, {
                  ...focusEvents,
                  onPointerDown: (e: WidgetPointerEvent) => {
                      if (e.button === 0) {
@@ -33,7 +33,7 @@ export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
                      if (dragging.onKey(e.key))
                          e.preventDefault();
                  },
-             })} {...pickAccessibilityProps(p)} id={p.id} tabIndex={p.keyStep === undefined ? undefined : 0}
+             })} {...pickAccessibilityProps(p)} id={p.id} tabIndex={p.keyStep === undefined ? -1 : 0}
              style={box?.style ? { ...root.style, ...box.style } : root.style}>
             {root.provideToBox(p.children)}
         </Box>

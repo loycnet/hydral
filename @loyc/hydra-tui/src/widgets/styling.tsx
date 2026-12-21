@@ -1,5 +1,7 @@
 import { StyleEngine, type ComputedStyle, type StyleSheet } from '@loyc/hydra/css';
-import { m, makeEngineStyler, wrapBareText, type StyledPartBase } from '@loyc/hydra/react';
+import {
+    m, makeEngineStyler, pickWidgetEvents, wrapBareText, type StyledPartBase, type WidgetEvents, type WidgetProps,
+} from '@loyc/hydra/react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
 import { Box, Text } from '../host/components.js';
@@ -124,6 +126,22 @@ export function usePressed() {
         onPointerLeave: () => setPressed(false),
     }] as const;
 }
+
+/** Gets the event handlers among a widget's props, leaving out those in `except` (see
+ *  `pickWidgetEvents`), and the host prop `pointerTarget`, which makes the widget's root a stop of
+ *  pointer mode (docs/design/tui-head.md, S6.4) if the app gave the widget pointer handlers (other
+ *  than the wheel's), or if `isPointerOnly` says that the widget's own pointer behavior has no
+ *  keyboard equivalent; `p.pointerTarget` overrides that. Handlers in `except` still count when
+ *  deciding whether the widget is a stop. */
+export function pickEvents(p: Pick<WidgetProps, 'pointerTarget'>, except?: readonly (keyof WidgetEvents)[],
+                           isPointerOnly = false): WidgetEvents & Pick<HostProps, 'pointerTarget'> {
+    const events = pickWidgetEvents(p, except);
+    const hasPointerHandlers = Object.entries(p).some(([name, handler]) =>
+        pointerHandlerName.test(name) && typeof handler === 'function');
+    return { ...events, pointerTarget: (p.pointerTarget ?? (hasPointerHandlers || isPointerOnly)) || undefined };
+}
+
+const pointerHandlerName = /^on(Click|ContextMenu|Pointer(Down|Up|Move|Over|Out|Enter|Leave))(Capture)?$/;
 
 /** Tracks whether a node or one of its descendants has the focus (its `focus` state). */
 export function useFocused() {

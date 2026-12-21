@@ -1,5 +1,5 @@
 import {
-    getFieldFrameProps, getSliderValue, getStepsForKey, m, mergeProps, pickWidgetEvents, reactive, useField,
+    getFieldFrameProps, getSliderValue, getStepsForKey, m, mergeProps, reactive, useField,
     useNumberEditing, useRepeatWhileHeld, type FullStepperButtonsProps, type NumberBoxProps, type SliderProps,
     type WidgetKeyEvent, type WidgetPointerEvent,
 } from '@loyc/hydra/react';
@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 
 import { Box, Text } from '../host/components.js';
 import { cellWidth, type HostNode } from '../host/nodes.js';
-import { getStates, PartText, useFocused, usePart, useWidgetStyle } from './styling.js';
+import { getStates, PartText, pickEvents, useFocused, usePart, useWidgetStyle } from './styling.js';
 import { renderTextField } from './TextBox.js';
 
 /** A text box for numbers. When `step` or `displayRange.step` is given, an `m.StepperButtons`
@@ -62,7 +62,7 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
              aria-label={c?.label} aria-valuenow={c?.value} aria-valuemin={c?.min} aria-valuemax={c?.max}
              aria-valuetext={c?.valueText} aria-disabled={p.disabled} tabIndex={isFocusable ? 0 : undefined}
              autoFocus={c?.autoFocus} style={root.style}
-             {...mergeProps(pickWidgetEvents(p), { ...focusEvents,
+             {...mergeProps(pickEvents(p), { ...focusEvents,
                  onKeyDown: (e: WidgetKeyEvent) => {
                      const steps = isFocusable ? getStepsForKey(e.key) : 0;
                      if (steps) {

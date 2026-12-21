@@ -1,13 +1,13 @@
 import type { StyleProperties } from '@loyc/hydra/css';
 import {
-    getNodeText, pickAccessibilityProps, pickWidgetEvents, reactive, useHeldStateIfNotHolder, type FlexProps,
+    getNodeText, pickAccessibilityProps, reactive, useHeldStateIfNotHolder, type FlexProps,
     type FullExpanderProps, type FullGroupBoxProps, type FullSeparatorProps, type WidgetKeyEvent,
 } from '@loyc/hydra/react';
 import { useMemo, useRef } from 'react';
 
 import { Box, Text } from '../host/components.js';
 import type { HostNode } from '../host/nodes.js';
-import { getStates, useFocused, useWidgetStyle } from './styling.js';
+import { getStates, pickEvents, useFocused, useWidgetStyle } from './styling.js';
 
 /** A space that is not trimmed from the end of a line. */
 const nbsp = String.fromCharCode(0xa0);
@@ -21,7 +21,7 @@ export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
     return (
         <Box role="group" aria-label={getNodeText(p.title) || undefined}
              {...pickAccessibilityProps({ ...p, title: undefined })} id={p.id} style={root.style}
-             {...pickWidgetEvents(p)}>
+             {...pickEvents(p)}>
             {p.title !== undefined && <Text style={title.style}>{nbsp}{title.provideToText(p.title)}{nbsp}</Text>}
             {root.provideToBox(p.children)}
         </Box>
@@ -42,7 +42,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
     const header = root.part('header', getStates({ focus: focused })), content = root.part('content');
     return (
         <Box {...pickAccessibilityProps({ ...p, title: undefined })} id={p.id} style={root.style}
-             {...pickWidgetEvents(p)}>
+             {...pickEvents(p)}>
             <Box ref={headerRef} role="button" aria-expanded={isOpen} tabIndex={0} style={header.style} {...focusEvents}
                  onClick={() => open.set(!isOpen)}
                  onKeyDown={(e: WidgetKeyEvent) => {
@@ -63,7 +63,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
  *  a background, which gets a row (or column) of its own and is drawn as ─ (or │). */
 export const Separator = reactive(function Separator(p: FullSeparatorProps) {
     const root = useWidgetStyle('Separator', p);
-    return <Box role="separator" {...pickAccessibilityProps(p)} id={p.id} style={root.style} {...pickWidgetEvents(p)}/>;
+    return <Box role="separator" {...pickAccessibilityProps(p)} id={p.id} style={root.style} {...pickEvents(p)}/>;
 });
 
 /** Adds `gap` to a widget's own style, for the root or, as a nested rule, for the part that

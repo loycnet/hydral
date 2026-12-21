@@ -2,7 +2,7 @@ import { longPressMs } from '@loyc/hydra/react';
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 
 import { isDark, packRgb, toRgba, type ColorDepth } from '../ansi/colors.js';
-import { InputParser, type KeyInput, type MouseInput, type TerminalInput } from '../ansi/input.js';
+import { InputParser, type KeyInput, type Modifiers, type MouseInput, type TerminalInput } from '../ansi/input.js';
 import {
     alternateScreenOff, alternateScreenOn, backgroundQuery, cursorHide, cursorPositionQuery, cursorShow,
     deviceAttributesQuery, eraseBelow, kittyPop, kittyPush, kittyQuery, mouseOff, mouseOn, moveTo, pasteOff, pasteOn,
@@ -14,6 +14,7 @@ import { dispatchEvent, getPath, hasHandler, makeEvent } from './dispatch.js';
 import { getTextLines, layOut, loadLayoutEngine } from './layout.js';
 import { cellHeight, cellWidth, HostNode, type NodeOwner } from './nodes.js';
 import { paintTree, sortByZIndex } from './paint.js';
+import { getCenter, PointerMode, type PointerHost, type PointerModeOptions } from './pointerMode.js';
 import { reconciler } from './reconciler.js';
 import { scheduleSoon } from './scheduling.js';
 import { getTextLineOffset } from './text.js';
@@ -85,6 +86,9 @@ export interface TuiOptions {
      *  24-bit colors and the kitty keyboard protocol. */
     query?: boolean;
     keys?: Partial<KeyBindings>;
+    /** The keys of pointer mode (docs/design/tui-head.md, S6.4), in which the keyboard drives a
+     *  simulated mouse pointer, and its settings. */
+    pointerMode?: Partial<PointerModeOptions>;
     /** Whether Ctrl+C exits when no widget uses it (default true). */
     exitOnCtrlC?: boolean;
     /** Environment variables of the terminal's user, such as TERM and COLORTERM (default
@@ -193,6 +197,7 @@ export class TuiSession implements NodeOwner, TuiApp {
     private readonly output: TerminalWritable | undefined;
     private readonly options: TuiOptions;
     private readonly keys: KeyBindings;
+    private readonly pointerMode: PointerMode;
     private readonly container: ReturnType<typeof reconciler.createContainer>;
     private readonly parser: InputParser;
     private readonly decoder = new TextDecoder();
@@ -222,9 +227,9 @@ export class TuiSession implements NodeOwner, TuiApp {
     // Pointer state
     private hoverPath: HostNode[] = [];
     private hoverType = 'mouse';
-    /** Hover that a click, a long press or the keyboard made, which ends at the next click (or when the
-     *  button is released, or the focus moves). */
-    private emulatedHover: 'click' | 'press' | 'keyboard' | undefined;
+    /** Hover that a click, a long press, the keyboard or pointer mode made, which ends at the next click
+     *  (or when the button is released, the focus moves, or pointer mode's pointer moves). */
+    private emulatedHover: EmulatedHover | undefined;
     private hasRealHover = false;
     private captor: HostNode | undefined;
     private press: { target: HostNode; x: number; y: number; button: number; long: boolean; moved: boolean;
@@ -238,6 +243,7 @@ export class TuiSession implements NodeOwner, TuiApp {
         this.input = options.input ?? (options.onFrame ? undefined : process.stdin);
         this.output = options.onFrame ? undefined : options.output ?? process.stdout;
         this.keys = { ...defaultKeys, ...options.keys };
+        this.pointerMode = new PointerMode(this.makePointerHost(), options.pointerMode);
         this.columns = options.columns ?? this.output?.columns ?? 80;
         this.rows = options.rows ?? this.output?.rows ?? 24;
         this.isMouseOn = options.mouse ?? true;
@@ -302,7 +308,8 @@ export class TuiSession implements NodeOwner, TuiApp {
     render(element: ReactNode): void {
         this.element = element;
         if (!this.isExited) {
-            reconciler.updateContainerSync(createElement(TuiContext.Provider, { value: this.info }, element),
+            reconciler.updateContainerSync(createElement(TuiContext.Provider, { value: this.info }, element,
+                                                         this.pointerMode.renderHelp()),
                                            this.container, null, null);
             reconciler.flushSyncWork();
         }
@@ -317,6 +324,7 @@ export class TuiSession implements NodeOwner, TuiApp {
             if (this.isExited)
                 return;
         }
+        this.pointerMode.exit();
         this.isExited = true;
         this.replies?.done();
         reconciler.updateContainerSync(null, this.container, null, null);
@@ -343,6 +351,8 @@ export class TuiSession implements NodeOwner, TuiApp {
         this.output?.write(this.options.inline ? moveTo(this.regionTop, 0) + eraseBelow : '\x1b[2J');
         this.info = this.makeInfo();
         this.render(this.element);
+        // A new size need not change the tree, so the commit may not call afterCommit
+        this.batch(() => this.pointerMode.afterLayout());
     }
 
     flush(): void {
@@ -396,18 +406,19 @@ export class TuiSession implements NodeOwner, TuiApp {
         }
     }
 
+    // The mouse and pointer mode's pointer (whose events have pointerId -1) share one captor
     capturePointer(node: HostNode, pointerId: number): void {
-        if (pointerId === mouseId)
+        if (pointerId === mouseId || pointerId === -1)
             this.captor = node;
     }
 
     releasePointer(node: HostNode, pointerId: number): void {
-        if (pointerId === mouseId && this.captor === node)
+        if (this.hasPointerCapture(node, pointerId))
             this.captor = undefined;
     }
 
     hasPointerCapture(node: HostNode, pointerId: number): boolean {
-        return pointerId === mouseId && this.captor === node;
+        return (pointerId === mouseId || pointerId === -1) && this.captor === node;
     }
 
     click(node: HostNode): void {
@@ -432,6 +443,9 @@ export class TuiSession implements NodeOwner, TuiApp {
 
     afterCommit(): void {
         this.layOut();
+        // Pointer mode's hover and moves send events, which wait until the commit is done
+        if (this.pointerMode.isOn)
+            queueMicrotask(() => this.batch(() => this.pointerMode.afterLayout()));
         this.scheduleFrame();
     }
 
@@ -500,6 +514,7 @@ export class TuiSession implements NodeOwner, TuiApp {
                 buffer.dim(isDark(this.background) ? 0x000000 : 0xffffff, 0.45);
             paintTree(layer, buffer, clip, this.background);
         }
+        this.pointerMode.paint(buffer);
         const caret = this.getCaret(height);
         if (this.output)
             this.writeFrame(this.output, buffer, caret);
@@ -614,17 +629,21 @@ export class TuiSession implements NodeOwner, TuiApp {
         }
     }
 
-    private handleKey(input: KeyInput): void {
+    /** Handles a key: pointer mode's keys first (unless `skipPointerMode`), then the focused node's
+     *  handlers, then the session's keys. */
+    private handleKey(input: KeyInput, skipPointerMode = false): void {
         const target = this.focused ?? this.root;
         const fields = {
             key: input.key, code: input.code, repeat: input.event === 'repeat', shiftKey: input.shiftKey,
             ctrlKey: input.ctrlKey, altKey: input.altKey, metaKey: input.metaKey,
         };
+        const name = getKeyName(input);
+        if (!skipPointerMode && this.pointerMode.handleKey(input, name, makeEvent(target, fields)))
+            return;
         const event = makeEvent(target, fields);
         dispatchEvent(getPath(target), input.event === 'release' ? 'KeyUp' : 'KeyDown', event);
         if (event.defaultPrevented || input.event === 'release')
             return;
-        const name = getKeyName(input);
         if (name === 'Escape' && this.overlays.length)
             this.overlays[this.overlays.length - 1].overlay.close();
         else if (name === 'Tab' || name === 'Shift+Tab')
@@ -637,7 +656,9 @@ export class TuiSession implements NodeOwner, TuiApp {
         } else if (this.keys.contextMenu.includes(name) && this.focused) {
             const area = this.focused.getBoundingClientRect();
             this.dispatchPointer(getPath(this.focused), 'ContextMenu', area.x, area.y, 2, '', -1);
-        } else if (this.keys.mouse.includes(name)) {
+        } else if (!this.pointerMode.isOn && this.pointerMode.options.enter.includes(name))
+            this.pointerMode.start();
+        else if (this.keys.mouse.includes(name)) {
             this.isMouseOn = !this.isMouseOn;
             this.output?.write(this.isMouseOn ? mouseOn : mouseOff);
         } else if (name === 'Ctrl+C' && (this.options.exitOnCtrlC ?? true))
@@ -655,61 +676,64 @@ export class TuiSession implements NodeOwner, TuiApp {
         this.focus(order[next]);
     }
 
-    private handleMouse(input: MouseInput): void {
-        const y = input.y - (this.options.inline ? this.regionTop : 0);
+    /** Handles a report of the mouse, or, with `at` (the point in layout pixels), of pointer mode's
+     *  pointer, whose events have `pointerType` '' and `pointerId` -1, without the mouse's hover,
+     *  long press and click hover. */
+    private handleMouse(input: MouseInput, at?: { x: number; y: number }): void {
+        const y = at ? input.y : input.y - (this.options.inline ? this.regionTop : 0);
         const hit = this.hitTest(input.x, y);
         const target = this.captor ?? hit;
-        const px = input.x * cellWidth + cellWidth / 2, py = y * cellHeight + cellHeight / 2;
+        const px = at?.x ?? input.x * cellWidth + cellWidth / 2, py = at?.y ?? y * cellHeight + cellHeight / 2;
+        const [pointerType, pointerId] = at ? ['', -1] : ['mouse', mouseId];
         const mods = { shiftKey: input.shiftKey, ctrlKey: input.ctrlKey, altKey: input.altKey, metaKey: input.metaKey };
         if (input.action === 'wheel') {
-            const event = makeEvent(target, {
-                ...this.getPointerFields(px, py, 0, '', 0), ...mods,
-                deltaX: input.deltaX * 3 * cellWidth, deltaY: input.deltaY * 3 * cellHeight, deltaMode: 0,
-            });
-            dispatchEvent(getPath(target), 'Wheel', event);
+            this.sendWheel(px, py, input.deltaX * 3 * cellWidth, input.deltaY * 3 * cellHeight, mods);
             return;
         }
         if (input.action === 'move') {
-            if (input.button < 0) {
+            if (input.button < 0 && !at) {
                 this.hasRealHover = true;
                 if (this.emulatedHover === 'click')
                     this.endEmulatedHover('click');
             }
-            if (!this.captor && !this.emulatedHover && this.hasRealHover)
+            if (!at && !this.captor && !this.emulatedHover && this.hasRealHover)
                 this.setHover(getPath(hit), 'mouse');
             if (this.press && (input.x !== this.press.x || input.y !== this.press.y)) {
                 this.press.moved = true;
                 clearTimeout(this.press.timer);
             }
-            this.dispatchPointer(getPath(target), 'PointerMove', px, py, Math.max(0, input.button), 'mouse', mouseId, mods);
+            this.dispatchPointer(getPath(target), 'PointerMove', px, py, Math.max(0, input.button), pointerType,
+                                 pointerId, mods);
             return;
         }
         const button = input.button;
         // A press or release where the mouse was not reported moving to: it moved there
-        if (!this.captor && !this.emulatedHover && this.hasRealHover)
+        if (!at && !this.captor && !this.emulatedHover && this.hasRealHover)
             this.setHover(getPath(hit), 'mouse');
         if (input.action === 'down') {
             if (this.emulatedHover === 'click' || this.emulatedHover === 'keyboard')
                 this.endEmulatedHover(this.emulatedHover);
             this.buttons |= buttonBits[button] ?? 0;
             this.closeOverlaysOutside(target);
-            const down = this.dispatchPointer(getPath(target), 'PointerDown', px, py, button, 'mouse', mouseId, mods);
+            const down = this.dispatchPointer(getPath(target), 'PointerDown', px, py, button, pointerType, pointerId,
+                                              mods);
             if (!down.defaultPrevented)
                 this.focusFromClick(target);
             if (button === 2)
-                this.dispatchPointer(getPath(target), 'ContextMenu', px, py, 2, 'mouse', mouseId, mods);
+                this.dispatchPointer(getPath(target), 'ContextMenu', px, py, 2, pointerType, pointerId, mods);
             else if (button === 0) {
                 clearTimeout(this.press?.timer);
                 const press = { target, x: input.x, y: input.y, button, long: false, moved: false,
                                 timer: undefined as ReturnType<typeof setTimeout> | undefined };
-                press.timer = setTimeout(() => this.batch(() => this.pressLong(press, px, py)), longPressMs);
+                if (!at)
+                    press.timer = setTimeout(() => this.batch(() => this.pressLong(press, px, py)), longPressMs);
                 this.press = press;
             }
             return;
         }
         // A release
         this.buttons &= ~(buttonBits[button] ?? 0);
-        this.dispatchPointer(getPath(target), 'PointerUp', px, py, button, 'mouse', mouseId, mods);
+        this.dispatchPointer(getPath(target), 'PointerUp', px, py, button, pointerType, pointerId, mods);
         const press = this.press;
         if (press && button === press.button) {
             clearTimeout(press.timer);
@@ -720,9 +744,9 @@ export class TuiSession implements NodeOwner, TuiApp {
             } else {
                 const clicked = findCommonAncestor(press.target, target);
                 const path = getPath(clicked);
-                this.dispatchPointer(path, 'Click', px, py, 0, 'mouse', mouseId, mods);
+                this.dispatchPointer(path, 'Click', px, py, 0, pointerType, pointerId, mods);
                 // Without real hover, a click that nothing handles hovers until the next click
-                if (!this.hasRealHover && !hasHandler(path, 'Click'))
+                if (!at && !this.hasRealHover && !hasHandler(path, 'Click'))
                     this.startEmulatedHover(clicked, 'click');
             }
         }
@@ -762,12 +786,20 @@ export class TuiSession implements NodeOwner, TuiApp {
             this.blur(this.focused);
     }
 
-    private startEmulatedHover(node: HostNode, kind: 'click' | 'press' | 'keyboard'): void {
+    /** Sends a wheel event, with deltas in layout pixels, to the captor or else what is at a point. */
+    private sendWheel(px: number, py: number, deltaX: number, deltaY: number, mods: Modifiers): void {
+        const target = this.captor ?? this.hitTest(Math.floor(px / cellWidth), Math.floor(py / cellHeight));
+        const event = makeEvent(target, { ...this.getPointerFields(px, py, 0, '', 0), ...mods, deltaX, deltaY,
+                                          deltaMode: 0 });
+        dispatchEvent(getPath(target), 'Wheel', event);
+    }
+
+    private startEmulatedHover(node: HostNode, kind: EmulatedHover): void {
         this.emulatedHover = kind;
         this.setHover(getPath(node), '');
     }
 
-    private endEmulatedHover(kind: 'click' | 'press' | 'keyboard'): void {
+    private endEmulatedHover(kind: EmulatedHover): void {
         if (this.emulatedHover === kind) {
             this.emulatedHover = undefined;
             this.setHover([], this.hoverType);
@@ -821,6 +853,39 @@ export class TuiSession implements NodeOwner, TuiApp {
                 return layer;
         }
         return hitTestNode(this.root, x, y) ?? this.root;
+    }
+
+    /** Gives pointer mode what it needs of the session. */
+    private makePointerHost(): PointerHost {
+        const session = this;
+        return {
+            root: this.root,
+            get focused() {
+                return session.focused;
+            },
+            get columns() {
+                return session.columns;
+            },
+            get rows() {
+                return session.rows;
+            },
+            get isDark() {
+                return isDark(session.background);
+            },
+            get hasKeyReleases() {
+                return session.hasKitty;
+            },
+            hitTest: (x, y) => this.hitTest(x, y),
+            sendMouse: (action, button, x, y, modifiers) => this.handleMouse({
+                type: 'mouse', action, button, x: Math.floor(x / cellWidth), y: Math.floor(y / cellHeight),
+                deltaX: 0, deltaY: 0, ...noModifiers, ...modifiers,
+            }, { x, y }),
+            sendWheel: (x, y, dx, dy) => this.sendWheel(x, y, dx, dy, noModifiers),
+            hover: node => node ? this.startEmulatedHover(node, 'pointer') : this.endEmulatedHover('pointer'),
+            sendKey: input => this.handleKey(input, true),
+            update: rerender => rerender ? this.render(this.element) : this.scheduleFrame(),
+            batch: action => this.batch(action),
+        };
     }
 
     /** Runs input handling as a discrete event: its state changes render once, before the next
@@ -894,13 +959,6 @@ function findCommonAncestor(a: HostNode, b: HostNode): HostNode {
     return a;
 }
 
-function getCenter(node: HostNode | undefined): [number, number] {
-    if (!node)
-        return [0, 0];
-    const area = node.getBoundingClientRect();
-    return [area.x + area.width / 2, area.y + area.height / 2];
-}
-
 /** Names a key as key bindings do: 'Ctrl+Shift+F1', 'Alt+H', 'Tab'. Letters are upper case. */
 export function getKeyName(input: Pick<KeyInput, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>): string {
     const key = input.key.length === 1 ? input.key.toUpperCase() : input.key;
@@ -909,6 +967,9 @@ export function getKeyName(input: Pick<KeyInput, 'key' | 'ctrlKey' | 'altKey' | 
         + (input.shiftKey && (input.key.length > 1 || (isLetter && (input.ctrlKey || input.altKey))) ? 'Shift+' : '')
         + (key === ' ' ? 'Space' : key);
 }
+
+type EmulatedHover = 'click' | 'press' | 'keyboard' | 'pointer';
+const noModifiers: Modifiers = { shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
 
 /** The DOM's `buttons` bit of each button number. */
 const buttonBits: Record<number, number> = { 0: 1, 1: 4, 2: 2 };

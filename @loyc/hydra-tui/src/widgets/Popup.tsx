@@ -1,13 +1,13 @@
 import { t } from '@loyc/hydra';
 import {
-    mergeProps, pickAccessibilityProps, pickWidgetEvents, reactive, type FullInfoTipProps, type FullPopupProps,
+    mergeProps, pickAccessibilityProps, reactive, type FullInfoTipProps, type FullPopupProps,
 } from '@loyc/hydra/react';
 import { useRef, type ReactNode, type RefObject } from 'react';
 
 import { Box, Text } from '../host/components.js';
 import type { HostNode } from '../host/nodes.js';
 import { getAnchorNode, useOverlay, usePlacement } from './overlays.js';
-import { getStates, useFocused, useHovered, usePart, useWidgetStyle } from './styling.js';
+import { getStates, pickEvents, useFocused, useHovered, usePart, useWidgetStyle } from './styling.js';
 
 /** Content shown next to its anchor while `open` holds true, in a layer above the page. Escape
  *  (if nothing inside used it) or a press outside it and its anchor sets `open` to false, and the
@@ -22,7 +22,7 @@ function OpenPopup(p: FullPopupProps) {
     const placement = usePlacement(p.anchor, p.beside);
     useOverlay(ref, { close: () => p.open.set(false), closeOnPressOutside: () => getAnchorNode(p.anchor) });
     return (
-        <Box {...mergeProps(p.tuiBox, { ...pickWidgetEvents(p) })} {...pickAccessibilityProps(p)} ref={ref}
+        <Box {...mergeProps(p.tuiBox, { ...pickEvents(p) })} {...pickAccessibilityProps(p)} ref={ref}
              id={p.id} layer="popup" style={{ ...root.style, ...placement.style }} onLayout={placement.onLayout}>
             {root.provideToBox(p.children)}
         </Box>
@@ -42,7 +42,7 @@ export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
     return (
         <Box {...pickAccessibilityProps(p)} ref={anchor} id={p.id} role="button" tabIndex={hasIcon ? 0 : undefined}
              aria-label={p.iconLabel ?? t('More information')} style={root.style}
-             {...mergeProps(pickWidgetEvents(p), { ...hoverEvents, ...focusEvents })}>
+             {...mergeProps(pickEvents(p), { ...hoverEvents, ...focusEvents })}>
             {hasIcon && (p.icon === undefined ? <Text style={root.textStyle}>ⓘ</Text> : root.provideToBox(p.icon))}
             {open && root.provideToBox(<Bubble anchor={anchor}>{p.children}</Bubble>)}
         </Box>

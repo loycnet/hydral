@@ -1,7 +1,7 @@
 import { t } from '@loyc/hydra';
 import {
     computeScrollThumb, getScrollerAdornments, getScrollerStates, isOnTopOrBottom, layoutAdornments, m, mergeProps,
-    pickAccessibilityProps, pickWidgetEvents, reactive, ScrollerContext, storeScrollPosition, useRepeatWhileHeld,
+    pickAccessibilityProps, reactive, ScrollerContext, storeScrollPosition, useRepeatWhileHeld,
     useScrollBar, type AdornmentPlace, type AdornmentPosition, type FullScrollBarProps, type FullScrollerProps,
     type HeldRepeater, type ScrollerInfo, type WidgetKeyEvent, type WidgetPointerEvent, type WidgetWheelEvent,
 } from '@loyc/hydra/react';
@@ -11,7 +11,7 @@ import { Box, Text } from '../host/components.js';
 import { cellHeight, cellWidth, type HostNode, type HostStyle } from '../host/nodes.js';
 import { useTuiSession } from '../host/session.js';
 import { getLength, noSize, replaceAutoSizes, useLayoutSizes, type Size } from './measuring.js';
-import { getStates, useFocused, useWidgetStyle } from './styling.js';
+import { getStates, pickEvents, useFocused, useWidgetStyle } from './styling.js';
 
 type Axis = 'x' | 'y';
 
@@ -62,7 +62,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     return (
         <ScrollerContext.Provider value={info}>
             <Box {...pickAccessibilityProps(p)} id={p.id} style={root.style}
-                 {...mergeProps(undefined, { ...pickWidgetEvents(p) }, { onWheel, onKeyDown, onFocusCapture: reveal })}>
+                 {...mergeProps(undefined, { ...pickEvents(p) }, { onWheel, onKeyDown, onFocusCapture: reveal })}>
                 <Box style={besideBarStyle}>
                     <Box ref={viewRef} id={viewId} style={viewport.style} scrollLeft={position.x} scrollTop={position.y}
                          onLayout={onLayoutOf(0)}>
@@ -190,7 +190,7 @@ function renderScrollBar(type: string, axisName: Axis, p: FullScrollBarProps) {
              aria-valuemin={0} aria-valuemax={Math.max(0, Math.round(bar.axis.contentSize - bar.axis.viewSize))}
              tabIndex={bar.canScroll ? 0 : undefined}
              style={replaceAutoSizes(root.style, { [horizontal ? 'width' : 'height']: bar.length + 2 * unit })}
-             {...mergeProps(undefined, { ...pickWidgetEvents(p) }, {
+             {...mergeProps(undefined, { ...pickEvents(p) }, {
                  ...focusEvents,
                  onKeyDown: (e: WidgetKeyEvent) => {
                      if (bar.onKey(e.key))

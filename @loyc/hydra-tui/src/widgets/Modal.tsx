@@ -1,5 +1,5 @@
 import {
-    m, mergeProps, pickAccessibilityProps, pickWidgetEvents, reactive, type FullModalProps, type WidgetMouseEvent,
+    m, mergeProps, pickAccessibilityProps, reactive, type FullModalProps, type WidgetMouseEvent,
 } from '@loyc/hydra/react';
 import { useId, useLayoutEffect, useRef } from 'react';
 
@@ -8,7 +8,7 @@ import type { HostEvent } from '../host/dispatch.js';
 import type { HostNode } from '../host/nodes.js';
 import { collectFocusable } from '../host/session.js';
 import { useOverlay } from './overlays.js';
-import { useWidgetStyle } from './styling.js';
+import { pickEvents, useWidgetStyle } from './styling.js';
 
 /** A modal dialog: the root is a layer (`layer="modal"`) that fills the screen, darkens the page
  *  below it and keeps the Tab key's focus inside it. It centers the part `dialog`, a box whose
@@ -40,7 +40,7 @@ function OpenModal(p: FullModalProps) {
     }, []);
     return (
         <Box {...pickAccessibilityProps(withoutTitle)} ref={ref} id={p.id} layer="modal" style={root.style}
-             {...mergeProps(mergeProps(p.tuiBox, { ...pickWidgetEvents(p) }), {
+             {...mergeProps(mergeProps(p.tuiBox, { ...pickEvents(p) }), {
                  // Clicks outside the dialog hit the layer itself. A click counts if the mouse was
                  // pressed there too, unlike one that ends a drag from inside the dialog.
                  onPointerDownCapture: (e: WidgetMouseEvent & HostEvent) => {

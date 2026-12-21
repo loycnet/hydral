@@ -30,6 +30,10 @@ export interface WidgetProps extends WidgetEvents, WidgetAccessibilityProps {
      *  states and parts. */
     style?: StyleProperties;
     id?: string;
+    /** Whether the terminal head's pointer mode, where the keyboard drives a pointer, stops at the
+     *  widget: by default it does if the widget has pointer handlers (`onClick`, `onPointerEnter`...)
+     *  or pointer behavior that keys cannot do. Other heads ignore it. */
+    pointerTarget?: boolean;
 }
 
 /** The ARIA attributes, `role` and `title` of a widget's root, which each head passes on as far as

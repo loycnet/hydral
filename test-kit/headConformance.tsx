@@ -345,6 +345,21 @@ export function describeHeadConformance(headName: string, head: Head): void {
             fireEvent.click(home);
             expect(onClick).toHaveBeenCalledTimes(1);
         });
+
+        test('widgets take pointerTarget, for the terminal head\'s pointer mode, without passing it to elements',
+             () => {
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+            try {
+                const { container } = render(<c.FlexRow pointerTarget>
+                    <m.Button pointerTarget onClick={() => {}}>Go</m.Button>
+                    <m.Span pointerTarget={false}>Text</m.Span>
+                    <e.TextBox label="Name" value={holdValue('')} pointerTarget/>
+                </c.FlexRow>);
+                expect([container.querySelector('[pointertarget]'), error.mock.calls]).toEqual([null, []]);
+            } finally {
+                error.mockRestore();
+            }
+        });
     });
 
     describe(`T30 ${headName} popups, menus, dialogs and tabs`, () => {

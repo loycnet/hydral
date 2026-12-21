@@ -3,6 +3,7 @@ export type { KeyInput, MouseInput, TerminalInput } from './ansi/input.js';
 export { Attr, CellBuffer, type Cell } from './cells/buffer.js';
 export { Box, Text } from './host/components.js';
 export { cellHeight, cellWidth, HostNode, type HostProps, type HostStyle } from './host/nodes.js';
+export type { PointerControl, PointerDirection, PointerModeOptions } from './host/pointerMode.js';
 export {
     renderTui, TuiSession, useTuiSession, type KeyBindings, type Overlay, type TerminalReadable, type TerminalWritable,
     type TuiApp, type TuiFrame, type TuiOptions, type TuiSessionInfo,
