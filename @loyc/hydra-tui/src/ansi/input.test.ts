@@ -84,6 +84,13 @@ describe('T62 the terminal input parser', () => {
                 { type: 'background', r: 30, g: 30, b: 30 }, { type: 'kitty-flags', flags: 1 },
                 { type: 'device-attributes' }, { type: 'sgr-state', parameters: '0;48:2::1:2:3m' },
             ]);
+        // The secondary device attributes, and the clipboard's text (UTF-8 in base64), ended by BEL or ST
+        expect(parse('\x1b[>65;7600;1c', '\x1b]52;c;aMOpIQ==\x07', '\x1b]52;c;\x1b\\')).toEqual([
+            { type: 'secondary-device-attributes', parameters: [65, 7600, 1] },
+            { type: 'clipboard', text: 'hé!' }, { type: 'clipboard', text: '' },
+        ]);
+        // Malformed base64 is ignored, and what follows it is parsed
+        expect(parse('\x1b]52;c;=\x07x')).toEqual([expect.objectContaining({ type: 'key', key: 'x' })]);
     });
 
     test('a cursor position report is not taken for F3 when one is expected', () => {

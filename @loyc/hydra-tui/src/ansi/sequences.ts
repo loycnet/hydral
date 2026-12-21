@@ -22,6 +22,12 @@ export const autoWrapOff = '\x1b[?7l', autoWrapOn = '\x1b[?7h';
 export const backgroundQuery = '\x1b]11;?\x1b\\';
 /** Asks for the flags of the kitty keyboard protocol; terminals that support it answer CSI ? flags u. */
 export const kittyQuery = '\x1b[?u';
+/** Asks for the secondary device attributes, which say what the terminal is: VTE (GNOME Terminal
+ *  and others) answers CSI > 65 ; version ; 1 c, PuTTY CSI > 0 ; 136 ; 0 c. */
+export const secondaryDeviceAttributesQuery = '\x1b[>c';
+/** Asks for the clipboard's text (OSC 52); the few terminals that allow it answer OSC 52 ; c ;
+ *  base64. */
+export const clipboardQuery = '\x1b]52;c;?\x1b\\';
 /** Asks for the primary device attributes, which every terminal answers. Sent after the other
  *  queries, its answer means that no other answer is coming. */
 export const deviceAttributesQuery = '\x1b[c';

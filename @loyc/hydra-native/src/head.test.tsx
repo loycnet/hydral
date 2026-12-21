@@ -2,7 +2,7 @@
 import { holdValue, makeTranslator, setTranslators, Unit, widgetTranslations } from '@loyc/hydra';
 import { mobxReactivityAdapter } from '@loyc/hydra/mobx';
 import {
-    c, e, initUi, installReactivityAdapter, isHtmlHead, m, plainReactivityAdapter, s, type DrawingHandle,
+    c, e, initUi, installReactivityAdapter, isHtmlHead, m, plainReactivityAdapter, s, useClipboard, type DrawingHandle,
 } from '@loyc/hydra/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
@@ -12,6 +12,7 @@ import { G, Image, Path, Polygon, Svg, Text } from 'react-native-svg';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
+import { setClipboardModule } from './clipboard.js';
 import { toNativeAccessibilityProps } from './events.js';
 import { nativeHead } from './head.js';
 import { installTheme } from './styling.js';
@@ -526,3 +527,19 @@ describe('T93 React Native head: password boxes, progress bars, images and links
 function getStyleOf(text: string): CSSStyleDeclaration {
     return getComputedStyle(screen.getByText(text));
 }
+
+describe('T107 React Native head: useClipboard', () => {
+    test('does nothing until the app gives a clipboard module, then uses it, in either shape', async () => {
+        initUi({ heads: nativeHead });
+        const clipboard = useClipboard(); // Uses no React hooks in this head
+        clipboard.writeText('lost');
+        expect(await clipboard.readText()).toBeUndefined();
+        let text = '';
+        setClipboardModule({ setString: value => text = value, getString: async () => text });
+        clipboard.writeText('community');
+        expect(await clipboard.readText()).toBe('community');
+        setClipboardModule({ setStringAsync: async value => text = value, getStringAsync: async () => text });
+        clipboard.writeText('expo');
+        expect(await clipboard.readText()).toBe('expo');
+    });
+});

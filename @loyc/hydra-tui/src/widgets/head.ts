@@ -1,4 +1,6 @@
-import { Stepper, type Head } from '@loyc/hydra/react';
+import { Stepper, type Head, type TextClipboard } from '@loyc/hydra/react';
+
+import { useTuiSession } from '../host/session.js';
 
 import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js';
 import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Switch, ToggleButtons } from './CheckBox.js';
@@ -27,4 +29,10 @@ export const tuiHead = {
     m: { ...basicWidgets.m, ...overlayWidgets.m, ...layoutWidgets.m },
     s: layoutWidgets.s,
     rendersHtml: false,
+    useClipboard: useTerminalClipboard,
 } satisfies Head;
+
+/** Gets the clipboard of the terminal that shows the calling component (OSC 52). */
+function useTerminalClipboard(): TextClipboard {
+    return useTuiSession().session.clipboard;
+}

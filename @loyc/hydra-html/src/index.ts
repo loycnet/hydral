@@ -2,6 +2,7 @@ export * from './Button.js';
 export * from './ButtonBar.js';
 export * from './CheckBox.js';
 export * from './Choices.js';
+export * from './clipboard.js';
 export * from './ComboBox.js';
 export { defaultSheet } from './defaults.js';
 export * from './Draggable.js';

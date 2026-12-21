@@ -1,5 +1,5 @@
 import { holdValue } from '@loyc/hydra';
-import { c, e, initUi, isHtmlHead, m, type FullFieldFrameProps } from '@loyc/hydra/react';
+import { c, e, initUi, isHtmlHead, m, useClipboard, type FullFieldFrameProps } from '@loyc/hydra/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
@@ -290,5 +290,26 @@ describe('T84 HTML head: preview', () => {
         unmount();
         fireEvent.pointerUp(window);
         expect(value.get()).toBe(30);
+    });
+});
+
+describe('T107 HTML head: useClipboard', () => {
+    test('reaches navigator.clipboard, and reads undefined where the browser refuses', async () => {
+        initUi({ heads: htmlHead });
+        const written: string[] = [];
+        let refuses = false;
+        vi.stubGlobal('navigator', { clipboard: {
+            writeText: async (text: string) => written.push(text),
+            readText: async () => refuses ? Promise.reject(new Error('NotAllowedError')) : 'pasted',
+        } });
+        try {
+            const clipboard = useClipboard(); // Uses no React hooks in this head
+            clipboard.writeText('copied');
+            expect([written, await clipboard.readText()]).toEqual([['copied'], 'pasted']);
+            refuses = true;
+            expect(await clipboard.readText()).toBeUndefined();
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 });

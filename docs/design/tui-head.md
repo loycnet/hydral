@@ -82,7 +82,10 @@ it supports it, and parses legacy sequences otherwise.
 the server (most terminals allow writing; reading is usually disabled), and bracketed paste (mode
 2004) marks pasted text so that it is not taken for typed keys. While the app reports the mouse,
 terminals select text natively only with Shift held (Option on macOS), so text boxes implement
-their own selection and copy through OSC 52.
+their own selection and copy through OSC 52, and so does the head for the rest of the screen (S6.5).
+Not every terminal takes OSC 52: VTE (GNOME Terminal and the other terminals built on it) refuses it
+on purpose (VTE issue 2495, open), and PuTTY lacks it; Windows Terminal, kitty, Ghostty, WezTerm,
+foot, iTerm2 and Terminal.app take it.
 
 **F7. Key releases.** The kitty keyboard protocol reports releases (`onKeyUp`), which pointer mode
 uses for dragging while a key is held (S6.4). Windows Terminal added the protocol in 1.25 (preview,
@@ -397,8 +400,8 @@ first node in the Tab order takes the focus when it appears, unless something ha
 already (`autoFocus`), so that keys work from the start (`TuiOptions.focusFirst`; `renderForTest`
 turns it off). Key events go to the focused node's path, capture then bubble, with
 the DOM's `key` and `code` names. Ctrl+C exits unless a handler calls `preventDefault()` (a text
-box with a selection copies instead). The bindings below are defaults that `renderTui`'s `keys`
-option can change.
+box with a selection copies instead) or text on the screen is selected (S6.5). The bindings below
+are defaults that `renderTui`'s `keys` option can change.
 
 ### S6.2 Mouse, hover and the context menu (the user's "limited mouse support" point)
 
@@ -427,7 +430,7 @@ React Native head does:
   elements that the keyboard cannot focus, such as SVG shapes and clickable rows.
 
 A key (F12 by default) turns mouse reporting off and on, so the user can select text with
-the terminal itself.
+the terminal itself; Shift+drag (Option+drag on macOS) does so too while the mouse is reported.
 
 ### S6.4 Pointer mode
 
@@ -542,6 +545,44 @@ The editors call the core's `useTextEditing` with it, as the other heads do with
 Input is handled one event at a time, each as a discrete React update that renders before the next
 event, since a terminal can send several keys in one chunk (fast typing, or a paste in a terminal
 without bracketed paste) and each key's handler needs the state that the previous key left.
+
+### S6.5 Selecting the screen's text, copying, and the clipboard
+
+While the app reports the mouse, the terminal cannot select text, so the session selects it as a
+terminal does (`host/selection.ts`, one selection per `TuiSession`), not as a browser does:
+
+- A press of the main button on a cell where no node of the target's path (inside its layer: a
+  modal's own backdrop handlers do not count) handles `onPointerDown`, `onPointerUp` or `onClick`
+  starts a selection, and a drag selects cells in reading order, from the cell pressed to the cell
+  under the mouse, with whole rows between. Holding Alt while dragging selects a rectangle. A
+  double click selects a word (a run of letters, digits and `_`, of spaces, or of one other
+  character) and a triple click a row; dragging after them grows the selection by words or rows.
+  Pointer mode's drags (S6.4) select too, since they go through the same mouse handling.
+- The selected cells show in reverse video (pointer mode's pointer, which inverts its cell again,
+  stays visible in it). A press anywhere, Escape or any other key ends the selection; a resize too.
+- Ctrl+C copies the selected cells' text, each row without trailing spaces, through OSC 52 (or
+  `onClipboard`), and ends the selection. Whenever Ctrl+C copies, here or in a text box (P38), the
+  bottom row says "Copied. Press Ctrl+C again to quit" (or "Copied" without `exitOnCtrlC`) for 2
+  seconds, during which another Ctrl+C exits. Other input (a key, a press or a paste) ends the
+  notice early, so that copying again soon after does not exit. With nothing selected, Ctrl+C
+  exits at once, as before.
+- **Copy aid (P39):** where the head believes that the terminal ignores OSC 52 writes, or with
+  `copyAid: 'always'`, copying (`setClipboard`, by a key or by the app) shows the copied text on the
+  whole screen (`host/copyAid.ts`), word-wrapped at its width, with mouse reporting off and the
+  heading "Select with the mouse and copy with your terminal's copy key; Esc closes" (wrapped too).
+  Arrows, PageUp, PageDown, Home and End scroll long text; pastes are ignored; Escape closes it, and
+  so does Ctrl+C, which then shows the notice above, so that a text box that keeps its selection
+  does not copy again and again instead of quitting. The session identifies the terminal at
+  startup with the secondary device attributes (DA2, `CSI > c`), asked before the primary ones so
+  that their answer comes first: VTE answers `65;version;1` (xterm set up as a VT525 answers
+  `65;version;0`) and PuTTY `0;136;0`; a `VTE_VERSION` environment variable (set by VTE, but not
+  forwarded by SSH) also counts. XTVERSION
+  was left out, since DA2 tells these two apart and they would not answer it anyway. Behind tmux,
+  which answers DA2 itself, the outer terminal stays unknown.
+- **`useClipboard()`** (the core's, P12): `writeText` calls `setClipboard`; `readText` asks the
+  terminal (`OSC 52 ; c ; ?`) and gets its answer, or undefined after `queryTimeout` (1 s by
+  default) when none comes, as most terminals refuse reads by staying silent, or at once in a host
+  without a terminal stream.
 
 ## S7. Widgets
 
@@ -677,6 +718,29 @@ Decided without asking (revisit if wrong): the package name `@loyc/hydra-tui`; a
 with dark and light palettes (S5); the HTML head's keyboard behavior (S7); `double` added to the
 core's border styles (and `hidden`); full-screen (the alternate screen) by default, inline mode as
 an option (M5).
+
+**D5. Selecting and copying the screen's text, and the clipboard** (2026-12-21). On P12, a
+`useClipboard()` in `@loyc/hydra/react` (`writeText(text)`, `readText()` getting undefined where
+refused), a hook because one terminal-head process serves many terminals:
+
+> I approve P12.
+
+On whether the head selects static text itself, as a terminal does or as a browser does:
+
+> I would choose "as a terminal does"; what a browser does is complicated and a user is used to
+> terminal's behavior. Ideally, holding Alt switches to a rectangular selection.
+
+On Ctrl+C copying, and terminals that ignore OSC 52:
+
+> (1) Ctrl+C normally quits and if Ctrl+C copies, user still needs a discoverable way to quit, (2)
+> If that's not supported in terminals, we could show the text on a full screen as a copy aid (I
+> mean, maybe not all the selected text is visible).
+
+So S6.5: P38 (the "Copied. Press Ctrl+C again to quit" notice), P39 (the copy aid) and P36 (the
+demo's introduction mentions Shift+drag). Decided without asking: each head supplies the clipboard
+as a `useClipboard` hook in its `Head` object, which `initUi` installs, beside the registries; the
+notice ends early at other input; any key ends the selection, as in Windows Terminal; copying ends
+it too.
 
 **D4. How keyboard users point at what Tab cannot reach** (2026-12-21). Proposed: P8's hint mode
 as in Vimium, with labels such as `SA` drawn over every clickable element, and three ways to pick

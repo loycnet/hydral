@@ -43,6 +43,8 @@ export type TerminalInput =
     | { type: 'background'; r: number; g: number; b: number }
     | { type: 'kitty-flags'; flags: number }
     | { type: 'device-attributes' }
+    | { type: 'secondary-device-attributes'; parameters: number[] }
+    | { type: 'clipboard'; text: string }
     | { type: 'cursor-position'; row: number; column: number }
     | { type: 'sgr-state'; parameters: string };
 
@@ -195,6 +197,9 @@ export class InputParser {
                 this.emit({ type: 'device-attributes' });
             return;
         }
+        if (params.startsWith('>') && final === 'c')
+            return this.emit({ type: 'secondary-device-attributes',
+                               parameters: params.slice(1).split(';').map(Number) });
         const fields = params.split(';');
         const [number, modifierField = '1', textField] = fields;
         const [modifierText, eventText] = modifierField.split(':');
@@ -269,6 +274,10 @@ export class InputParser {
                 const [r, g, b] = match.slice(1, 4).map(hex => Math.round(parseInt(hex, 16) / (16 ** hex.length - 1) * 255));
                 this.emit({ type: 'background', r, g, b });
             }
+            const clipboard = /^52;[^;]*;([A-Za-z0-9+/=]*)$/.exec(body);
+            const text = clipboard ? tryDecodeBase64(clipboard[1]) : undefined;
+            if (text !== undefined)
+                this.emit({ type: 'clipboard', text });
         } else if (body.startsWith('1$r'))
             this.emit({ type: 'sgr-state', parameters: body.slice(3) });
     }
@@ -281,6 +290,15 @@ export class InputParser {
         // A capital letter typed alone means Shift was held
         const shiftKey = mods.shiftKey || (text.length === 1 && text !== text.toLowerCase());
         this.emit({ type: 'key', key: text, code: getCharacterCode(text), event: 'press', ...mods, shiftKey });
+    }
+}
+
+/** Decodes base64 text that holds UTF-8, or gets undefined if it is malformed. */
+function tryDecodeBase64(base64: string): string | undefined {
+    try {
+        return new TextDecoder().decode(Uint8Array.from(atob(base64), ch => ch.charCodeAt(0)));
+    } catch {
+        return undefined;
     }
 }
 

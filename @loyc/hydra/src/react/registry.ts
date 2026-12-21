@@ -124,6 +124,19 @@ export interface Head {
     /** Whether the head renders to the DOM, so that its `c.Html` renders HTML elements (see
      *  `isHtmlHead`). Leave it out in a set of add-on widgets or overrides. */
     rendersHtml?: boolean;
+    /** Gets the clipboard for `useClipboard()`: a hook, since one terminal-head process serves many
+     *  terminals, each with its own clipboard. */
+    useClipboard?(): TextClipboard;
+}
+
+/** The text of the clipboard of the user's machine, from `useClipboard()`. */
+export interface TextClipboard {
+    /** Puts text on the clipboard where the platform allows it. It does not report success, since a
+     *  terminal never says whether it took the text. */
+    writeText(text: string): void;
+    /** Gets the clipboard's text, or undefined where it cannot: where the platform, the terminal or
+     *  the user refuses, or (in a terminal) when no answer comes soon. */
+    readText(): Promise<string | undefined>;
 }
 
 /** The registry entries that throw until something fills them (declared before the registries,
@@ -151,6 +164,9 @@ export const s: SvgElements = makeRegistry('s', [
 ]);
 
 let rendersHtml = false;
+/** The `useClipboard` of the last head given to `initUi` that has one. */
+let useHeadClipboard = (): TextClipboard => noClipboard;
+const noClipboard: TextClipboard = { writeText() {}, readText: async () => undefined };
 
 /** What `initUi` sets up. Each setting left out stays as it was. */
 export interface UiSettings {
@@ -220,6 +236,7 @@ export function initUi(settings: UiSettings): void {
         Object.assign(m, head.m);
         Object.assign(s, head.s);
         rendersHtml = head.rendersHtml ?? rendersHtml;
+        useHeadClipboard = head.useClipboard ?? useHeadClipboard;
     }
     if (settings.reactivity)
         installReactivityAdapter(settings.reactivity);
@@ -259,6 +276,14 @@ export function lazyWidget<F extends AnyComponent>(load: () => Promise<F>, fallb
  *  call it to skip work that only HTML needs. */
 export function isHtmlHead(): boolean {
     return rendersHtml;
+}
+
+/** Gets the clipboard of the user's machine, as the head installed by `initUi` reaches it: the
+ *  browser's in the HTML heads, the terminal's (OSC 52) in the terminal head, and in the React
+ *  Native head, the clipboard module that the app gave it (see `setClipboardModule` there). Without
+ *  a head that has one, writing does nothing and reading gets undefined. */
+export function useClipboard(): TextClipboard {
+    return useHeadClipboard();
 }
 
 /** Makes a registry whose entries throw until a head is installed, or for `plainNames`, until

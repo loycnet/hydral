@@ -1,5 +1,6 @@
 export * from './Button.js';
 export * from './CheckBox.js';
+export { setClipboardModule, type ClipboardModule } from './clipboard.js';
 export { defaultSheet } from './defaults.js';
 export type * from './extras.js';
 export * from './Field.js';

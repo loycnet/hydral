@@ -50,6 +50,14 @@ Each setting left out keeps its current value.
 - A package can add a widget by augmenting a registry interface with an *optional* entry and
   defining its props type. Another head offers a compatible widget by importing that props type
   (types only) and registering its own implementation. Neutral code checks that the entry exists.
+- **The clipboard:** `useClipboard()` gets a `TextClipboard` (`writeText(text)`, and `readText()`,
+  which gets undefined where it is refused) from the head, whose `useClipboard` hook `initUi`
+  installs: a hook, since one terminal-head process serves many terminals. The HTML heads use
+  `navigator.clipboard`; the terminal head OSC 52, or `onClipboard` in a host without a terminal,
+  and reads by asking the terminal (OSC 52), which most terminals refuse by not answering; React
+  Native has no clipboard of its own, so the app gives the native head a module once
+  (`setClipboardModule` with `@react-native-clipboard/clipboard` or `expo-clipboard`), and until
+  then writing does nothing. Without a head that has one, writing does nothing.
 
 **Plain widgets** are made only of registry widgets (`e.TextBox`, `c.Popup`, `m.Button`,
 `e.ListBox`...), so they work in every head without head code. Each has a module of
@@ -772,8 +780,15 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
 - **Keys:** Tab and Shift+Tab follow `tabIndex` order (a modal keeps the focus inside); F1, Ctrl+H
   or Alt+H toggle hover on the focused element, so a Field shows its tooltip or InfoTip; Shift+F10
   or the Menu key ask for its context menu; F12 turns mouse reporting off, so that the terminal can
-  select text; Ctrl+C exits unless a handler prevents it; Escape closes the last overlay. The
-  `keys` option of `renderTui` changes these. A text box takes Ctrl+H as Backspace.
+  select text; Ctrl+C copies what is selected, or else exits unless a handler prevents it; Escape
+  closes the last overlay. The `keys` option of `renderTui` changes these. A text box takes Ctrl+H
+  as Backspace.
+- **Selecting the screen's text:** as in a terminal, a drag from text that takes no presses or
+  clicks selects cells in reading order (with Alt, a rectangle), a double click a word and a triple
+  click a row, in reverse video; Ctrl+C copies it (OSC 52) and says "Copied. Press Ctrl+C again to
+  quit" for 2 seconds. Where the terminal ignores OSC 52 (GNOME Terminal and other VTE-based ones,
+  and PuTTY, identified at startup), copying shows the text on the whole screen with the mouse off,
+  for the terminal's own selection (`copyAid`). See tui-head.md, S6.5.
 - **Mouse:** clicks, drags with pointer capture, the wheel and, where the terminal reports moves
   (mode 1003), real hover (`pointerType` 'mouse'). Elsewhere, hover is emulated as in the React
   Native head: a long press asks for a context menu and, if nothing prevents it, hovers; a click

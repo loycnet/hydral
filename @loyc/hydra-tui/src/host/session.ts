@@ -1,14 +1,15 @@
-import { longPressMs } from '@loyc/hydra/react';
+import { longPressMs, type TextClipboard } from '@loyc/hydra/react';
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 
-import { isDark, packRgb, toRgba, type ColorDepth } from '../ansi/colors.js';
+import { defaultColor, isDark, packRgb, toRgba, type ColorDepth } from '../ansi/colors.js';
 import { InputParser, type KeyInput, type Modifiers, type MouseInput, type TerminalInput } from '../ansi/input.js';
 import {
-    alternateScreenOff, alternateScreenOn, backgroundQuery, cursorHide, cursorPositionQuery, cursorShow,
+    alternateScreenOff, alternateScreenOn, backgroundQuery, clipboardQuery, cursorHide, cursorPositionQuery, cursorShow,
     deviceAttributesQuery, eraseBelow, kittyPop, kittyPush, kittyQuery, mouseOff, mouseOn, moveTo, pasteOff, pasteOn,
-    resetStyle, setClipboard, syncEnd, syncStart, truecolorQuery,
+    resetStyle, secondaryDeviceAttributesQuery, setClipboard, syncEnd, syncStart, truecolorQuery,
 } from '../ansi/sequences.js';
-import { CellBuffer, isInside } from '../cells/buffer.js';
+import { Attr, CellBuffer, isInside } from '../cells/buffer.js';
+import { CopyAid } from './copyAid.js';
 import { diffFrames } from '../cells/diff.js';
 import { dispatchEvent, getPath, hasHandler, makeEvent } from './dispatch.js';
 import { getTextLines, layOut, loadLayoutEngine } from './layout.js';
@@ -17,6 +18,7 @@ import { paintTree, sortByZIndex } from './paint.js';
 import { getCenter, PointerMode, type PointerHost, type PointerModeOptions } from './pointerMode.js';
 import { reconciler } from './reconciler.js';
 import { scheduleSoon } from './scheduling.js';
+import { canSelectFrom, ScreenSelection, type SelectionUnit } from './selection.js';
 import { getTextLineOffset } from './text.js';
 
 // A session shows one React root through terminal streams or a host's onFrame callback. Each
@@ -68,6 +70,11 @@ export interface TuiOptions {
     onFrame?(frame: TuiFrame): void;
     /** Puts copied text on the clipboard, instead of asking the terminal to (OSC 52). */
     onClipboard?(text: string): void;
+    /** When copying shows the copied text on the whole screen, with the mouse not reported, for the
+     *  user to select and copy with the terminal's own keys: 'auto' (the default) where the head
+     *  believes that the terminal ignores OSC 52 (VTE-based terminals such as GNOME Terminal, and
+     *  PuTTY; see docs/design/tui-head.md, S6.5) and `onClipboard` is not given. */
+    copyAid?: 'auto' | 'always' | 'never';
     /** The terminal's size, if the output stream does not have `columns` and `rows` (call
      *  `resize` when it changes). */
     columns?: number;
@@ -89,7 +96,8 @@ export interface TuiOptions {
     /** The keys of pointer mode (docs/design/tui-head.md, S6.4), in which the keyboard drives a
      *  simulated mouse pointer, and its settings. */
     pointerMode?: Partial<PointerModeOptions>;
-    /** Whether Ctrl+C exits when no widget uses it (default true). */
+    /** Whether Ctrl+C exits when no widget uses it and nothing is selected (default true). After
+     *  Ctrl+C copies, a second one within 2 seconds exits. */
     exitOnCtrlC?: boolean;
     /** Whether the first node in the Tab order (inside the top modal, if any) takes the focus when
      *  it appears, unless something has had the focus already (`autoFocus`), as a dialog does
@@ -100,7 +108,7 @@ export interface TuiOptions {
     env?: Record<string, string | undefined>;
     /** How long to wait for the rest of an escape sequence before taking Escape as the key (ms). */
     escapeTimeout?: number;
-    /** How long to wait for the terminal's answers at startup (ms). */
+    /** How long to wait for the terminal's answers (ms): at startup, and to a clipboard read. */
     queryTimeout?: number;
 }
 
@@ -243,6 +251,24 @@ export class TuiSession implements NodeOwner, TuiApp {
     private isFocusPending: boolean;
     /** Open overlays, from the first opened to the last, with the focus when each opened. */
     private overlays: { overlay: Overlay; previousFocus: HostNode | undefined }[] = [];
+    /** What `watchLayout` calls after every layout. */
+    private layoutWatchers = new Set<() => void>();
+    // Selection and clipboard
+    private selection: ScreenSelection | undefined;
+    private isSelecting = false;
+    /** The last press of the main button, to count double and triple clicks. */
+    private lastPress: { x: number; y: number; time: number; count: number } | undefined;
+    /** How many times text was put on the clipboard, to tell whether a key copied. */
+    private copies = 0;
+    /** Ends the notice that Ctrl+C copied, during which another Ctrl+C exits. */
+    private copyNotice: ReturnType<typeof setTimeout> | undefined;
+    private copyAid: CopyAid | undefined;
+    /** Whether the terminal is believed to ignore OSC 52 (`TuiOptions.copyAid`). */
+    private isOsc52Ignored = false;
+    /** Clipboard reads waiting for the terminal's answer. */
+    private readonly clipboardReads = new Set<(text?: string) => void>();
+    /** The terminal's clipboard, for `useClipboard()`. */
+    readonly clipboard: TextClipboard = { writeText: text => this.setClipboard(text), readText: () => this.readClipboard() };
 
     constructor(options: TuiOptions) {
         this.options = options;
@@ -290,7 +316,7 @@ export class TuiSession implements NodeOwner, TuiApp {
                     this.replies = { done };
                     if (this.options.inline)
                         this.parser.expectCursorPosition();
-                    output.write(backgroundQuery + kittyQuery + truecolorQuery
+                    output.write(backgroundQuery + kittyQuery + truecolorQuery + secondaryDeviceAttributesQuery
                                  + (this.options.inline ? cursorPositionQuery : '') + deviceAttributesQuery);
                     function done() {
                         clearTimeout(timer);
@@ -303,6 +329,7 @@ export class TuiSession implements NodeOwner, TuiApp {
             if (this.isExited)
                 return;
             const env = this.options.env ?? nodeProcess?.env ?? {};
+            this.isOsc52Ignored ||= !!env.VTE_VERSION;
             this.depth = this.options.colors ?? (truecolor || /truecolor|24bit/i.test(env.COLORTERM ?? '') ? 'truecolor'
                 : /256/.test(env.TERM ?? '') ? 256 : env.TERM && truecolor === false ? 16 : 'truecolor');
             output.write((this.options.inline ? '' : alternateScreenOn) + cursorHide + (this.isMouseOn ? mouseOn : '')
@@ -339,6 +366,9 @@ export class TuiSession implements NodeOwner, TuiApp {
         this.cancelFrame?.();
         clearTimeout(this.escapeTimer);
         clearTimeout(this.press?.timer);
+        clearTimeout(this.copyNotice);
+        for (const read of this.clipboardReads)
+            read();
         this.restoreTerminal();
         this.input?.removeListener('data', this.onData);
         this.output?.removeListener?.('resize', this.onResize);
@@ -355,6 +385,7 @@ export class TuiSession implements NodeOwner, TuiApp {
         this.columns = columns;
         this.rows = rows;
         this.previous = undefined;
+        this.selection = undefined;
         this.output?.write(this.options.inline ? moveTo(this.regionTop, 0) + eraseBelow : '\x1b[2J');
         this.info = this.makeInfo();
         this.render(this.element);
@@ -380,10 +411,33 @@ export class TuiSession implements NodeOwner, TuiApp {
     }
 
     setClipboard(text: string): void {
+        this.copies++;
+        const copyAid = this.options.copyAid ?? 'auto';
+        if (copyAid === 'always' || (copyAid === 'auto' && this.isOsc52Ignored && !this.options.onClipboard))
+            this.openCopyAid(text);
         if (this.options.onClipboard)
             this.options.onClipboard(text);
         else
             this.output?.write(setClipboard(text));
+    }
+
+    /** Asks the terminal for the clipboard's text (OSC 52). Most terminals refuse by not answering,
+     *  so it gets undefined after `queryTimeout`, or at once without a terminal stream. */
+    private readClipboard(): Promise<string | undefined> {
+        const { output, clipboardReads } = this;
+        return new Promise(resolve => {
+            if (!output || this.isExited)
+                return resolve(undefined);
+            const timer = setTimeout(finish, this.options.queryTimeout ?? 1000);
+            clipboardReads.add(finish);
+            output.write(clipboardQuery);
+
+            function finish(text?: string) {
+                clearTimeout(timer);
+                clipboardReads.delete(finish);
+                resolve(text);
+            }
+        });
     }
 
     // ---- NodeOwner: called by host nodes -------------------------------------------------------
@@ -494,7 +548,7 @@ export class TuiSession implements NodeOwner, TuiApp {
             this.press = undefined;
         }
         this.hoverPath = this.hoverPath.filter(node => this.root.contains(node));
-        if (changed.length) {
+        if (changed.length || this.layoutWatchers.size) {
             queueMicrotask(() => {
                 for (const node of changed) {
                     if (this.root.contains(node)) {
@@ -502,8 +556,19 @@ export class TuiSession implements NodeOwner, TuiApp {
                         node.props.onLayout?.({ x, y, width, height });
                     }
                 }
+                for (const watcher of this.layoutWatchers)
+                    watcher();
             });
         }
+    }
+
+    /** Calls `watcher` after every layout, until the returned function is called, e.g. so that a
+     *  popup can follow its anchor when the page scrolls. */
+    watchLayout(watcher: () => void): () => void {
+        this.layoutWatchers.add(watcher);
+        return () => {
+            this.layoutWatchers.delete(watcher);
+        };
     }
 
     private scheduleFrame(): void {
@@ -519,8 +584,13 @@ export class TuiSession implements NodeOwner, TuiApp {
             return;
         const inline = !!this.options.inline;
         const contentHeight = Math.max(this.root.height, ...this.layers.map(l => l.y + l.height));
-        const height = inline ? Math.max(1, Math.min(this.rows, contentHeight)) : this.rows;
+        const height = inline && !this.copyAid ? Math.max(1, Math.min(this.rows, contentHeight)) : this.rows;
         const buffer = new CellBuffer(this.columns, height);
+        if (this.copyAid) {
+            this.copyAid.paint(buffer);
+            this.showFrame(buffer, undefined);
+            return;
+        }
         const clip = { x: 0, y: 0, width: this.columns, height };
         paintTree(this.root, buffer, clip, this.background);
         for (const layer of this.layers) {
@@ -528,12 +598,23 @@ export class TuiSession implements NodeOwner, TuiApp {
                 buffer.dim(isDark(this.background) ? 0x000000 : 0xffffff, 0.45);
             paintTree(layer, buffer, clip, this.background);
         }
+        if (this.selection && !this.selection.isEmpty)
+            this.selection.paint(buffer);
         this.pointerMode.paint(buffer);
+        if (this.copyNotice) {
+            const notice = (this.options.exitOnCtrlC ?? true) ? 'Copied. Press Ctrl+C again to quit' : 'Copied';
+            buffer.writeText(0, height - 1, notice.padEnd(this.columns),
+                             { fg: defaultColor, bg: defaultColor, attrs: Attr.Inverse }, clip);
+        }
         let caret = this.getCaret(height);
         const pointer = this.pointerMode.isOn && this.pointerMode.getPaintCell(buffer);
         // A block cursor would hide the pointer, by inverting its cell again
         if (caret && pointer && pointer[0] === caret.x && pointer[1] === caret.y)
             caret = undefined;
+        this.showFrame(buffer, caret);
+    }
+
+    private showFrame(buffer: CellBuffer, caret: TuiFrame['caret']): void {
         if (this.output)
             this.writeFrame(this.output, buffer, caret);
         this.previous = buffer;
@@ -621,9 +702,14 @@ export class TuiSession implements NodeOwner, TuiApp {
             case 'key':
                 return this.batch(() => this.handleKey(input));
             case 'mouse':
-                return this.batch(() => this.handleMouse(input));
+                // The copy aid turns mouse reports off; the terminal may still send a few
+                return this.copyAid ? undefined : this.batch(() => this.handleMouse(input));
             case 'paste':
+                if (this.copyAid)
+                    return;
                 return this.batch(() => {
+                    if (this.copyNotice)
+                        this.endCopyNotice();
                     const path = getPath(this.focused);
                     const handler = path.find(node => node.props.onPaste)?.props.onPaste;
                     handler?.(input.text);
@@ -644,28 +730,75 @@ export class TuiSession implements NodeOwner, TuiApp {
             case 'device-attributes':
                 this.replies?.done();
                 return;
+            case 'secondary-device-attributes':
+                this.isOsc52Ignored ||= isOsc52IgnoredBy(input.parameters);
+                return;
+            case 'clipboard':
+                for (const read of this.clipboardReads)
+                    read(input.text);
+                return;
         }
     }
 
-    /** Handles a key: pointer mode's keys first (unless `skipPointerMode`), then the focused node's
-     *  handlers, then the session's keys. */
+    /** Handles a key: the copy aid's, if it is open; pointer mode's keys (unless `skipPointerMode`);
+     *  copying the screen's selection; the focused node's handlers; then the session's keys. */
     private handleKey(input: KeyInput, skipPointerMode = false): void {
+        const name = getKeyName(input), isPress = input.event !== 'release';
+        const exitOnCtrlC = this.options.exitOnCtrlC ?? true;
+        if (isPress && this.copyNotice) {
+            if (name === 'Ctrl+C' && exitOnCtrlC) {
+                scheduleSoon(() => this.exit());
+                return;
+            }
+            this.endCopyNotice();
+        }
+        if (this.copyAid) {
+            if (isPress && (name === 'Escape' || name === 'Ctrl+C')) {
+                this.closeCopyAid();
+                // So that Ctrl+C, which copied again and again while a text box keeps its selection,
+                // can quit
+                if (name === 'Ctrl+C')
+                    this.showCopyNotice();
+            }
+            else if (isPress && this.copyAid.scrollForKey(name))
+                this.scheduleFrame();
+            return;
+        }
         const target = this.focused ?? this.root;
         const fields = {
             key: input.key, code: input.code, repeat: input.event === 'repeat', shiftKey: input.shiftKey,
             ctrlKey: input.ctrlKey, altKey: input.altKey, metaKey: input.metaKey,
         };
-        const name = getKeyName(input);
         if (!skipPointerMode && this.pointerMode.handleKey(input, name, makeEvent(target, fields)))
             return;
-        const event = makeEvent(target, fields);
-        dispatchEvent(getPath(target), input.event === 'release' ? 'KeyUp' : 'KeyDown', event);
-        if (event.defaultPrevented || input.event === 'release')
+        // As in a terminal, a key ends the selection; Ctrl+C copies it first, and Escape does nothing else
+        const selection = this.selection;
+        if (isPress && selection) {
+            this.selection = undefined;
+            this.scheduleFrame();
+            if (name === 'Ctrl+C' && this.previous) {
+                this.setClipboard(selection.getText(this.previous));
+                return this.showCopyNotice();
+            }
+            if (name === 'Escape')
+                return;
+        }
+        const event = makeEvent(target, fields), copies = this.copies;
+        dispatchEvent(getPath(target), isPress ? 'KeyDown' : 'KeyUp', event);
+        if (event.defaultPrevented || !isPress) {
+            // A text box copied its selection
+            if (isPress && name === 'Ctrl+C' && this.copies !== copies)
+                this.showCopyNotice();
             return;
+        }
         if (name === 'Escape' && this.overlays.length)
             this.overlays[this.overlays.length - 1].overlay.close();
-        else if (name === 'Tab' || name === 'Shift+Tab')
+        else if (name === 'Tab' || name === 'Shift+Tab') {
+            // First render what the key's handlers changed, such as closing a popup with focusable
+            // content, as a browser runs them before it moves the focus
+            reconciler.flushSyncWork();
             this.moveFocus(name === 'Tab' ? 1 : -1);
+        }
         else if (this.keys.hover.includes(name) && this.focused) {
             if (this.emulatedHover === 'keyboard')
                 this.endEmulatedHover('keyboard');
@@ -679,8 +812,40 @@ export class TuiSession implements NodeOwner, TuiApp {
         else if (this.keys.mouse.includes(name)) {
             this.isMouseOn = !this.isMouseOn;
             this.output?.write(this.isMouseOn ? mouseOn : mouseOff);
-        } else if (name === 'Ctrl+C' && (this.options.exitOnCtrlC ?? true))
+        } else if (name === 'Ctrl+C' && exitOnCtrlC)
             scheduleSoon(() => this.exit());
+    }
+
+    /** Says at the bottom of the screen, for 2 seconds or until other input, that Ctrl+C copied, and
+     *  that another Ctrl+C quits then (unless the copy aid opened, whose Ctrl+C closes it). */
+    private showCopyNotice(): void {
+        if (!this.copyAid) {
+            clearTimeout(this.copyNotice);
+            this.copyNotice = setTimeout(() => this.endCopyNotice(), copyNoticeMs);
+            this.scheduleFrame();
+        }
+    }
+
+    /** Ends the notice early at other input, so that "again" means the next key. */
+    private endCopyNotice(): void {
+        clearTimeout(this.copyNotice);
+        this.copyNotice = undefined;
+        this.scheduleFrame();
+    }
+
+    private openCopyAid(text: string): void {
+        this.copyAid = new CopyAid(text);
+        this.selection = undefined;
+        if (this.isMouseOn)
+            this.output?.write(mouseOff);
+        this.scheduleFrame();
+    }
+
+    private closeCopyAid(): void {
+        this.copyAid = undefined;
+        if (this.isMouseOn)
+            this.output?.write(mouseOn);
+        this.scheduleFrame();
     }
 
     /** Moves the focus to the next (or previous) node in the Tab order, inside the top modal if any. */
@@ -720,6 +885,11 @@ export class TuiSession implements NodeOwner, TuiApp {
                 this.press.moved = true;
                 clearTimeout(this.press.timer);
             }
+            if (this.selection && this.isSelecting && input.button === 0) {
+                this.selection.head = [input.x, y];
+                this.selection.isRectangle = input.altKey;
+                this.scheduleFrame();
+            }
             this.dispatchPointer(getPath(target), 'PointerMove', px, py, Math.max(0, input.button), pointerType,
                                  pointerId, mods);
             return;
@@ -733,6 +903,7 @@ export class TuiSession implements NodeOwner, TuiApp {
                 this.endEmulatedHover(this.emulatedHover);
             this.buttons |= buttonBits[button] ?? 0;
             this.closeOverlaysOutside(target);
+            this.startSelection(input, y, target);
             const down = this.dispatchPointer(getPath(target), 'PointerDown', px, py, button, pointerType, pointerId,
                                               mods);
             if (!down.defaultPrevented)
@@ -751,6 +922,11 @@ export class TuiSession implements NodeOwner, TuiApp {
         }
         // A release
         this.buttons &= ~(buttonBits[button] ?? 0);
+        if (this.isSelecting && button === 0) {
+            this.isSelecting = false;
+            if (this.selection?.isEmpty)
+                this.selection = undefined;
+        }
         this.dispatchPointer(getPath(target), 'PointerUp', px, py, button, pointerType, pointerId, mods);
         const press = this.press;
         if (press && button === press.button) {
@@ -769,6 +945,28 @@ export class TuiSession implements NodeOwner, TuiApp {
             }
         }
         this.captor = undefined;
+    }
+
+    /** Ends the selection at a press, and with the main button, where nothing takes presses or clicks,
+     *  starts one: of cells, or after a double or triple click, of words or rows (S6.5). */
+    private startSelection(input: MouseInput, y: number, target: HostNode): void {
+        if (this.copyNotice)
+            this.endCopyNotice();
+        const now = Date.now(), last = this.lastPress;
+        const count = last && now - last.time < multiClickMs && last.x === input.x && last.y === y ? last.count % 3 + 1
+            : 1;
+        if (this.selection) {
+            this.selection = undefined;
+            this.scheduleFrame();
+        }
+        if (input.button === 0) {
+            this.lastPress = { x: input.x, y, time: now, count };
+            if (canSelectFrom(target)) {
+                this.selection = new ScreenSelection([input.x, y], selectionUnits[count - 1], input.altKey);
+                this.isSelecting = true;
+                this.scheduleFrame();
+            }
+        }
     }
 
     /** Closes the overlays that a press is outside of, from the one opened last, until one that the
@@ -993,6 +1191,17 @@ export function getKeyName(input: Pick<KeyInput, 'key' | 'ctrlKey' | 'altKey' | 
 }
 
 type EmulatedHover = 'click' | 'press' | 'keyboard' | 'pointer';
+const copyNoticeMs = 2000;
+/** The longest time between the presses of a double or triple click (ms). */
+const multiClickMs = 500;
+const selectionUnits: SelectionUnit[] = ['cell', 'word', 'row'];
+
+/** Whether a terminal ignores OSC 52 (writes to the clipboard), by its secondary device attributes:
+ *  VTE-based terminals (GNOME Terminal and others) answer 65 ; version ; 1, and PuTTY 0 ; 136 ; 0. */
+function isOsc52IgnoredBy(parameters: number[]): boolean {
+    // xterm set up as a VT525 answers 65 ; version ; 0
+    return (parameters[0] === 65 && parameters[2] === 1) || parameters.join(';') === '0;136;0';
+}
 const noModifiers: Modifiers = { shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
 
 /** The DOM's `buttons` bit of each button number. */

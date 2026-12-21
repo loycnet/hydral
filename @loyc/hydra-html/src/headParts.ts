@@ -3,6 +3,7 @@ import { Stepper, type Head } from '@loyc/hydra/react';
 import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js';
 import { ButtonBar } from './ButtonBar.js';
 import { CheckBox, Switch } from './CheckBox.js';
+import { useBrowserClipboard } from './clipboard.js';
 import { RadioGroup, SegmentedControl, Select } from './Choices.js';
 import { ComboBox } from './ComboBox.js';
 import { Draggable } from './Draggable.js';
@@ -25,14 +26,15 @@ import { TextArea, TextBox } from './TextBox.js';
 
 /** The widgets of the HTML head that a head for a design system (such as `htmlMuiHead`) can
  *  borrow without bundling the HTML head's controls: layout (including grids), scrolling,
- *  dragging, SVG and images, and widgets made of other widgets (`Stepper`, `Tabs`, `MenuButton`,
- *  `ContextMenu`). */
+ *  dragging, SVG and images, widgets made of other widgets (`Stepper`, `Tabs`, `MenuButton`,
+ *  `ContextMenu`), and the browser's clipboard. */
 export const htmlStructureHead = {
     s: htmlSvg,
     e: { Stepper },
     c: { FlexRow, FlexCol, Div, Grid, GridRow, Tabs, TabPanels, SplitPane, Scroller, Html },
     m: { Span, Heading, Svg, Image, MenuButton, ContextMenu, Draggable, HScrollBar, VScrollBar },
     rendersHtml: true,
+    useClipboard: useBrowserClipboard,
 } satisfies Head;
 
 /** The controls of the HTML head: the widgets that a head for a design system replaces with its

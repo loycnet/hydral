@@ -2,6 +2,7 @@ import { Stepper, type Head } from '@loyc/hydra/react';
 
 import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js';
 import { CheckBox, Switch } from './CheckBox.js';
+import { useNativeClipboard } from './clipboard.js';
 import { Field } from './Field.js';
 import { Grid, GridRow } from './Grid.js';
 import { NumberBox, StepperButtons } from './NumberBox.js';
@@ -40,4 +41,5 @@ export const nativeHead = {
          Menu, MenuButton, ContextMenu, TabStrip,
          Draggable, HScrollBar, VScrollBar },
     rendersHtml: false,
+    useClipboard: useNativeClipboard,
 } satisfies Head;
