@@ -23,7 +23,7 @@
     "android": "npm run android -w @loyc/hydra-native-demo --",
     "demo:mui": "npm run demo -w @loyc/hydra-html-mui --",
     "demo:tui": "npm run demo -w @loyc/hydra-tui --",
-    "safePublish": "npm run build && npm run typecheck && npm test -- --maxWorkers=6 && npm run check-load && testpack && npm publish -w @loyc/hydra -w @loyc/hydra-html -w @loyc/hydra-html-mui -w @loyc/hydra-html-3d -w @loyc/hydra-native -w @loyc/hydra-tui"
+    "safePublish": "npm whoami && npm run build && npm run typecheck && npm test -- --maxWorkers=6 && npm run check-load && testpack && npm publish -w @loyc/hydra -w @loyc/hydra-html -w @loyc/hydra-html-mui -w @loyc/hydra-html-3d -w @loyc/hydra-native -w @loyc/hydra-tui"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.1",
@@ -38,7 +38,7 @@
     "react-dom": "19.3.0",
     "react-native": "0.89.1",
     "react-native-web": "^0.22.0",
-    "testpack-cli": "file:../testpack",
+    "testpack-cli": "^1.2.0",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vite": "^8.4.4",
