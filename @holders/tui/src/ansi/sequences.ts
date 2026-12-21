@@ -42,5 +42,8 @@ export function moveTo(row: number, column: number): string {
 
 /** Sets the clipboard of the terminal's machine (OSC 52), where the terminal allows it. */
 export function setClipboard(text: string): string {
-    return `\x1b]52;c;${Buffer.from(text, 'utf8').toString('base64')}\x1b\\`;
+    let bytes = '';
+    for (const byte of new TextEncoder().encode(text))
+        bytes += String.fromCharCode(byte);
+    return `\x1b]52;c;${btoa(bytes)}\x1b\\`;
 }

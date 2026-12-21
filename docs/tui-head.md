@@ -457,7 +457,7 @@ It shows the HTML head's `DemoPage`, made head-neutral by replacing its few HTML
 Later (M4), `npm run demo:tui -- --ssh 2222` would serve it over SSH with the `ssh2` package
 (`ssh -p 2222 localhost`): an SSH server that runs the app for each connection instead of a shell.
 
-## S9. Milestones (M1, M2, M3 and M5 are built; M6 is planned)
+## S9. Milestones (M1, M2, M3, M5 and M6 are built)
 
 - **M1. Host layer and the basics:** input parser, capabilities, `CellBuffer` and differ,
   reconciler, quantizer, Yoga layout, painter, focus, mouse events and the emulation of S6.2,
@@ -474,33 +474,27 @@ Later (M4), `npm run demo:tui -- --ssh 2222` would serve it over SSH with the `s
   does, for CLI wizards) instead of the alternate screen; the app grows with its content, scrolling
   the screen up, but no taller than the screen (the root gets a `maxHeight`), so that a
   `c.Scroller` with `sizing="fit"` scrolls the rest.
-- **M6 (planned). Seams for a browser host.** The reference manual will show this head's live
-  demos in a browser without a terminal emulator: a browser host renders each frame's
-  `CellBuffer` as a `<pre>` of styled spans, and turns DOM `KeyboardEvent`s and `PointerEvent`s
-  into `KeyInput`s and `MouseInput`s itself. The head needs four changes for that:
-  - **Frames without a stream** (session.ts): a `TuiOptions.onFrame?(frame: TuiFrame): void`,
-    with `interface TuiFrame { buffer: CellBuffer; caret?: { x: number; y: number } }`. Given it,
-    `paint()` calls it instead of `diffFrames` and `output.write`, `output` becomes optional,
-    `start()` writes no modes and sends no queries (the host gives `background` and `colors`),
-    `restoreTerminal` does nothing, and `setClipboard` calls a new `TuiOptions.onClipboard?(text:
-    string)` (the browser's `navigator.clipboard.writeText`) instead of writing OSC 52.
-  - **Decoded input and a size without a TTY**: `TuiApp.dispatchInput(input: TerminalInput):
-    void`, the session's `handleInput` made public, which skips `InputParser`; `input` becomes
-    optional too. `columns` and `rows` options and `TuiApp.resize(columns, rows)` exist already.
-  - **Nothing Node-only unless asked for**: nothing reads `process` at import time today, but the
-    session reads `process.stdin`, `process.stdout` and `process.env` at run time, so it should
-    read them only when `input`, `output` (or `onFrame`) and `env` are missing, and add the
-    `process` exit listener only where `process` exists. Frames and timers use `setImmediate`
-    (session.ts, testing.ts), which browsers lack: a small `scheduleSoon(callback)` in host/
-    should use `setImmediate` where it exists and `setTimeout(callback, 0)` elsewhere.
-    sequences.ts's OSC 52 encodes with `Buffer`; `btoa` over `TextEncoder`'s bytes works in both.
-    Yoga's `yoga-layout/load` embeds its WebAssembly as base64, which should load under Vite;
-    a test should build a small browser entry with Vite to prove it, and a jsdom test should
-    render through `onFrame` and `dispatchInput` with no `process` streams.
-  - **Exports** (index.ts): `CellBuffer`, `Cell`, `Attr`, `defaultColor` and `TuiFrame`, besides
-    the input types (`KeyInput`, `MouseInput`, `TerminalInput`) and color helpers (`unpackRgb`)
-    already exported. A `Cell` whose `ch` is `''` is the second half of a wide character, which
-    the host's `<pre>` must skip.
+- **M6. Seams for a browser host.** The reference manual will show this head's live demos in a
+  browser without a terminal emulator: a browser host renders each frame's `CellBuffer` as a
+  `<pre>` of styled spans, and turns DOM `KeyboardEvent`s and `PointerEvent`s into `KeyInput`s and
+  `MouseInput`s itself. For that:
+  - **Frames without a stream:** given `TuiOptions.onFrame(frame: TuiFrame)`, the session passes
+    each frame's `buffer` and the focused field's `caret` to it, writes no escape sequences and
+    asks nothing at startup (the host gives `background`, `columns` and `rows`).
+    `TuiOptions.onClipboard(text)` takes copied text instead of OSC 52.
+  - **Decoded input:** `TuiApp.dispatchInput(input: TerminalInput)` skips the parser of escape
+    sequences; `input` is optional with `onFrame`. `TuiApp.resize(columns, rows)` sets the size.
+  - **Nothing Node-only unless asked for:** the session reads `process.stdin` and
+    `process.stdout` only for missing streams without `onFrame`, `process.env` only to choose a
+    color depth for an output stream, and adds its `exit` listener only where `process` exists.
+    Frames and timers use `scheduleSoon` (scheduling.ts: `setImmediate` where it exists, else
+    `setTimeout`), and OSC 52 encodes with `btoa`. A test renders through `onFrame` and
+    `dispatchInput` while reading the process's streams or environment throws. A Vite build of a
+    page that renders a TextBox this way, Yoga's WebAssembly included (`yoga-layout/load` embeds
+    it), ran in headless Chrome.
+  - **Exports:** `CellBuffer`, `Cell`, `Attr` and `TuiFrame`, besides the input types and
+    `defaultColor`. A `Cell` whose `ch` is `''` is the second half of a wide character, which a
+    host's `<pre>` must skip.
 
 ## S10. Decisions
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { scheduleSoon } from './scheduling.js';
 import { renderTui, type TuiApp, type TuiOptions } from './session.js';
 
 // Renders an app into an in-memory terminal, for tests: keys and clicks go in as the escape
@@ -45,7 +46,7 @@ export async function renderForTest(element: ReactNode, options: TuiOptions & { 
     };
     const settle = async () => {
         for (let i = 0; i < 3; i++)
-            await new Promise(resolve => setImmediate(resolve));
+            await new Promise<void>(resolve => scheduleSoon(resolve));
         app.flush();
     };
     await settle();

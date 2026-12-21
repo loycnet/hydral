@@ -6,7 +6,7 @@ import { getGraphemeWidth, splitGraphemes } from './width.js';
 // sequences. A wide character (two cells) is stored in its first cell; the second holds ''.
 
 /** Text attributes, as bits. */
-export const enum Attr {
+export enum Attr {
     Bold = 1,
     Faint = 2,
     Italic = 4,

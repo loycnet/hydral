@@ -15,13 +15,13 @@ import { getTextLines, layOut, loadLayoutEngine } from './layout.js';
 import { cellHeight, cellWidth, HostNode, type NodeOwner } from './nodes.js';
 import { paintTree, sortByZIndex } from './paint.js';
 import { reconciler } from './reconciler.js';
+import { scheduleSoon } from './scheduling.js';
 import { getTextLineOffset } from './text.js';
 
-// A terminal session: one React root shown in one terminal, through a pair of streams (the
-// process's stdin and stdout, or an SSH channel), so that one process can serve many terminals.
-// Nothing about a terminal is global: each session has its own size, capabilities, focus, hover,
-// overlays and frames. It turns the terminal's input into widget events (docs/tui-head.md, S6) and
-// paints a frame after React changes the tree, writing only the cells that changed.
+// A session shows one React root through terminal streams or a host's onFrame callback. Each
+// session has its own size, capabilities, focus, hover, overlays and frames, so one process can
+// serve many terminals. It turns input into widget events (docs/tui-head.md, S6) and paints after
+// React changes the tree; terminal streams receive only the cells that changed.
 
 /** What the session reads input from: a stream such as `process.stdin` or an SSH channel. */
 export interface TerminalReadable {
@@ -55,8 +55,18 @@ export interface KeyBindings {
 }
 
 export interface TuiOptions {
+    /** Where keys and mouse reports come from: by default `process.stdin`, unless `onFrame` is
+     *  given (a host without a stream calls `dispatchInput` instead). */
     input?: TerminalReadable;
+    /** Where the screen goes, as escape sequences: by default `process.stdout`. Unused with
+     *  `onFrame`. */
     output?: TerminalWritable;
+    /** Takes each frame instead of an output stream, for a host that draws the cells itself, such
+     *  as a web page. The session then writes no escape sequences and asks the terminal nothing at
+     *  startup, so give it `background`, `columns` and `rows`. */
+    onFrame?(frame: TuiFrame): void;
+    /** Puts copied text on the clipboard, instead of asking the terminal to (OSC 52). */
+    onClipboard?(text: string): void;
     /** The terminal's size, if the output stream does not have `columns` and `rows` (call
      *  `resize` when it changes). */
     columns?: number;
@@ -86,6 +96,13 @@ export interface TuiOptions {
     queryTimeout?: number;
 }
 
+/** What `TuiOptions.onFrame` gets: the screen as cells, after every change. */
+export interface TuiFrame {
+    readonly buffer: CellBuffer;
+    /** Where the focused text field shows its caret, in cells, if it does. */
+    readonly caret?: { readonly x: number; readonly y: number };
+}
+
 /** A running terminal UI, returned by `renderTui`. */
 export interface TuiApp {
     /** Settles when the app has exited and the terminal is restored. */
@@ -100,9 +117,13 @@ export interface TuiApp {
     flush(): void;
     /** Handles input as if the terminal had sent it. */
     feed(data: string): void;
+    /** Handles input that the host has decoded itself (from DOM events, say), skipping the parser
+     *  of escape sequences. */
+    dispatchInput(input: TerminalInput): void;
     /** The screen's text, one string per row, without trailing spaces. */
     getLines(): string[];
-    /** Puts text on the clipboard of the terminal's machine (OSC 52), where the terminal allows. */
+    /** Puts text on the clipboard: through `onClipboard` if given, else on the terminal's machine
+     *  (OSC 52), where the terminal allows. */
     setClipboard(text: string): void;
     readonly columns: number;
     readonly rows: number;
@@ -167,8 +188,9 @@ export class TuiSession implements NodeOwner, TuiApp {
     /** The terminal's background as 0xRRGGBB (assumed if the terminal did not say). */
     background = 0x1e1e1e;
     focused: HostNode | undefined;
-    private readonly input: TerminalReadable;
-    private readonly output: TerminalWritable;
+    private readonly input: TerminalReadable | undefined;
+    /** The terminal's stream, or undefined when `onFrame` takes the frames. */
+    private readonly output: TerminalWritable | undefined;
     private readonly options: TuiOptions;
     private readonly keys: KeyBindings;
     private readonly container: ReturnType<typeof reconciler.createContainer>;
@@ -181,7 +203,9 @@ export class TuiSession implements NodeOwner, TuiApp {
     /** Stable mount order for layers belonging to this terminal. */
     private readonly layerOrder = new WeakMap<HostNode, number>();
     private nextLayerOrder = 0;
-    private frameTimer: ReturnType<typeof setImmediate> | undefined;
+    /** Cancels the frame that is scheduled, if any. */
+    private cancelFrame: (() => void) | undefined;
+    private removeExitListener: (() => void) | undefined;
     private escapeTimer: ReturnType<typeof setTimeout> | undefined;
     private isStarted = false;
     private isExited = false;
@@ -211,15 +235,15 @@ export class TuiSession implements NodeOwner, TuiApp {
 
     constructor(options: TuiOptions) {
         this.options = options;
-        this.input = options.input ?? process.stdin;
-        this.output = options.output ?? process.stdout;
+        this.input = options.input ?? (options.onFrame ? undefined : process.stdin);
+        this.output = options.onFrame ? undefined : options.output ?? process.stdout;
         this.keys = { ...defaultKeys, ...options.keys };
-        this.columns = options.columns ?? this.output.columns ?? 80;
-        this.rows = options.rows ?? this.output.rows ?? 24;
+        this.columns = options.columns ?? this.output?.columns ?? 80;
+        this.rows = options.rows ?? this.output?.rows ?? 24;
         this.isMouseOn = options.mouse ?? true;
         this.root.owner = this;
         this.info = this.makeInfo();
-        this.parser = new InputParser(input => this.handleInput(input));
+        this.parser = new InputParser(input => this.dispatchInput(input));
         this.exited = new Promise(resolve => this.resolveExited = resolve);
         this.container = reconciler.createContainer(this.root, 0, null, false, null, 'tui', reportError, reportError,
                                                     reportError, () => {}, null);
@@ -227,44 +251,50 @@ export class TuiSession implements NodeOwner, TuiApp {
 
     /** Puts the terminal in the modes the app needs and asks it about itself. */
     async start(): Promise<void> {
-        const env = this.options.env ?? process.env;
-        if (this.input.isTTY && this.input.setRawMode) {
-            this.input.setRawMode(true);
+        const { input, output } = this;
+        if (input?.isTTY && input.setRawMode) {
+            input.setRawMode(true);
             this.setRaw = true;
         }
-        this.input.on('data', this.onData);
-        this.input.resume?.();
-        this.output.on?.('resize', this.onResize);
-        // If the process exits without exit(), the terminal still gets its modes back (which works
-        // only for the process's own streams: an 'exit' listener cannot wait for others)
-        if (this.output === process.stdout || this.output === process.stderr)
-            process.on('exit', this.restoreTerminal);
+        input?.on('data', this.onData);
+        input?.resume?.();
+        output?.on?.('resize', this.onResize);
         const background = toRgba(this.options.background);
         if (background)
             this.background = packRgb(background);
-        let truecolor: boolean | undefined;
-        if (this.options.query ?? true) {
-            await new Promise<void>(resolve => {
-                const timer = setTimeout(done, this.options.queryTimeout ?? 1000);
-                this.replies = { done };
-                if (this.options.inline)
-                    this.parser.expectCursorPosition();
-                this.output.write(backgroundQuery + kittyQuery + truecolorQuery
-                                  + (this.options.inline ? cursorPositionQuery : '') + deviceAttributesQuery);
-                function done() {
-                    clearTimeout(timer);
-                    resolve();
-                }
-            });
-            truecolor = this.replies?.truecolor;
-            this.replies = undefined;
+        if (output) {
+            const nodeProcess = getNodeProcess();
+            // An 'exit' listener can restore the process's own streams synchronously, but cannot
+            // wait for other streams to write their buffered output.
+            if (output === nodeProcess?.stdout || output === nodeProcess?.stderr) {
+                nodeProcess.on('exit', this.restoreTerminal);
+                this.removeExitListener = () => nodeProcess.removeListener('exit', this.restoreTerminal);
+            }
+            let truecolor: boolean | undefined;
+            if (this.options.query ?? true) {
+                await new Promise<void>(resolve => {
+                    const timer = setTimeout(done, this.options.queryTimeout ?? 1000);
+                    this.replies = { done };
+                    if (this.options.inline)
+                        this.parser.expectCursorPosition();
+                    output.write(backgroundQuery + kittyQuery + truecolorQuery
+                                 + (this.options.inline ? cursorPositionQuery : '') + deviceAttributesQuery);
+                    function done() {
+                        clearTimeout(timer);
+                        resolve();
+                    }
+                });
+                truecolor = this.replies?.truecolor;
+                this.replies = undefined;
+            }
+            if (this.isExited)
+                return;
+            const env = this.options.env ?? nodeProcess?.env ?? {};
+            this.depth = this.options.colors ?? (truecolor || /truecolor|24bit/i.test(env.COLORTERM ?? '') ? 'truecolor'
+                : /256/.test(env.TERM ?? '') ? 256 : env.TERM && truecolor === false ? 16 : 'truecolor');
+            output.write((this.options.inline ? '' : alternateScreenOn) + cursorHide + (this.isMouseOn ? mouseOn : '')
+                         + pasteOn + (this.hasKitty ? kittyPush : ''));
         }
-        if (this.isExited)
-            return;
-        this.depth = this.options.colors ?? (truecolor || /truecolor|24bit/i.test(env.COLORTERM ?? '') ? 'truecolor'
-            : /256/.test(env.TERM ?? '') ? 256 : env.TERM && truecolor === false ? 16 : 'truecolor');
-        this.output.write((this.options.inline ? '' : alternateScreenOn) + cursorHide + (this.isMouseOn ? mouseOn : '')
-                          + pasteOn + (this.hasKitty ? kittyPush : ''));
         this.isStarted = true;
         this.info = this.makeInfo();
     }
@@ -282,21 +312,25 @@ export class TuiSession implements NodeOwner, TuiApp {
         if (this.isExited)
             return;
         // Paint what changed since the last frame (inline mode leaves it on the screen)
-        this.flush();
+        if (this.cancelFrame) {
+            this.flush();
+            if (this.isExited)
+                return;
+        }
         this.isExited = true;
         this.replies?.done();
         reconciler.updateContainerSync(null, this.container, null, null);
         reconciler.flushSyncWork();
-        clearImmediate(this.frameTimer);
+        this.cancelFrame?.();
         clearTimeout(this.escapeTimer);
         clearTimeout(this.press?.timer);
         this.restoreTerminal();
-        this.input.removeListener('data', this.onData);
-        this.output.removeListener?.('resize', this.onResize);
-        process.removeListener('exit', this.restoreTerminal);
+        this.input?.removeListener('data', this.onData);
+        this.output?.removeListener?.('resize', this.onResize);
+        this.removeExitListener?.();
         if (this.setRaw)
-            this.input.setRawMode?.(false);
-        this.input.pause?.();
+            this.input?.setRawMode?.(false);
+        this.input?.pause?.();
         this.resolveExited();
     }
 
@@ -306,17 +340,14 @@ export class TuiSession implements NodeOwner, TuiApp {
         this.columns = columns;
         this.rows = rows;
         this.previous = undefined;
-        if (!this.options.inline)
-            this.output.write('\x1b[2J');
-        else
-            this.output.write(moveTo(this.regionTop, 0) + eraseBelow);
+        this.output?.write(this.options.inline ? moveTo(this.regionTop, 0) + eraseBelow : '\x1b[2J');
         this.info = this.makeInfo();
         this.render(this.element);
     }
 
     flush(): void {
-        clearImmediate(this.frameTimer);
-        this.frameTimer = undefined;
+        this.cancelFrame?.();
+        this.cancelFrame = undefined;
         this.paint();
     }
 
@@ -332,7 +363,10 @@ export class TuiSession implements NodeOwner, TuiApp {
     }
 
     setClipboard(text: string): void {
-        this.output.write(setClipboard(text));
+        if (this.options.onClipboard)
+            this.options.onClipboard(text);
+        else
+            this.output?.write(setClipboard(text));
     }
 
     // ---- NodeOwner: called by host nodes -------------------------------------------------------
@@ -445,9 +479,9 @@ export class TuiSession implements NodeOwner, TuiApp {
     }
 
     private scheduleFrame(): void {
-        if (!this.frameTimer && !this.isExited)
-            this.frameTimer = setImmediate(() => {
-                this.frameTimer = undefined;
+        if (!this.cancelFrame && !this.isExited)
+            this.cancelFrame = scheduleSoon(() => {
+                this.cancelFrame = undefined;
                 this.paint();
             });
     }
@@ -466,6 +500,18 @@ export class TuiSession implements NodeOwner, TuiApp {
                 buffer.dim(isDark(this.background) ? 0x000000 : 0xffffff, 0.45);
             paintTree(layer, buffer, clip, this.background);
         }
+        const caret = this.getCaret(height);
+        if (this.output)
+            this.writeFrame(this.output, buffer, caret);
+        this.previous = buffer;
+        if (!this.output)
+            this.options.onFrame?.({ buffer, caret });
+    }
+
+    /** Writes the escape sequences that change the terminal's screen from the previous frame to
+     *  `buffer`, and puts the terminal's cursor at the caret. */
+    private writeFrame(output: TerminalWritable, buffer: CellBuffer, caret: TuiFrame['caret']): void {
+        const inline = !!this.options.inline, height = buffer.height;
         let out = '';
         if (inline) {
             const overflow = this.regionTop + height - this.rows;
@@ -481,15 +527,13 @@ export class TuiSession implements NodeOwner, TuiApp {
         }
         out += diffFrames(this.previous?.width === buffer.width ? this.previous : undefined, buffer, this.depth,
                           inline ? this.regionTop : 0);
-        const caret = this.getCaret(height);
         if (caret)
             out += moveTo((inline ? this.regionTop : 0) + caret.y, caret.x) + (this.isCursorShown ? '' : cursorShow);
         else if (this.isCursorShown)
             out += cursorHide;
         this.isCursorShown = !!caret;
         if (out)
-            this.output.write(syncStart + out + syncEnd);
-        this.previous = buffer;
+            output.write(syncStart + out + syncEnd);
     }
 
     /** Gets where the terminal's cursor goes: the caret of the focused node, if it shows one. */
@@ -518,8 +562,8 @@ export class TuiSession implements NodeOwner, TuiApp {
         // the screen if the frame ends on the bottom row)
         const end = !this.options.inline ? alternateScreenOff : !this.regionHeight ? moveTo(this.regionTop, 0)
             : moveTo(this.regionTop + this.regionHeight - 1, 0) + '\r\n';
-        this.output.write(resetStyle + (this.hasKitty ? kittyPop : '') + (this.isMouseOn ? mouseOff : '') + pasteOff
-                          + cursorShow + end);
+        this.output?.write(resetStyle + (this.hasKitty ? kittyPop : '') + (this.isMouseOn ? mouseOff : '') + pasteOff
+                           + cursorShow + end);
         this.isStarted = false;
     };
 
@@ -534,10 +578,10 @@ export class TuiSession implements NodeOwner, TuiApp {
     };
 
     private readonly onResize = () => {
-        this.resize(this.output.columns ?? this.columns, this.output.rows ?? this.rows);
+        this.resize(this.output?.columns ?? this.columns, this.output?.rows ?? this.rows);
     };
 
-    private handleInput(input: TerminalInput): void {
+    dispatchInput(input: TerminalInput): void {
         if (this.isExited)
             return;
         switch (input.type) {
@@ -595,9 +639,9 @@ export class TuiSession implements NodeOwner, TuiApp {
             this.dispatchPointer(getPath(this.focused), 'ContextMenu', area.x, area.y, 2, '', -1);
         } else if (this.keys.mouse.includes(name)) {
             this.isMouseOn = !this.isMouseOn;
-            this.output.write(this.isMouseOn ? mouseOn : mouseOff);
+            this.output?.write(this.isMouseOn ? mouseOn : mouseOff);
         } else if (name === 'Ctrl+C' && (this.options.exitOnCtrlC ?? true))
-            setImmediate(() => this.exit());
+            scheduleSoon(() => this.exit());
     }
 
     /** Moves the focus to the next (or previous) node in the Tab order, inside the top modal if any. */
@@ -873,3 +917,7 @@ function reportError(error: unknown): void {
     console.error(error);
 }
 
+/** Gets Node's `process`, or undefined in a browser. */
+function getNodeProcess(): NodeJS.Process | undefined {
+    return typeof process === 'undefined' ? undefined : process;
+}

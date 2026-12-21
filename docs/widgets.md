@@ -727,6 +727,10 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   drags by whole cells; GroupBox puts its title in its top border; Expander's header is a
   focusable `▸`/`▾`; `m.Separator` is a `─` row in a column and a `│` column in a row. `m.Svg`
   draws nothing yet. Escape cancels a drag only while the dragged widget has the focus.
+- **Hosts without a terminal**, such as a web page: `onFrame` takes each frame as a `CellBuffer`
+  (with the caret) instead of an output stream, `dispatchInput` takes keys and mouse events that
+  the host decoded itself, and `onClipboard` takes copied text. Nothing then reads Node's
+  `process`, so the head also runs in a browser.
 - **Inline mode** (`inline: true`) draws below the shell prompt in as many rows as the app needs,
   instead of on the alternate screen, and leaves the last frame there on exit. The app grows no
   taller than the screen; a `c.Scroller` with `sizing="fit"` scrolls what does not fit.

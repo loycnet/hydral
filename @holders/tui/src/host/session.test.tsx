@@ -2,12 +2,12 @@
 import { longPressMs, type WidgetPointerEvent } from '@holders/core/react';
 import { Terminal } from '@xterm/headless';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { Box, Text } from './components.js';
 import type { HostNode, HostProps } from './nodes.js';
 import { renderForTest } from './testing.js';
-import { renderTui, useTuiSession, type TerminalReadable } from './session.js';
+import { renderTui, useTuiSession, type TerminalReadable, type TuiApp, type TuiFrame } from './session.js';
 import { TextInput } from './TextInput.js';
 
 /** A one-row box of text that records the events it gets as "Name:pointerType" or "Name". */
@@ -288,4 +288,64 @@ describe('T64 the session', () => {
         expect([a.app.columns, b.app.columns, a.lines().length, b.lines().length]).toEqual([10, 30, 2, 3]);
         expect(a.output).not.toContain('B');
     });
+
+    test('T66: a host without streams, such as a web page, gets frames from onFrame and sends decoded input to '
+         + 'dispatchInput, and the session reads nothing of the process', async () => {
+        const frames: TuiFrame[] = [], copied: string[] = [];
+        function Field() {
+            const [text, setText] = useState('');
+            return <TextInput value={text} onChangeText={setText} autoFocus/>;
+        }
+        vi.stubGlobal('setImmediate', undefined);
+        vi.stubGlobal('clearImmediate', undefined);
+        // Fail if a stream-free session accesses Node's terminal streams or exit hooks.
+        vi.stubGlobal('process', new Proxy(process, {
+            get(target, name) {
+                if (['stdin', 'stdout', 'stderr', 'env', 'on', 'removeListener'].includes(String(name)))
+                    throw new Error(`The session read process.${String(name)}`);
+                return Reflect.get(target, name);
+            },
+        }));
+        try {
+            const app = await renderTui(<Field/>, {
+                columns: 8, rows: 2, background: '#000000', onFrame: frame => frames.push(frame),
+                onClipboard: text => copied.push(text),
+                output: { write: () => { throw new Error('onFrame must replace the output stream'); } },
+            });
+            for (const key of ['h', 'i'])
+                app.dispatchInput({ type: 'key', key, code: '', event: 'press', ...noModifiers });
+            app.dispatchInput({ type: 'key', key: 'a', code: '', event: 'press', ...noModifiers, ctrlKey: true });
+            app.dispatchInput({ type: 'key', key: 'c', code: '', event: 'press', ...noModifiers, ctrlKey: true });
+            app.dispatchInput({ type: 'key', key: 'F12', code: '', event: 'press', ...noModifiers });
+            app.resize(10, 3);
+            await new Promise(resolve => setTimeout(resolve, 0));
+            app.exit();
+        } finally {
+            vi.unstubAllGlobals();
+        }
+        const last = frames[frames.length - 1];
+        expect([last.buffer.width, last.buffer.toLines(), last.caret, copied])
+            .toEqual([10, ['hi', '', ''], { x: 2, y: 0 }, ['hi']]);
+    });
+
+    test.each(['flush', 'exit'] as const)(
+        'Regression_2026_12_21: onFrame can read the frame and exit synchronously during %s', async finish => {
+            let app: TuiApp | undefined;
+            const lines: string[][] = [];
+            app = await renderTui(<Text>ready</Text>, {
+                columns: 8, rows: 1,
+                onFrame: () => {
+                    if (app) {
+                        lines.push(app.getLines());
+                        app.exit();
+                    }
+                },
+            });
+            app.render(<Text>done</Text>);
+            app[finish]();
+            await app.exited;
+            expect(lines).toEqual([['done']]);
+        });
 });
+
+const noModifiers = { shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
