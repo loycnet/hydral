@@ -16,6 +16,9 @@ declare module '@loyc/hydra/react' {
     interface DivExtras { tuiBox?: HostProps }
     interface SpanExtras { tuiText?: HostProps }
     interface HeadingExtras { tuiText?: HostProps }
+    interface ProgressBarExtras { tuiBox?: HostProps }
+    interface ImageExtras { tuiBox?: HostProps }
+    interface LinkExtras { tuiText?: HostProps }
     interface PopupExtras { tuiBox?: HostProps }
     interface InfoTipExtras {
         /** Shows the bubble, as a Field does while the keyboard hovers it (F1). */

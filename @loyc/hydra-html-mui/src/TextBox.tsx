@@ -1,8 +1,8 @@
 import {
-    m, reactive, useField, useNumberEditing, useTextEditing, type NumberBoxProps, type SliderProps,
+    m, reactive, useField, useNumberEditing, usePasswordReveal, useTextEditing, type NumberBoxProps, type SliderProps,
     type TextAreaProps, type TextBoxProps,
 } from '@loyc/hydra/react';
-import { getControlAttributes, getFieldFrameProps, getTextEvents } from '@loyc/hydra-html';
+import { getControlAttributes, getFieldFrameProps, getTextEvents, getTextInputAttributes } from '@loyc/hydra-html';
 import InputAdornment from '@mui/material/InputAdornment';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import MuiSlider from '@mui/material/Slider';
@@ -13,16 +13,20 @@ import { useRef, type KeyboardEvent } from 'react';
 import { getOutlinedInputProps, renderInputAdornment } from './Field.js';
 
 /** A one-line text box for a holder of any type; non-strings need `parse` (and maybe `stringify`):
- *  a MUI `OutlinedInput`, whose `unit` follows the text in an end adornment. */
+ *  a MUI `OutlinedInput`, whose `unit` follows the text in an end adornment, and a password box's
+ *  button that shows its text follows `atEnd` (see `usePasswordReveal`). */
 export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>) {
     const editing = useTextEditing(p);
     const field = useField(p, editing.error);
+    const reveal = usePasswordReveal(p);
     return (
         <m.Field {...getFieldFrameProps('TextBox', p, field)}>
-            <OutlinedInput {...getOutlinedInputProps('TextBox', p, field, renderInputAdornment('end', p.unit))}
-                           value={editing.text} placeholder={p.placeholder} {...p.muiInput}
+            <OutlinedInput {...getOutlinedInputProps('TextBox', { ...p, atEnd: reveal.atEnd }, field,
+                                                     renderInputAdornment('end', p.unit))}
+                           value={editing.text} placeholder={p.placeholder} sx={revealSx} {...p.muiInput}
                            inputProps={{
-                               ...p.htmlInput, ...getControlAttributes(p, field), ...getTextEvents(editing, p.htmlInput),
+                               ...getTextInputAttributes(p, reveal), ...p.htmlInput, ...getControlAttributes(p, field),
+                               ...getTextEvents(editing, p.htmlInput),
                            }}/>
         </m.Field>
     );
@@ -119,3 +123,8 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
         }
     }
 });
+
+/** Makes the button of a password box look like a MUI `IconButton` (see `TextBox`). */
+const revealSx = {
+    '& .h-MuiButton.reveal': { minWidth: 0, p: 0.5, mr: -0.5, border: 0, borderRadius: '50%', color: 'action.active' },
+};

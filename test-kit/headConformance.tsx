@@ -270,6 +270,55 @@ export function describeHeadConformance(headName: string, head: Head): void {
             fireEvent.click(screen.getByRole('switch'));
             expect(screen.getByRole('alert').textContent).toBe('Rejected');
         });
+
+        test('a password box hides its text, which its button after atEnd shows and hides again', () => {
+            const password = holdValue('secret');
+            render(<e.TextBox label="Password" value={password} isPassword atEnd={<m.Span>!</m.Span>}/>);
+            const input = screen.getByLabelText<HTMLInputElement>('Password');
+            expect([input.type, input.autocomplete]).toEqual(['password', 'current-password']);
+            fireEvent.change(input, { target: { value: 'secret2' } });
+            expect(password.get()).toBe('secret2');
+            const button = screen.getByRole('button', { name: 'Show password' });
+            expect(screen.getByText('!').compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
+                .toBeTruthy();
+            fireEvent.click(button);
+            expect(input.type).toBe('text');
+            fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+            expect(input.type).toBe('password');
+        });
+
+        test('a password box with isPassword="alwaysHide" has no button', () => {
+            render(<e.TextBox label="PIN" value={holdValue('1234')} isPassword="alwaysHide"/>);
+            expect(screen.getByLabelText<HTMLInputElement>('PIN').type).toBe('password');
+            expect(screen.queryByRole('button')).toBeNull();
+        });
+
+        test('ProgressBar is a progressbar whose value is clamped to [0, max]', () => {
+            render(<>
+                <m.ProgressBar value={30} max={40} aria-label="Upload"/>
+                <m.ProgressBar value={1.5} aria-label="Overflow"/>
+            </>);
+            expect(getProgressValues('Upload')).toEqual(['30', '0', '40']);
+            expect(getProgressValues('Overflow')).toEqual(['1', '0', '1']);
+        });
+
+        test('Image is an image named by its alt text', () => {
+            render(<m.Image src="https://loyc.net/tank.png" alt="A tank" fit="contain" style={{ width: 40 }}/>);
+            expect(screen.getByRole('img', { name: 'A tank' }).getAttribute('src')).toBe('https://loyc.net/tank.png');
+        });
+
+        test('Link is a link to its href, which newTab opens in a new tab, and it takes widget events', () => {
+            const onClick = vi.fn((e: { preventDefault(): void }) => e.preventDefault());
+            render(<c.FlexRow>
+                <m.Link href="https://loyc.net/" onClick={onClick}>Home</m.Link>
+                <m.Link href="https://loyc.net/docs" newTab>Docs</m.Link>
+            </c.FlexRow>);
+            const home = screen.getByRole('link', { name: 'Home' });
+            expect([home.getAttribute('href'), home.getAttribute('target')]).toEqual(['https://loyc.net/', null]);
+            expect(screen.getByRole('link', { name: 'Docs' }).getAttribute('target')).toBe('_blank');
+            fireEvent.click(home);
+            expect(onClick).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe(`T30 ${headName} popups, menus, dialogs and tabs`, () => {
@@ -917,4 +966,10 @@ function renderOpenMenu(items: MenuItem[]) {
 /** Presses a key on the focused element. */
 function pressKey(key: string) {
     fireEvent.keyDown(document.activeElement ?? document.body, { key });
+}
+
+/** Gets `aria-valuenow`, `-min` and `-max` of the progress bar with the given name. */
+function getProgressValues(name: string) {
+    const bar = screen.getByRole('progressbar', { name });
+    return ['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].map(attribute => bar.getAttribute(attribute));
 }

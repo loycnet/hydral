@@ -7,6 +7,7 @@ import { Field } from './Field.js';
 import { Expander, GroupBox } from './GroupBox.js';
 import { ComboBox, ListBox } from './ListBox.js';
 import { Menu } from './Menu.js';
+import { Link, ProgressBar } from './Misc.js';
 import { Modal, Popup } from './Popup.js';
 import { TabStrip } from './Tabs.js';
 import { NumberBox, Slider, TextArea, TextBox } from './TextBox.js';
@@ -20,5 +21,6 @@ export const htmlMuiHead = {
     e: { ...htmlStructureHead.e, TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl,
          Select, ListBox, ComboBox, ToggleButtons, CheckBoxGroup },
     c: { ...htmlStructureHead.c, Popup, Modal, ButtonBar, GroupBox, Expander },
-    m: { ...htmlStructureHead.m, InfoTip, Separator, StepperButtons, Button, Field, Menu, TabStrip },
+    m: { ...htmlStructureHead.m, InfoTip, Separator, StepperButtons, Button, Field, ProgressBar, Link, Menu,
+         TabStrip },
 } satisfies Head;

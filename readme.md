@@ -110,7 +110,7 @@ a few other tags into those widgets (see docs/widgets.md).
 |---|---|
 | `e` (editors) | `TextBox`, `TextArea`, `NumberBox`, `Slider`, `CheckBox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Select`, `ListBox`, `ComboBox`, `ToggleButtons`, `CheckBoxGroup` |
 | `c` (containers) | `FlexRow`, `FlexCol`, `Div`, `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar`, `SplitPane`, `Scroller`, `GroupBox`, `Expander`, and `Html`, the [escape hatch to HTML](docs/widgets.md#html-outside-the-widgets-chtml) |
-| `m` (misc) | `Button`, `Field`, `InfoTip`, `Span`, `Heading`, `Svg`, `Menu`, `MenuButton`, `ContextMenu`, `TabStrip`, `Draggable`, `Separator`, `HScrollBar`, `VScrollBar` |
+| `m` (misc) | `Button`, `Field`, `InfoTip`, `Span`, `Heading`, `Svg`, `ProgressBar`, `Image`, `Link`, `Menu`, `MenuButton`, `ContextMenu`, `TabStrip`, `Draggable`, `Separator`, `HScrollBar`, `VScrollBar` |
 | `s` (SVG) | [Elements inside `m.Svg`](docs/widgets.md#svg-drawings), including `G`, `Path`, `Circle`, `Rect`, `Text`, gradients, clips and masks |
 
 `@loyc/hydra/react` also provides the head-neutral `MessageBoxProvider` / `useMessageBox()` and

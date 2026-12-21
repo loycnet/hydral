@@ -99,7 +99,7 @@ export const { useWidgetStyle, usePart, usePartIfNamed, givePositionStates } = s
 
 /** Identifies native text elements that `provideToView` can include in a block's paragraph. */
 function isInlineElement(element: ReactElement): boolean {
-    return element.type === m.Span || element.type === Text;
+    return element.type === m.Span || element.type === m.Link || element.type === Text;
 }
 
 /** Turns the layout and box properties of a computed style into a React Native View style,

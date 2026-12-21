@@ -40,6 +40,12 @@ export function moveTo(row: number, column: number): string {
     return `\x1b[${row + 1};${column + 1}H`;
 }
 
+/** Starts a hyperlink to `url` (OSC 8) for the text written after it, or with '', ends one.
+ *  Control characters are left out of the URL, so that it cannot end the sequence early. */
+export function setHyperlink(url: string): string {
+    return `\x1b]8;;${url.replace(/[\x00-\x1f\x7f-\x9f]/g, '')}\x1b\\`;
+}
+
 /** Sets the clipboard of the terminal's machine (OSC 52), where the terminal allows it. */
 export function setClipboard(text: string): string {
     let bytes = '';

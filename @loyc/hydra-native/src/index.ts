@@ -4,6 +4,7 @@ export { defaultSheet } from './defaults.js';
 export type * from './extras.js';
 export * from './Field.js';
 export * from './head.js';
+export * from './Misc.js';
 export * from './NumberBox.js';
 export * from './Popup.js';
 export * from './Select.js';

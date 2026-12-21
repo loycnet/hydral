@@ -13,6 +13,7 @@ import { ButtonBar } from './ButtonBar.js';
 import { CheckBoxGroup, RadioGroup, SegmentedControl, ToggleButtons } from './Choices.js';
 import { Expander, GroupBox, Separator } from './GroupBox.js';
 import { ContextMenu, Menu, MenuButton } from './Menu.js';
+import { Image, Link, ProgressBar } from './Misc.js';
 import { Modal } from './Modal.js';
 import { TabPanels, Tabs, TabStrip } from './Tabs.js';
 import { ComboBox } from './ComboBox.js';
@@ -35,7 +36,7 @@ export const nativeHead = {
          Modal, TabPanels, Tabs,
          SplitPane, Scroller, Html },
     m: { Button, Field, InfoTip, Span, Heading, Svg, StepperButtons,
-         Separator,
+         ProgressBar, Image, Link, Separator,
          Menu, MenuButton, ContextMenu, TabStrip,
          Draggable, HScrollBar, VScrollBar },
     rendersHtml: false,

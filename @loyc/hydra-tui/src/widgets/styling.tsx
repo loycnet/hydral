@@ -146,5 +146,5 @@ function pickTextStyle(style: ComputedStyle): HostStyle {
 
 /** Identifies elements that `provideToBox` can include in a block's paragraph. */
 function isInlineElement(element: ReactElement): boolean {
-    return element.type === m.Span || element.type === Text;
+    return element.type === m.Span || element.type === m.Link || element.type === Text;
 }

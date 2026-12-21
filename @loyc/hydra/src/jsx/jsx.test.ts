@@ -62,6 +62,20 @@ describe('T72 convertJsxTagsToWidgets', () => {
         expect(() => jsxDEV('tbody', { id: 'x' }, undefined, false)).toThrow("<tbody> has no prop 'id'");
     });
 
+    test('makes an m.Link of <a>, an m.Image of <img> and an m.ProgressBar of <progress>', () => {
+        function Link() { return null; }
+        function Image() { return null; }
+        function ProgressBar() { return null; }
+        initUi({ heads: { m: { Link, Image, ProgressBar } } });
+        expect(getTypeAndProps(jsxDEV('a', { href: 'https://x', newTab: true }, undefined, false)))
+            .toEqual([Link, { href: 'https://x', newTab: true }]);
+        expect(getTypeAndProps(jsxDEV('img', { src: 'a.png', alt: 'A', fit: 'cover' }, undefined, false)))
+            .toEqual([Image, { src: 'a.png', alt: 'A', fit: 'cover' }]);
+        expect(jsxDEV('progress', { value: 3, max: 4 }, undefined, false).type).toBe(ProgressBar);
+        expect(() => jsxDEV('a', { href: 'x', target: '_blank' }, undefined, false))
+            .toThrow("<a> has no prop 'target'");
+    });
+
     test('reads the registries when called, so initUi can run after the runtime loads', () => {
         function OtherSpan() { return null; }
         initUi({ heads: { m: { Span: OtherSpan } } });

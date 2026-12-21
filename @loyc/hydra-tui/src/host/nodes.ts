@@ -41,6 +41,9 @@ export interface HostProps extends WidgetEvents, WidgetAccessibilityProps {
     scrollLeft?: number;
     /** Called with text pasted while this node or a descendant has the focus. */
     onPaste?(text: string): void;
+    /** Makes a Text (and the text nested in it) a hyperlink to this URL (OSC 8), which terminals
+     *  that support it open on a click (Ctrl+click in some) while mouse reporting is off (F12). */
+    href?: string;
     /** Called after layout when the node's area on the screen changed, in layout pixels. */
     onLayout?(area: Required<WindowArea>): void;
 }

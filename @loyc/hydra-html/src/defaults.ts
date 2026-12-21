@@ -157,6 +157,25 @@ export const defaultSheet: StyleSheet = {
         '&:hover': { backgroundColor: 'color-mix(in srgb, var(--h-btn-face), white 20%)' },
         '&:disabled': { opacity: 0.5, cursor: 'default' },
     },
+    // The button of a password box that shows and hides its text (see `usePasswordReveal`): its
+    // face alone, in the adornment's color
+    'Button.reveal': {
+        display: 'inline-flex', padding: 2, border: 'none', boxShadow: 'none', background: 'transparent',
+        color: 'inherit',
+        '&:hover, &:active': { padding: 2, boxShadow: 'none', background: 'transparent', color: text },
+    },
+
+    // A bar as wide as its container, whose part `fill` is as wide as the part of the task done
+    ProgressBar: {
+        display: 'block', boxSizing: 'border-box', width: '100%', minWidth: 0, height: 10, overflow: 'hidden',
+        border: `1px solid ${line}`, borderRadius: 5, backgroundColor: field,
+        '& > fill': { height: '100%', backgroundColor: accent },
+    },
+    Image: { maxWidth: '100%' },
+    Link: {
+        extends: [focusRing], color: accent, textDecorationLine: 'underline', cursor: 'pointer', borderRadius: 2,
+        '&:hover': { textDecorationThickness: 2 },
+    },
 
     InfoTip: {
         display: 'inline-flex', color: muted,

@@ -4,7 +4,9 @@ import {
 } from 'react';
 import type { JSXSource } from 'react/jsx-dev-runtime';
 
-import type { DivProps, HeadingLevel, HeadingProps, SpanProps } from '../react/contracts.js';
+import type {
+    DivProps, HeadingLevel, HeadingProps, ImageProps, LinkProps, ProgressBarProps, SpanProps,
+} from '../react/contracts.js';
 import type { GridProps, GridRowProps } from '../react/layoutContracts.js';
 import { widgetEventNames } from '../react/events.js';
 import { c, isHtmlHead, m } from '../react/registry.js';
@@ -154,7 +156,8 @@ export namespace JSX {
      *  that render HTML). A `<table>` becomes a `c.Grid` (whose columns are `auto` unless it has
      *  `columns`), `<tr>` a `c.GridRow`, and `<td>` and `<th>` `c.Div`s, with the class `th` for
      *  `<th>` and `gridColumn: 'span N'` for `colSpan={N}`; `<thead>`, `<tbody>` and `<tfoot>`
-     *  only group rows. */
+     *  only group rows. `<a>` becomes an `m.Link`, `<img>` an `m.Image` and `<progress>` an
+     *  `m.ProgressBar`, taking their widgets' props. */
     export interface IntrinsicElements
         extends Record<SpanTag | 'span', KeyedProps<SpanProps>>,
             Record<`h${HeadingLevel}`, KeyedProps<Omit<HeadingProps, 'level'>>> {
@@ -168,6 +171,9 @@ export namespace JSX {
         tr: KeyedProps<GridRowProps>;
         td: KeyedProps<CellProps>;
         th: KeyedProps<CellProps>;
+        a: KeyedProps<LinkProps>;
+        img: KeyedProps<ImageProps>;
+        progress: KeyedProps<ProgressBarProps>;
     }
     /** Props of `<td>` and `<th>`: those of `c.Div`, and the number of columns that it spans. */
     export interface CellProps extends DivProps {
@@ -184,7 +190,10 @@ type Conversion = (props: JsxProps) => JsxType;
 /** The props of `WidgetProps`, and `children`, except the events and the `aria-*` props. */
 const plainWidgetProps = new Set(['children', 'className', 'class', 'style', 'id', 'role', 'title']);
 /** The props that tags take besides those of `plainWidgetProps`, the events and `aria-*`. */
-const otherProps = new Map([['table', 'columns'], ['td', 'colSpan'], ['th', 'colSpan']]);
+const otherProps = new Map<string, readonly string[]>([
+    ['table', ['columns']], ['td', ['colSpan']], ['th', ['colSpan']], ['a', ['href', 'newTab']],
+    ['img', ['src', 'alt', 'fit']], ['progress', ['value', 'max']],
+]);
 /** Tags that only group the children of the tag around them, and take only children. */
 const groupingTags = new Set(['thead', 'tbody', 'tfoot']);
 
@@ -212,6 +221,9 @@ function makeConversions(fragment: JsxType): ReadonlyMap<string, Conversion> {
         }],
         ['table', () => c.Grid],
         ['tr', () => c.GridRow],
+        ['a', () => m.Link],
+        ['img', () => m.Image],
+        ['progress', () => m.ProgressBar],
         ['td', props => convertCell(props)],
         ['th', props => {
             addClass(props, 'th');
@@ -257,7 +269,7 @@ function throwIfNotWidgetProps(tag: string, props: JsxProps) {
             if (groupingTags.has(tag) && name !== 'children')
                 throw new Error(`<${tag}> has no prop '${name}': under @loyc/hydra/jsx, it only groups rows`);
             if (!(plainWidgetProps.has(name) || name.startsWith('aria-') || widgetEventNames.has(name)
-                  || otherProps.get(tag) === name)) {
+                  || otherProps.get(tag)?.includes(name))) {
                 throw new Error(`<${tag}> has no prop '${name}': under @loyc/hydra/jsx, it is a widget, `
                                 + 'which takes the props of WidgetProps (see JSX.IntrinsicElements)');
             }

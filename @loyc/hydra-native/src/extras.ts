@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import type {
-    HostInstance, PressableProps, ScrollViewInstance, ScrollViewProps, TextInputProps, TextProps, ViewProps,
+    HostInstance, ImageProps, PressableProps, ScrollViewInstance, ScrollViewProps, TextInputProps, TextProps,
+    ViewProps,
 } from 'react-native';
 
 // Props that only the React Native head supports. Their names start with `native`, so that other
@@ -26,6 +27,9 @@ declare module '@loyc/hydra/react' {
     interface SpanExtras { nativeText?: TextProps }
     interface HeadingExtras { nativeText?: TextProps }
     interface PopupExtras { nativeView?: ViewProps }
+    interface ProgressBarExtras { nativeView?: ViewProps }
+    interface ImageExtras { nativeImage?: Partial<ImageProps> }
+    interface LinkExtras { nativeText?: TextProps }
 }
 
 declare module '@loyc/hydra/react' {

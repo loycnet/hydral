@@ -15,6 +15,8 @@ export interface TextRunStyle {
     background: Rgba | undefined;
     attrs: number;
     underlineColor: Rgba | undefined;
+    /** The URL of a hyperlink (see `HostProps.href`). */
+    link: string | undefined;
 }
 
 /** A string of a paragraph, with its style and the node it came from (for hit testing). */
@@ -41,7 +43,7 @@ export interface TextLine {
  *  text style where its own does not say otherwise. */
 export function collectTextPieces(paragraph: HostNode): TextPiece[] {
     const pieces: TextPiece[] = [];
-    collect(paragraph, getRunStyle(paragraph.style, undefined));
+    collect(paragraph, getRunStyle(paragraph, undefined));
     return pieces;
 
     function collect(node: HostNode, style: TextRunStyle) {
@@ -52,13 +54,15 @@ export function collectTextPieces(paragraph: HostNode): TextPiece[] {
                 if (child.text)
                     pieces.push({ text: child.text, node, style });
             } else if (child.type === 'text' && child.style.display !== 'none')
-                collect(child, getRunStyle(child.style, style));
+                collect(child, getRunStyle(child, style));
         }
     }
 }
 
-/** Gets the run style of a text node's style; properties it leaves undefined come from `parent`. */
-export function getRunStyle(style: HostStyle, parent: TextRunStyle | undefined): TextRunStyle {
+/** Gets the run style of a text node from its style and `href`; properties it leaves undefined come
+ *  from `parent`. */
+export function getRunStyle(node: HostNode, parent: TextRunStyle | undefined): TextRunStyle {
+    const style = node.style;
     const weight = style.fontWeight, fontStyle = style.fontStyle, decoration = style.textDecorationLine;
     let attrs = parent?.attrs ?? 0;
     if (weight !== undefined)
@@ -78,6 +82,7 @@ export function getRunStyle(style: HostStyle, parent: TextRunStyle | undefined):
         background: parent && background && background.a > 0 ? background : undefined,
         attrs,
         underlineColor: toRgba(style.textDecorationColor) ?? parent?.underlineColor,
+        link: node.props.href ?? parent?.link,
     };
 }
 

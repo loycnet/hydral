@@ -7,7 +7,7 @@ import {
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
 import { createRef, useState } from 'react';
-import { Dimensions, Platform } from 'react-native';
+import { Dimensions, Linking, Platform } from 'react-native';
 import { G, Image, Path, Polygon, Svg, Text } from 'react-native-svg';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
@@ -467,6 +467,59 @@ describe('T22 the React Native head', () => {
         expect(screen.getByText('small').parentElement).toBe(paragraph);
         expect(paragraph.textContent).toBe('before boldsmall after');
         expect(container.firstElementChild!.children.length).toBe(1);
+    });
+});
+
+describe('T93 React Native head: password boxes, progress bars, images and links', () => {
+    beforeAll(() => initUi({ heads: nativeHead }));
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+    });
+
+    test('a password box has secureTextEntry until its button shows the text; alwaysHide has no button', () => {
+        const password = holdValue('secret');
+        render(<>
+            <e.TextBox label="Password" value={password} isPassword/>
+            <e.TextBox label="PIN" value={holdValue('1234')} isPassword="alwaysHide"/>
+        </>);
+        const input = screen.getByLabelText<HTMLInputElement>('Password');
+        expect([input.type, screen.getByLabelText<HTMLInputElement>('PIN').type]).toEqual(['password', 'password']);
+        fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+        expect([input.type, screen.getAllByRole('button').length]).toEqual(['text', 1]);
+        fireEvent.change(input, { target: { value: 'secret2' } });
+        expect(password.get()).toBe('secret2');
+    });
+
+    test('ProgressBar is a progressbar whose part fill is as wide as the part done', () => {
+        render(<m.ProgressBar value={30} max={40} aria-label="Upload"/>);
+        const bar = screen.getByRole('progressbar', { name: 'Upload' });
+        expect(['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].map(name => bar.getAttribute(name)))
+            .toEqual(['30', '0', '40']);
+        expect((bar.firstElementChild as HTMLElement).style.width).toBe('75%');
+    });
+
+    test('Image shows its URL, named by its alt text', () => {
+        render(<m.Image src="https://loyc.net/tank.png" alt="A tank" style={{ width: 40, height: 40 }}/>);
+        expect(screen.getByRole('img', { name: 'A tank' })).toBeTruthy();
+    });
+
+    test('Regression_2026_12_14: Image preserves an explicit accessible name', () => {
+        render(<m.Image src="tank.png" alt="A tank" aria-label="Tank seven"/>);
+        expect(screen.getByRole('img', { name: 'Tank seven' })).toBeTruthy();
+    });
+
+    test('Link opens its URL after a click, unless a click handler prevents that', async () => {
+        const openURL = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+        render(<c.FlexCol>
+            <m.Link href="https://loyc.net/">Home</m.Link>
+            <c.FlexRow onClick={e => e.preventDefault()}>
+                <m.Link href="https://loyc.net/no">Prevented</m.Link>
+            </c.FlexRow>
+        </c.FlexCol>);
+        for (const name of ['Home', 'Prevented'])
+            await act(async () => fireEvent.click(screen.getByRole('link', { name })));
+        expect(openURL.mock.calls).toEqual([['https://loyc.net/']]);
     });
 });
 

@@ -101,7 +101,7 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             // make a field in a FlexRow as narrow as its label
             '&:label-left > line > control': { flex: '1 1 auto' },
             '& frame': { flexDirection: 'row', flex: '1 1 auto' },
-            '& adornment': { color: c.muted },
+            '& adornment': { flexDirection: 'row', color: c.muted },
             '& > message': { color: c.error },
             '&:warning > message': { color: c.warning },
             // Labels above: a row for the label, one for the control, and a blank one after
@@ -140,6 +140,20 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             '&:pressed': { backgroundColor: 'var(--h-btn-dark)' },
             '&:disabled': { color: c.muted, fontWeight: 'normal' },
         },
+
+        // The button of a password box that shows and hides its text (see `usePasswordReveal`):
+        // text in the accent color
+        'Button.reveal': {
+            backgroundColor: 'transparent', color: c.accent, fontWeight: 'normal',
+            '&:hover, &:pressed': { backgroundColor: 'transparent', color: c.bright },
+        },
+        // A row of blocks (the part `fill`) on the field color, as wide as its container
+        ProgressBar: {
+            width: '100%', flexShrink: 1, height: 20, backgroundColor: c.field, '& fill': { color: c.accent },
+        },
+        // The alt text of a picture, cut off at the size given to the picture, as a browser does
+        Image: { overflow: 'hidden', '& alt': { color: c.muted, whiteSpace: 'nowrap', textOverflow: 'ellipsis' } },
+        Link: { color: c.accent, textDecorationLine: 'underline', '&:hover, &:focus': { color: c.bright } },
 
         // A NumberBox's stepper: ▴ (up) and ▾ (down) on the button color
         StepperButtons: {

@@ -17,6 +17,7 @@ const celsius = new Unit('°C', 1, { offset: -273.15, decimals: 1 });
 
 class Tank {
     name = 'Tank 7';
+    accessCode = 'hunter2';
     notes = '';
     volume = 1.5; // m³
     temperature = 293.15; // K
@@ -37,8 +38,8 @@ export const DemoPage = reactive(function DemoPage(p: { initialPlacement: LabelP
     const tooltipMode = useHeldState<TooltipMode>('infotip');
     const readOnly = useHeldState(false);
     const showIssues = useHeldState(false);
-    const t = holdProps(tank, ['name', 'notes', 'volume', 'temperature', 'fillPercent', 'heated', 'alarms', 'shape',
-                               'fluid', 'units']);
+    const t = holdProps(tank, ['name', 'accessCode', 'notes', 'volume', 'temperature', 'fillPercent', 'heated',
+                               'alarms', 'shape', 'fluid', 'units']);
     const issues: ValidationIssues = new Map(showIssues.get() ? [
         ['name', [new Message('Tank names must be unique; "Tank 7" is taken', 'Error', 'Name taken')]],
         ['fillPercent', [new Message('Above 90% the tank may overflow when heated', 'Warning')]],
@@ -79,6 +80,7 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
     return (
         <c.FlexCol gap={10} style={{ maxWidth: 560 }}>
             <e.TextBox label="Name" value={t.name} tooltip="Shown on the site map" htmlInput={{ autoComplete: 'off' }}/>
+            <e.TextBox label="Access code" value={t.accessCode} isPassword/>
             <e.NumberBox label="Volume" value={t.volume} unit={units} hideUnit min={0}
                          atEnd={<e.Select value={t.units} options={[liters, cubicMeters, cubicFeet]}
                                           optionLabel={u => u.suffix} labelPlacement="none" label="Volume unit"
@@ -87,12 +89,17 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
                          tooltip="Arrow keys and the mouse wheel change it by 0.5 °C"/>
             <e.Stepper label="Inlets" value={inlets} min={0} max={8}/>
             <e.Slider label="Fill level" value={t.fillPercent} min={0} max={100} unit="%"/>
+            <m.ProgressBar value={t.fillPercent.get()} max={100} aria-label="Fill level gauge"/>
             <e.RadioGroup label="Shape" value={t.shape} options={['cylinder', 'sphere', 'box'] as const}
                           optionLabel={s => s[0].toUpperCase() + s.slice(1)}/>
             <e.Select label="Fluid" value={t.fluid} options={['water', 'oil', 'brine']}/>
             <e.CheckBox label="Heated" labelAfter value={t.heated} tooltip="Keeps the fluid above freezing"/>
             <e.Switch label="Alarms" value={t.alarms}/>
             <e.TextArea label="Notes" value={t.notes} placeholder="Anything unusual about this tank"/>
+            <c.FlexRow>
+                <m.Image src={tankPicture} alt="Tank" fit="contain" style={{ width: 60, height: 40 }}/>
+                <c.Div>See the <m.Link href="https://loyc.net/" newTab>Loyc site</m.Link> for more tanks.</c.Div>
+            </c.FlexRow>
             <c.FlexRow>
                 <m.Button primary onClick={() => showMsg('Saved (not really)', 1500)}>Save</m.Button>
                 <m.Button tooltip="Restores the values from the last save"
@@ -107,6 +114,11 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
         </c.FlexCol>
     );
 });
+
+/** A drawing of a tank, half full, for `m.Image` (whose terminal head shows its alt text). */
+const tankPicture = 'data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect x="6" y="3" width="28" height="34" rx="5" '
+    + 'fill="#cbd5e1"/><path d="M6 20h28v12a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5z" fill="#0369a1"/></svg>');
 
 /** Hides the frame of the unit picker inside the Volume box, in the HTML head and the MUI head. */
 const unitPickerStyle = {

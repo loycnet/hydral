@@ -214,7 +214,10 @@ function updateSheetElement(): void {
     if (typeof document !== 'undefined') {
         sheetElement ??= createStyleElement('hydra-sheets');
         sheetElement.textContent = compileStyleSheets([{ layer: 'hydra-head', sheet: defaultSheet }, ...themes],
-                                                      { onWarning: warn });
+                                                      { onWarning: warn })
+            // Edge's own reveal button would bypass `alwaysHide` and duplicate Hydra's button.
+            // Pseudo-elements are outside the shared style language.
+            + '\n.h-TextBox input::-ms-reveal, .h-MuiTextBox input::-ms-reveal { display: none; }';
     }
 }
 

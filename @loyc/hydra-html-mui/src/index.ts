@@ -7,6 +7,7 @@ export * from './GroupBox.js';
 export * from './head.js';
 export * from './ListBox.js';
 export * from './Menu.js';
+export * from './Misc.js';
 export * from './Popup.js';
 export * from './styling.js';
 export * from './Tabs.js';

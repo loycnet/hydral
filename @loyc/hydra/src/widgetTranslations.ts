@@ -36,6 +36,18 @@ export const widgetTranslations: TranslationMap = {
                            ru: 'Вертикальная прокрутка', zh: '垂直滚动' },
     'Close': { de: 'Schließen', es: 'Cerrar', fr: 'Fermer', ja: '閉じる', ko: '닫기', pt: 'Fechar', ru: 'Закрыть',
                zh: '关闭' },
+    'Show password': { de: 'Passwort anzeigen', es: 'Mostrar contraseña', fr: 'Afficher le mot de passe',
+                       ja: 'パスワードを表示', ko: '비밀번호 표시', pt: 'Mostrar senha', ru: 'Показать пароль',
+                       zh: '显示密码' },
+    'Hide password': { de: 'Passwort ausblenden', es: 'Ocultar contraseña', fr: 'Masquer le mot de passe',
+                       ja: 'パスワードを非表示', ko: '비밀번호 숨기기', pt: 'Ocultar senha', ru: 'Скрыть пароль',
+                       zh: '隐藏密码' },
+
+    // The face of the terminal head's button that shows or hides a password
+    'Show': { de: 'Anzeigen', es: 'Mostrar', fr: 'Afficher', ja: '表示', ko: '표시', pt: 'Mostrar', ru: 'Показать',
+              zh: '显示' },
+    'Hide': { de: 'Ausblenden', es: 'Ocultar', fr: 'Masquer', ja: '非表示', ko: '숨기기', pt: 'Ocultar', ru: 'Скрыть',
+              zh: '隐藏' },
 
     // Errors of number editors (useNumberEditing and parseTypedNumber)
     'Please enter a number': { de: 'Bitte geben Sie eine Zahl ein', es: 'Introduzca un número',

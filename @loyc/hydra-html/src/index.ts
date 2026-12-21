@@ -16,6 +16,7 @@ export * from './InfoTip.js';
 export * from './ListBox.js';
 export * from './measuring.js';
 export * from './Menu.js';
+export * from './Misc.js';
 export * from './Modal.js';
 export * from './MultiChoices.js';
 export * from './NumberBox.js';

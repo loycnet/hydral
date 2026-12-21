@@ -10,7 +10,8 @@ import { useTuiSession } from './session.js';
 // A text field for the terminal, as React Native's TextInput is for phones: it keeps the caret and
 // a selection, handles the editing keys, the mouse, pasting and copying, and puts the terminal's
 // cursor at the caret while it has the focus. One line scrolls sideways to keep the caret in view;
-// several lines wrap at the field's width (between characters) and scroll up and down.
+// several lines wrap at the field's width (between characters) and scroll up and down. With
+// `secureTextEntry`, it shows a bullet for each character, and does not copy the text.
 
 export interface TextInputProps extends Pick<HostProps, 'id' | 'role' | 'aria-label' | 'aria-labelledby'
     | 'aria-invalid' | 'aria-disabled' | 'onFocus' | 'onBlur' | 'onPointerDown'> {
@@ -20,6 +21,9 @@ export interface TextInputProps extends Pick<HostProps, 'id' | 'role' | 'aria-la
     placeholder?: string;
     /** Whether typing changes the text (read-only text can still be selected and copied). */
     editable?: boolean;
+    /** Hides the text, as a password: shows '•' for each character, which Ctrl+Left and Ctrl+Right
+     *  treat as one word, and refuses to copy or cut it. */
+    secureTextEntry?: boolean;
     /** Takes the field out of the Tab order. */
     disabled?: boolean;
     autoFocus?: boolean;
@@ -50,6 +54,8 @@ export function TextInput(p: TextInputProps) {
     const scroll = useRef({ x: 0, y: 0 });
     const dragging = useRef(false);
     const graphemes = splitGraphemes(p.value);
+    // What the field shows, which positions and words come from: a bullet per character of a password
+    const shown = p.secureTextEntry ? graphemes.map(() => '•') : graphemes;
     const editable = p.editable !== false && !p.disabled;
     // Where the app set the text (rather than the user typing it), the caret is at its end, as in a
     // browser, so that typing adds to the text
@@ -57,8 +63,8 @@ export function TextInput(p: TextInputProps) {
     const caret = isTyped ? selection.caret : graphemes.length, anchor = isTyped ? selection.anchor : graphemes.length;
     const select = (to: number, from = to) => setSelection({ caret: to, anchor: from, text: p.value });
     const [start, end] = caret < anchor ? [caret, anchor] : [anchor, caret];
-    const rows = getRows(graphemes, p.multiline ? Math.max(1, size.width) : Infinity);
-    const caretAt = findRowAndColumn(rows, graphemes, caret);
+    const rows = getRows(shown, p.multiline ? Math.max(1, size.width) : Infinity);
+    const caretAt = findRowAndColumn(rows, shown, caret);
     // Keep the caret in view
     const s = scroll.current;
     if (size.width > 0 && caretAt.column - s.x >= size.width)
@@ -115,14 +121,14 @@ export function TextInput(p: TextInputProps) {
 
     /** Renders the part of a row that the field shows, with the selection highlighted. */
     function renderRow(rowStart: number, rowEnd: number) {
-        const visible = sliceByCells(graphemes, rowStart, rowEnd, s.x);
+        const visible = sliceByCells(shown, rowStart, rowEnd, s.x);
         const a = Math.max(start, visible.start), b = Math.min(end, visible.end);
         if (a >= b)
-            return graphemes.slice(visible.start, visible.end).join('');
+            return shown.slice(visible.start, visible.end).join('');
         return <>
-            {graphemes.slice(visible.start, a).join('')}
-            <Text style={p.selectionStyle}>{graphemes.slice(a, b).join('')}</Text>
-            {graphemes.slice(b, visible.end).join('')}
+            {shown.slice(visible.start, a).join('')}
+            <Text style={p.selectionStyle}>{shown.slice(a, b).join('')}</Text>
+            {shown.slice(b, visible.end).join('')}
         </>;
     }
 
@@ -148,13 +154,16 @@ export function TextInput(p: TextInputProps) {
                 case 'c':
                     if (start === end)
                         return false;
-                    session.setClipboard(graphemes.slice(start, end).join(''));
+                    if (!p.secureTextEntry)
+                        session.setClipboard(graphemes.slice(start, end).join(''));
                     return true;
                 case 'x':
                     if (start === end)
                         return false;
-                    session.setClipboard(graphemes.slice(start, end).join(''));
-                    replace(start, end, '');
+                    if (!p.secureTextEntry) {
+                        session.setClipboard(graphemes.slice(start, end).join(''));
+                        replace(start, end, '');
+                    }
                     return true;
                 case 'h':
                     return deleteBack(false);
@@ -164,10 +173,10 @@ export function TextInput(p: TextInputProps) {
         }
         switch (key) {
             case 'ArrowLeft':
-                move(start !== end && !shift ? start : word ? findWordStart(graphemes, caret) : Math.max(0, caret - 1));
+                move(start !== end && !shift ? start : word ? findWordStart(shown, caret) : Math.max(0, caret - 1));
                 return true;
             case 'ArrowRight':
-                move(start !== end && !shift ? end : word ? findWordEnd(graphemes, caret)
+                move(start !== end && !shift ? end : word ? findWordEnd(shown, caret)
                      : Math.min(graphemes.length, caret + 1));
                 return true;
             case 'Home':
@@ -181,7 +190,7 @@ export function TextInput(p: TextInputProps) {
                 const row = caretAt.row + (key === 'ArrowUp' ? -1 : 1);
                 if (!p.multiline || row < 0 || row >= rows.length)
                     return false;
-                move(findIndexInRow(rows[row], graphemes, caretAt.column));
+                move(findIndexInRow(rows[row], shown, caretAt.column));
                 return true;
             }
             case 'Backspace':
@@ -189,7 +198,8 @@ export function TextInput(p: TextInputProps) {
             case 'Delete':
                 if (!editable)
                     return false;
-                replace(start, start === end ? (word ? findWordEnd(graphemes, caret) : Math.min(graphemes.length, caret + 1)) : end, '');
+                replace(start, start !== end ? end
+                    : word ? findWordEnd(shown, caret) : Math.min(graphemes.length, caret + 1), '');
                 return true;
             case 'Enter':
                 if (!p.multiline)
@@ -205,7 +215,7 @@ export function TextInput(p: TextInputProps) {
     function deleteBack(word: boolean): boolean {
         if (!editable)
             return false;
-        replace(start === end ? (word ? findWordStart(graphemes, caret) : Math.max(0, caret - 1)) : start, end, '');
+        replace(start === end ? (word ? findWordStart(shown, caret) : Math.max(0, caret - 1)) : start, end, '');
         return true;
     }
 
@@ -228,7 +238,7 @@ export function TextInput(p: TextInputProps) {
         const box = node.current!.getContentBox();
         const column = Math.floor(e.clientX / cellWidth) - box.x + s.x;
         const row = Math.min(rows.length - 1, Math.max(0, Math.floor(e.clientY / cellHeight) - box.y + s.y));
-        return findIndexInRow(rows[row], graphemes, column);
+        return findIndexInRow(rows[row], shown, column);
     }
 }
 

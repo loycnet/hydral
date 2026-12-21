@@ -1,6 +1,6 @@
 import {
-    getFieldFrameProps, m, reactive, useField, useTextEditing, type FieldState, type TextAreaProps,
-    type TextBoxProps, type TextEditing, type UntypedEditorProps,
+    getFieldFrameProps, m, reactive, useField, usePasswordReveal, useTextEditing, type FieldState,
+    type PasswordReveal, type TextAreaProps, type TextBoxProps, type TextEditing, type UntypedEditorProps,
 } from '@loyc/hydra/react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TextInput, type TextInputInstance, type TextInputProps } from 'react-native';
@@ -9,10 +9,12 @@ import { getStates } from './Button.js';
 import { PartText, usePart } from './styling.js';
 
 /** A one-line text box for a holder of any type; non-strings need `parse` (and maybe `stringify`).
- *  Its TextInput is the part `input`. */
+ *  Its TextInput is the part `input`, with `secureTextEntry` while a password's text is hidden. */
 export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>) {
     const editing = useTextEditing(p);
-    return renderTextField('TextBox', p, editing, useField(p, editing.error), p.nativeTextInput, {
+    const reveal = usePasswordReveal(p);
+    return renderTextField('TextBox', { ...p, atEnd: reveal.atEnd }, editing, useField(p, editing.error),
+                           { ...getPasswordInputProps(p, reveal), ...p.nativeTextInput }, {
         after: p.unit && <PartText part="unit">{p.unit}</PartText>,
     });
 });
@@ -82,4 +84,14 @@ function TextInputPart({ focusOnMount, inputRef, ...p }: TextInputProps & {
     }, []);
     return <TextInput ref={ref} placeholderTextColor={input.part('placeholder').font.color as string} {...p}
                       style={[input.text, p.style]}/>;
+}
+
+/** Gets the props of a password box's TextInput: `secureTextEntry` while `reveal` hides the text,
+ *  hints for password managers, and no autocorrection or capitalization of the text while it is
+ *  shown. Give `nativeTextInput` an `autoComplete` of `new-password` in a form that chooses one. */
+function getPasswordInputProps(p: Pick<TextBoxProps, 'isPassword'>, reveal: PasswordReveal): TextInputProps {
+    return p.isPassword ? {
+        secureTextEntry: reveal.isHidden, autoComplete: 'current-password', textContentType: 'password',
+        autoCorrect: false, autoCapitalize: 'none',
+    } : {};
 }

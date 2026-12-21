@@ -203,6 +203,11 @@ describe('HTML head', () => {
         expect([ref.current, typed]).toEqual([screen.getByLabelText('Count'), ['Ann']]);
     });
 
+    test('a password box\'s htmlInput can replace its autoComplete', () => {
+        render(<e.TextBox label="New" value={holdValue('')} isPassword htmlInput={{ autoComplete: 'new-password' }}/>);
+        expect(screen.getByLabelText<HTMLInputElement>('New').autocomplete).toBe('new-password');
+    });
+
     test.each(['CheckBox', 'Switch'] as const)('%s labels use the label column unless labelAfter', type => {
         const Editor = e[type];
         const heated = holdValue(false), alarms = holdValue(false);

@@ -23,8 +23,8 @@ const t = holdProps(tank, ['name', 'volume']);
   translation (`t`, `makeTranslator`, `widgetTranslations`; see translation.md).
 - **`@loyc/hydra/react`**: the widget contracts (props types), the registries, the contexts,
   hooks such as `useHeldState`, the reactivity adapter, and the head-neutral behavior of editors
-  (`useTextEditing`, `useNumberEditing`, `useField`, `getChoice`). React is an optional peer
-  dependency of `@loyc/hydra`, needed only by this subpath.
+  (`useTextEditing`, `useNumberEditing`, `useField`, `usePasswordReveal`, `getChoice`). React is an
+  optional peer dependency of `@loyc/hydra`, needed only by this subpath.
 - **`@loyc/hydra/mobx`**: `mobxReactivityAdapter`.
 - **`@loyc/hydra/css`**: the style language, `StyleEngine` for heads that do not render with a
   browser, and `compileStyleSheets` for heads that do (see css-engine.md).
@@ -311,7 +311,7 @@ same type are interchangeable (see `contracts.ts`):
 
 | Props | Widgets |
 |---|---|
-| `StringEditorProps<T>` (with `parse`, `stringify`; TextBox also takes a `unit` string) | TextBox, TextArea |
+| `StringEditorProps<T>` (with `parse`, `stringify`; TextBox also takes a `unit` string and `isPassword`) | TextBox, TextArea |
 | `NumberEditorProps<T>` (`min`, `max`, `step`, `displayRange`, `integer`, `unit`, `hideUnit`, `decimals`, `blank`) | NumberBox, Slider, Stepper |
 | `BoolEditorProps` | CheckBox, Switch |
 | `ChoiceEditorProps<T>` (`options`, `optionLabel`, `optionKey`, `equals`) | RadioGroup, SegmentedControl, Select |
@@ -389,7 +389,10 @@ accidental use of these props.
   (`blockTagSheet` gives it HTML's margins); `<h1>`...`<h6>` an `m.Heading`; `<br/>` a
   `"\n"` (a `<br>` in heads that render HTML); and `<table>` a `c.Grid` (taking `columns`),
   `<tr>` a `c.GridRow`, `<td>` and `<th>` `c.Div`s (`th` is bold; `colSpan={2}` becomes
-  `gridColumn: 'span 2'`), while `<thead>`, `<tbody>` and `<tfoot>` only group rows. These tags take only `WidgetProps` (`class`,
+  `gridColumn: 'span 2'`), while `<thead>`, `<tbody>` and `<tfoot>` only group rows; `<a>` an
+  `m.Link`, `<img>` an `m.Image` and `<progress>` an `m.ProgressBar`, taking their widgets' props
+  (`href`, `newTab`; `src`, `alt`, `fit`; `value`, `max`). Besides these props, converted tags take
+  only `WidgetProps` (`class`,
   `style`, `onClick`, `aria-*`...), plus React's `key`; other props and tags are type errors,
   and `jsxDEV` throws if a converted tag has another prop. Other lowercase tags reach the head
   unchanged, so `c.Html`'s HTML children need `React.createElement` or a file without the
@@ -420,6 +423,15 @@ accidental use of these props.
   reverts when the box loses focus unless `keepBadText`. Escape reverts. An error thrown by the
   holder's `set` is shown like a parse error. While the box has focus, it keeps the typed text, so
   that reformatting does not move the caret.
+- **Passwords:** a TextBox with `isPassword` hides its text (a dot per character), and with
+  `isPassword={true}`, rather than `'alwaysHide'`, has an `m.Button` with the class `reveal` after
+  its `atEnd` adornments, which shows and hides the text. `usePasswordReveal(p, drawFace?)` keeps
+  that state and makes the button, whose face is an eye (`drawEye`, Material's "visibility" icons,
+  crossed out while the text shows) and whose name is "Show password" or "Hide password"; heads
+  hide the text (HTML `type="password"`, React Native `secureTextEntry`) while its `isHidden` is
+  true, and pass its `atEnd` to the Field. The HTML and MUI heads add
+  `autoComplete="current-password"` (`htmlInput` can replace it, as with `new-password`) and turn
+  off spell checking and capitalization; React Native's TextInput gets the same hints.
 - **Previewing values:** an editor calls `preview(value, isBeingSet, p)`, if given, with each value
   that the user gives it, including values not confirmed yet; `isBeingSet` is true just before it
   calls `value.set`, as `setEditorValue` and `useEditorAction(p).set` do. With `preview`, an editor
@@ -490,6 +502,11 @@ accidental use of these props.
   Like any CSS variable,
   it is inherited, so setting it on a container, e.g. `<c.FlexCol style={{ '--h-label-width':
   '14em' }}>`, changes only the fields inside that container.
+- **Progress bars, images and links:** `m.ProgressBar` is a `<div>` (role `progressbar`) holding
+  the part `fill`, rather than a `<progress>`, whose look browsers style each their own way;
+  `m.Image` is an `<img>`, whose `object-fit` is `fit`; `m.Link` is an `<a href>`, so that the
+  browser's ways to open, copy and announce links work, with `target="_blank"` for `newTab`.
+  `htmlDiv`, `htmlImg` and `htmlAnchor` pass attributes to them.
 - **Apps must set** `* { box-sizing: border-box; }`.
 
 ## The React Native head
@@ -546,8 +563,16 @@ the repository root starts an emulator if needed and runs it there.
   backdrop that closes it when pressed; Android's back button closes it too. It measures its
   anchor when it opens and when the window changes size, and places itself with `placePopup`
   from the core, as the HTML head does.
-- **Head-specific props** start with `native`: `nativeTextInput`, `nativePressable`, `nativeView`
-  and `nativeText`.
+- **Progress bars, images and links:** `m.ProgressBar` is a View (role `progressbar`) holding a
+  View, the part `fill`. `m.Image` is an `Image` whose `resizeMode` comes from `fit` (`fill` is
+  `stretch`, `none` is `center`); React Native cannot know a picture's size before downloading it,
+  so give it a `width` and `height` in its `style`. `m.Link` is a Text (role `link`) that calls
+  `Linking.openURL(href)` unless an `onClick` handler calls `preventDefault()`. Touch clicks reach
+  the link's and its ancestors' handlers; activations without a touch (such as a screen reader's)
+  run only the link's `onClick`, as a Button's do. `newTab` does nothing. A password box's
+  TextInput has `secureTextEntry` while its text is hidden.
+- **Head-specific props** start with `native`: `nativeTextInput`, `nativePressable`, `nativeView`,
+  `nativeText` and `nativeImage`.
 - **Tests** run in jsdom with `react-native-web` standing in for React Native (see
   vitest.config.ts); it logs an error for text outside a `<Text>`, as React Native throws one.
   `npm run check-load` skips this head, since node cannot load React Native.
@@ -626,8 +651,9 @@ the repository root starts an emulator if needed and runs it there.
 `htmlMuiHead` is like `htmlHead`, with the widgets that MUI has replaced: the editors, `m.Field`,
 `m.Button`, `c.ButtonBar` (a `ButtonGroup`), `c.Popup` (a `Paper`), `c.Modal` (a `Dialog`), `m.Menu`
 (a `MenuList` of `MenuItem`s), `m.TabStrip` (MUI's `Tabs`), `c.GroupBox` (an outlined `Paper`
-fieldset) and `c.Expander` (an `Accordion`). The rest come from the HTML head: containers, `m.Span`,
-`m.Svg`, steppers, InfoTips, separators, SplitPane, Scroller, scroll bars, Draggable, and widgets
+fieldset), `c.Expander` (an `Accordion`), `m.ProgressBar` (a determinate `LinearProgress`, whose
+ARIA values are `value` and `max` rather than a percentage) and `m.Link` (MUI's `Link`). The rest
+come from the HTML head: containers, `m.Span`, `m.Svg`, `m.Image`, steppers, InfoTips, separators, SplitPane, Scroller, scroll bars, Draggable, and widgets
 that only arrange others through the registries, such as `c.Tabs`, `m.MenuButton` and `m.ContextMenu`.
 To keep the HTML head's replaced controls out of bundles, `htmlMuiHead` is built from
 `htmlStructureHead` (the HTML head's widgets that are not controls) and a few controls named one by
@@ -672,7 +698,8 @@ initUi({ heads: htmlMuiHead });
 - **Escape:** MUI's Dialog keeps Escape from reaching the document, where the HTML head's overlays
   listen, so the Modal passes Escape to `closeLastOverlay()` unless a widget used it.
 - **Head-specific props** start with `mui` (`muiInput`, `muiSlider`, `muiCheckbox`, `muiSwitch`,
-  `muiButton`, `muiDialog`, `muiTabs`) and go to the MUI component. The HTML head's props that
+  `muiButton`, `muiDialog`, `muiTabs`, `muiLinearProgress`, `muiLink`) and go to the MUI component.
+  A password box's button looks like an `IconButton`. The HTML head's props that
   name an element, such as `htmlInput`, work where the MUI component renders that element.
 - **Tests** set react-transition-group's `config.disabled`, since MUI's transitions leave timers
   running after their components unmount. The Modal unmounts its Dialog when it closes, so the
@@ -742,6 +769,15 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   drags by whole cells; GroupBox puts its title in its top border; Expander's header is a
   focusable `▸`/`▾`; `m.Separator` is a `─` row in a column and a `│` column in a row. `m.Svg`
   draws nothing yet. Escape cancels a drag only while the dragged widget has the focus.
+- **Passwords, progress bars, images and links:** a password box shows `•` for each character
+  (`TextInput`'s `secureTextEntry`), which Ctrl+Left and Ctrl+Right treat as one word and Ctrl+C
+  does not copy, and its reveal button's face is the text "Show" or "Hide", since `m.Svg` draws
+  nothing. `m.ProgressBar` is a row of the part `fill`: full blocks, then one of `▏▎▍▌▋▊▉` for the
+  eighths of a cell left. `m.Image` shows `[alt]`, cut off at the size of its box. `m.Link` is
+  underlined text that takes the focus, and is a hyperlink (OSC 8, through the host prop `href` and
+  `Cell.link`), which terminals that support it open on a click (Ctrl+click in some) while mouse
+  reporting is off (F12); the head itself cannot open URLs, since it may run on another machine, so
+  a click or Enter only runs `onClick`.
 - **Hosts without a terminal**, such as a web page: `onFrame` takes each frame as a `CellBuffer`
   (with the caret) instead of an output stream, `dispatchInput` takes keys and mouse events that
   the host decoded itself, and `onClipboard` takes copied text. Nothing then reads Node's
@@ -756,6 +792,23 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   DOM-based conformance kit cannot run against this head.
 - **Demo:** `npm run demo:tui` shows the HTML head's demo page (`DemoPage`) in the current terminal,
   after an introduction to the keys; `-- --inline` runs it below the prompt.
+
+## Progress bars, images and links
+
+| Props | Widgets (all in `m`) |
+|---|---|
+| `ProgressBarProps`: `value`, `max` (1 by default) | ProgressBar |
+| `ImageProps`: `src`, `alt`, `fit` (`ImageFit`: `contain`, `cover`, `fill` (the default) or `none`, as CSS `object-fit`) | Image |
+| `LinkProps`: `href`, `children`, `newTab` | Link |
+
+- **ProgressBar** is determinate, like HTML's `<progress>` with a `value`: its fill is `value / max`
+  of its width, with `value` clamped to [0, `max`]. Screen readers see a `progressbar` with
+  `aria-valuenow`, `-min` (0) and `-max` (`getProgress`); name it with `aria-label`.
+- **Image** shows a picture from a URL, named for screen readers by `alt`. Give it a size in its
+  `style`, which React Native needs; the terminal head shows `alt` instead.
+- **Link** opens `href` when clicked, unless an `onClick` handler calls `preventDefault()`, and in
+  a new tab with `newTab` where the head has tabs. Its content flows in a paragraph, as an
+  `m.Span`'s does.
 
 ## Popups, menus, dialogs and tabs
 

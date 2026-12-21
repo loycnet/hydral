@@ -1,10 +1,10 @@
 import { defaultColor, getColorParameters, type ColorDepth } from '../ansi/colors.js';
-import { moveTo } from '../ansi/sequences.js';
+import { moveTo, setHyperlink } from '../ansi/sequences.js';
 import { Attr, type Cell, type CellBuffer } from './buffer.js';
 
 // Turns a new frame into the escape sequences that change the terminal's screen from the previous
 // frame: only cells that changed are written, moving the cursor only where a run of unchanged cells
-// lies between them, and changing colors and attributes only where they change.
+// lies between them, and changing colors, attributes and hyperlinks (OSC 8) only where they change.
 
 const attrCodes: [Attr, string][] = [
     [Attr.Bold, '1'], [Attr.Faint, '2'], [Attr.Italic, '3'], [Attr.Underline, '4'], [Attr.Strike, '9'],
@@ -12,7 +12,7 @@ const attrCodes: [Attr, string][] = [
 ];
 
 /** Writes the cells of `next` that differ from `previous` (all of them without `previous`), with
- *  row 0 of the buffers at the screen's row `top`. Ends with the style reset. */
+ *  row 0 of the buffers at the screen's row `top`. Ends with the style reset and no hyperlink. */
 export function diffFrames(previous: CellBuffer | undefined, next: CellBuffer, depth: ColorDepth, top = 0): string {
     let out = '', cursorX = -1, cursorY = -1;
     let style: Cell | undefined;
@@ -26,6 +26,8 @@ export function diffFrames(previous: CellBuffer | undefined, next: CellBuffer, d
                 out += moveTo(top + y, x);
             if (!style || !isSameStyle(style, cell))
                 out += getStyleChange(style, cell, depth);
+            if ((style?.link ?? '') !== cell.link)
+                out += setHyperlink(cell.link);
             style = cell;
             out += cell.ch;
             // A wide character moves the cursor two cells
@@ -35,7 +37,7 @@ export function diffFrames(previous: CellBuffer | undefined, next: CellBuffer, d
                 cursorX = -1; // the cursor stays in the last column, waiting to wrap
         }
     }
-    return out && out + '\x1b[0m';
+    return out && out + (style?.link ? setHyperlink('') : '') + '\x1b[0m';
 }
 
 function isSameCell(a: Cell, b: Cell): boolean {
@@ -43,7 +45,7 @@ function isSameCell(a: Cell, b: Cell): boolean {
 }
 
 function isSameStyle(a: Cell, b: Cell): boolean {
-    return a.fg === b.fg && a.bg === b.bg && a.attrs === b.attrs && a.underline === b.underline;
+    return a.fg === b.fg && a.bg === b.bg && a.attrs === b.attrs && a.underline === b.underline && a.link === b.link;
 }
 
 /** Gets the SGR sequence that changes the style from `from` (or the reset state) to `to`. */

@@ -62,7 +62,7 @@ export const defaultSheet: StyleSheet = {
         // its height 0)
         '&:label-left > line > control': { flex: '1 1 0' },
         '& frame': { flexDirection: 'row', alignItems: 'center', flex: '1 1 0', minHeight: touchSize },
-        '& adornment': { color: muted, paddingLeft: 6, paddingRight: 6 },
+        '& adornment': { flexDirection: 'row', alignItems: 'center', color: muted, paddingLeft: 6, paddingRight: 6 },
         // With `labelPlacement="border"`, the label is above the frame (see the editors with a
         // bordered frame, below)
         '&:label-border outline': { flex: '1 1 0' },
@@ -142,6 +142,20 @@ export const defaultSheet: StyleSheet = {
         extends: [getRaisedStyle('pressed', [1, 16])], borderRadius: 6, fontSize: 16,
         '&:disabled': { opacity: 0.5 },
     },
+    // The button of a password box that shows and hides its text (see `usePasswordReveal`): its
+    // face alone, in the adornment's color, on a square touch target
+    'Button.reveal': {
+        minWidth: touchSize, padding: 0, borderColor: 'transparent', backgroundColor: 'transparent', color: 'inherit',
+        '&:pressed': { padding: 0, borderColor: 'transparent', boxShadow: 'none', opacity: 0.5 },
+    },
+
+    // A bar as wide as its container, whose part `fill` is as wide as the part of the task done
+    ProgressBar: {
+        width: '100%', flexShrink: 1, height: 10, overflow: 'hidden', border: `1px solid ${line}`, borderRadius: 5,
+        backgroundColor: field,
+        '& fill': { height: '100%', backgroundColor: accent },
+    },
+    Link: { color: accent, textDecorationLine: 'underline', '&:pressed': { opacity: 0.6 } },
 
     Popup: {
         backgroundColor: field, border: `1px solid ${line}`, borderRadius: 8, padding: 4, color: text, fontSize: 16,

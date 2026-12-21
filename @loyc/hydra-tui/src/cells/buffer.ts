@@ -28,6 +28,8 @@ export interface Cell {
     /** The arms of a box-drawing character in this cell (see boxDrawing.ts), so that lines drawn
      *  later can join it; 0 for anything else. */
     arms: number;
+    /** The URL of the hyperlink (OSC 8) that the cell is part of, or ''. */
+    link: string;
 }
 
 export interface Rect {
@@ -43,6 +45,7 @@ export interface TextStyle {
     bg?: number;
     attrs: number;
     underline?: number;
+    link?: string;
 }
 
 export class CellBuffer {
@@ -50,7 +53,8 @@ export class CellBuffer {
 
     constructor(readonly width: number, readonly height: number, background = defaultColor) {
         this.cells = Array.from({ length: width * height },
-                                () => ({ ch: ' ', fg: defaultColor, bg: background, attrs: 0, underline: defaultColor, arms: 0 }));
+                                () => ({ ch: ' ', fg: defaultColor, bg: background, attrs: 0, underline: defaultColor,
+                                         arms: 0, link: '' }));
     }
 
     get(x: number, y: number): Cell | undefined {
@@ -65,6 +69,7 @@ export class CellBuffer {
             cell.bg = bg;
             cell.attrs = 0;
             cell.arms = 0;
+            cell.link = '';
         });
     }
 
@@ -107,6 +112,7 @@ export class CellBuffer {
         cell.arms = joined;
         cell.fg = fg;
         cell.attrs = 0;
+        cell.link = '';
     }
 
     /** Draws a character whose shape splits the cell between the foreground and the background,
@@ -120,6 +126,7 @@ export class CellBuffer {
         cell.fg = fg;
         cell.attrs = 0;
         cell.arms = 0;
+        cell.link = '';
     }
 
     /** Adds attributes (such as an underline in a color) to the cells of a rectangle. */
@@ -161,15 +168,19 @@ export class CellBuffer {
         cell.attrs = style.attrs;
         cell.underline = style.underline ?? defaultColor;
         cell.arms = 0;
+        cell.link = style.link ?? '';
     }
 
     /** Before overwriting one half of a wide character, blanks the other half. */
     private breakWideCharacter(x: number, y: number): void {
         const cell = this.cells[y * this.width + x];
-        if (cell.ch === '' && x > 0)
-            this.cells[y * this.width + x - 1].ch = ' ';
-        else if (x + 1 < this.width && this.cells[y * this.width + x + 1].ch === '')
-            this.cells[y * this.width + x + 1].ch = ' ';
+        const other = cell.ch === '' && x > 0 ? this.cells[y * this.width + x - 1]
+            : x + 1 < this.width && this.cells[y * this.width + x + 1].ch === ''
+                ? this.cells[y * this.width + x + 1] : undefined;
+        if (other) {
+            other.ch = ' ';
+            other.link = '';
+        }
     }
 
     private forEachCell(rect: Rect, clip: Rect, action: (cell: Cell, x: number, y: number) => void): void {

@@ -55,6 +55,28 @@ describe('T63 cells', () => {
         expect(diffFrames(undefined, buffer, 'truecolor')).toContain('\x1b[59mb');
     });
 
+    test('text with a link is a hyperlink (OSC 8), ended before other text and at the end of the frame',
+        async () => {
+        const buffer = new CellBuffer(8, 1);
+        buffer.writeText(0, 0, 'go', { fg: defaultColor, attrs: 0, link: 'https://a.b/\x1b' }, all);
+        buffer.writeText(2, 0, ' x ', { fg: defaultColor, attrs: 0 }, all);
+        buffer.writeText(5, 0, 'up', { fg: defaultColor, attrs: 0, link: 'https://u.p' }, all);
+        const out = diffFrames(undefined, buffer, 'truecolor');
+        expect(out).toContain('\x1b]8;;https://a.b/\x1b\\go\x1b]8;;\x1b\\ x \x1b]8;;https://u.p\x1b\\up\x1b]8;;\x1b\\');
+        expect(await showInXterm(8, 1, out)).toEqual(['go x up']);
+        buffer.writeText(0, 0, 'go', { fg: defaultColor, attrs: 0 }, all);
+        expect(diffFrames(undefined, buffer, 'truecolor')).not.toContain('a.b');
+    });
+
+    test('Regression_2026_12_12: covering half a wide hyperlink removes the link from both halves', () => {
+        for (const column of [0, 1]) {
+            const buffer = new CellBuffer(2, 1);
+            buffer.writeText(0, 0, '日', { fg: defaultColor, attrs: 0, link: 'https://a.b' }, all);
+            buffer.fill({ x: column, y: 0, width: 1, height: 1 }, defaultColor, all);
+            expect(buffer.cells.map(cell => cell.link)).toEqual(['', '']);
+        }
+    });
+
     test('text widths: CJK and emoji take two cells, combining marks none', () => {
         expect(getTextWidth('abc')).toBe(3);
         expect(getTextWidth('日本')).toBe(4);

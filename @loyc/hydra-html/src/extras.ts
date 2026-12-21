@@ -14,6 +14,10 @@ export type HtmlDivProps = ComponentPropsWithRef<'div'>;
 export type HtmlSpanProps = ComponentPropsWithRef<'span'>;
 /** Props passed to an HTML heading element, including its ref. */
 export type HtmlHeadingProps = ComponentPropsWithRef<'h1'>;
+/** Props passed to an HTML link element, including its ref. */
+export type HtmlAnchorProps = ComponentPropsWithRef<'a'>;
+/** Props passed to an HTML image element, including its ref. */
+export type HtmlImgProps = ComponentPropsWithRef<'img'>;
 
 declare module '@loyc/hydra/css' {
     /** In the HTML head, style objects accept every CSS property that React knows. */
@@ -35,6 +39,9 @@ declare module '@loyc/hydra/react' {
     interface GridRowExtras { htmlDiv?: HtmlDivProps }
     interface SpanExtras { htmlSpan?: HtmlSpanProps }
     interface HeadingExtras { htmlHeading?: HtmlHeadingProps }
+    interface ProgressBarExtras { htmlDiv?: HtmlDivProps }
+    interface ImageExtras { htmlImg?: HtmlImgProps }
+    interface LinkExtras { htmlAnchor?: HtmlAnchorProps }
 }
 
 // ---- Popups, menus, dialogs and tabs ----

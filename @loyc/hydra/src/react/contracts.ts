@@ -191,6 +191,40 @@ export interface HeadingProps extends WidgetProps {
 /** A section heading's rank, from the most important (1) to the least important (6). */
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
+/** Props of `m.ProgressBar`: a bar that fills as a task progresses, like HTML's `<progress>` with a
+ *  `value`. Screen readers see a `progressbar` (see `getProgress`). */
+export interface ProgressBarProps extends WidgetProps {
+    /** How far the task has come, from 0 to `max`; values outside that range are clamped. */
+    value: number;
+    /** The `value` of a finished task (default: 1). */
+    max?: number;
+}
+
+/** Props of `m.Image`: a picture from a URL, like HTML's `<img>`. Give it a size in its `style`,
+ *  which React Native needs for a picture that it downloads. */
+export interface ImageProps extends WidgetProps {
+    src: string;
+    /** Text that stands for the picture: for screen readers, and in heads that cannot show
+     *  pictures. */
+    alt?: string;
+    /** How the picture fits the widget's box (see `ImageFit`); `'fill'` by default. */
+    fit?: ImageFit;
+}
+
+/** How a picture fits a box, as in CSS `object-fit`: `contain` shows it whole, as big as fits;
+ *  `cover` covers the box, cutting off what does not fit; `fill` stretches it to the box; `none`
+ *  keeps its size, centered. */
+export type ImageFit = 'contain' | 'cover' | 'fill' | 'none';
+
+/** Props of `m.Link`: content that opens a URL when clicked, like HTML's `<a href>`.
+ *  `preventDefault()` in an `onClick` handler stops it from opening the URL. */
+export interface LinkProps extends WidgetProps {
+    href: string;
+    children?: ReactNode;
+    /** Opens the URL in a new tab or window, in heads that have tabs (HTML's `target="_blank"`). */
+    newTab?: boolean;
+}
+
 /** Props of `c.Html`, the escape hatch to HTML: heads that render to the DOM (see `isHtmlHead`)
  *  render its `children`, which may hold HTML elements such as `<iframe>` or `<div style={{ float:
  *  'right' }}>`, and other heads render its `fallback`. */
@@ -233,6 +267,9 @@ export interface HeadingExtras {}
 export interface HtmlExtras {}
 export interface StepperExtras {}
 export interface StepperButtonsExtras {}
+export interface ProgressBarExtras {}
+export interface ImageExtras {}
+export interface LinkExtras {}
 
 export type TextBoxProps<T = string> = StringEditorProps<T> & TextBoxOwnProps & TextBoxExtras;
 
@@ -240,6 +277,10 @@ export type TextBoxProps<T = string> = StringEditorProps<T> & TextBoxOwnProps & 
 export interface TextBoxOwnProps {
     /** Text shown after the box, such as a unit (`'kg'`), in a part named `unit`. */
     unit?: string;
+    /** Hides the text as a password, showing a dot for each character. `true` also puts a button
+     *  after the adornments at the end that shows and hides the text (see `usePasswordReveal`);
+     *  `'alwaysHide'` keeps the text hidden. */
+    isPassword?: boolean | 'alwaysHide';
 }
 export type TextAreaProps<T = string> = StringEditorProps<T> & TextAreaExtras;
 export type NumberBoxProps<T extends number | undefined = number> = NumberEditorProps<T> & NumberBoxExtras;
@@ -261,6 +302,9 @@ export type FullSpanProps = SpanProps & SpanExtras;
 export type FullHeadingProps = HeadingProps & HeadingExtras;
 export type FullHtmlProps = HtmlProps & HtmlExtras;
 export type FullStepperButtonsProps = StepperButtonsProps & StepperButtonsExtras;
+export type FullProgressBarProps = ProgressBarProps & ProgressBarExtras;
+export type FullImageProps = ImageProps & ImageExtras;
+export type FullLinkProps = LinkProps & LinkExtras;
 
 /** Props of a Stepper besides those of every number editor. */
 export interface StepperOwnProps {

@@ -1,5 +1,6 @@
 import {
-    m, reactive, useField, useTextEditing, type TextAreaProps, type TextBoxProps, type TextEditing,
+    m, reactive, useField, usePasswordReveal, useTextEditing, type PasswordReveal, type TextAreaProps,
+    type TextBoxProps, type TextEditing,
 } from '@loyc/hydra/react';
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
 
@@ -7,20 +8,34 @@ import { getControlAttributes, getFieldFrameProps } from './Field.js';
 import { partClass } from './styling.js';
 
 /** A one-line text box for a holder of any type; non-strings need `parse` (and maybe `stringify`).
- *  Its `<input>` has the class `h-input`, and its `unit`, if any, follows in a part named `unit`. */
+ *  Its `<input>` has the class `h-input`, and its `unit`, if any, follows in a part named `unit`.
+ *  A password box (`isPassword`) has the type `password` while its text is hidden. */
 export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>) {
     const editing = useTextEditing(p);
     const field = useField(p, editing.error);
+    const reveal = usePasswordReveal(p);
     const input = p.htmlInput;
     return (
-        <m.Field {...getFieldFrameProps('TextBox', p, field)}>
-            <input type="text" {...input} {...getControlAttributes(p, field)} {...getTextEvents(editing, input)}
+        <m.Field {...getFieldFrameProps('TextBox', p, field)} atEnd={reveal.atEnd}>
+            <input {...getTextInputAttributes(p, reveal)} {...input} {...getControlAttributes(p, field)}
+                   {...getTextEvents(editing, input)}
                    className={partClass('input')} value={editing.text} placeholder={p.placeholder}
                    readOnly={field.readOnly} disabled={field.disabled} autoFocus={p.autoFocus}/>
             {renderUnit(p.unit)}
         </m.Field>
     );
 });
+
+/** Gets the attributes of a TextBox's `<input>` that depend on `isPassword`: the `type`, which is
+ *  `password` while `reveal` hides the text, and for a password, `autoComplete="current-password"`,
+ *  and no spell checking or capitalization of the text while it is shown. Give `htmlInput` an
+ *  `autoComplete` of `new-password` in a form that chooses a password. */
+export function getTextInputAttributes(p: Pick<TextBoxProps, 'isPassword'>, reveal: PasswordReveal) {
+    return p.isPassword
+        ? { type: reveal.isHidden ? 'password' : 'text', autoComplete: 'current-password', spellCheck: false,
+            autoCapitalize: 'off' }
+        : { type: 'text' };
+}
 
 /** Renders the text after a box, such as its unit, in a part named `unit`. */
 export function renderUnit(text: string | undefined) {

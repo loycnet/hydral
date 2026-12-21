@@ -12,6 +12,7 @@ import { Expander, GroupBox, Separator } from './GroupBox.js';
 import { InfoTip } from './InfoTip.js';
 import { ListBox } from './ListBox.js';
 import { ContextMenu, Menu, MenuButton } from './Menu.js';
+import { Image, Link, ProgressBar } from './Misc.js';
 import { Modal } from './Modal.js';
 import { CheckBoxGroup, ToggleButtons } from './MultiChoices.js';
 import { NumberBox, Slider, StepperButtons } from './NumberBox.js';
@@ -24,21 +25,21 @@ import { TextArea, TextBox } from './TextBox.js';
 
 /** The widgets of the HTML head that a head for a design system (such as `htmlMuiHead`) can
  *  borrow without bundling the HTML head's controls: layout (including grids), scrolling,
- *  dragging and SVG, and widgets made of other widgets (`Stepper`, `Tabs`, `MenuButton`,
+ *  dragging, SVG and images, and widgets made of other widgets (`Stepper`, `Tabs`, `MenuButton`,
  *  `ContextMenu`). */
 export const htmlStructureHead = {
     s: htmlSvg,
     e: { Stepper },
     c: { FlexRow, FlexCol, Div, Grid, GridRow, Tabs, TabPanels, SplitPane, Scroller, Html },
-    m: { Span, Heading, Svg, MenuButton, ContextMenu, Draggable, HScrollBar, VScrollBar },
+    m: { Span, Heading, Svg, Image, MenuButton, ContextMenu, Draggable, HScrollBar, VScrollBar },
     rendersHtml: true,
 } satisfies Head;
 
 /** The controls of the HTML head: the widgets that a head for a design system replaces with its
- *  own, such as editors, buttons, fields, overlays, menus and boxes. */
+ *  own, such as editors, buttons, fields, progress bars, links, overlays, menus and boxes. */
 export const htmlControlsHead = {
     e: { TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl, Select,
          ListBox, ComboBox, ToggleButtons, CheckBoxGroup },
     c: { Popup, Modal, ButtonBar, GroupBox, Expander },
-    m: { Button, Field, InfoTip, StepperButtons, Menu, TabStrip, Separator },
+    m: { Button, Field, InfoTip, StepperButtons, ProgressBar, Link, Menu, TabStrip, Separator },
 } satisfies Head;

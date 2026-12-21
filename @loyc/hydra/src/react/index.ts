@@ -14,6 +14,8 @@ export * from './dragging.js';
 export type * from './layoutContracts.js';
 export * from './repeating.js';
 export * from './stepper.js';
+export * from './password.js';
+export * from './progress.js';
 export * from './buttonColors.js';
 export * from './scrolling.js';
 export * from './splitting.js';

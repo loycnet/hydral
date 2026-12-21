@@ -179,6 +179,7 @@ function paintText(node: HostNode, buffer: CellBuffer, clip: Rect, background: n
                 fg: style.color ? blendOver(style.color, cellBg, background) : defaultColor,
                 attrs: style.attrs,
                 underline: style.underlineColor ? blendOver(style.underlineColor, cellBg, background) : defaultColor,
+                link: style.link,
             }, textClip);
         }
     });

@@ -6,8 +6,8 @@ import { installReactivityAdapter, type ReactivityAdapter } from './reactivity.j
 
 import type {
     CheckBoxProps, FullButtonBarProps, FullButtonProps, FullContextMenuProps, FullFieldFrameProps, FullFlexProps,
-    FullDivProps, FullHeadingProps, FullHtmlProps, FullInfoTipProps, FullMenuButtonProps, FullSpanProps, FullMenuProps,
-    FullModalProps, FullPopupProps,
+    FullDivProps, FullHeadingProps, FullHtmlProps, FullImageProps, FullInfoTipProps, FullLinkProps, FullMenuButtonProps,
+    FullSpanProps, FullMenuProps, FullModalProps, FullPopupProps, FullProgressBarProps,
     FullStepperButtonsProps, FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps, StepperProps,
     RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
     CheckBoxGroupProps, ComboBoxProps, ListBoxProps, MultiListBoxProps, ToggleButtonsProps,
@@ -95,6 +95,12 @@ export interface Misc {
     Svg(props: SvgProps): ReactNode;
     /** A stepper split diagonally into an increase and a decrease button (see `StepperDrawing`). */
     StepperButtons(props: FullStepperButtonsProps): ReactNode;
+    /** A bar that fills as a task progresses, like HTML's `<progress>` (see `ProgressBarProps`). */
+    ProgressBar(props: FullProgressBarProps): ReactNode;
+    /** A picture from a URL, like HTML's `<img>` (see `ImageProps`). */
+    Image(props: FullImageProps): ReactNode;
+    /** Content that opens a URL when clicked, like HTML's `<a href>` (see `LinkProps`). */
+    Link(props: FullLinkProps): ReactNode;
 
     Menu(props: FullMenuProps): ReactNode;
     MenuButton(props: FullMenuButtonProps): ReactNode;
@@ -125,6 +131,7 @@ export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div', 'Gr
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander', 'Html']);
 export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span', 'Heading', 'Svg', 'StepperButtons',
+                                         'ProgressBar', 'Image', 'Link',
                                          'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
                                          'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']);
 

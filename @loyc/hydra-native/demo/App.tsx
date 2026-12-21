@@ -22,7 +22,7 @@ const countries = ['Argentina', 'Australia', 'Austria', 'Belgium', 'Brazil', 'Ca
 export default function App() {
     const name = useHeldState('Tank 7'), volume = useHeldState(1.5), heated = useHeldState(false);
     const alarms = useHeldState(true), fluid = useHeldState('oil'), country = useHeldState('Canada');
-    const notes = useHeldState('');
+    const notes = useHeldState(''), accessCode = useHeldState('hunter2');
     const shape = useHeldState('box'), size = useHeldState('M'), days = useHeldState<string[]>(['Mon']);
     const alarmLevels = useHeldState<string[]>(['High']);
     const placement = useHeldState<LabelPlacement>('left'), readOnly = useHeldState(false);
@@ -44,6 +44,7 @@ export default function App() {
                 <LabelPlacementContext.Provider value={placement.get()}>
                 <ReadOnlyContext.Provider value={readOnly.get()}>
                 <e.TextBox label="Name" value={name}/>
+                <e.TextBox label="Access code" value={accessCode} isPassword/>
                 <e.NumberBox label="Volume" value={volume} unit={liters} step={0.1} min={0}/>
                 <e.Stepper label="Inlets" value={inlets} min={0} max={8}/>
                 <e.CheckBox label="Heated" value={heated}/>
@@ -72,7 +73,17 @@ export default function App() {
                 <TableSection/>
                 <m.Span style={{ fontSize: 18, fontWeight: 700 }}>Layout</m.Span>
                 <e.Slider label="Level" value={level} step={5} unit="%"/>
+                <m.ProgressBar value={level.get()} max={100} aria-label="Level gauge"/>
                 <LevelGauge level={level.get()} setLevel={value => level.set(value)}/>
+                <c.FlexRow>
+                    {/* React Native needs the size of a picture that it downloads */}
+                    <m.Image src="https://reactnative.dev/img/tiny_logo.png" alt="React Native's logo" fit="contain"
+                             style={{ width: 40, height: 40 }}/>
+                    <c.Div style={{ flexShrink: 1 }}>
+                        Pictures come from URLs, and <m.Link href="https://reactnative.dev/">links</m.Link> open
+                        them in the browser.
+                    </c.Div>
+                </c.FlexRow>
                 <c.FlexCol style={{ height: 240 }}>
                     <c.SplitPane left={{ size: 200, minSize: 80 }}>
                         <c.Scroller scrollBars="stumpy">

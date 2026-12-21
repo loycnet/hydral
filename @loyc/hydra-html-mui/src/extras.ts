@@ -2,6 +2,8 @@ import type { HtmlInputProps } from '@loyc/hydra-html';
 import type { ButtonProps } from '@mui/material/Button';
 import type { CheckboxProps } from '@mui/material/Checkbox';
 import type { DialogProps } from '@mui/material/Dialog';
+import type { LinearProgressProps } from '@mui/material/LinearProgress';
+import type { LinkProps } from '@mui/material/Link';
 import type { OutlinedInputProps } from '@mui/material/OutlinedInput';
 import type { SliderProps } from '@mui/material/Slider';
 import type { SwitchProps } from '@mui/material/Switch';
@@ -26,4 +28,6 @@ declare module '@loyc/hydra/react' {
     interface ButtonExtras { muiButton?: Partial<ButtonProps> }
     interface ModalExtras { muiDialog?: Partial<DialogProps> }
     interface TabStripExtras { muiTabs?: Partial<TabsProps> }
+    interface ProgressBarExtras { muiLinearProgress?: Partial<LinearProgressProps> }
+    interface LinkExtras { muiLink?: Partial<LinkProps> }
 }

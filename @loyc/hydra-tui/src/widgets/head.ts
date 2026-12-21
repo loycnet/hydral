@@ -4,17 +4,18 @@ import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js'
 import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Switch, ToggleButtons } from './CheckBox.js';
 import { Field } from './Field.js';
 import { layoutWidgets } from './layoutWidgets.js';
+import { Image, Link, ProgressBar } from './Misc.js';
 import { NumberBox, Slider, StepperButtons } from './NumberBox.js';
 import { overlayWidgets } from './overlayWidgets.js';
 import { InfoTip, Popup } from './Popup.js';
 import { TextArea, TextBox } from './TextBox.js';
 
-/** The basic widgets: containers, text, buttons and editors. */
+/** The basic widgets: containers, text, buttons, editors, progress bars, images and links. */
 const basicWidgets = {
     e: { TextBox, TextArea, NumberBox, Stepper, Slider, CheckBox, Switch, RadioGroup, SegmentedControl, ToggleButtons,
          CheckBoxGroup },
     c: { FlexRow, FlexCol, Div, Popup, Html },
-    m: { Button, Field, InfoTip, Span, Heading, StepperButtons },
+    m: { Button, Field, InfoTip, Span, Heading, StepperButtons, ProgressBar, Image, Link },
 } satisfies Head;
 
 /** The widgets of the terminal head, for `initUi({ heads: tuiHead })` from `@loyc/hydra/react`. */
