@@ -529,7 +529,11 @@ export class TuiSession implements NodeOwner, TuiApp {
             paintTree(layer, buffer, clip, this.background);
         }
         this.pointerMode.paint(buffer);
-        const caret = this.getCaret(height);
+        let caret = this.getCaret(height);
+        const pointer = this.pointerMode.isOn && this.pointerMode.getPaintCell(buffer);
+        // A block cursor would hide the pointer, by inverting its cell again
+        if (caret && pointer && pointer[0] === caret.x && pointer[1] === caret.y)
+            caret = undefined;
         if (this.output)
             this.writeFrame(this.output, buffer, caret);
         this.previous = buffer;
@@ -800,12 +804,15 @@ export class TuiSession implements NodeOwner, TuiApp {
             this.blur(this.focused);
     }
 
-    /** Sends a wheel event, with deltas in layout pixels, to the captor or else what is at a point. */
-    private sendWheel(px: number, py: number, deltaX: number, deltaY: number, mods: Modifiers): void {
-        const target = this.captor ?? this.hitTest(Math.floor(px / cellWidth), Math.floor(py / cellHeight));
+    /** Sends a wheel event, with deltas in layout pixels, to the captor or else `target` or what is at
+     *  a point, and returns whether something used it (prevented its default). */
+    private sendWheel(px: number, py: number, deltaX: number, deltaY: number, mods: Modifiers,
+                      target = this.captor ?? this.hitTest(Math.floor(px / cellWidth), Math.floor(py / cellHeight)))
+        : boolean {
         const event = makeEvent(target, { ...this.getPointerFields(px, py, 0, '', 0), ...mods, deltaX, deltaY,
                                           deltaMode: 0 });
         dispatchEvent(getPath(target), 'Wheel', event);
+        return event.defaultPrevented;
     }
 
     private startEmulatedHover(node: HostNode, kind: EmulatedHover): void {
@@ -877,6 +884,9 @@ export class TuiSession implements NodeOwner, TuiApp {
             get focused() {
                 return session.focused;
             },
+            get caret() {
+                return session.getCaret(session.rows);
+            },
             get columns() {
                 return session.columns;
             },
@@ -894,7 +904,7 @@ export class TuiSession implements NodeOwner, TuiApp {
                 type: 'mouse', action, button, x: Math.floor(x / cellWidth), y: Math.floor(y / cellHeight),
                 deltaX: 0, deltaY: 0, ...noModifiers, ...modifiers,
             }, { x, y }),
-            sendWheel: (x, y, dx, dy) => this.sendWheel(x, y, dx, dy, noModifiers),
+            sendWheel: (x, y, dx, dy, target) => this.sendWheel(x, y, dx, dy, noModifiers, this.captor ?? target),
             hover: node => node ? this.startEmulatedHover(node, 'pointer') : this.endEmulatedHover('pointer'),
             sendKey: input => this.handleKey(input, true),
             update: rerender => rerender ? this.render(this.element) : this.scheduleFrame(),

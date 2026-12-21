@@ -9,9 +9,10 @@ import { getPath, hasHandler } from './dispatch.js';
 import { cellHeight, cellWidth, type HostNode, type HostStyle } from './nodes.js';
 
 // Pointer mode (docs/design/tui-head.md, S6.4): a key (F8) lets the keyboard drive a simulated
-// mouse pointer, which reaches what Tab cannot. Arrows jump between stops (host nodes with the prop
-// `pointerTarget`, which widgets set with `pickEvents`); other keys click, drag and turn the wheel
-// at the pointer, through the session's mouse handling, with `pointerType` '' and `pointerId` -1.
+// mouse pointer, which reaches what Tab cannot. Arrows jump between stops (focusable host nodes and
+// those with the prop `pointerTarget`, which widgets set with `pickEvents`); other keys click, drag
+// and turn the wheel at the pointer, through the session's mouse handling, with `pointerType` ''
+// and `pointerId` -1.
 
 /** The keys of pointer mode (named as in `KeyBindings`, where ' ' also names the space bar) and its
  *  settings, for `TuiOptions.pointerMode`. Keys of pointer mode act in it even where the focused
@@ -52,9 +53,17 @@ export interface PointerControl {
     /** Moves the pointer, dragging if a button is held. */
     moveTo(x: number, y: number): void;
     moveBy(dx: number, dy: number): void;
-    /** Finds the nearest stop whose center is at least one cell away, from -45° to 45° around
-     *  `direction` (measuring to its center; of two as near, the smaller), and its center. */
-    findStop(direction: PointerDirection): { node: HostNode; x: number; y: number } | undefined;
+    /** Finds the nearest stop that lies wholly beyond the pointer in `direction` and has a part in
+     *  a cone from -45° to 45° around it, which starts as wide as the stop that the pointer is on
+     *  (else at the pointer): the distance to a stop's nearest point is measured along `direction`
+     *  from the pointer, and across it from that stop's sides. Stops in line with that stop (or the
+     *  pointer) come first; of two as near, the one nearer the pointer's column (or row) wins, then
+     *  the smaller.
+     *  `x` and `y` say where the pointer lands on it: its middle along `direction`, and across it,
+     *  in the pointer's column (or row) if that crosses the stop, else in the stop's center. A
+     *  stop out of view beyond the end of a Scroller that way counts, and then `scroller` is that
+     *  Scroller's viewport. */
+    findStop(direction: PointerDirection): { node: HostNode; x: number; y: number; scroller?: HostNode } | undefined;
     /** Presses a button (0 main, 2 right) at the pointer, if none is held; the drag's events get
      *  the `modifiers` until `release()`. */
     press(button?: number, modifiers?: Partial<Modifiers>): void;
@@ -70,6 +79,8 @@ export interface PointerControl {
 export interface PointerHost {
     readonly root: HostNode;
     readonly focused: HostNode | undefined;
+    /** Where the focused text field shows its caret, in cells, if it does. */
+    readonly caret: { readonly x: number; readonly y: number } | undefined;
     readonly columns: number;
     readonly rows: number;
     readonly isDark: boolean;
@@ -81,7 +92,9 @@ export interface PointerHost {
      *  pointing device. */
     sendMouse(action: 'down' | 'up' | 'move', button: number, x: number, y: number,
               modifiers: Partial<Modifiers>): void;
-    sendWheel(x: number, y: number, dx: number, dy: number): void;
+    /** Turns the wheel at a point, or over `target` there; returns whether something used it
+     *  (prevented its default). */
+    sendWheel(x: number, y: number, dx: number, dy: number, target?: HostNode): boolean;
     /** Hovers a node and its ancestors, as no pointing device would, or ends that hover. */
     hover(node: HostNode | undefined): void;
     /** Handles a key as if pointer mode were off. */
@@ -117,6 +130,8 @@ export class PointerMode implements PointerControl {
     private hovered: HostNode | undefined;
     private hoverCandidate: HostNode | undefined;
     private isHelpShown = false;
+    /** The stop out of view that an arrow scrolled to, until it is laid out and the pointer lands. */
+    private scrollingTo: { node: HostNode; direction: PointerDirection } | undefined;
     private isIndicatorShown = false;
     private blinkTimer: ReturnType<typeof setInterval> | undefined;
     private hoverTimer: ReturnType<typeof setTimeout> | undefined;
@@ -125,11 +140,15 @@ export class PointerMode implements PointerControl {
         this.options = { ...defaultOptions, ...options };
     }
 
-    /** Enters the mode, with the pointer at the center of the focused node, or of the screen. */
+    /** Enters the mode, with the pointer on the focused text field's caret, else at the center of
+     *  the focused node, or of the screen. */
     start(): void {
         if (!this.isOn) {
             this.isOn = this.isIndicatorShown = true;
-            [this.x, this.y] = getCenter(this.host.focused ?? this.host.root);
+            const caret = this.host.caret;
+            [this.x, this.y] = caret ? [(caret.x + 0.5) * cellWidth, (caret.y + 0.5) * cellHeight]
+                : getCenter(this.host.focused ?? this.host.root);
+            this.clampToScreen();
             this.blinkTimer = setInterval(() => {
                 this.isIndicatorShown = !this.isIndicatorShown;
                 this.host.update();
@@ -143,6 +162,7 @@ export class PointerMode implements PointerControl {
         if (this.isOn) {
             this.release();
             this.isOn = false;
+            this.scrollingTo = undefined;
             clearInterval(this.blinkTimer);
             clearTimeout(this.hoverTimer);
             this.hoverCandidate = undefined;
@@ -166,6 +186,7 @@ export class PointerMode implements PointerControl {
                 this.release();
             return isHolding;
         }
+        this.scrollingTo = undefined;
         if (this.isHelpShown) {
             this.isHelpShown = false;
             this.host.update(true);
@@ -216,8 +237,8 @@ export class PointerMode implements PointerControl {
     }
 
     moveTo(x: number, y: number): void {
-        this.x = Math.max(0, Math.min(this.host.columns * cellWidth - 1, x));
-        this.y = Math.max(0, Math.min(this.host.rows * cellHeight - 1, y));
+        [this.x, this.y] = [x, y];
+        this.clampToScreen();
         this.host.sendMouse('move', this.held?.button ?? -1, this.x, this.y, this.held?.modifiers ?? {});
         this.hoverLater();
         this.host.update();
@@ -228,19 +249,32 @@ export class PointerMode implements PointerControl {
     }
 
     findStop(direction: PointerDirection) {
-        const [dx, dy] = vectors[direction];
-        let best: { node: HostNode; x: number; y: number; distance: number; size: number } | undefined;
-        for (const node of this.collectStops()) {
-            const [x, y] = getCenter(node);
-            const along = (x - this.x) * dx + (y - this.y) * dy;
-            const across = Math.abs((x - this.x) * dy - (y - this.y) * dx);
-            if (along >= (dx ? cellWidth : cellHeight) && across <= along) {
-                const distance = Math.hypot(x - this.x, y - this.y), size = node.width * node.height;
-                if (!best || distance < best.distance || (distance === best.distance && size < best.size))
-                    best = { node, x, y, distance, size };
+        // Coordinates along the direction (`a`, which grows that way) and across it (`c`) of the
+        // pointer, of the stop that it is on (else of the pointer) and of each stop
+        const [dx, dy] = vectors[direction], sign = dx + dy, isVertical = dx === 0;
+        const getSpans = (area: Area) => isVertical
+            ? [getSpan(area.y, area.height, sign), getSpan(area.x, area.width, 1)]
+            : [getSpan(area.x, area.width, sign), getSpan(area.y, area.height, 1)];
+        const [pa, pc] = isVertical ? [this.y * sign, this.x] : [this.x * sign, this.y];
+        const stops = this.collectStops(), path = getPath(this.host.hitTest(...this.cell));
+        const source = path.find(node => stops.includes(node));
+        const [s0, s1] = source ? getSpans(source.getBoundingClientRect())[1] : [pc, pc];
+        let best: { node: HostNode; x: number; y: number; scroller?: HostNode; rank: number[] } | undefined;
+        for (const node of stops) {
+            const area = node.getBoundingClientRect(), [[a0, a1], [c0, c1]] = getSpans(area);
+            const near = a0 - pa, across = Math.max(c0 - s1, 0, s0 - c1);
+            const rank = [Math.sign(across), Math.hypot(near, across), Math.max(c0 - pc, 0, pc - c1),
+                          area.width * area.height];
+            if (near > 0 && across <= a1 - pa && (!best || isLess(rank, best.rank))) {
+                const points = this.getLandings(node, direction);
+                const landing = points.find(([lx, ly]) => this.isReachable(node, lx, ly));
+                const scroller = landing ? undefined : this.findScrollerBefore(node, ...points[0], dx, dy);
+                const [x, y] = landing ?? points[0];
+                if (landing || scroller)
+                    best = { node, x, y, scroller, rank };
             }
         }
-        return best && { node: best.node, x: best.x, y: best.y };
+        return best && { node: best.node, x: best.x, y: best.y, scroller: best.scroller };
     }
 
     press(button = 0, modifiers: Partial<Modifiers> = {}): void {
@@ -266,23 +300,28 @@ export class PointerMode implements PointerControl {
     }
 
     /** Keeps the pointer on screen and refreshes hover after scrolling, overlays or other layout
-     *  changes. */
+     *  changes, and lands on the stop that an arrow scrolled into view. */
     afterLayout(): void {
         if (this.isOn) {
+            const target = this.scrollingTo;
+            this.scrollingTo = undefined;
             if (this.x >= this.host.columns * cellWidth || this.y >= this.host.rows * cellHeight)
                 this.moveTo(this.x, this.y);
-            const hit = this.host.hitTest(Math.floor(this.x / cellWidth), Math.floor(this.y / cellHeight));
-            if (hit !== this.hovered && hit !== this.hoverCandidate)
-                this.hoverLater();
+            const landing = target && this.getLandings(target.node, target.direction)
+                .find(([x, y]) => this.isReachable(target.node, x, y));
+            if (landing)
+                this.moveTo(...landing);
+            else {
+                const hit = this.host.hitTest(...this.cell);
+                if (hit !== this.hovered && hit !== this.hoverCandidate)
+                    this.hoverLater();
+            }
         }
     }
 
     /** Draws the pointer, in reverse video, and the blinking indicator at the top right. */
     paint(buffer: CellBuffer): void {
         if (this.isOn) {
-            const cell = buffer.get(Math.floor(this.x / cellWidth), Math.floor(this.y / cellHeight));
-            if (cell)
-                cell.attrs ^= Attr.Inverse;
             if (this.isIndicatorShown) {
                 const { leave, help } = this.options;
                 const text = [leave.at(-1), help[0]].filter(Boolean).map(getKeyLabel).join('/');
@@ -290,6 +329,9 @@ export class PointerMode implements PointerControl {
                 buffer.writeText(buffer.width - text.length, 0, text, { fg: defaultColor, attrs: Attr.Inverse },
                                  screen);
             }
+            const cell = buffer.get(...this.getPaintCell(buffer));
+            if (cell)
+                cell.attrs ^= Attr.Inverse;
         }
     }
 
@@ -321,37 +363,113 @@ export class PointerMode implements PointerControl {
         );
     }
 
-    /** Lists the stops that the pointer can reach: those whose centers are on the screen and not
-     *  covered. A span's area is its paragraph's (`getBoundingClientRect`), so a span inside a
-     *  paragraph is a stop only if its paragraph's center is on it. */
+    /** The cell that the pointer is on. */
+    get cell(): [number, number] {
+        return [Math.floor(this.x / cellWidth), Math.floor(this.y / cellHeight)];
+    }
+
+    /** Gets the cell that displays the pointer: a wide character's left half when it is on the
+     *  right half, which the terminal does not draw separately. */
+    getPaintCell(buffer: CellBuffer): [number, number] {
+        const [x, y] = this.cell;
+        return [buffer.get(x, y)?.ch === '' ? x - 1 : x, y];
+    }
+
+    /** Lists the stops: focusable nodes (`tabIndex` -1 too, for the items of a radio group, tab
+     *  strip or menu) and those with `pointerTarget`, except those with `pointerTarget={false}` and
+     *  focusable nodes inside them. Of a stop and a stop inside it with about the same area (an
+     *  editor's frame and its text box), only the outer one counts. */
     private collectStops(): HostNode[] {
-        const stops: HostNode[] = [], host = this.host;
-        const { columns, rows } = host;
-        collect(host.root);
+        const stops: HostNode[] = [];
+        collect(this.host.root, undefined, true);
         return stops;
 
-        function collect(node: HostNode) {
+        function collect(node: HostNode, outer: HostNode | undefined, canFocus: boolean) {
             for (const child of node.children) {
                 if (child.type === 'raw' || child.hidden || child.style.display === 'none')
                     continue;
-                if (child.props.pointerTarget) {
-                    const [x, y] = getCenter(child), cx = Math.floor(x / cellWidth), cy = Math.floor(y / cellHeight);
-                    if (cx >= 0 && cy >= 0 && cx < columns && cy < rows && child.contains(host.hitTest(cx, cy)))
-                        stops.push(child);
-                }
-                collect(child);
+                const target = child.props.pointerTarget, isFocusable = canFocus && target !== false
+                    && child.props.tabIndex !== undefined && !child.props['aria-disabled'];
+                const isStop = (target || isFocusable) && !(outer && isAboutTheSameArea(outer, child));
+                if (isStop)
+                    stops.push(child);
+                collect(child, isStop ? child : outer, canFocus && target !== false);
             }
         }
     }
 
-    /** Moves the pointer to the nearest stop that way, or else scrolls one row or column that way. */
+    /** Whether the pointer at a point would be on a node: on the screen, and not covered, also not
+     *  by a layer inside the node (a modal inside a Scroller). A span's area is its paragraph's
+     *  (`getBoundingClientRect`), so a span inside a paragraph is reachable only where its
+     *  paragraph's center is. */
+    private isReachable(node: HostNode, x: number, y: number): boolean {
+        const cx = Math.floor(x / cellWidth), cy = Math.floor(y / cellHeight);
+        if (cx < 0 || cy < 0 || cx >= this.host.columns || cy >= this.host.rows)
+            return false;
+        let hit: HostNode | undefined = this.host.hitTest(cx, cy);
+        while (hit && hit !== node && !hit.props.layer)
+            hit = hit.parent;
+        return hit === node;
+    }
+
+    /** Finds the innermost Scroller around a node that ends, in direction (dx, dy), before a point on
+     *  the node, which is out of view only because of that, and returns its viewport (the node with
+     *  `scrollTop` or `scrollLeft`), if the viewport's last row or column that way is reachable
+     *  there (not covered by a modal, say). */
+    private findScrollerBefore(node: HostNode, x: number, y: number, dx: number, dy: number): HostNode | undefined {
+        const cx = Math.floor(x / cellWidth), cy = Math.floor(y / cellHeight);
+        for (let parent = node.parent; parent; parent = parent.parent) {
+            if (isScroller(parent)) {
+                const box = parent.getContentBox();
+                const [along, start, size, across, crossStart, crossSize] = dx
+                    ? [cx * dx, box.x, box.width, cy, box.y, box.height]
+                    : [cy * dy, box.y, box.height, cx, box.x, box.width];
+                const end = Math.max(start * Math.sign(dx + dy), (start + size - 1) * Math.sign(dx + dy));
+                if (along > end && across >= crossStart && across < crossStart + crossSize) {
+                    const edge = end * Math.sign(dx + dy) + 0.5, cross = across + 0.5;
+                    return this.isReachable(parent, ...(dx ? [edge * cellWidth, cross * cellHeight] as const
+                        : [cross * cellWidth, edge * cellHeight] as const)) ? parent : undefined;
+                }
+            }
+        }
+        return undefined;
+    }
+
+    private clampToScreen(): void {
+        this.x = Math.max(0, Math.min(this.host.columns * cellWidth - 1, this.x));
+        this.y = Math.max(0, Math.min(this.host.rows * cellHeight - 1, this.y));
+    }
+
+    /** Moves the pointer to the nearest stop that way, after scrolling it into view if it is out of
+     *  view (`afterLayout` moves the pointer then), or else scrolls the Scroller under the pointer
+     *  one row or column that way. */
     private jump(direction: PointerDirection): void {
-        const stop = this.findStop(direction);
-        const [dx, dy] = vectors[direction];
-        if (stop)
+        const stop = this.findStop(direction), [dx, dy] = vectors[direction];
+        if (stop?.scroller) {
+            // By as many rows or columns as the landing point lies beyond the Scroller's end
+            const box = stop.scroller.getContentBox();
+            const cells = dx ? Math.floor(stop.x / cellWidth) - (dx > 0 ? box.x + box.width - 1 : box.x)
+                : Math.floor(stop.y / cellHeight) - (dy > 0 ? box.y + box.height - 1 : box.y);
+            if (this.host.sendWheel(this.x, this.y, dx && cells * cellWidth, dy && cells * cellHeight, stop.scroller))
+                this.scrollingTo = { node: stop.node, direction };
+        } else if (stop)
             this.moveTo(stop.x, stop.y);
-        else
-            this.wheel(dx * cellWidth, dy * cellHeight);
+        else {
+            const scroller = getPath(this.host.hitTest(...this.cell)).find(isScroller);
+            if (scroller)
+                this.host.sendWheel(this.x, this.y, dx * cellWidth, dy * cellHeight, scroller);
+            this.hoverLater();
+        }
+    }
+
+    /** Lists where the pointer may land on a stop that it jumps to in `direction`, best first: its
+     *  middle along `direction`, across it in the pointer's column (or row) if that crosses the
+     *  stop, and its center. */
+    private getLandings(node: HostNode, direction: PointerDirection): [number, number][] {
+        const area = node.getBoundingClientRect(), [x, y] = getCenter(node);
+        if (vectors[direction][0] === 0)
+            return this.x >= area.x && this.x < area.x + area.width ? [[this.x, y], [x, y]] : [[x, y]];
+        return this.y >= area.y && this.y < area.y + area.height ? [[x, this.y], [x, y]] : [[x, y]];
     }
 
     /** Ends hover if the pointer moved off the node that hovers, and hovers the node under it once it
@@ -360,7 +478,7 @@ export class PointerMode implements PointerControl {
     private hoverLater(): void {
         clearTimeout(this.hoverTimer);
         this.hoverCandidate = undefined;
-        const hit = this.host.hitTest(Math.floor(this.x / cellWidth), Math.floor(this.y / cellHeight));
+        const hit = this.host.hitTest(...this.cell);
         if (this.held || hit === this.hovered)
             return;
         if (this.hovered)
@@ -383,6 +501,31 @@ export function getCenter(node: HostNode | undefined): [number, number] {
     const area = node.getBoundingClientRect();
     return [area.x + area.width / 2, area.y + area.height / 2];
 }
+
+function isScroller(node: HostNode): boolean {
+    return node.props.scrollTop !== undefined || node.props.scrollLeft !== undefined;
+}
+
+/** Compares lists of numbers in lexicographic order. */
+function isLess(a: number[], b: number[]): boolean {
+    const i = a.findIndex((n, i) => n !== b[i]);
+    return i >= 0 && a[i] < b[i];
+}
+
+/** Gets where a span from `start` of `size` lies on an axis that grows with `sign` (1 or -1). */
+function getSpan(start: number, size: number, sign: number): [number, number] {
+    return sign > 0 ? [start, start + size] : [-start - size, -start];
+}
+
+/** Whether a stop inside another has about the same area: within a cell of it on every side. */
+function isAboutTheSameArea(outer: HostNode, inner: HostNode): boolean {
+    const a = outer.getBoundingClientRect(), b = inner.getBoundingClientRect();
+    return Math.abs(b.x - a.x) <= cellWidth && Math.abs(a.right - b.right) <= cellWidth
+        && Math.abs(b.y - a.y) <= cellHeight && Math.abs(a.bottom - b.bottom) <= cellHeight;
+}
+
+/** An area in layout pixels, as `getBoundingClientRect` gives it. */
+type Area = ReturnType<HostNode['getBoundingClientRect']>;
 
 const keyLabels: Record<string, string> = { Escape: 'Esc', ' ': 'Space', ContextMenu: 'Menu' };
 

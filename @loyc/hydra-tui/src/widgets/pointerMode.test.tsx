@@ -1,9 +1,12 @@
 // @vitest-environment node
 import { holdValue } from '@loyc/hydra';
+import type { ReactNode } from 'react';
 import { c, e, initUi, m } from '@loyc/hydra/react';
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 
+import { Attr } from '../cells/buffer.js';
 import type { PointerControl } from '../host/pointerMode.js';
+import type { TuiFrame } from '../host/session.js';
 import { renderForTest as renderTerminal, type TestTerminal } from '../host/testing.js';
 import { tuiHead } from './head.js';
 
@@ -17,12 +20,12 @@ afterEach(() => {
 });
 
 describe('T103 pointer mode with widgets', () => {
-    test('a widget is a stop if the app gave it pointer handlers or pointerTarget, or if keys cannot do what '
-         + 'the pointer does with it; Hydra\'s own handlers do not count, and pointerTarget={false} removes it',
-         async () => {
+    test('a widget is a stop if it takes the focus, if the app gave it pointer handlers or pointerTarget, or if '
+         + 'keys cannot do what the pointer does with it; pointerTarget={false} removes it', async () => {
         let control: PointerControl | undefined;
         const t = await renderForTest(
             <c.FlexRow gap={10}>
+                <m.Span>|</m.Span>
                 <m.Button>B</m.Button>
                 <c.Div onClick={() => {}}>C</c.Div>
                 <c.Div pointerTarget>T</c.Div>
@@ -43,12 +46,13 @@ describe('T103 pointer mode with widgets', () => {
             names.push(t.lines()[0].slice(stop.node.x, stop.node.x + stop.node.width).trim());
             control!.moveTo(stop.x, stop.y);
         }
-        expect(names).toEqual(['C', 'T', 'S', 'D', 'C2']);
+        expect(names).toEqual(['B', 'C', 'T', 'S', 'D', 'K', 'C2']);
     });
 
     test('editors pass pointerTarget to their Field', async () => {
         let control: PointerControl | undefined;
         const t = await renderForTest(<c.FlexCol>
+            <m.Span>Top</m.Span>
             <e.TextBox label="No" value={holdValue('')} onClick={() => {}} pointerTarget={false}/>
             <e.TextBox label="Yes" value={holdValue('')} pointerTarget/>
         </c.FlexCol>, { pointerMode: { onKey: (_, pointer) => {
@@ -61,6 +65,85 @@ describe('T103 pointer mode with widgets', () => {
         expect(t.lines()[stop!.node.y]).toMatch(/^Yes/);
         control!.moveTo(stop!.x, stop!.y);
         expect(control!.findStop('down')).toBeUndefined();
+    });
+
+    test('down from a text field visits each field of a form in order, up comes back, and right along a '
+         + 'ButtonBar visits each button', async () => {
+        const t = await renderForTest(<c.FlexCol gap={10}>
+            <e.TextBox label="Name" value={holdValue('Tank 7')} autoFocus/>
+            <e.TextBox label="Access code" value={holdValue('hunter2')} isPassword/>
+            <e.NumberBox label="Volume" value={holdValue(1.5)}
+                         atEnd={<e.Select label="Unit" labelPlacement="none" value={holdValue('L')}
+                                          options={['L', 'm³']}/>}/>
+            <e.Stepper label="Inlets" value={holdValue(2)}/>
+            <e.CheckBox label="Heated" labelAfter value={holdValue(false)}/>
+            <e.Switch label="Alarms" value={holdValue(true)}/>
+            <e.Select label="Fluid" value={holdValue('water')} options={['water', 'oil']}/>
+            <c.ButtonBar><m.Button>Save</m.Button><m.Button>Revert</m.Button><m.Button>Help</m.Button></c.ButtonBar>
+        </c.FlexCol>, { columns: 60, rows: 20 });
+        // Names what the pointer is on: the label of a field's row, or the button in the ButtonBar
+        const visit = async (key: string, count: number) => {
+            const seen: string[] = [];
+            for (let i = 0; i < count; i++) {
+                await t.press(key);
+                const [x, y] = t.pointerCell(), line = t.lines()[y];
+                const end = line.indexOf('│', x);
+                seen.push(line.includes('│')
+                    ? line.slice(line.lastIndexOf('│', x) + 1, end < 0 ? undefined : end).trim()
+                    : line.match(/\w+( \w+)*/)![0]);
+            }
+            return seen;
+        };
+        await t.press('F8');
+        expect(t.pointerCell()).toEqual([t.lines()[0].indexOf('Tank 7') + 6, 0]); // on the caret
+        const down = ['Access code', 'Volume', 'Inlets', 'Heated', 'Alarms', 'Fluid', 'Help'];
+        expect(await visit('ArrowDown', 7)).toEqual(down);
+        expect(await visit('ArrowUp', 7))
+            .toEqual(['Fluid', 'Alarms', 'Heated', 'Inlets', 'Volume', 'Access code', 'Name']);
+        expect(await visit('ArrowDown', 7)).toEqual(down);
+        expect(await visit('ArrowLeft', 2)).toEqual(['Revert', 'Save']);
+        expect(await visit('ArrowRight', 2)).toEqual(['Revert', 'Help']);
+    });
+
+    test('an arrow scrolls a stop out of view into view and lands on it', async () => {
+        const t = await renderForTest(
+            <c.Scroller style={{ height: 80 }}>
+                {Array.from({ length: 6 }, (_, i) =>
+                    <m.Button key={i} style={{ marginBottom: 40 }}>{`Button ${i + 1}`}</m.Button>)}
+            </c.Scroller>,
+            { columns: 20, rows: 4 });
+        const seen: string[] = [];
+        await t.press('F8');
+        for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp']) {
+            await t.press(key);
+            seen.push(t.lines()[t.pointerCell()[1]].match(/Button \d/)![0]);
+        }
+        expect(seen).toEqual(['Button 2', 'Button 3', 'Button 4', 'Button 3', 'Button 2']);
+    });
+
+    test('Regression_2026_12_pointer_mode_keeps_a_scroll_landing_when_the_arrow_release_arrives_together',
+         async () => {
+        const t = await renderForTest(
+            <c.Scroller style={{ height: 80 }}>
+                <m.Button autoFocus>First</m.Button>
+                <m.Button style={{ marginTop: 120 }}>Second</m.Button>
+                <m.Span style={{ height: 80 }}>End</m.Span>
+            </c.Scroller>, { columns: 20, rows: 4 });
+        await t.press('F8');
+        await t.type('\x1b[B\x1b[1;1:3B');
+        expect(t.lines()[t.pointerCell()[1]]).toContain('Second');
+    });
+
+    test('Regression_2026_12_pointer_mode_arrow_scrolls_the_Scroller_not_what_is_under_the_pointer', async () => {
+        const value = holdValue(5);
+        const t = await renderForTest(
+            <c.Scroller style={{ height: 60 }}>
+                <e.NumberBox label="Count" value={value} autoFocus/>
+                {Array.from({ length: 5 }, (_, i) => <m.Span key={i}>{`line ${i + 1}`}</m.Span>)}
+            </c.Scroller>,
+            { columns: 30, rows: 3 });
+        await t.press('F8', 'ArrowDown');
+        expect([value.get(), t.lines()[0]]).toEqual([5, expect.stringMatching(/^line 1/)]);
     });
 
     test('an arrow with no stop that way scrolls the Scroller under the pointer by one row', async () => {
@@ -113,9 +196,19 @@ describe('T103 pointer mode with widgets', () => {
     });
 });
 
-/** Renders in a test terminal, which exits after the test. */
-async function renderForTest(...args: Parameters<typeof renderTerminal>): Promise<TestTerminal> {
-    const terminal = await renderTerminal(...args);
+/** Renders in a test terminal, which exits after the test, and can find the cell that shows
+ *  pointer mode's pointer (in reverse video, as "Esc/F1" at the top right is). */
+async function renderForTest(element: ReactNode, options: Parameters<typeof renderTerminal>[1] = {}) {
+    let frame: TuiFrame | undefined;
+    const terminal = await renderTerminal(element, { ...options, onFrame: f => frame = f });
     terminals.push(terminal);
-    return terminal;
+    return Object.assign(terminal, {
+        pointerCell(): [number, number] {
+            terminal.lines();
+            const { buffer } = frame!;
+            const index = buffer.cells.findIndex((cell, i) =>
+                cell.attrs & Attr.Inverse && (i >= buffer.width || i < buffer.width - 'Esc/F1'.length));
+            return [index % buffer.width, Math.floor(index / buffer.width)];
+        },
+    });
 }

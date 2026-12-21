@@ -436,17 +436,28 @@ pointer. It reaches what Tab cannot: a table row with `onClick`, a shape in an `
 handler that the app put on a parent element, or a spot where the position clicked matters (the
 up or down half of a stepper). Everything else is meant to be guessable, or shown by F1.
 
-- **The pointer** is a cell drawn in reverse video. It starts at the center of the focused
-  element, or at the center of the screen if nothing has the focus. While the mode is on, "Esc/F1"
+- **The pointer** is a cell drawn in reverse video (on top of "Esc/F1", and over a wide character's
+  left half when it is on the right half; while it is on the caret, the terminal's cursor hides,
+  since a block cursor would invert the cell back). It starts on the caret of the focused text
+  field, else at the center of the focused element, or at the center of the screen if nothing has
+  the focus. While the mode is on, "Esc/F1"
   blinks at the top right of the screen (blinked by a timer, since not every terminal has SGR
   blink); F1 opens an overlay that says what pointer mode is ("F8 took you to pointer mode, which
   simulates a mouse with the keyboard") and lists its keys, including "Esc: leave pointer mode".
-- **Arrows** jump to the nearest *stop* (below) whose center lies in a 90° cone in the arrow's
-  direction (from -45° to 45° inclusive around it) and at least one cell from the pointer,
-  measuring distance in layout pixels from the pointer to the stop's center; of two stops at the
-  same distance, the smaller wins. The pointer lands on the stop's center, in exact pixels. If the
-  cone holds no stop, the Scroller under the pointer scrolls one row that way, so that stops
-  outside its viewport come into reach.
+- **Arrows** jump to the nearest *stop* (below) that lies wholly beyond the pointer in the arrow's
+  direction and has a part in a 90° cone that way (from -45° to 45° inclusive around it). The cone
+  starts as wide as the stop that the pointer is on (at the pointer if it is on none): distance to
+  a stop's nearest point is measured in layout pixels along the arrow's direction from the pointer,
+  and across it from the sides of the pointer's stop. Stops in line with the pointer's stop
+  (overlapping it across the direction, as the fields of a column or the buttons of a row do) win
+  over those off to the side; of two as near, the one nearer the pointer's column (or row) wins,
+  then the smaller. The pointer lands in the middle of the stop along the arrow's direction, in
+  exact pixels; across it, it keeps its column (or row) if that crosses the stop, so that it goes
+  straight down a column of fields, and else goes to the stop's center. A stop out of view beyond
+  the end of a Scroller counts too (unless something such as a modal covers that end): the
+  Scroller scrolls it into view and the pointer lands on it. If the cone holds no stop, the
+  Scroller under the pointer (not the widget under it, such as a NumberBox that the wheel would
+  change) scrolls one row that way.
 - **Shift+arrows** move the pointer one cell.
 - **Hover:** once the pointer rests, the elements under it get hover events (`onPointerOver`,
   `onPointerEnter`...): after 1 s on a stop that takes clicks, after 0.3 s on a stop that only
@@ -469,13 +480,18 @@ up or down half of a stepper). Everything else is meant to be guessable, or show
   leaves the mode and then goes to the focused widget. Tab still moves the focus. Esc (when not
   dragging) or F8 leaves the mode.
 
-**Stops** are the elements that arrows jump to: a widget's root is one if the app gave the widget
-pointer handlers (click, context menu, pointer down, up or move, or hover), or if the widget says
-that its own pointer behavior has no keyboard equivalent. Handlers that Hydra adds only for `:hover`
-styles do not count, and neither does pointer behavior that keys already cover (a TextBox's caret
-clicks, a SplitPane's drag, a scroll bar's arrows). Each widget asks a helper of the head and sets
-the host prop `pointerTarget` on its `Box` or `Text`. The core's `WidgetProps.pointerTarget?:
-boolean` overrides the rule (true adds a stop, false removes one); other heads ignore it.
+**Stops** are the elements that arrows jump to: every focusable element (`tabIndex` -1 too, so
+that the options of a radio group or a segmented control, the tabs of a tab strip and the items of
+a menu are stops, though Tab reaches only one of each), and a widget's root if the app gave the
+widget pointer handlers (click, context menu, pointer down, up or move, or hover), or if the widget
+says that its own pointer behavior has no keyboard equivalent. Handlers that Hydra adds only for
+`:hover` styles do not count, and neither does pointer behavior that keys already cover (a
+TextBox's caret clicks, a SplitPane's drag, a scroll bar's arrows). Each widget asks a helper of
+the head and sets the host prop `pointerTarget` on its `Box` or `Text`. Of a stop and a stop inside
+it with about the same area (within a cell on each side, as an editor's frame and its text box),
+only the outer one counts. The core's `WidgetProps.pointerTarget?: boolean` overrides the rule
+(true adds a stop; false removes one, with the focusable elements inside it); other heads ignore
+it.
 
 **Settings** go in `TuiOptions.pointerMode`; the variants that the user wanted easy to choose are
 "only Enter clicks; printable keys go to the focused widget" (`click: ['Enter']`), "Space and
@@ -500,7 +516,8 @@ renderTui(<App/>, {
 
 `PointerControl` is what the built-in keys use too, so that an app can remap or add keys without
 replacing the head: `x` and `y`, `moveTo(x, y)` and `moveBy(dx, dy)` (layout pixels),
-`findStop(direction)` (the stop and its center), `press(button, modifiers?)`, `release()`,
+`findStop(direction)` (the stop, where the pointer lands on it, and the Scroller that hides it, if
+any), `press(button, modifiers?)`, `release()`,
 `wheel(dx, dy)` (layout pixels) and `exit()`.
 
 As built (host/pointerMode.tsx): the help overlay closes at any key; every event of pointer mode
@@ -708,3 +725,27 @@ On the settings' shape (proposed as `keys: { pointerMode, click, wheelUp... }` p
 
 So S6.4: one key enters the mode, arrows jump between stops, keys bound to the mode act in it and
 other keys go to the focused widget, and everything is set in `TuiOptions.pointerMode`.
+
+After trying it in the demo (2026-12-21), with stops limited to elements that take clicks but not
+the focus and arrows measuring to stops' centers:
+
+> As for pointer mode, it acts very weird. Sometimes down arrow goes to the next control down,
+> sometimes it goes to empty space instead, sometimes it jumps over numerous focusable widgets,
+> sometimes the little square indicating current position becomes invisible; I don't know where to
+> begin. I realize the biggest problem is that I was wrong before to suggest it should only stop on
+> clickable-but-not-focusable things, because it feels too weird that way. Example: if Name has
+> focus (Tank 7) F8 puts the pointer on middle of textbox (So far so good, although I think a
+> better starting point would be the cursor's location). I press down once and it goes straight
+> down to the dropdown button of "Inspected". I press up and it goes to "Show" (on Access code)...
+> let's add focusables to the set it can jump to and see how much that improves the UX.
+
+So focusable elements became stops and the pointer starts on the caret. The causes found, and what
+replaced them (S6.4 as it stands): Down "went to empty space" because, with no stop in the cone,
+the page scrolled under a pointer that stayed put (and the wheel went to whatever was under it); a
+cone measured to centers from the pointer is narrow (two columns per row), so a wide field whose
+center was off to the side, or a narrow checkbox beside the pointer's column, fell outside it and
+the arrow jumped over them. Hence: distance to a stop's nearest point, the cone from the edge of
+the pointer's stop, stops in line first, landing in the pointer's column, and scrolling a stop into
+view. The pointer could vanish on the right half of a wide character (which terminals do not
+draw), under "Esc/F1", and under a block cursor; the demo's text has no wide characters, so which
+of these the user saw is not known.

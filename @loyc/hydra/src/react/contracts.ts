@@ -31,8 +31,8 @@ export interface WidgetProps extends WidgetEvents, WidgetAccessibilityProps {
     style?: StyleProperties;
     id?: string;
     /** Whether the terminal head's pointer mode, where the keyboard drives a pointer, stops at the
-     *  widget: by default it does if the widget has pointer handlers (`onClick`, `onPointerEnter`...)
-     *  or pointer behavior that keys cannot do. Other heads ignore it. */
+     *  widget: by default it does if the widget can take the focus, has pointer handlers (`onClick`,
+     *  `onPointerEnter`...) or has pointer behavior that keys cannot do. Other heads ignore it. */
     pointerTarget?: boolean;
 }
 

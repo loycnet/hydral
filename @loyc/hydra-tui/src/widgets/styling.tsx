@@ -131,14 +131,15 @@ export function usePressed() {
  *  `pickWidgetEvents`), and the host prop `pointerTarget`, which makes the widget's root a stop of
  *  pointer mode (docs/design/tui-head.md, S6.4) if the app gave the widget pointer handlers (other
  *  than the wheel's), or if `isPointerOnly` says that the widget's own pointer behavior has no
- *  keyboard equivalent; `p.pointerTarget` overrides that. Handlers in `except` still count when
- *  deciding whether the widget is a stop. */
+ *  keyboard equivalent; `p.pointerTarget` overrides that, and false also keeps the focusable nodes
+ *  inside the root from being stops. Handlers in `except` still count when deciding whether the
+ *  widget is a stop. */
 export function pickEvents(p: Pick<WidgetProps, 'pointerTarget'>, except?: readonly (keyof WidgetEvents)[],
                            isPointerOnly = false): WidgetEvents & Pick<HostProps, 'pointerTarget'> {
     const events = pickWidgetEvents(p, except);
     const hasPointerHandlers = Object.entries(p).some(([name, handler]) =>
         pointerHandlerName.test(name) && typeof handler === 'function');
-    return { ...events, pointerTarget: (p.pointerTarget ?? (hasPointerHandlers || isPointerOnly)) || undefined };
+    return { ...events, pointerTarget: p.pointerTarget ?? ((hasPointerHandlers || isPointerOnly) || undefined) };
 }
 
 const pointerHandlerName = /^on(Click|ContextMenu|Pointer(Down|Up|Move|Over|Out|Enter|Leave))(Capture)?$/;
