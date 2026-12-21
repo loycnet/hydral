@@ -1,6 +1,6 @@
 # The terminal head (`@loyc/hydra-tui`): design
 
-Status (2026-12-20): milestones M1, M2, M3 and M5 are built; M4 (the SSH demo server, hint mode and
+Status (2026-12-21): milestones M1, M2, M3 and M5 are built; M4 (the SSH demo server, pointer mode and
 `m.Svg`) is not. The user chose P1, P5 and the D3 proposal (S10); the rest was decided without
 asking and can be revisited.
 
@@ -83,6 +83,14 @@ the server (most terminals allow writing; reading is usually disabled), and brac
 2004) marks pasted text so that it is not taken for typed keys. While the app reports the mouse,
 terminals select text natively only with Shift held (Option on macOS), so text boxes implement
 their own selection and copy through OSC 52.
+
+**F7. Key releases.** The kitty keyboard protocol reports releases (`onKeyUp`), which pointer mode
+uses for dragging while a key is held (S6.4). Windows Terminal added the protocol in 1.25 (preview,
+March 2026), but Microsoft's notes mention only telling keys apart, not releases (flag 2); its own
+win32-input-mode (mode 9001) reports releases, but probably does not reach an app behind
+`ssh.exe`, which reads console input and writes its own bytes; and one report says ConPTY does not
+reliably pass the terminal's replies back to an app. To be checked on this PC, locally and over
+SSH. Alt+arrows drag in every terminal, so pointer mode does not depend on releases.
 
 ## S3. Architecture
 
@@ -402,12 +410,83 @@ React Native head does:
   emulated hover) have `pointerType` '' and `pointerId` -1, as the DOM's Pointer Events
   specification gives a context menu opened from the keyboard. Code can tell a real hover by
   `pointerType === 'mouse'`.
-- **Later (P8): hint mode**, as in Lynx's numbered links or Vimium: a key labels every element
-  that takes clicks or hover (including ones the keyboard cannot focus, such as SVG shapes and
-  clickable rows); typing a label clicks it, and a modifier right-clicks or hovers it.
+- **Pointer mode** (S6.4, which replaced P8's hint mode) lets the keyboard drive a pointer, for
+  elements that the keyboard cannot focus, such as SVG shapes and clickable rows.
 
 A key (F12 by default) turns mouse reporting off and on, so the user can select text with
 the terminal itself.
+
+### S6.4 Pointer mode (not built yet)
+
+One key, F8 by default, enters pointer mode, in which the keyboard moves a simulated mouse
+pointer. It reaches what Tab cannot: a table row with `onClick`, a shape in an `m.Svg`, a click
+handler that the app put on a parent element, or a spot where the position clicked matters (the
+up or down half of a stepper). Everything else is meant to be guessable, or shown by F1.
+
+- **The pointer** is a cell drawn in reverse video. It starts at the center of the focused
+  element, or at the center of the screen if nothing has the focus. While the mode is on, "Esc/F1"
+  blinks at the top right of the screen (blinked by a timer, since not every terminal has SGR
+  blink); F1 opens an overlay that says what pointer mode is ("F8 took you to pointer mode, which
+  simulates a mouse with the keyboard") and lists its keys, including "Esc: leave pointer mode".
+- **Arrows** jump to the nearest *stop* (below) whose center lies in a 90° cone in the arrow's
+  direction (from -45° to 45° inclusive around it) and at least one cell from the pointer,
+  measuring distance in layout pixels from the pointer to the stop's center; of two stops at the
+  same distance, the smaller wins. The pointer lands on the stop's center, in exact pixels. If the
+  cone holds no stop, the Scroller under the pointer scrolls one row that way, so that stops
+  outside its viewport come into reach.
+- **Shift+arrows** move the pointer one cell.
+- **Hover:** once the pointer rests, the elements under it get hover events (`onPointerOver`,
+  `onPointerEnter`...): after 1 s on a stop that takes clicks, after 0.3 s on a stop that only
+  handles hover. Like F1's hover, they have `pointerType` '' and `pointerId` -1.
+- **Clicks:** Enter or Space presses and releases the left button at the pointer, and the Menu key
+  the right button, so whatever is under the pointer gets the events, as from a mouse. Hit testing
+  decides the target: jumping to a Field's center and pressing Enter clicks its text box.
+- **Dragging:** holding a click key or the Menu key while pressing arrows drags, in terminals that
+  report key releases (the kitty keyboard protocol with flag 2; see F7). In every terminal, Alt+arrows
+  start a sticky drag, and Alt+Shift+arrows and Alt+Ctrl+arrows give the drag's events `shiftKey`
+  or `ctrlKey`. During a sticky drag, Space or Enter releases the button, and Esc sends Escape to
+  the app, then releases the button. Windows Terminal binds Alt+arrows (move between panes) and
+  Alt+Shift+arrows (resize a pane) by default; we expect it to pass them on in a tab with one pane,
+  to be checked.
+- **The wheel:** `-` scrolls up, `=` and `+` (one key on US keyboards) down, `[` and `]` left and
+  right, at the pointer.
+- **Other keys:** a key bound to pointer mode always acts in pointer mode, even where the focused
+  widget would take it (so `-` scrolls rather than typing a hyphen); other keys go to the focused
+  widget, and the mode stays on, unless `printableCharsExit` is set, in which case a printable key
+  leaves the mode and then goes to the focused widget. Tab still moves the focus. Esc (when not
+  dragging) or F8 leaves the mode.
+
+**Stops** are the elements that arrows jump to: a widget's root is one if the app gave the widget
+pointer handlers (click, context menu, pointer down, up or move, or hover), or if the widget says
+that its own pointer behavior has no keyboard equivalent. Handlers that Hydra adds only for `:hover`
+styles do not count, and neither does pointer behavior that keys already cover (a TextBox's caret
+clicks, a SplitPane's drag, a scroll bar's arrows). Each widget asks a helper of the head and sets
+the host prop `pointerTarget` on its `Box` or `Text`. The core's `WidgetProps.pointerTarget?:
+boolean` overrides the rule (true adds a stop, false removes one); other heads ignore it.
+
+**Settings** go in `TuiOptions.pointerMode`; the variants that the user wanted easy to choose are
+"only Enter clicks; printable keys go to the focused widget" (`click: ['Enter']`), "Space and
+Enter click; other printable keys leave the mode" (`printableCharsExit: true`) and the default,
+"Space and Enter click; other printable keys go to the focused widget":
+
+```ts
+renderTui(<App/>, {
+    pointerMode: {
+        enter: ['F8'],
+        leave: ['F8', 'Escape'],
+        click: ['Enter', ' '],
+        contextMenu: ['ContextMenu'],
+        wheelUp: ['-'], wheelDown: ['=', '+'], wheelLeft: ['['], wheelRight: [']'],
+        printableCharsExit: false,
+        // Runs before the keys above; returns true if it handled the key.
+        onKey(e: WidgetKeyEvent, pointer: PointerControl): boolean { return false; },
+    },
+});
+```
+
+`PointerControl` is what the built-in keys use too, so that an app can remap or add keys without
+replacing the head: `moveTo(x, y)` and `moveBy(dx, dy)` (layout pixels), `findStop(direction)`,
+`press(button)`, `release()`, `wheel(dx, dy)` and `exit()`.
 
 ### S6.3 Text editing
 
@@ -469,7 +548,7 @@ Later (M4), `npm run demo:tui -- --ssh 2222` would serve it over SSH with the `s
   CheckBoxGroup.
 - **M3. Layout widgets:** Scroller and scroll bars, SplitPane, Draggable, Slider, GroupBox,
   Expander, Separator, Stepper.
-- **M4. Extras:** the SSH demo server, hint mode (P8), `m.Svg`.
+- **M4. Extras:** the SSH demo server, pointer mode (S6.4), `m.Svg`.
 - **M5 (if wanted). Inline mode:** rendering in the normal screen below the shell prompt (as Ink
   does, for CLI wizards) instead of the alternate screen; the app grows with its content, scrolling
   the screen up, but no taller than the screen (the root gets a `maxHeight`), so that a
@@ -559,3 +638,51 @@ Decided without asking (revisit if wrong): the package name `@loyc/hydra-tui`; a
 with dark and light palettes (S5); the HTML head's keyboard behavior (S7); `double` added to the
 core's border styles (and `hidden`); full-screen (the alternate screen) by default, inline mode as
 an option (M5).
+
+**D4. How keyboard users point at what Tab cannot reach** (2026-12-21). Proposed: P8's hint mode
+as in Vimium, with labels such as `SA` drawn over every clickable element, and three ways to pick
+an action (P9: click by default, the hover and context-menu keys switch the action; P10: Shift on
+the label's last letter for a context menu; P11: a label only points, existing keys act). The
+user's answer:
+
+> Hint mode (odd name, how about "pointer mode"): [...] "typing sd clicks the stepper": (1) The
+> stepper has two directions (2) SD is super weird as a way of clicking. I want only one key to
+> learn, the one to enter the mode; everything else should be intuitive or discoverable. I'm
+> thinking arrow keys that by default move around to things with event handlers, with auto-hover
+> after 1 second on clickable/pressable items and 0.3 seconds on things that have only a hover
+> handler, and space/enter to "click mouse", menu button to right-click; [...] I'd suggest letting
+> user press arrows while holding space/enter/menu to "click and drag", if not maybe we can support
+> Alt+Arrows for the same effect (Alt+Shift+Arrows for shift-dragging and Alt+Ctrl+Arrows for
+> ctrl-dragging). Also I'd propose shift+arrows for moving the "mouse" square one cell in any
+> direction. [...] When "dragging" user can press Space/Enter to release mouse button or Esc to
+> send the escape key to the app and release mouse button.
+> - Default arrow behavior: [...] search outward in a cone (90° sweep [...]) and always move
+>   pointer to the closest element by distance.
+> - Pointer location: when moving with plain arrows, put pointer on the middle of the element
+>   (exact px)
+> - Mode indicator: when in this mode, blink "Esc/F1" at top right/left of the screen [...]. F1
+>   shows an overlay [...] and lists available keys including "Esc: exit pointer mode"
+
+Which elements are stops (P33 proposed widgets' roots with the app's pointer handlers, plus a
+`pointerTarget` prop to override):
+
+> ideally: elements with user-defined mouse or pointer handlers other than mouseover [...] or
+> hydra-defined handlers that don't do something the keyboard does already... hmm maybe there
+> should be an aria-like prop for this.
+
+The wheel: "how about the -, + and = keys in pointer mode?" Character keys, since Space clicks
+(P30 proposed that printable keys leave the mode; P31 and P32 kept them in it):
+
+> the app developer could pick between two or three behaviors [...]: in one, only Enter clicks,
+> and printable keys pass through to focus; in another, space and enter click, and other printable
+> keys leave pointer mode; in a third, space and enter click, and other printable keys just go to
+> focused widget. How about two settings like: printableCharsExitPointerMode: boolean (default
+> false), clickKeys (default space and enter).
+
+On the settings' shape (proposed as `keys: { pointerMode, click, wheelUp... }` plus `pointer:
+{ printableCharsExit, onKey }`):
+
+> this suggests keys are orthogonal to pointerMode, so... I'd title the whole thing pointerMode
+
+So S6.4: one key enters the mode, arrows jump between stops, keys bound to the mode act in it and
+other keys go to the focused widget, and everything is set in `TuiOptions.pointerMode`.
