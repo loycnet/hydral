@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydra-html-3d",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The 3D-backdrop + HTML-foreground head of @loyc/hydra: Three.js lit bump-mapped backdrops, bezel lights, parallax and leaning SplitPanes over @loyc/hydra-html",
   "license": "MIT",
   "publishConfig": {
