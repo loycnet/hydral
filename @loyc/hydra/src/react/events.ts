@@ -2,7 +2,7 @@
 // head passes browser events to handlers, while other heads build them from their
 // platform's events. Every widget accepts these handlers on its root (`WidgetProps`), and SVG
 // shapes accept the pointer handlers. A head that cannot deliver an event never calls its handler;
-// docs/widgets.md lists what each head delivers.
+// docs/design/widgets.md lists what each head delivers.
 
 /** Fields of every widget event. */
 export interface WidgetEvent {

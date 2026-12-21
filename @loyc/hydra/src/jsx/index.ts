@@ -15,9 +15,9 @@ import { spanTags, type SpanTag } from '../react/styling.js';
 // HTML-like JSX, an optional feature: files compiled with `"jsxImportSource": "@loyc/hydra/jsx"`
 // (or the comment `/** @jsxImportSource @loyc/hydra/jsx */`) can write `<b>`, `<div>`, `<br/>`
 // and a few other lowercase tags, which become widgets of the registries (see `IntrinsicElements`
-// below and docs/widgets.md), so that head-neutral code written like HTML renders in every head.
-// Only the JSX of those files changes: elements that libraries or `React.createElement` make with
-// lowercase tags still reach the head as they are.
+// below and docs/design/widgets.md), so that head-neutral code written like HTML renders in
+// every head. Only the JSX of those files changes: elements that libraries or
+// `React.createElement` make with lowercase tags still reach the head as they are.
 
 /** A JSX runtime: the functions that compiled JSX calls, such as the exports of `react/jsx-runtime`
  *  (`jsx`, `jsxs`, `Fragment`) or of `react/jsx-dev-runtime` (`jsxDEV`, `Fragment`). `Element`

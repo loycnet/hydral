@@ -738,7 +738,7 @@ initUi({ heads: htmlMuiHead });
 ## The terminal head
 
 `@loyc/hydra-tui` renders the widgets in a text terminal, from Node.js 22.12 or later, also over SSH
-(docs/tui-head.md has the design). `renderTui` takes any pair of streams, so one process can serve
+(docs/design/tui-head.md has the design). `renderTui` takes any pair of streams, so one process can serve
 many terminals, each a `TuiSession` with its own size, focus and overlays:
 
 ```tsx

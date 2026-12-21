@@ -35,7 +35,8 @@ const textReplacements = [
     [/\bHolders( MUI| 3D)? Demo\b/g, 'Hydra$1 Demo'],
     [/\bholders' own\b/g, "Hydra's own"],
 ];
-// History that must keep the old names: a quote in docs/decisions.md and the entry recording the rename
+// History that must keep the old names: a quote in docs/design/decisions.md, and the entry
+// recording the rename
 const keptText = /^.*D:\\holders\\@holders.*$|^## .*`@holders\/\*` becomes[\s\S]*?(?=^## |$(?![\s\S]))/gm;
 const thisScript = path.basename(import.meta.filename);
 const binaryExtensions = /\.(png|jpe?g|gif|ico|webp|jar|keystore|ttf|otf|woff2?)$/i;

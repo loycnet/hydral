@@ -14,7 +14,7 @@ import { NumberBox, Slider, TextArea, TextBox } from './TextBox.js';
 
 /** The MUI head of `@loyc/hydra`, for `initUi({ heads: htmlMuiHead })`: `htmlStructureHead` and a few
  *  controls of `htmlHead` (InfoTip, Separator, StepperButtons), with widgets made of MUI components
- *  in place of the HTML head's other controls (see docs/widgets.md). It leaves out `htmlHead`
+ *  in place of the HTML head's other controls (docs/design/widgets.md). It leaves out `htmlHead`
  *  itself, so that bundles do not carry the HTML controls that it replaces. */
 export const htmlMuiHead = {
     ...htmlStructureHead,

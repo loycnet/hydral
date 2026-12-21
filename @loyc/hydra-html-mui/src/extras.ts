@@ -10,7 +10,7 @@ import type { SwitchProps } from '@mui/material/Switch';
 import type { TabsProps } from '@mui/material/Tabs';
 
 // Props that only the MUI head supports, which it passes to the MUI component that a widget
-// renders. Their names start with `mui`, so that other heads ignore them (see docs/widgets.md).
+// renders. Their names start with `mui`, so that other heads ignore them (docs/design/widgets.md).
 // The HTML head's props that name an HTML element, such as `htmlInput`, work too, where the MUI
 // component renders that element. These declarations are types only:
 // `import type {} from '@loyc/hydra-html-mui'` makes them available without bundling the head.

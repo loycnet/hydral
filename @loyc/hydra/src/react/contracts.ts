@@ -10,7 +10,7 @@ import type { WidgetEvents } from './events.js';
 // Props of the widgets that every head provides. They are defined by the type of data a widget
 // edits, not by how it looks, so that e.g. a Slider and a NumberBox take the same props.
 // Each widget's props also include an empty `...Extras` interface, which heads augment with
-// props of their own; see docs/widgets.md.
+// props of their own; see docs/design/widgets.md.
 
 /** Where a field's label goes: before it, above it, inside its top border, or nowhere (in which
  *  case the label only names the control for screen readers). */
@@ -158,7 +158,8 @@ export interface ButtonProps extends WidgetProps {
     ref?: Ref<Measurable>;
 }
 
-/** Props of `c.Div`, a container whose children flow as in an HTML `<div>` (see docs/widgets.md). */
+/** Props of `c.Div`, a container whose children flow as in an HTML `<div>`
+ *  (see docs/design/widgets.md). */
 export interface DivProps extends WidgetProps {
     children?: ReactNode;
 }

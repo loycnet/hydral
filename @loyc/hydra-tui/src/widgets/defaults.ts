@@ -5,7 +5,7 @@ import { makeLayoutSheet } from './layoutSheet.js';
 import { makeOverlaySheet } from './overlaySheet.js';
 
 // The look of the terminal head. Lengths are layout pixels: one cell is 10px wide and 20px tall,
-// and the quantizer rounds runs of edges to whole cells (docs/tui-head.md, S4), so 10px of
+// and the quantizer rounds runs of edges to whole cells (docs/design/tui-head.md, S4), so 10px of
 // horizontal padding is one column, and a FlexCol's 8px gap is no row at all, which makes forms one
 // row per field with labels on the left. Colors come from the same custom properties as the other
 // heads' (--h-text, --h-muted, --h-line, --h-field, --h-accent, --h-accent-text, --h-error,

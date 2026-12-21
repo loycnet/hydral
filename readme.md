@@ -39,7 +39,7 @@ another UI framework.
 | `@loyc/hydra-html` | HTML head (`htmlHead`), styled by compiling its `defaultSheet` and app themes to CSS. Requires React `>=18`. |
 | `@loyc/hydra-html-mui` | MUI head (`htmlMuiHead`): `htmlHead` with its editors, buttons, menus, dialogs, tabs and lists made of Material UI 9 components, themed by MUI's `ThemeProvider`. Requires `@mui/material` `^9.6` and Emotion. |
 | `@loyc/hydra-native` | React Native head (`nativeHead`), styled by `StyleEngine`. Requires React `>=19`, React Native `>=0.82` (New Architecture) and `react-native-svg` `^15.16.2`. |
-| `@loyc/hydra-tui` | Terminal head (`tuiHead`): `renderTui()` renders the widgets in a text terminal from Node.js `>=22.12`, also over SSH, with the mouse, hover and joined box-drawing borders; styled by `StyleEngine`. Requires React `>=19.3`. See [docs/tui-head.md](docs/tui-head.md). |
+| `@loyc/hydra-tui` | Terminal head (`tuiHead`): `renderTui()` renders the widgets in a text terminal from Node.js `>=22.12`, also over SSH, with the mouse, hover and joined box-drawing borders; styled by `StyleEngine`. Requires React `>=19.3`. See [docs/design/tui-head.md](docs/design/tui-head.md). |
 
 Every package is written in TypeScript and built to both ES modules (`dist/esm`) and CommonJS
 (`dist/cjs`) targeting ES2020, with `.d.ts` files for each, so they can be used equally well from
@@ -100,7 +100,7 @@ inline text, and `<m.Heading level={2}>` instead of `<h2>`, since non-HTML heads
 Native cannot render HTML elements.
 Code written as HTML can instead opt in to HTML-like JSX with
 `"jsxImportSource": "@loyc/hydra/jsx"`, which turns `<b>`, `<div>`, `<p>`, `<h2>`, `<br/>` and
-a few other tags into those widgets (see docs/widgets.md).
+a few other tags into those widgets (see docs/design/widgets.md).
 
 ## The multi-headed architecture
 
@@ -108,10 +108,10 @@ a few other tags into those widgets (see docs/widgets.md).
 
 | Registry | Widgets |
 |---|---|
-| `e` (editors) | `TextBox`, `TextArea`, `NumberBox`, `Slider`, `CheckBox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Select`, `ListBox`, `ComboBox`, `ToggleButtons`, `CheckBoxGroup`, and the [plain widgets](docs/widgets.md#registries) `DateBox`, `TimeBox`, `DateTimeBox`, `PresetColors`, `ColorWheel`, `ColorBar`, `ColorChoice` and `ColorSelect` |
-| `c` (containers) | `FlexRow`, `FlexCol`, `Div`, `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar`, `SplitPane`, `Scroller`, `GroupBox`, `Expander`, and `Html`, the [escape hatch to HTML](docs/widgets.md#html-outside-the-widgets-chtml) |
+| `e` (editors) | `TextBox`, `TextArea`, `NumberBox`, `Slider`, `CheckBox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Select`, `ListBox`, `ComboBox`, `ToggleButtons`, `CheckBoxGroup`, and the [plain widgets](docs/design/widgets.md#registries) `DateBox`, `TimeBox`, `DateTimeBox`, `PresetColors`, `ColorWheel`, `ColorBar`, `ColorChoice` and `ColorSelect` |
+| `c` (containers) | `FlexRow`, `FlexCol`, `Div`, `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar`, `SplitPane`, `Scroller`, `GroupBox`, `Expander`, and `Html`, the [escape hatch to HTML](docs/design/widgets.md#html-outside-the-widgets-chtml) |
 | `m` (misc) | `Button`, `Field`, `InfoTip`, `Span`, `Heading`, `Svg`, `ProgressBar`, `Image`, `Link`, `Menu`, `MenuButton`, `ContextMenu`, `TabStrip`, `Draggable`, `Separator`, `HScrollBar`, `VScrollBar` |
-| `s` (SVG) | [Elements inside `m.Svg`](docs/widgets.md#svg-drawings), including `G`, `Path`, `Circle`, `Rect`, `Text`, gradients, clips and masks |
+| `s` (SVG) | [Elements inside `m.Svg`](docs/design/widgets.md#svg-drawings), including `G`, `Path`, `Circle`, `Rect`, `Text`, gradients, clips and masks |
 
 `@loyc/hydra/react` also provides the head-neutral `MessageBoxProvider` / `useMessageBox()` and
 `MessageBox` (plus `showQuestion`, `showYesNoQuestion`, `showYesNoCancelQuestion`, and
@@ -138,7 +138,7 @@ Key properties of the registry design:
   `TooltipModeContext` (`'infotip' | 'title'`), `ReadOnlyContext`, and `IssuesContext` (with
   `IssueScope`) configure whole subtrees across any head.
 
-See [docs/widgets.md](docs/widgets.md) for the full contract, head behavior, and layout details.
+See [docs/design/widgets.md](docs/design/widgets.md) for the full contract, head behavior, and layout details.
 
 ## Holders: speak easy to your components
 
@@ -233,7 +233,7 @@ installTheme({
   bundle `StyleEngine`). `@loyc/hydra-native` evaluates the exact same style language with
   `StyleEngine` and converts the result to React Native `ViewStyle` and `TextStyle` objects.
 
-See [docs/css-engine.md](docs/css-engine.md) for the full style language reference.
+See [docs/design/css-engine.md](docs/design/css-engine.md) for the full style language reference.
 
 ## Units, validation, and reactivity
 
@@ -278,7 +278,7 @@ automatically, makes `box()` return MobX boxes, and runs widget updates inside M
 The widgets show a few English phrases of their own, such as "Cancel" in a `MessageBox`, "(None)"
 in a Select, "Please enter a number" under a NumberBox, and screen-reader names such as "More
 information". Each goes through `t()` from `@loyc/hydra` when the widget renders. The API has
-three layers; see [docs/translation.md](docs/translation.md) for the details.
+three layers; see [docs/design/translation.md](docs/design/translation.md) for the details.
 
 **1. `t` and translators, for any translation system.** A `Translator` is a function
 `(untranslated, values, key) => string | undefined`. `t(untranslated, values?, key?)` asks the
@@ -424,12 +424,12 @@ to judge speed, use `--release`, ideally on a phone. To install the APK on a pho
 
 ## Documentation and history
 
-- [docs/widgets.md](docs/widgets.md) — widget contracts, registries, HTML and React Native head
+- [docs/design/widgets.md](docs/design/widgets.md) — widget contracts, registries, HTML and React Native head
   details, popups/menus/modals/tabs, layout widgets, and virtualized lists.
-- [docs/css-engine.md](docs/css-engine.md) — the cross-head style language and `StyleEngine`.
-- [docs/translation.md](docs/translation.md) — `t`, translators, translation helpers, and
+- [docs/design/css-engine.md](docs/design/css-engine.md) — the cross-head style language and `StyleEngine`.
+- [docs/design/translation.md](docs/design/translation.md) — `t`, translators, translation helpers, and
   TranslationMaps.
-- [docs/decisions.md](docs/decisions.md) — architecture and design decisions for the `@loyc/hydra*`
+- [docs/design/decisions.md](docs/design/decisions.md) — architecture and design decisions for the `@loyc/hydra*`
   redesign.
 
 **History:** The original single-package `holders` library (last released as `5.0.1`) is preserved

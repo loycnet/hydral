@@ -8,10 +8,10 @@ import { cellHeight, cellWidth, type HostNode } from './nodes.js';
 import { getBorderPixels, getContentlessSize, hasBackground, isBorderVisible } from './quantize.js';
 import { getTextLineOffset } from './text.js';
 
-// Draws a laid-out host tree into a cell buffer (docs/tui-head.md, S4.2): backgrounds, padding that
-// the quantizer gave a row or column (as a half block when the padding is thinner than three
-// quarters of a cell), borders as box-drawing lines that join where they meet, borders that got no
-// cells as an underline or overline, and text.
+// Draws a laid-out host tree into a cell buffer (docs/design/tui-head.md, S4.2): backgrounds,
+// padding that the quantizer gave a row or column (as a half block when the padding is thinner
+// than three quarters of a cell), borders as box-drawing lines that join where they meet,
+// borders that got no cells as an underline or overline, and text.
 
 /** Paints `node` and its descendants (but not layers) into `buffer`, inside `clip`. `background` is
  *  the terminal's background color, which colors with transparency are mixed with. */

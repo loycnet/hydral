@@ -20,8 +20,8 @@ import { getTextLineOffset } from './text.js';
 
 // A session shows one React root through terminal streams or a host's onFrame callback. Each
 // session has its own size, capabilities, focus, hover, overlays and frames, so one process can
-// serve many terminals. It turns input into widget events (docs/tui-head.md, S6) and paints after
-// React changes the tree; terminal streams receive only the cells that changed.
+// serve many terminals. It turns input into widget events (docs/design/tui-head.md, S6) and
+// paints after React changes the tree; terminal streams receive only the cells that changed.
 
 /** What the session reads input from: a stream such as `process.stdin` or an SSH channel. */
 export interface TerminalReadable {

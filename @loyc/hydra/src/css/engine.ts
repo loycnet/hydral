@@ -69,7 +69,7 @@ const internalsOf = new WeakMap<ComputedStyle, Internals>();
 
 /** Computes the styles of nodes from CSS-like style sheets, for heads that do not render with a
  *  browser's CSS. It supports a subset of CSS selectors, the cascade, inheritance, custom
- *  properties with `var()`, and Sass-like nesting and `extends`; see docs/css-engine.md. */
+ *  properties with `var()`, and Sass-like nesting and `extends`; see docs/design/css-engine.md. */
 export class StyleEngine {
     /** Size of the viewport in pixels, for `vw`, `vh`, `dvw` and `dvh`. Set it when the viewport
      *  changes size. */

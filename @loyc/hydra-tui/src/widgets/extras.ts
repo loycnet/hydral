@@ -2,7 +2,7 @@ import type { HostProps } from '../host/nodes.js';
 import type { TextInputProps } from '../host/TextInput.js';
 
 // Props that only the terminal head supports. Their names start with `tui`, so that other heads
-// ignore them and cannot collide with them (see docs/widgets.md). These declarations are types
+// ignore them and cannot collide with them (docs/design/widgets.md). These declarations are types
 // only: `import type {} from '@loyc/hydra-tui'` makes them available without bundling the head.
 
 declare module '@loyc/hydra/react' {

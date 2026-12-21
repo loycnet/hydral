@@ -5,7 +5,7 @@ export * from './numbers.js';
 export * from './units.js';
 export * from './validation.js';
 
-// Translation (see docs/translation.md). 1: `t` and translators, for any translation system
+// Translation (see docs/design/translation.md). 1: `t` and translators, for any translation system
 export * from './translation.js';
 // 2: helpers for any translation system
 export { chooseLanguage, choosePlural, fillPlaceholders, splitLanguageCode } from './translationHelpers.js';

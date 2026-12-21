@@ -16,7 +16,7 @@ const app = await renderTui(<TankForm/>, { input: process.stdin, output: process
 await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
 ```
 
-See [docs/tui-head.md](https://github.com/loycnet/hydra/blob/master/docs/tui-head.md) for the design.
+See [docs/design/tui-head.md](https://github.com/loycnet/hydra/blob/master/docs/design/tui-head.md) for the design.
 
 See the [Hydra repository](https://github.com/loycnet/hydra#readme) for the full guide.
 

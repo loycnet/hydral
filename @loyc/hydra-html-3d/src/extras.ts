@@ -1,7 +1,7 @@
 import type { SurfaceMaterialOptions } from './materials.js';
 
 // Props that only `@loyc/hydra-html-3d` supports. Their names end in `3d`, so other heads ignore
-// them and cannot collide with them (see docs/widgets.md).
+// them and cannot collide with them (see docs/design/widgets.md).
 
 /** Surface options for one or both panes of a SplitPane: pass a single `SurfaceMaterialOptions`
  *  for both panes, a 2-tuple `[pane0, pane1]`, or `false` to disable 3D pane backdrops. */

@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef, CSSProperties } from 'react';
 
 // Props that only the HTML head supports. Their names start with `html`, so that other heads
-// ignore them and cannot collide with them (see docs/widgets.md). These declarations are types
+// ignore them and cannot collide with them (docs/design/widgets.md). These declarations are types
 // only: `import type { HtmlInputProps } from '@loyc/hydra-html'` makes them available to code that
 // does not otherwise depend on this head, without bundling it.
 

@@ -5,7 +5,7 @@ import type {
 } from 'react-native';
 
 // Props that only the React Native head supports. Their names start with `native`, so that other
-// heads ignore them and cannot collide with them (see docs/widgets.md). These declarations are
+// heads ignore them and cannot collide with them (docs/design/widgets.md). These declarations are
 // types only: `import type {} from '@loyc/hydra-native'` makes them available without bundling the head.
 
 /** Props passed to a widget's ScrollView, including a ref to its scrolling controls. */

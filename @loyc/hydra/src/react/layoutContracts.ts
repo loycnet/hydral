@@ -5,7 +5,7 @@ import type { FlexProps, WidgetProps } from './contracts.js';
 
 // Props of the layout widgets: Draggable, SplitPane, Scroller and its scroll bars, GroupBox,
 // Expander, Separator, Grid and GridRow. Like the props in contracts.ts, each includes an empty `...Extras`
-// interface that heads augment (see docs/widgets.md).
+// interface that heads augment (see docs/design/widgets.md).
 
 /** Props of a handle that changes numeric holders as the user drags it. */
 export interface DraggableProps extends WidgetProps {
@@ -151,8 +151,9 @@ export interface SeparatorProps extends WidgetProps {}
 /** Props of `c.Grid`: a container that lays out its children in columns, as a CSS grid does, and
  *  stands in for HTML's `<table>`. Each child is a cell, placed in the next columns of the current
  *  row (it spans several if its own style has `gridColumn: 'span N'`), except that a `c.GridRow`
- *  takes a row of its own. Its style's `gridTemplateColumns` gives the columns (see
- *  docs/widgets.md); without it, the grid has as many `auto` columns as its widest GridRow. */
+ *  takes a row of its own. Its style's `gridTemplateColumns` gives the columns
+ *  (see docs/design/widgets.md); without it, the grid has as many `auto` columns as its widest
+ *  GridRow. */
 export interface GridProps extends WidgetProps {
     children?: ReactNode;
     /** The columns, such as `'120px 1fr auto'`: a shorthand for `style.gridTemplateColumns`. */

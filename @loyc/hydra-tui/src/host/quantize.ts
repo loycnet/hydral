@@ -1,11 +1,12 @@
 import { toRgba } from '../ansi/colors.js';
 import { cellHeight, cellWidth, type HostNode } from './nodes.js';
 
-// Turns the pixel lengths of margins, borders, paddings and gaps into whole cells, before Yoga lays
-// out the host tree in cells (docs/tui-head.md, S4). Between one row (or column) of content and the
-// next lies a *run* of edges: the end edges of the box before, its container's gap, the start edges
-// of the box after, and the edges of any containers that the run enters or leaves on the way. Each
-// run is rounded as a whole, and its cells go to the edges that most need to be seen:
+// Turns the pixel lengths of margins, borders, paddings and gaps into whole cells, before Yoga
+// lays out the host tree in cells (docs/design/tui-head.md, S4). Between one row (or column) of
+// content and the next lies a *run* of edges: the end edges of the box before, its container's
+// gap, the start edges of the box after, and the edges of any containers that the run enters or
+// leaves on the way. Each run is rounded as a whole, and its cells go to the edges that most need
+// to be seen:
 //
 // - Q1: the run's pixels round to whole cells, halves up; a run with a visible border gets at least
 //   one cell, since a border that has none cannot be drawn as a line.

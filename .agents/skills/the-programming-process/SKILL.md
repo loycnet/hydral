@@ -19,7 +19,7 @@ If the developer has their own skill for timed questions, use that instead.
 
 Gather info as usual. When not asked to plan, do some planning anyway:
 
-- If the task seems really large, read readme.md and AGENTS.md for background, and the design notes under `docs/`,
+- If the task seems really large, read readme.md and AGENTS.md for background, and the design notes under `docs/design/`,
   if any.
 - After researching, if the user's request still seems ambiguous/confusing/vague, or if the user said anything that
   doesn't make sense, STOP and ask the user to clarify.
@@ -101,7 +101,7 @@ If it found an issue that is hard to avoid without a lot more code or work,
 1. Review the task list. Any TPP step not checked off, do it now.
 2. Do not write a transcript of the task: the commit message and the PR carry that record. Only when the task settled
    a design question that later work will need, record the decision and its reason in the relevant file under
-   `docs/` (create it if needed). If the user settled it by answering your numbered questions, record that exchange
+   `docs/design/` (create it if needed). If the user settled it by answering your numbered questions, record that exchange
    in interleaved form, with each question (condensed to the options that matter) followed by the user's answer
    verbatim as a quote.
 3. Learned anything interesting that your skills/AGENTS.md didn't tell you? Want to "remember" something? Save it in
