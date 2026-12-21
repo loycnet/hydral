@@ -167,7 +167,7 @@ describe('T70 Scroller and scroll bars', () => {
         // Tab to the Bottom button, 11 rows below the top, which the Scroller brings into view
         await t.press('Tab');
         expect(y.get()).toBe(140);
-        expect(t.lines()[4]).toMatch(/^⡇Bottom⢸/);
+        expect(t.lines()[4]).toMatch(/^ Bottom ▏/);
         await t.press('Shift+Tab');
         expect(y.get()).toBe(0);
     });

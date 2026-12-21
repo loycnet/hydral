@@ -18,7 +18,7 @@ describe('T92 password boxes, progress bars, images and links', () => {
         await t.type('d');
         expect([password.get(), t.screen()]).toEqual(['abcd', 'Password    ••••    Show']);
         await t.press('Tab', 'Enter');
-        expect(t.screen()).toBe('Password    abcd   ⡇Hide⢸');
+        expect(t.screen()).toBe('Password    abcd    Hide');
     });
 
     test('a password box with isPassword="alwaysHide" has no button to reveal it', async () => {

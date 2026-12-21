@@ -296,6 +296,7 @@ describe('T9 shorthands', () => {
          { outlineWidth: 1, outlineStyle: 'dotted', outlineColor: red, outlineOffset: -2 }],
         [{ outline: 'auto' }, { outlineWidth: 3, outlineStyle: 'auto', outlineColor: black, outlineOffset: 0 }],
         [{ outlineWidth: 2 }, { outlineWidth: 0, outlineStyle: 'none' }], // no style means no outline
+        [{ outline: '1px tight', border: '2px tight' }, { outlineStyle: 'tight', borderLeftStyle: 'tight' }],
     ])('%j', (style, expected) => {
         expect(computeOne(style)).toMatchObject(expected);
     });

@@ -14,7 +14,7 @@ import { makeOverlaySheet } from './overlaySheet.js';
 // full brightness, so that bold text and headings stand out. The terminal's own background shows
 // behind the page; the head picks the dark or light palette from it. Focus has one look everywhere
 // (see `SharedLooks`): a shifted background and underlined text, without dimming it; a focused
-// Button also gets a dotted outline, which the terminal draws in braille on its padding (⡇Save⢸).
+// Button also gets a thin frame in its own color: a `tight` outline, in eighth blocks around it.
 //
 // An editor's root is its Field frame, which counts as both a `Field` and the editor's type. The
 // parts of a Field are `line` (the label and the control, side by side when the label is on the
@@ -160,7 +160,7 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             backgroundColor: 'var(--h-btn-face)', color: 'var(--h-btn-text)', fontWeight: 'bold',
             padding: '0 10px', flexDirection: 'row', justifyContent: 'center', alignSelf: 'flex-start',
             '&:hover': { backgroundColor: 'color-mix(in srgb, var(--h-btn-face), white 15%)' },
-            '&:focus': { ...looks.getFocusedOver('var(--h-btn-face)'), outline: '1px dotted' },
+            '&:focus': { ...looks.getFocusedOver('var(--h-btn-face)'), outline: '1px tight var(--h-btn-face)' },
             '&:pressed': { backgroundColor: 'var(--h-btn-dark)' },
             '&:disabled': { color: c.muted, fontWeight: 'normal' },
         },
@@ -171,7 +171,8 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
         'Button.reveal': {
             backgroundColor: 'transparent', color: c.accent, fontWeight: 'normal',
             '&:hover, &:pressed': { backgroundColor: 'transparent', color: c.bright },
-            '&:focus': looks.highlight,
+            // (No outline: the rows around it belong to other fields)
+            '&:focus': { ...looks.highlight, outline: 'none' },
         },
         // A row of blocks (the part `fill`) on the field color, as wide as its container
         ProgressBar: {

@@ -223,15 +223,15 @@ describe('T65 basic widgets', () => {
         }
     });
 
-    test('a Button clicks with Enter, Space and the mouse; focused, it has a dotted outline', async () => {
+    test('a Button clicks with Enter, Space and the mouse; focused, it has a thin frame', async () => {
         let clicks = 0;
-        const t = await renderForTest(<c.FlexRow>
+        const t = await renderForTest(<c.FlexRow style={{ padding: '20px 10px' }}>
             <m.Button autoFocus onClick={() => clicks++}>Save</m.Button>
             <m.Button>Undo</m.Button>
         </c.FlexRow>, { columns: 20, rows: 3 });
-        expect(t.lines()[0]).toBe('⡇Save⢸  Undo');
+        expect(t.lines()).toEqual([' ▁▁▁▁▁▁', '▕ Save ▏ Undo', ' ▔▔▔▔▔▔']);
         await t.press('Enter', 'Space');
-        await t.click(2, 0);
+        await t.click(3, 1);
         expect(clicks).toBe(3);
     });
 

@@ -19,8 +19,10 @@ interface PropertyInfo {
 
 export const sides = ['Top', 'Right', 'Bottom', 'Left'] as const;
 const corners = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'] as const;
-const borderStyles = ['none', 'hidden', 'solid', 'dashed', 'dotted', 'double'] as const;
-const outlineStyles = ['none', 'auto', 'solid', 'dashed', 'dotted', 'double'] as const;
+/** Border and outline styles. `tight`, which is not CSS, is a line that hugs what it surrounds:
+ *  the terminal head draws it in eighth blocks (`▁▕▏▔`), and CSS gets `solid` instead. */
+const borderStyles = ['none', 'hidden', 'solid', 'dashed', 'dotted', 'double', 'tight'] as const;
+const outlineStyles = ['none', 'auto', 'solid', 'dashed', 'dotted', 'double', 'tight'] as const;
 const decorationLines = ['none', 'underline', 'overline', 'line-through'];
 const borderWidthKeywords = new Map([['thin', 1], ['medium', 3], ['thick', 5]]);
 const inherited = true;

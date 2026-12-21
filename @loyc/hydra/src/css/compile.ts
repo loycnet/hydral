@@ -83,8 +83,12 @@ export function toCssDeclaration(property: string, value: StyleValue): string {
     const isPixels = typeof value === 'number' && value !== 0 && !isCustom
         && (isLonghandName(property) || isShorthandName(property) ? areNumbersPixels(property)
             : !unitlessProperties.has(property));
-    // In the style language, `1fr` is CSS's `minmax(0, 1fr)` (see grid.ts)
-    const css = property === 'gridTemplateColumns' && typeof value === 'string' ? toCssGridColumns(value) : value;
+    // In the style language, `1fr` is CSS's `minmax(0, 1fr)` (see grid.ts), and the `tight` line
+    // style (see properties.ts) is CSS's `solid`
+    const css = typeof value !== 'string' ? value
+        : property === 'gridTemplateColumns' ? toCssGridColumns(value)
+        : /^(border(Top|Right|Bottom|Left)?|outline)(Style)?$/.test(property)
+            ? value.replace(/(^|[\s,(])tight(?=[\s,)]|$)/g, '$1solid') : value;
     return `${name}: ${isPixels ? `${value}px` : css}`;
 }
 

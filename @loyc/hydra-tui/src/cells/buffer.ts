@@ -129,17 +129,6 @@ export class CellBuffer {
         cell.link = '';
     }
 
-    /** Adds braille dots (`0x47` for the left column, ⡇) in a color to a
-     *  cell that is blank or shows braille already, keeping its background; leaves other cells. */
-    drawBraille(x: number, y: number, dots: number, fg: number, clip: Rect): void {
-        const cell = this.get(x, y), code = cell?.ch.codePointAt(0) ?? 0;
-        if (cell && isInside(x, y, clip) && (cell.ch === ' ' || code >> 8 === 0x28)) {
-            cell.ch = String.fromCodePoint(0x2800 | (cell.ch === ' ' ? 0 : code & 0xff) | dots);
-            cell.fg = fg;
-            cell.arms = 0;
-        }
-    }
-
     /** Adds attributes (such as an underline in a color) to the cells of a rectangle. */
     addAttributes(rect: Rect, attrs: number, clip: Rect, underline = defaultColor): void {
         this.forEachCell(rect, clip, cell => {

@@ -160,8 +160,8 @@ CSS, and turns vertical spacing into whole blank lines, collapsing several into 
 collapses margins). Its useful ideas are elsewhere: form fields drawn as runs of `_` and
 brackets (`[X]`, `(*)`), colors standing in for attributes (F2), and numbered links for keyboard
 users (P8). The closest prior art is Textual, a Python TUI framework styled with CSS in cell
-units: its `tall` and `wide` border types draw thin lines with eighth blocks (an idea for a later
-"tight" border that hugs its content, which this head does not have yet).
+units: its `tall` and `wide` border types draw thin lines with eighth blocks, which gave this head's
+`tight` line style (S4.2).
 
 ### S4.1 Runs
 
@@ -213,6 +213,7 @@ than a row.
 | Border, `solid` 3px or more | `━` `┃` (heavy) |
 | Border, `double` | `═` `║` |
 | Border, `dashed` / `dotted` | `╌` `╎` / `┈` `┊` |
+| Border, `tight` (not CSS; CSS gets `solid`) | eighth blocks on the edge of each cell that faces the content, so that the line hugs it: `▁` above, `▔` below, `▕` left, `▏` right; the corners stay blank |
 | A box without content, 1 cell thick, with a border or background (a separator) | `─` or `│` |
 | Padding with a background, under 15px (rows) or 7.5px (columns), with no border on that side | `▄` above, `▀` below, `▐` left, `▌` right, in the box's background color: half a row of background |
 | Padding with a background, 15px or more | a whole row or column of background |
@@ -232,16 +233,23 @@ keeps the lines that are already drawn in a border's ring when it paints a backg
 joined borders survive); padding under 0.75 cell becomes a half block, whose two halves show the
 padding's color and what is behind; margins are transparent, as in CSS.
 
-**Outlines** (`outline`, `outlineStyle`, `outlineColor`, `outlineWidth`; the core's style engine
-knows them so that sheets can use them in every head) take no room, as in CSS. Outside a box there
-is no room either (its neighbors' cells), so the painter draws an outline on the box's own edge
-cells, after its content, in braille dots: `⡇` on the left edge and `⢸` on the right, and, for a box
-two or more rows tall, `⠉` on the top edge and `⣀` on the bottom, which make the corners `⡏ ⢹ ⣇ ⣸`
-(braille dots add up, so a corner is its two edges' dots). The dots go only on cells that are blank
-(padding, or the background of a box without padding), keeping their background; a cell that shows
-braille already gets the dots added, and a cell that shows other text keeps it. Every style other
-than `none` draws these dots (a `solid` outline looks `dotted`), and `outlineOffset` is ignored. A
-focused Button has one (S5): with one column of padding at each end, it shows as `⡇Save⢸`.
+**Outlines** (`outline`, `outlineStyle`, `outlineColor`, `outlineWidth`, `outlineOffset`; the
+core's style engine knows them, so that sheets can use them in every head) take no room, as in CSS,
+and are drawn as borders are (the same code draws both rings, as in the table above): in the ring of
+cells just outside the box, or `outlineOffset` further out (rounded to whole cells; negative moves
+it in), after the box's content. Since an outline has no cells of its own, each side is drawn only
+where it has room: where all of its cells are on the screen, unclipped, blank and show the
+background that the box sits on (not a neighbor's text or background); a corner is drawn only if
+both of its sides are. A `tight` outline hugs its box, so a focused Button (S5) looks like this,
+with a thin frame in its own color around its face:
+
+```
+ ▁▁▁▁▁▁
+▕ Save ▏ Revert
+ ▔▔▔▔▔▔
+```
+
+`auto` draws as `solid`, and `dotted` lines are `┈` `┊`, as for borders.
 
 ### S4.3 Joining borders
 
@@ -397,11 +405,14 @@ colors.
   and the terminal's own cursor sits in the focused text box (so input methods and screen
   magnifiers follow it). Items of lists, menus and tab strips, and the small buttons inside a field
   (`Button.reveal`: a password's "Show", a date box's `▦`), are highlighted in `--h-accent` instead.
-  A focused Button (`Button.reveal` too) also gets a dotted outline, drawn in braille on its padding
-  (`⡇Save⢸`, S4.2). While a focusable part of a field other than its control has the focus (a
-  `Button.reveal`, or a unit picker in a NumberBox's `atEnd`), the field has the state `part-focus`
-  besides `focus`, and a text field keeps its unfocused background and text color, so that the
-  part's focus look stands out from the field instead of sharing its focus background.
+  A focused Button also gets a thin frame in its own color: a `tight` outline in `--h-btn-face`,
+  around the brightened face, where it has room (S4.2). The face stays brightened, since without
+  that the frame would merge with it and only make the button look bigger. `Button.reveal` has no
+  outline, since the rows around it belong to other fields. While a focusable part of a field other
+  than its control has the focus (a `Button.reveal`, or a unit picker in a NumberBox's `atEnd`), the
+  field has the state `part-focus` besides `focus`, and a text field keeps its unfocused background
+  and text color, so that the part's focus look stands out from the field instead of sharing its
+  focus background.
 - The underline's color goes out in the colon form `58:2::r:g:b`, which terminals that lack
   underline colors skip as one parameter; semicolon-separated parameters can make them interpret
   the `2` as faint text.
@@ -618,7 +629,7 @@ First guesses at looks, to settle while building:
 | TextBox, NumberBox, Select, ComboBox | a field background, one column of padding at each end; `▾` for drop-downs; a NumberBox's stepper is `▴▾` in a 2-column button |
 | CheckBox, Switch, RadioGroup | `[x]`, `[ ]`; a 3-column track with the knob at one end (`  ●` on the accent color when on); `(•)`, `( )`; focus puts the mark and label on the focus background (S5) |
 | SegmentedControl, ToggleButtons | options side by side on the field color, the chosen one in `--h-accent`; the focused one on the focus background, or the accent shifted toward `--h-bright` if chosen, underlined |
-| Button | ` Label ` on the button color; hover lightens it, focus shifts it toward `--h-bright`, underlines it and outlines it (`⡇Label⢸`), pressing darkens it |
+| Button | ` Label ` on the button color; hover lightens it, focus shifts it toward `--h-bright`, underlines it and frames it in the button color (a `tight` outline), pressing darkens it |
 | Slider | `━━━━━●──────`, on the focus background when focused |
 | GroupBox, Expander | a box with the title in its top border (`┌─ Title ───┐`); a focusable `▸`/`▾` header |
 | Tabs | `Name │ Other ×` over the strip's line, the chosen tab bright; the panels scroll in a `c.Scroller` when taller than their room |
@@ -858,7 +869,26 @@ and a text field keeps its unfocused background then (S5).
 > we could use `⡇` and `⢸` on the edges of buttons to represent focus, or more generally,
 > represent a "dotted border" with Braille. How hard?
 
-So the painter draws CSS outlines in braille (S4.2), and a focused Button has one (S5).
+A first version drew outlines in braille on a box's own edge cells (`⡇Save⢸`). The user's answer:
+
+> IIUC there's code somewhere that combines margins, padding and borders together and then draws
+> borders if it can. _Drawing_ an outline is conceptually the same as drawing a border or any other
+> rectangle for that matter. So if it works like I imagine it should, I'm not sure that this per se
+> needs any code specific to outlines/focus other than adding support for drawing outlines rather
+> than not drawing them.
+>
+> The original TUI agent drew something with "eighth blocks" but I don't see them in the UI
+> anywhere. Drawing focus rectangles (made of four lines = four small rectangles) in same color as
+> button might look even better as a way of focusing buttons, and the demo buttons do have blank
+> space around them.
+>
+> Then, rendering "dotted" lines with braille characters would be an optional next step
+
+So the painter draws outlines with the border's code, outside the box (S4.2); the `tight` style,
+in eighth blocks, is new; and a focused Button has a tight outline in its own color (S5). Braille
+for `dotted` did not fall out of the border's code (which draws `dotted` as `┈` `┊`), so it was
+left out. The first tight outline put each eighth block on the far side of its cell, leaving a gap;
+the user found it "backward", so tight lines hug what they surround, for outlines as for borders.
 
 **D7. Drop-downs in the terminal** (2026-12-21). Fields' popups follow docs/design/widgets.md,
 "Drop-downs of fields"; the terminal adds two things, for which the user said:

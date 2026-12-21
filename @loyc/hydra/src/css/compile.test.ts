@@ -63,6 +63,16 @@ describe('T19 compileNodeStyle', () => {
 });
 
 describe('toCssDeclaration', () => {
+    test('Regression_2026_12_9: tight line styles preserve custom property names and other values', () => {
+        expect(toCssDeclaration('outline', '1px tight var(--tight-color)'))
+            .toBe('outline: 1px solid var(--tight-color)');
+        expect(toCssDeclaration('outlineStyle', 'var(--tight-style, tight)'))
+            .toBe('outline-style: var(--tight-style, solid)');
+        expect(toCssDeclaration('borderColor', 'var(--tight)')).toBe('border-color: var(--tight)');
+        expect(toCssDeclaration('borderImageSource', 'url("tight.png")'))
+            .toBe('border-image-source: url("tight.png")');
+    });
+
     test.each<[string, string | number, string]>([
         ['backgroundColor', 'red', 'background-color: red'],
         ['width', 10, 'width: 10px'],
@@ -74,6 +84,8 @@ describe('toCssDeclaration', () => {
         ['columnWidth', 100, 'column-width: 100px'],
         ['WebkitLineClamp', 2, '-webkit-line-clamp: 2'],
         ['--accent', 3, '--accent: 3'],
+        ['outline', '1px tight red', 'outline: 1px solid red'],
+        ['borderTopStyle', 'tight', 'border-top-style: solid'],
     ])('%s: %s', (property, value, expected) => {
         expect(toCssDeclaration(property, value)).toBe(expected);
     });

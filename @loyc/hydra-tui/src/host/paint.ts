@@ -10,8 +10,9 @@ import { getTextLineOffset } from './text.js';
 
 // Draws a laid-out host tree into a cell buffer (docs/design/tui-head.md, S4.2): backgrounds,
 // padding that the quantizer gave a row or column (as a half block when the padding is thinner
-// than three quarters of a cell), borders as box-drawing lines that join where they meet,
-// borders that got no cells as an underline or overline, text, and outlines as braille dots.
+// than three quarters of a cell), borders as box-drawing lines that join where they meet (or, in
+// the `tight` style, eighth blocks that hug the content), borders that got no cells as an underline
+// or overline, text, and outlines, which are drawn as borders are, in the cells around a box.
 
 /** Paints `node` and its descendants (but not layers) into `buffer`, inside `clip`. `background` is
  *  the terminal's background color, which colors with transparency are mixed with. */
@@ -19,6 +20,10 @@ export function paintTree(node: HostNode, buffer: CellBuffer, clip: Rect, backgr
     if (node.hidden || node.style.display === 'none' || node.type === 'raw' || node.isNestedText)
         return;
     const box: Rect = { x: node.x, y: node.y, width: node.width, height: node.height };
+    // Sample before the box paints, using the nearest unclipped cell if its origin is off screen
+    const x = Math.max(0, clip.x, Math.min(box.x, buffer.width - 1, clip.x + clip.width - 1));
+    const y = Math.max(0, clip.y, Math.min(box.y, buffer.height - 1, clip.y + clip.height - 1));
+    const behind = buffer.get(x, y)?.bg;
     paintBackground(node, box, buffer, clip, background);
     paintBorders(node, box, buffer, clip, background);
     if (node.type === 'text')
@@ -30,7 +35,7 @@ export function paintTree(node: HostNode, buffer: CellBuffer, clip: Rect, backgr
         for (const child of sortByZIndex(children))
             paintTree(child, buffer, inner, background);
     }
-    paintOutline(node, box, buffer, clip, background);
+    paintOutline(node, box, behind, buffer, clip, background);
 }
 
 function paintBackground(node: HostNode, box: Rect, buffer: CellBuffer, clip: Rect, background: number): void {
@@ -75,28 +80,93 @@ function paintBackground(node: HostNode, box: Rect, buffer: CellBuffer, clip: Re
     }
 }
 
+const sides = ['Top', 'Right', 'Bottom', 'Left'];
+
 function paintBorders(node: HostNode, box: Rect, buffer: CellBuffer, clip: Rect, background: number): void {
+    if (box.width <= 0 || box.height <= 0)
+        return;
     const c = node.cells;
     const has = (side: string) => (c[`border${side}Width`] ?? 0) > 0 && isBorderVisible(node, side);
-    const [top, rightSide, bottom, leftSide] = (['Top', 'Right', 'Bottom', 'Left'] as const).map(has);
+    drawRing(node, box, sides.map(side => has(side) ? {
+        style: String(node.style[`border${side}Style`]), px: getBorderPixels(node, side),
+        color: toRgba(node.style[`border${side}Color`] ?? node.style.color),
+    } : undefined), buffer, clip, background);
+    // A visible border that got no cells underlines or overlines the box's edge rows
+    const edgeRows = [['Bottom', Attr.Underline, box.y + box.height - 1], ['Top', Attr.Overline, box.y]] as const;
+    for (const [side, attr, y] of edgeRows) {
+        if (!has(side) && getBorderPixels(node, side) && isBorderVisible(node, side)) {
+            const color = toRgba(node.style[`border${side}Color`] ?? node.style.color);
+            buffer.addAttributes({ x: box.x, y, width: box.width, height: 1 }, attr, clip,
+                                 color ? blendOver(color, defaultColor, background) : defaultColor);
+        }
+    }
+}
+
+/** Draws an outline, which takes no room, as a ring of lines like a border's in the cells around the
+ *  box (`outlineOffset` moves it out, or in, by whole cells), after the box's content, where there
+ *  is room: on cells that are blank and show `behind`, the background that the box sits on. A side
+ *  without room is left out, and so is a corner unless both of its sides are drawn. */
+function paintOutline(node: HostNode, box: Rect, behind: number | undefined, buffer: CellBuffer, clip: Rect,
+                      background: number): void {
+    const s = node.style, px = s.outlineWidth, offset = typeof s.outlineOffset === 'number' ? s.outlineOffset : 0;
+    const dx = 1 + Math.round(offset / cellWidth), dy = 1 + Math.round(offset / cellHeight);
+    const ring = { x: box.x - dx, y: box.y - dy, width: box.width + 2 * dx, height: box.height + 2 * dy };
+    if (s.outlineStyle && s.outlineStyle !== 'none' && typeof px === 'number' && px > 0
+        && ring.width > 1 && ring.height > 1) {
+        const stroke = { style: s.outlineStyle === 'auto' ? 'solid' : String(s.outlineStyle), px,
+                         color: toRgba(s.outlineColor ?? s.color) };
+        const x1 = ring.x + ring.width - 1, y1 = ring.y + ring.height - 1;
+        // Each side's cells between the corners
+        const edges = [{ x: ring.x + 1, y: ring.y, width: ring.width - 2, height: 1 },
+                       { x: x1, y: ring.y + 1, width: 1, height: ring.height - 2 },
+                       { x: ring.x + 1, y: y1, width: ring.width - 2, height: 1 },
+                       { x: ring.x, y: ring.y + 1, width: 1, height: ring.height - 2 }];
+        const strokes = edges.map(edge => isFree(edge) ? stroke : undefined);
+        const [top, right, bottom, left] = strokes;
+        const corners = [[ring.x, ring.y, top && left], [x1, ring.y, top && right], [x1, y1, bottom && right],
+                         [ring.x, y1, bottom && left]] as const;
+        const blockedCorners = corners.filter(([x, y, sides]) => !sides || !isFree({ x, y, width: 1, height: 1 }));
+        const canDraw = (x: number, y: number) => !blockedCorners.some(([cx, cy]) => cx === x && cy === y);
+        drawRing(node, ring, strokes, buffer, clip, background, canDraw);
+    }
+
+    function isFree(rect: Rect): boolean {
+        for (let y = rect.y; y < rect.y + rect.height; y++) {
+            for (let x = rect.x; x < rect.x + rect.width; x++) {
+                const cell = buffer.get(x, y);
+                if (!isInside(x, y, clip) || cell?.ch !== ' ' || cell.bg !== behind)
+                    return false;
+            }
+        }
+        return true;
+    }
+}
+
+/** One side of a ring of lines (a border or an outline): its style, width in pixels and color. */
+interface Stroke {
+    style: string;
+    px: number;
+    color: Rgba | undefined;
+}
+
+/** Draws a ring of lines on the cells at the edges of `box`: the strokes of its top, right, bottom
+ *  and left sides, where given. Box-drawing sides join at the corners (rounded where the node's
+ *  border is). `tight` sides are eighth blocks on each cell's inside edge, so that they hug what
+ *  the ring surrounds (a border's content, an outline's box), and leave the corners blank.
+ *  `canDraw`, if given, says which cells it may draw on. */
+function drawRing(node: HostNode, box: Rect, strokes: (Stroke | undefined)[], buffer: CellBuffer, clip: Rect,
+                  background: number, canDraw?: (x: number, y: number) => boolean) {
+    const [top, rightSide, bottom, leftSide] = strokes;
     const x0 = box.x, x1 = box.x + box.width - 1, y0 = box.y, y1 = box.y + box.height - 1;
     if (box.width <= 0 || box.height <= 0)
         return;
-    if (top)
-        drawLine(node, 'Top', x0, y0, x1, y0, leftSide, rightSide, buffer, clip, background);
-    if (bottom)
-        drawLine(node, 'Bottom', x0, y1, x1, y1, leftSide, rightSide, buffer, clip, background);
-    if (leftSide)
-        drawLine(node, 'Left', x0, y0, x0, y1, top, bottom, buffer, clip, background);
-    if (rightSide)
-        drawLine(node, 'Right', x1, y0, x1, y1, top, bottom, buffer, clip, background);
-    // A visible border that got no cells underlines or overlines the box's edge rows
-    for (const [side, attr, y] of [['Bottom', Attr.Underline, y1], ['Top', Attr.Overline, y0]] as const) {
-        if (!has(side) && getBorderPixels(node, side) && isBorderVisible(node, side)) {
-            const color = toRgba(node.style[`border${side}Color`] ?? node.style.color);
-            buffer.addAttributes({ x: x0, y, width: box.width, height: 1 }, attr, clip,
-                                 color ? blendOver(color, defaultColor, background) : defaultColor);
-        }
+    const lines = [[top, 'Top', x0, y0, x1, y0, leftSide, rightSide],
+                   [bottom, 'Bottom', x0, y1, x1, y1, leftSide, rightSide],
+                   [leftSide, 'Left', x0, y0, x0, y1, top, bottom],
+                   [rightSide, 'Right', x1, y0, x1, y1, top, bottom]] as const;
+    for (const [stroke, side, xa, ya, xb, yb, start, end] of lines) {
+        if (stroke)
+            drawLine(node, stroke, side, xa, ya, xb, yb, start, end, buffer, clip, background, canDraw);
     }
 }
 
@@ -121,58 +191,47 @@ function paintThinLine(node: HostNode, box: Rect, color: Rgba, buffer: CellBuffe
     return true;
 }
 
-/** Draws one side of a box's border from (xa, ya) to (xb, yb). Its ends join the perpendicular
- *  sides if those are drawn (`startJoins`, `endJoins`), making corners; otherwise the line runs to
- *  the box's edge. */
-function drawLine(node: HostNode, side: string, xa: number, ya: number, xb: number, yb: number, startJoins: boolean,
-                  endJoins: boolean, buffer: CellBuffer, clip: Rect, background: number): void {
-    const style = String(node.style[`border${side}Style`]);
-    const px = getBorderPixels(node, side);
+/** Draws one side of a ring from (xa, ya) to (xb, yb), whose ends meet the perpendicular sides
+ *  `start` and `end`, if those are drawn: box-drawing lines join them, making corners, and tight
+ *  lines stop short of them; otherwise the line runs to the ring's edge. */
+function drawLine(node: HostNode, stroke: Stroke, side: string, xa: number, ya: number, xb: number, yb: number,
+                  start: Stroke | undefined, end: Stroke | undefined, buffer: CellBuffer, clip: Rect,
+                  background: number, canDraw?: (x: number, y: number) => boolean): void {
+    const { style, px, color } = stroke;
     const weight = style === 'double' ? Weight.Double : px >= 3 ? Weight.Heavy : Weight.Light;
-    const color = toRgba(node.style[`border${side}Color`] ?? node.style.color);
     const dash = style === 'dashed' || style === 'dotted' ? style : undefined;
+    const joins = (other: Stroke | undefined) => !!other && other.style !== 'tight' && style !== 'tight';
+    const startJoins = joins(start), endJoins = joins(end);
     // (A side of a box one cell high or wide is a single cell, whose direction only its side tells)
     const isHorizontal = side === 'Top' || side === 'Bottom';
+    const inward = isHorizontal ? (side === 'Top' ? down : up) : (side === 'Left' ? right : left);
     const length = isHorizontal ? xb - xa : yb - ya;
     for (let i = 0; i <= length; i++) {
         const x = isHorizontal ? xa + i : xa, y = isHorizontal ? ya : ya + i;
+        if (canDraw && !canDraw(x, y))
+            continue;
+        const fg = color ? blendOver(color, buffer.get(x, y)?.bg ?? defaultColor, background) : defaultColor;
+        if (style === 'tight') {
+            if (!(i === 0 && start) && !(i === length && end))
+                buffer.drawBlock(x, y, tightLines[side], fg, clip);
+            continue;
+        }
         const before = i > 0 || !startJoins, after = i < length || !endJoins;
         // The arm toward the perpendicular side that a corner joins
-        const toCorner = i === 0 && startJoins ? (isHorizontal ? (side === 'Top' ? down : up) : (side === 'Left' ? right : left))
-            : i === length && endJoins ? (isHorizontal ? (side === 'Top' ? down : up) : (side === 'Left' ? right : left))
-            : undefined;
+        const toCorner = (i === 0 && startJoins) || (i === length && endJoins) ? inward : undefined;
         let arms = isHorizontal
             ? packArms(0, 0, before ? weight : 0, after ? weight : 0)
             : packArms(before ? weight : 0, after ? weight : 0, 0, 0);
         if (toCorner !== undefined)
             arms |= weight << toCorner;
-        const corner = isCorner(node, i === 0 ? (isHorizontal ? 'Left' : 'Top') : (isHorizontal ? 'Right' : 'Bottom'), side);
-        const below = buffer.get(x, y)?.bg ?? defaultColor;
-        buffer.drawArms(x, y, arms, color ? blendOver(color, below, background) : defaultColor, clip,
-                        toCorner !== undefined && corner, dash);
+        const other = i === 0 ? (isHorizontal ? 'Left' : 'Top') : (isHorizontal ? 'Right' : 'Bottom');
+        const corner = isCorner(node, other, side);
+        buffer.drawArms(x, y, arms, fg, clip, toCorner !== undefined && corner, dash);
     }
 }
 
-/** Draws an outline (any style but `none`) as braille dots on blank cells at the box's edges,
- *  after its content, since there is no room outside the box: `⡇` and `⢸` at the sides, and, if the
- *  box is two or more rows tall, `⠉` at the top and `⣀` at the bottom, which make the corners
- *  `⡏⢹⣇⣸`. Cells that show braille already get the dots added; other text stays. `outlineOffset`
- *  is ignored. */
-function paintOutline(node: HostNode, box: Rect, buffer: CellBuffer, clip: Rect, background: number): void {
-    const s = node.style;
-    if (s.outlineStyle && s.outlineStyle !== 'none' && s.outlineWidth !== 0 && box.width > 0 && box.height > 0) {
-        const color = toRgba(s.outlineColor ?? s.color);
-        // Each edge and its dots; the corners get the dots of both edges
-        const x1 = box.x + box.width - 1, y1 = box.y + box.height - 1;
-        const edges: [Rect, number][] = [[{ ...box, width: 1 }, 0x47], [{ ...box, x: x1, width: 1 }, 0xb8]];
-        if (box.height > 1)
-            edges.push([{ ...box, height: 1 }, 0x09], [{ ...box, y: y1, height: 1 }, 0xc0]);
-        for (const [edge, dots] of edges) {
-            forEachCell(edge, clip, buffer, (x, y) => buffer.drawBraille(
-                x, y, dots, color ? blendOver(color, buffer.get(x, y)!.bg, background) : defaultColor, clip));
-        }
-    }
-}
+/** The eighth block of a tight line on each side of a ring: on the cell's edge that faces the inside. */
+const tightLines: Record<string, string> = { Top: '▁', Bottom: '▔', Left: '▕', Right: '▏' };
 
 /** Whether the corner where `side` meets `other` is rounded. */
 function isCorner(node: HostNode, other: string, side: string): boolean {

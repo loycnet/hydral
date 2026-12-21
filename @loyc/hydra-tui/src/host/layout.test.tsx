@@ -16,6 +16,11 @@ function border(px: number, style = 'solid', color = 'white'): HostStyle {
     return s;
 }
 
+/** Places a box at a cell, sized by its content. */
+function at(x: number, y: number): HostStyle {
+    return { position: 'absolute', left: x * 10, top: y * 20 };
+}
+
 function field(text: string, extra: HostStyle = {}) {
     return (
         <Box style={{ ...border(1), paddingTop: 8, paddingBottom: 8, paddingLeft: 10, width: 120, ...extra }}>
@@ -104,22 +109,21 @@ describe('T60 the quantizer and painter', () => {
         ].join('\n'));
     });
 
-    test('an outline takes no room and draws braille dots on the blank cells of the box\'s edges, adding dots to '
-         + 'braille already there and leaving other text', async () => {
-        const outline = { outlineStyle: 'dotted', outlineWidth: 1, outlineColor: 'white' };
-        const t = await renderForTest(
-            <Box style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-                <Box style={{ ...outline, paddingLeft: 10, paddingRight: 10 }}><Text>Save</Text></Box>
-                <Box style={{ ...outline, width: 60, height: 60 }}><Text>ab</Text></Box>
-                <Box style={{ ...outline, outlineStyle: 'none', paddingLeft: 10, paddingRight: 10 }}>
-                    <Text>N</Text>
-                </Box>
-                <Box style={outline}><Text>⠐x</Text></Box>
-            </Box>);
+    test('a tight border hugs its content in eighth blocks, and a tight outline hugs its box, with blank corners; '
+         + 'an outline takes no room and is drawn as a border in the blank cells around its box, leaving out a '
+         + 'side without room and its corners', async () => {
+        const outline = (style: string) => ({ outlineStyle: style, outlineWidth: 1, outlineColor: 'white' });
+        const t = await renderForTest(<Box>
+            <Box style={{ ...at(0, 0), ...border(1, 'tight') }}><Text>ab</Text></Box>
+            <Box style={{ ...at(6, 1), ...outline('solid') }}><Text>cd</Text></Box>
+            <Box style={{ ...at(11, 1), ...outline('tight') }}><Text>ef</Text></Box>
+            <Text style={at(16, 1)}>x</Text>
+            <Box style={{ ...at(17, 1), ...outline('solid') }}><Text>gh</Text></Box>
+        </Box>);
         expect(t.screen()).toBe([
-            '⡇Save⢸ab⠉⠉⠉⢹ N ⡗x',
-            '      ⡇    ⢸',
-            '      ⣇⣀⣀⣀⣀⣸',
+            ' ▁▁  ┌──┐  ▁▁    ──┐', // no corner where a side has no room
+            '▕ab▏ │cd│ ▕ef▏  xgh│',
+            ' ▔▔  └──┘  ▔▔    ──┘',
         ].join('\n'));
     });
 
