@@ -4,7 +4,7 @@ import {
 import MuiButton, { type ButtonProps as MuiButtonProps } from '@mui/material/Button';
 import ButtonGroup from '@mui/material/ButtonGroup';
 import { alpha, useTheme, type Theme } from '@mui/material/styles';
-import { useContext } from 'react';
+import { useContext, type Ref } from 'react';
 
 import { useMuiStyle } from './styling.js';
 
@@ -20,7 +20,9 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     const tooltipIsTitle = tooltipMode === 'title' && typeof p.tooltip === 'string';
     const color = getButtonColor(theme, p);
     const button =
-        <MuiButton {...mergeProps(p.htmlButton, root)} variant={p.primary ? 'contained' : 'outlined'} size="small"
+        // React only stores the element in its ref, which may be a ref to a supertype (Measurable)
+        <MuiButton {...mergeProps(p.htmlButton, root)} ref={(p.ref ?? p.htmlButton?.ref) as Ref<HTMLButtonElement>}
+                   variant={p.primary ? 'contained' : 'outlined'} size="small"
                    color={color} sx={color === 'inherit' && !p.primary ? neutralOutlineSx : undefined}
                    {...p.muiButton} id={p.id} disabled={p.disabled}
                    autoFocus={p.autoFocus} title={tooltipIsTitle ? String(p.tooltip) : p.htmlButton?.title}>

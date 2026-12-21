@@ -1,3 +1,8 @@
+// Plain widgets, which register themselves in the registries when imported
+import '@loyc/hydra/react/dateBox';
+import '@loyc/hydra/react/timeBox';
+import '@loyc/hydra/react/dateTimeBox';
+
 import { Unit } from '@loyc/hydra';
 import {
     c, e, initUi, LabelPlacementContext, m, MessageBoxProvider, ReadOnlyContext, s, showYesNoQuestion,
@@ -23,6 +28,8 @@ export default function App() {
     const name = useHeldState('Tank 7'), volume = useHeldState(1.5), heated = useHeldState(false);
     const alarms = useHeldState(true), fluid = useHeldState('oil'), country = useHeldState('Canada');
     const notes = useHeldState(''), accessCode = useHeldState('hunter2');
+    const inspected = useHeldState('2026-11-30'), shiftStart = useHeldState(7.5 * 3_600_000);
+    const lastFilled = useHeldState(new Date(2026, 11, 21, 14, 30));
     const shape = useHeldState('box'), size = useHeldState('M'), days = useHeldState<string[]>(['Mon']);
     const alarmLevels = useHeldState<string[]>(['High']);
     const placement = useHeldState<LabelPlacement>('left'), readOnly = useHeldState(false);
@@ -48,6 +55,9 @@ export default function App() {
                 <e.NumberBox label="Volume" value={volume} unit={liters} step={0.1} min={0}/>
                 <e.Stepper label="Inlets" value={inlets} min={0} max={8}/>
                 <e.CheckBox label="Heated" value={heated}/>
+                <e.DateBox label="Inspected" value={inspected}/>
+                <e.TimeBox label="Shift starts" value={shiftStart}/>
+                <e.DateTimeBox label="Last filled" value={lastFilled}/>
                 <e.Switch label="Alarms" value={alarms}/>
                 <e.Select label="Fluid" value={fluid} options={['oil', 'water', 'brine']}/>
                 <e.Select label="Country" value={country} options={countries}/>

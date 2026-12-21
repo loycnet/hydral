@@ -1,3 +1,8 @@
+// Plain widgets, which register themselves in the registries when imported
+import '@loyc/hydra/react/dateBox';
+import '@loyc/hydra/react/timeBox';
+import '@loyc/hydra/react/dateTimeBox';
+
 import { makeAutoObservable, runInAction } from 'mobx';
 
 import { holdProps, Message, Unit, type ValidationIssues } from '@loyc/hydra';
@@ -24,6 +29,9 @@ class Tank {
     fillPercent = 40;
     heated = false;
     alarms = true;
+    inspected = new Date(Date.UTC(2026, 10, 30)); // a date, at midnight UTC
+    shiftStart = 7.5 * 3_600_000; // a time of day, in milliseconds
+    lastFilled = new Date(2026, 11, 21, 14, 30);
     shape: 'cylinder' | 'sphere' | 'box' = 'cylinder';
     fluid = 'water';
     units: Unit = liters;
@@ -39,7 +47,7 @@ export const DemoPage = reactive(function DemoPage(p: { initialPlacement: LabelP
     const readOnly = useHeldState(false);
     const showIssues = useHeldState(false);
     const t = holdProps(tank, ['name', 'accessCode', 'notes', 'volume', 'temperature', 'fillPercent', 'heated',
-                               'alarms', 'shape', 'fluid', 'units']);
+                               'alarms', 'inspected', 'shiftStart', 'lastFilled', 'shape', 'fluid', 'units']);
     const issues: ValidationIssues = new Map(showIssues.get() ? [
         ['name', [new Message('Tank names must be unique; "Tank 7" is taken', 'Error', 'Name taken')]],
         ['fillPercent', [new Message('Above 90% the tank may overflow when heated', 'Warning')]],
@@ -95,6 +103,9 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
             <e.Select label="Fluid" value={t.fluid} options={['water', 'oil', 'brine']}/>
             <e.CheckBox label="Heated" labelAfter value={t.heated} tooltip="Keeps the fluid above freezing"/>
             <e.Switch label="Alarms" value={t.alarms}/>
+            <e.DateBox label="Inspected" value={t.inspected}/>
+            <e.TimeBox label="Shift starts" value={t.shiftStart}/>
+            <e.DateTimeBox label="Last filled" value={t.lastFilled}/>
             <e.TextArea label="Notes" value={t.notes} placeholder="Anything unusual about this tank"/>
             <c.FlexRow>
                 <m.Image src={tankPicture} alt="Tank" fit="contain" style={{ width: 60, height: 40 }}/>

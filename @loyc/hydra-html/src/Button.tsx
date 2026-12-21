@@ -2,7 +2,7 @@ import {
     addHeadingClass, getButtonStyle, getSpanTag, m, reactive, TooltipModeContext, type FullButtonProps,
     type FullDivProps, type FullFlexProps, type FullHeadingProps, type FullHtmlProps, type FullSpanProps,
 } from '@loyc/hydra/react';
-import { useContext } from 'react';
+import { useContext, type Ref } from 'react';
 
 import { mergeProps, useWidgetStyle } from './styling.js';
 
@@ -15,7 +15,9 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     const root = mergeProps(p.htmlButton, useWidgetStyle('Button', { ...p, style: getButtonStyle(p) }, states));
     const tooltipIsTitle = tooltipMode === 'title' && typeof p.tooltip === 'string';
     const button =
-        <button type="button" {...root} id={p.id} disabled={p.disabled} autoFocus={p.autoFocus}
+        // React only stores the element in its ref, which may be a ref to a supertype (Measurable)
+        <button type="button" {...root} ref={(p.ref ?? root.ref) as Ref<HTMLButtonElement>} id={p.id}
+                disabled={p.disabled} autoFocus={p.autoFocus}
                 title={tooltipIsTitle ? String(p.tooltip) : root.title}>
             {p.children}
         </button>;

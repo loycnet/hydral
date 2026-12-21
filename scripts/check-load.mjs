@@ -11,6 +11,7 @@ const expectedExports = {
     '@loyc/hydra': [
         'hold', 'holdValue', 'holdProp', 'Unit', 'Message', 't', 'setTranslators', 'fillPlaceholders', 'choosePlural',
         'chooseLanguage', 'makeTranslator', 'mergeTranslationMaps', 'widgetTranslations',
+        'parseTypedDate', 'formatTime', 'combineDateAndTime',
     ],
     '@loyc/hydra/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets'],
     '@loyc/hydra/react': [
@@ -19,6 +20,11 @@ const expectedExports = {
         'runMenuCommand', 'useDragging', 'useHeldStateIfNotHolder', 'useSplitPane', 'computeOverlapSplit',
         'ScrollerContext', 'useScrollBar', 'computeScrollThumb', 'layoutAdornments', 'getAnchorRect', 'placePopup',
     ],
+    // Plain widgets, which register themselves in the registries when imported
+    '@loyc/hydra/react/plain': [],
+    '@loyc/hydra/react/dateBox': ['PlainDateBox', 'DatePicker', 'dateCodec'],
+    '@loyc/hydra/react/timeBox': ['PlainTimeBox', 'TimePicker'],
+    '@loyc/hydra/react/dateTimeBox': ['PlainDateTimeBox'],
     '@loyc/hydra/mobx': ['mobxReactivityAdapter'],
     '@loyc/hydra/jsx': ['convertJsxTagsToWidgets', 'createElement'],
     '@loyc/hydra/jsx/jsx-runtime': ['jsx', 'jsxs', 'Fragment'],
@@ -54,6 +60,12 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
     for (const [how, module] of Object.entries(loaded)) {
         for (const name of names) {
             assert.notEqual(module[name], undefined, `${how} '${packageName}' should give ${name}`);
+        }
+        const plainEntry = { plain: 'DateBox', dateBox: 'DateBox', timeBox: 'TimeBox', dateTimeBox: 'DateTimeBox' }[
+            packageName.split('/react/')[1]];
+        if (plainEntry) {
+            const { e } = how === 'import' ? await import('@loyc/hydra/react') : require('@loyc/hydra/react');
+            assert.doesNotThrow(() => e[plainEntry]({}), `${how} '${packageName}' should register e.${plainEntry}`);
         }
         if (packageName === '@loyc/hydra-html-mui') {
             const { e, m, initUi } = how === 'import'

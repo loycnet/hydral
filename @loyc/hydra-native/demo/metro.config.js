@@ -24,7 +24,9 @@ const config = {
     resolver: {
         nodeModulesPaths: [path.join(repoRoot, 'node_modules')],
         resolveRequest(context, name, platform) {
-            const sourcePath = sourcePaths[name];
+            // The modules of plain widgets, such as @loyc/hydra/react/dateBox
+            const plainModule = /^@loyc\/hydra\/react\/(\w+)$/.exec(name);
+            const sourcePath = plainModule ? `@loyc/hydra/src/react/${plainModule[1]}.tsx` : sourcePaths[name];
             if (sourcePath)
                 return { type: 'sourceFile', filePath: path.join(repoRoot, sourcePath) };
             // The sources import TypeScript files by the names of their compiled files (`./x.js`)

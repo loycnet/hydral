@@ -19,8 +19,9 @@ const t = holdProps(tank, ['name', 'volume']);
 ## What goes where
 
 - **`@loyc/hydra`** (no React): `Holder` and the `hold*` functions, `Message` and
-  `ValidationIssues`, `Unit`, number parsing (`parseTypedNumber`, `formatNumber`), and
-  translation (`t`, `makeTranslator`, `widgetTranslations`; see translation.md).
+  `ValidationIssues`, `Unit`, number parsing (`parseTypedNumber`, `formatNumber`), dates and
+  times as text (`parseTypedDate`, `formatTime`, `combineDateAndTime`...; see "Dates and times"),
+  and translation (`t`, `makeTranslator`, `widgetTranslations`; see translation.md).
 - **`@loyc/hydra/react`**: the widget contracts (props types), the registries, the contexts,
   hooks such as `useHeldState`, the reactivity adapter, and the head-neutral behavior of editors
   (`useTextEditing`, `useNumberEditing`, `useField`, `usePasswordReveal`, `getChoice`). React is an
@@ -48,6 +49,28 @@ Each setting left out keeps its current value.
 - A package can add a widget by augmenting a registry interface with an *optional* entry and
   defining its props type. Another head offers a compatible widget by importing that props type
   (types only) and registering its own implementation. Neutral code checks that the entry exists.
+
+**Plain widgets** are made only of registry widgets (`e.TextBox`, `c.Popup`, `m.Button`,
+`e.ListBox`...), so they work in every head without head code. Each has a module of
+`@loyc/hydra/react` that registers it when imported, as `import '@loyc/hydra/react/dateBox'` does
+for `e.DateBox`. Importing the module
+
+1. puts its widget (`PlainDateBox`) in the registry with `setRegistryDefaults(head)`, as a default
+   that a head given to `initUi`, before or after, replaces (a head may provide a native date
+   picker, say); and
+2. adds a *required* entry to the registry's interface (`Editors.DateBox`, by declaration merging),
+   so that `<e.DateBox>` is a type error in an app that does not import the module, and needs no
+   check in an app that does. At run time, the entry throws an error that names the module until
+   it is imported.
+
+So an app bundles only the plain widgets that it imports. (Registering them all by default would
+put every one in every app, since React Native's Metro bundles every module that a registry could
+load, even through `import()`.) `import '@loyc/hydra/react/plain'` registers every plain widget,
+each loaded when it first renders (`lazyWidget(load, fallback?)` wraps React's `lazy` in a
+`Suspense`), so that web bundlers put each one in a chunk of its own; in React Native, import each
+widget's module instead. The package's `sideEffects` field lists these modules, so that bundlers
+keep them. The modules are `dateBox`, `timeBox` and `dateTimeBox` (which reuses the other two's
+pickers, and so registers them too).
 
 ### HTML outside the widgets: `c.Html`
 
@@ -315,6 +338,7 @@ same type are interchangeable (see `contracts.ts`):
 | `NumberEditorProps<T>` (`min`, `max`, `step`, `displayRange`, `integer`, `unit`, `hideUnit`, `decimals`, `blank`) | NumberBox, Slider, Stepper |
 | `BoolEditorProps` | CheckBox, Switch |
 | `ChoiceEditorProps<T>` (`options`, `optionLabel`, `optionKey`, `equals`) | RadioGroup, SegmentedControl, Select |
+| `DateEditorProps<T>` (`blank`, `placeholder`, `keepBadText`, `showErrorEarly`) and `CodecProps` (`codec`); TimeBox and DateTimeBox also take `TimeEditorOwnProps` (`precision`, `step`) | DateBox, TimeBox, DateTimeBox |
 
 Every editor's props include `EditorProps<T>` (`value: HolderGet<T>`, `readOnly`, `disabled`,
 `autoFocus`, `preview`), `FieldProps` (`label`, `tooltip`, the adornments `atStart` and `atEnd`,
@@ -810,6 +834,52 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   a new tab with `newTab` where the head has tabs. Its content flows in a paragraph, as an
   `m.Span`'s does.
 
+## Dates and times
+
+| Props | Widgets (all in `e`) | Module |
+|---|---|---|
+| `DateBoxProps<T = Date>` | DateBox | `@loyc/hydra/react/dateBox` |
+| `TimeBoxProps<T = number>` | TimeBox | `@loyc/hydra/react/timeBox` |
+| `DateTimeBoxProps<T = Date>` | DateTimeBox | `@loyc/hydra/react/dateTimeBox` |
+
+These are plain widgets (see "Registries"): import their modules, or `@loyc/hydra/react/plain`.
+
+- **Values:** a DateBox holds a date as a `Date` at midnight UTC, or as a "YYYY-MM-DD" string, and
+  writes back the type that it read (`dateCodec`), or a `Date` if the holder held neither. A
+  TimeBox holds a time of day in milliseconds since midnight (2:30 PM is 52,200,000). A
+  DateTimeBox holds an instant, a `Date`, shown in local time. Other types need a `codec`
+  (`Codec<T, V>`: `decode(value)`, undefined for a blank value, and `encode(value, oldValue)`),
+  which `CodecProps` requires unless the box converts T itself. Blank text stores `blank` if given
+  (such as `blank={undefined}` for a `Holder<Date | undefined>`), and is an error otherwise.
+- **Text:** each is an `e.TextBox` whose text follows the user's language (`getLanguage`), in the
+  locale's numeric format with the Gregorian calendar and Latin digits: 12/21/2026 and 2:30 PM in
+  American English, 21.12.2026 and 14:30 in German. Times have 12 or 24 hours as in the locale, and
+  seconds with `precision="second"`. Typed text is read leniently (`parseTypedDate`,
+  `parseTypedTime` and `parseTypedDateTime` in `@loyc/hydra`): ISO dates (2026-12-21); numbers in
+  the locale's order with any separators, without a year (this year) or with two digits (the year
+  within 50 years of now); times such as "14:30", "2:30pm", "2:30 p", "1430", "14.30" and the
+  locale's AM and PM ("午後2:30"); and in a DateTimeBox, a date and then a time after a space, a
+  comma or a "T".
+- **Pickers:** after `atEnd`, buttons (`m.Button`s with the classes `reveal`, which gives them the
+  look of a password box's reveal button, and `picker`) open popups under them. A DateBox's ▦
+  opens a calendar of a month: buttons for the previous and next months around the month's name,
+  the weekdays' initials from the locale's first day of the week (`getFirstDayOfWeek`), and a
+  button for each day, in rows of `c.FlexRow`s (the terminal head has no `c.Grid`). The chosen day
+  is `primary`, and today is bold. The focused day is the cursor: arrow keys move it a day or a
+  week, PageUp and PageDown a month, and Home and End to the ends of its week; Enter or a click
+  chooses a day. A TimeBox's ◷ opens an `e.ListBox` of the times every `step` minutes (30 by
+  default), starting at the time nearest the value. A DateTimeBox has both buttons: its calendar
+  keeps the time of day, and its list of times keeps the date (today's, if the box is blank).
+- **Previews:** with `preview`, moving the cursor of a calendar or a list of times calls
+  `preview(value, false, p)`; choosing calls `preview(value, true, p)` and stores the value; and
+  closing the popup without choosing (with Escape or a press outside it) previews the stored value.
+
+**Pitfalls.** On a day when daylight saving time starts or ends, `datetime - midnight` is the time
+elapsed since midnight, not the time of day: at 3:00 PM on the day when clocks spring forward, it
+is 14 hours. Conversely, midnight plus a time of day is not always the instant when clocks show
+that time. Convert with the functions of `@loyc/hydra` that use local fields, not with arithmetic:
+`getTimeOfDay(instant)`, `getLocalDate(instant)` and `combineDateAndTime(date, timeOfDay)`.
+
 ## Popups, menus, dialogs and tabs
 
 | Registry | Widgets |
@@ -823,7 +893,8 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   ref to one. It sets `open` to false when the user presses Escape or presses the mouse outside
   it and its anchor element. Escape closes only the popup or modal opened last, and not if a
   widget inside used the key (as a TextBox does to revert its text). Content is mounted only
-  while open, and focus returns to where it was when it closes.
+  while open, and focus returns to where it was when it closes. An `m.Button`'s `ref` receives its
+  element, a `Measurable`, so that head-neutral code can anchor a popup to the button.
 - **Menu** shows `items`: commands (`{ label, icon, shortcut, checked, disabled, submenu, run }`)
   and `'-'` for separators. Choosing a command closes every menu, toggles `checked` if that
   holder has `set`, and calls `run`. The keys follow the WAI-ARIA menu pattern; see

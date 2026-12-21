@@ -1,12 +1,16 @@
+import '@loyc/hydra/react/dateBox';
+
 import {
-    holdProps, holdValue, makeTranslator, Message, setTranslators, Unit, widgetTranslations, type Holder,
+    getLanguage, holdProps, holdValue, makeTranslator, Message, setLanguage, setTranslators, Unit, widgetTranslations,
+    type Holder,
 } from '@loyc/hydra';
 import {
     c, e, initUi, IssuesContext, m, MessageBox, MessageBoxProvider, ReadOnlyContext, showOkCancelQuestion,
-    showYesNoQuestion, TooltipModeContext, useHeldState, useMessageBox, type Head, type MenuItem, type MessageBoxRef,
+    showYesNoQuestion, TooltipModeContext, useHeldState, useMessageBox, type Head, type Measurable, type MenuItem,
+    type MessageBoxRef,
 } from '@loyc/hydra/react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { createRef, type ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { logEdits } from './editLog.js';
@@ -158,6 +162,28 @@ export function describeHeadConformance(headName: string, head: Head): void {
             fireEvent.click(screen.getByText('Go'));
             fireEvent.click(screen.getByText('Stop'));
             expect(clicks).toBe(1);
+        });
+
+        test('Button gives its ref an element that measures itself, as a popup\'s anchor', () => {
+            const ref = createRef<Measurable>();
+            render(<m.Button ref={ref}>Anchor</m.Button>);
+            expect(typeof ref.current?.getBoundingClientRect).toBe('function');
+        });
+
+        test('the plain DateBox shows its date, and its calendar stores the day clicked', () => {
+            const date = holdValue(new Date(Date.UTC(2026, 11, 21))), language = getLanguage();
+            initUi({ language: 'en-US' });
+            try {
+                render(<e.DateBox label="Date" value={date}/>);
+                expect(screen.getByLabelText<HTMLInputElement>('Date').value).toBe('12/21/2026');
+                fireEvent.click(screen.getByRole('button', { name: 'Choose a date' }));
+                expect(screen.getByText('December 2026')).toBeTruthy();
+                fireEvent.click(screen.getByRole('button', { name: 'Tuesday, December 22, 2026' }));
+                expect([date.get(), screen.queryByText('December 2026')])
+                    .toEqual([new Date(Date.UTC(2026, 11, 22)), null]);
+            } finally {
+                setLanguage(language);
+            }
         });
 
         test('ReadOnlyContext stops editing but not buttons', () => {

@@ -23,7 +23,12 @@
     "forms"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/*/react/dateBox.js",
+    "./dist/*/react/timeBox.js",
+    "./dist/*/react/dateTimeBox.js",
+    "./dist/*/react/plain.js"
+  ],
   "main": "./dist/cjs/index.js",
   "types": "./dist/cjs/index.d.ts",
   "exports": {
@@ -55,6 +60,46 @@
       "require": {
         "types": "./dist/cjs/react/index.d.ts",
         "default": "./dist/cjs/react/index.js"
+      }
+    },
+    "./react/dateBox": {
+      "import": {
+        "types": "./dist/esm/react/dateBox.d.ts",
+        "default": "./dist/esm/react/dateBox.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react/dateBox.d.ts",
+        "default": "./dist/cjs/react/dateBox.js"
+      }
+    },
+    "./react/timeBox": {
+      "import": {
+        "types": "./dist/esm/react/timeBox.d.ts",
+        "default": "./dist/esm/react/timeBox.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react/timeBox.d.ts",
+        "default": "./dist/cjs/react/timeBox.js"
+      }
+    },
+    "./react/dateTimeBox": {
+      "import": {
+        "types": "./dist/esm/react/dateTimeBox.d.ts",
+        "default": "./dist/esm/react/dateTimeBox.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react/dateTimeBox.d.ts",
+        "default": "./dist/cjs/react/dateTimeBox.js"
+      }
+    },
+    "./react/plain": {
+      "import": {
+        "types": "./dist/esm/react/plain.d.ts",
+        "default": "./dist/esm/react/plain.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react/plain.d.ts",
+        "default": "./dist/cjs/react/plain.js"
       }
     },
     "./mobx": {
@@ -105,6 +150,18 @@
       ],
       "react": [
         "./dist/cjs/react/index.d.ts"
+      ],
+      "react/dateBox": [
+        "./dist/cjs/react/dateBox.d.ts"
+      ],
+      "react/timeBox": [
+        "./dist/cjs/react/timeBox.d.ts"
+      ],
+      "react/dateTimeBox": [
+        "./dist/cjs/react/dateTimeBox.d.ts"
+      ],
+      "react/plain": [
+        "./dist/cjs/react/plain.d.ts"
       ],
       "mobx": [
         "./dist/cjs/mobx.d.ts"

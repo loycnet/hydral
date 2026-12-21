@@ -1,4 +1,4 @@
-import type { AriaAttributes, AriaRole, FunctionComponent, ReactNode } from 'react';
+import type { AriaAttributes, AriaRole, FunctionComponent, ReactNode, Ref } from 'react';
 
 import type { StyleProperties } from '../css/types.js';
 import type { Holder, HolderGet } from '../holders.js';
@@ -153,6 +153,9 @@ export interface ButtonProps extends WidgetProps {
     color?: ButtonColor | (string & {});
     /** Focuses the button when it mounts, such as the default answer of a question. */
     autoFocus?: boolean;
+    /** Receives the button's element, which can measure itself, e.g. so that a `c.Popup` can
+     *  appear under the button. */
+    ref?: Ref<Measurable>;
 }
 
 /** Props of `c.Div`, a container whose children flow as in an HTML `<div>` (see docs/widgets.md). */
@@ -604,3 +607,50 @@ export type MultiListBoxProps<T> = MultiChoiceEditorProps<T> & ListBoxOwnProps<T
 export type ComboBoxProps<T = string> = StringEditorProps<T> & ChoiceEditorProps<T> & ComboBoxExtras;
 export type ToggleButtonsProps<T> = MultiChoiceEditorProps<T> & ToggleButtonsExtras;
 export type CheckBoxGroupProps<T> = MultiChoiceEditorProps<T> & CheckBoxGroupExtras;
+
+// ---- Dates and times ----
+
+/** Converts between the values of a holder (T) and the values that an editor works with (V), such
+ *  as a DateBox's `Date`s, so that the editor can edit a holder of another type. */
+export interface Codec<T, V> {
+    /** Gets the editor's value for the holder's value, or undefined if it is blank. */
+    decode(value: T): V | undefined;
+    /** Gets the holder's value for the editor's value; `oldValue` is the holder's value before. */
+    encode(value: V, oldValue: T): T;
+}
+
+/** Requires `codec` unless the editor can convert T itself: unless T is `Default`, null or
+ *  undefined. */
+export type CodecProps<T, V, Default> = { codec?: Codec<T, V> }
+    // An intersection, as in `NoneOptionProps`, so that generic code can read `codec`
+    & ([T] extends [Default | null | undefined] ? unknown : { codec: Codec<T, V> });
+
+/** Props of the editors of dates and times, which edit them as text in an `e.TextBox`. */
+export interface DateEditorProps<T> extends EditorProps<T>,
+    Pick<StringEditorProps<T>, 'placeholder' | 'keepBadText' | 'showErrorEarly'> {
+    /** The value stored when the user erases the text, e.g. undefined for a
+     *  `Holder<Date | undefined>`. Without it, an empty box is an error. */
+    blank?: T;
+}
+
+/** Props of a TimeBox and a DateTimeBox besides those of every date editor. */
+export interface TimeEditorOwnProps {
+    /** The smallest unit of time shown: `'minute'` (the default) or `'second'`. */
+    precision?: 'minute' | 'second';
+    /** The minutes between the times that the time picker lists (30 by default). */
+    step?: number;
+}
+
+export interface DateBoxExtras {}
+export interface TimeBoxExtras {}
+export interface DateTimeBoxExtras {}
+
+/** Props of a DateBox, which edits a date: by default, a `Date` at midnight UTC or a "YYYY-MM-DD"
+ *  string (see `dateCodec`), and other types with a `codec`. */
+export type DateBoxProps<T = Date> = DateEditorProps<T> & CodecProps<T, Date, Date | string> & DateBoxExtras;
+/** Props of a TimeBox, which edits a time of day: by default, milliseconds since midnight. */
+export type TimeBoxProps<T = number> = DateEditorProps<T> & TimeEditorOwnProps & CodecProps<T, number, number>
+    & TimeBoxExtras;
+/** Props of a DateTimeBox, which edits an instant, shown in local time: by default, a `Date`. */
+export type DateTimeBoxProps<T = Date> = DateEditorProps<T> & TimeEditorOwnProps & CodecProps<T, Date, Date>
+    & DateTimeBoxExtras;

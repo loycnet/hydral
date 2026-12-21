@@ -74,6 +74,8 @@ export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: F
 export interface EditorAction<T> {
     /** An error thrown by the last action, such as one from the holder's `set`. */
     error: Message | undefined;
+    /** Neither read-only nor disabled. */
+    editable: boolean;
     /** Runs an action that changes the value, unless the editor is read-only or disabled. */
     change(action: () => void): void;
     /** Stores a value that the user chose (see `setEditorValue`) as `change` runs actions. */
@@ -90,6 +92,7 @@ export function useEditorAction<T>(p: EditorProps<T>): EditorAction<T> {
     const isEditable = !useReadOnly(p) && !p.disabled;
     const editing: EditorAction<T> = {
         error: state.error,
+        editable: isEditable,
         change(action: () => void): void {
             if (isEditable)
                 setState({ error: tryRunAction(action) });

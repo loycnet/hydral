@@ -11,6 +11,8 @@ export const workspaceSourceAliases = [
     { find: /^@loyc\/hydra$/, replacement: getPackageSourcePath('hydra/src/index.ts') },
     { find: /^@loyc\/hydra\/css$/, replacement: getPackageSourcePath('hydra/src/css/index.ts') },
     { find: /^@loyc\/hydra\/react$/, replacement: getPackageSourcePath('hydra/src/react/index.ts') },
+    // The modules of plain widgets, such as @loyc/hydra/react/dateBox
+    { find: /^@loyc\/hydra\/react\/(\w+)$/, replacement: getPackageSourcePath('hydra/src/react') + '/$1.tsx' },
     { find: /^@loyc\/hydra\/mobx$/, replacement: getPackageSourcePath('hydra/src/mobx.ts') },
     { find: /^@loyc\/hydra\/jsx$/, replacement: getPackageSourcePath('hydra/src/jsx/index.ts') },
     { find: /^@loyc\/hydra\/jsx\/jsx-runtime$/, replacement: getPackageSourcePath('hydra/src/jsx/jsx-runtime.ts') },

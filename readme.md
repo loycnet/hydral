@@ -108,7 +108,7 @@ a few other tags into those widgets (see docs/widgets.md).
 
 | Registry | Widgets |
 |---|---|
-| `e` (editors) | `TextBox`, `TextArea`, `NumberBox`, `Slider`, `CheckBox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Select`, `ListBox`, `ComboBox`, `ToggleButtons`, `CheckBoxGroup` |
+| `e` (editors) | `TextBox`, `TextArea`, `NumberBox`, `Slider`, `CheckBox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Select`, `ListBox`, `ComboBox`, `ToggleButtons`, `CheckBoxGroup`, and the [plain widgets](docs/widgets.md#registries) `DateBox`, `TimeBox` and `DateTimeBox` |
 | `c` (containers) | `FlexRow`, `FlexCol`, `Div`, `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar`, `SplitPane`, `Scroller`, `GroupBox`, `Expander`, and `Html`, the [escape hatch to HTML](docs/widgets.md#html-outside-the-widgets-chtml) |
 | `m` (misc) | `Button`, `Field`, `InfoTip`, `Span`, `Heading`, `Svg`, `ProgressBar`, `Image`, `Link`, `Menu`, `MenuButton`, `ContextMenu`, `TabStrip`, `Draggable`, `Separator`, `HScrollBar`, `VScrollBar` |
 | `s` (SVG) | [Elements inside `m.Svg`](docs/widgets.md#svg-drawings), including `G`, `Path`, `Circle`, `Rect`, `Text`, gradients, clips and masks |

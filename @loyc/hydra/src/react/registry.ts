@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
+import { createElement, lazy, Suspense, type ReactNode } from 'react';
 
 import { isElementCreationReplaced, replaceElementCreation } from '../jsx/global.js';
 import { setLanguage, setTranslators, type Translator } from '../translation.js';
-import { installReactivityAdapter, type ReactivityAdapter } from './reactivity.js';
+import { installReactivityAdapter, type AnyComponent, type ReactivityAdapter } from './reactivity.js';
 
 import type {
     CheckBoxProps, FullButtonBarProps, FullButtonProps, FullContextMenuProps, FullFieldFrameProps, FullFlexProps,
@@ -22,7 +22,9 @@ import type { SvgElements, SvgImplementations, SvgProps } from './svg.js';
 // that `initUi()` installed appear. Library widgets also reach each other through these
 // registries, so that replacing an entry (`e.TextBox = MyTextBox`) affects every widget that
 // uses it. Packages can add widgets by augmenting Editors, Containers or Misc;
-// added entries should be optional, since not every head provides them.
+// added entries should be optional, since not every head provides them. "Plain" widgets, made only
+// of registry widgets, are the exception: their modules (such as `@loyc/hydra/react/dateBox`) add
+// a required entry and fill it with a default (see `setRegistryDefaults`) when imported.
 
 /** Widgets that edit a value in a holder. */
 export interface Editors {
@@ -124,9 +126,15 @@ export interface Head {
     rendersHtml?: boolean;
 }
 
+/** The registry entries that throw until something fills them (declared before the registries,
+ *  which fill it). */
+const stubs = new WeakSet<object>();
+
 export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox', 'Slider', 'Stepper', 'CheckBox',
                                              'Switch', 'RadioGroup', 'SegmentedControl', 'Select',
-                                             'ListBox', 'ComboBox', 'ToggleButtons', 'CheckBoxGroup']);
+                                             'ListBox', 'ComboBox', 'ToggleButtons', 'CheckBoxGroup'],
+                                       // Plain widgets
+                                       ['DateBox', 'TimeBox', 'DateTimeBox']);
 export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div', 'Grid', 'GridRow',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander', 'Html']);
@@ -220,6 +228,31 @@ export function initUi(settings: UiSettings): void {
         setTranslators(...settings.translators);
 }
 
+/** Puts default widgets, such as the plain widgets that work in every head, in the registries:
+ *  each where no head (or earlier default) has put a widget, so that heads given to `initUi`
+ *  before or after replace them. A plain widget's module calls it when imported. */
+export function setRegistryDefaults(defaults: Head): void {
+    for (const [registry, entries] of [[e, defaults.e], [c, defaults.c], [m, defaults.m], [s, defaults.s]] as const) {
+        for (const [name, widget] of Object.entries(entries ?? {})) {
+            const current = Reflect.get(registry, name);
+            if (current === undefined || stubs.has(current))
+                Reflect.set(registry, name, widget);
+        }
+    }
+}
+
+/** Makes a widget that loads its component with `load` (e.g. with `import()`, which lets bundlers
+ *  put it in a chunk of its own) when it first renders, showing `fallback` until then. */
+export function lazyWidget<F extends AnyComponent>(load: () => Promise<F>, fallback?: ReactNode): F {
+    // Erase F's props only inside the wrapper; callers retain its generic component signature
+    const Lazy = lazy(async () => {
+        const component: AnyComponent = await load();
+        return { default: component as (props: object) => ReactNode };
+    });
+    const widget = (props: never) => createElement(Suspense, { fallback }, createElement(Lazy, props));
+    return widget as F;
+}
+
 /** Whether the installed head renders to the DOM, so that `c.Html` renders its children: true
  *  if the last head given to `initUi` that has `rendersHtml` has it true. Head-neutral code can
  *  call it to skip work that only HTML needs. */
@@ -227,13 +260,21 @@ export function isHtmlHead(): boolean {
     return rendersHtml;
 }
 
-/** Makes a registry whose entries throw until a head is installed. */
-function makeRegistry<R>(registryName: string, names: ReadonlyArray<keyof R & string>): R {
+/** Makes a registry whose entries throw until a head is installed, or for `plainNames`, until
+ *  their modules (`@loyc/hydra/react/dateBox` for DateBox) are imported. `plainNames` are not
+ *  keys of R unless their modules are in the TypeScript program. */
+function makeRegistry<R>(registryName: string, names: ReadonlyArray<keyof R & string>,
+                         plainNames: readonly string[] = []): R {
     const entries: Partial<Record<string, () => never>> = {};
-    for (const name of names) {
-        entries[name] = () => {
-            throw new Error(`${registryName}.${name} is missing: call initUi({ heads }) with a head such as htmlHead`);
+    for (const name of [...names, ...plainNames]) {
+        const isPlain = plainNames.includes(name);
+        const stub = () => {
+            throw new Error(`${registryName}.${name} is missing: ` + (isPlain
+                ? `import '@loyc/hydra/react/${name[0].toLowerCase() + name.slice(1)}' (or '@loyc/hydra/react/plain')`
+                : 'call initUi({ heads }) with a head such as htmlHead'));
         };
+        stubs.add(stub);
+        entries[name] = stub;
     }
     return entries as R;
 }

@@ -3,7 +3,7 @@ import {
     type FullButtonProps, type FullDivProps, type FullFlexProps, type FullHeadingProps, type FullHtmlProps,
     type FullSpanProps, type WidgetKeyEvent,
 } from '@loyc/hydra/react';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type Ref } from 'react';
 
 import { Box, Text } from '../host/components.js';
 import type { HostNode } from '../host/nodes.js';
@@ -29,11 +29,12 @@ export const Button = reactive(function Button(p: FullButtonProps) {
         },
     };
     const events = pickWidgetEvents(p);
+    // React only stores the element in its ref, which may be a ref to a supertype (Measurable)
     return (
         <Box {...mergeProps(p.tuiBox, { ...events, onClick: p.disabled ? undefined : events?.onClick }, own)}
-             {...pickAccessibilityProps(p)} ref={mergeRefs(node, p.tuiBox?.ref)} id={p.id} role="button"
-             aria-disabled={p.disabled} tabIndex={p.disabled ? undefined : 0} autoFocus={p.autoFocus}
-             style={root.style}>
+             {...pickAccessibilityProps(p)} ref={mergeRefs(node, (p.ref ?? p.tuiBox?.ref) as Ref<HostNode>)}
+             id={p.id} role="button" aria-disabled={p.disabled} tabIndex={p.disabled ? undefined : 0}
+             autoFocus={p.autoFocus} style={root.style}>
             {root.provideToBox(p.children)}
         </Box>
     );

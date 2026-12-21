@@ -2,8 +2,8 @@ import {
     addHeadingClass, getButtonStyle, reactive, type FullButtonProps, type FullDivProps, type FullFlexProps,
     type FullHeadingProps, type FullHtmlProps, type FullSpanProps,
 } from '@loyc/hydra/react';
-import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useMemo, useState, type Ref } from 'react';
+import { Pressable, Text, View, type HostInstance } from 'react-native';
 
 import { useWidgetStyle } from './styling.js';
 import { claimTap, isTouchInProgress, makeClickEvent, mergeProps, useWidgetEvents } from './events.js';
@@ -19,7 +19,9 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     // also serves screen readers and keyboards, whose activations come without a touch
     const events = useWidgetEvents(p);
     return (
-        <Pressable {...mergeProps(p.nativePressable, events, pressEvents)} nativeID={p.id} role="button"
+        // React only stores the element in its ref, which may be a ref to a supertype (Measurable)
+        <Pressable {...mergeProps(p.nativePressable, events, pressEvents)}
+                   ref={(p.ref ?? p.nativePressable?.ref) as Ref<HostInstance>} nativeID={p.id} role="button"
                    style={root.view} disabled={p.disabled} aria-disabled={p.disabled}
                    onPress={claimTap(e => {
                        if (!isTouchInProgress())
