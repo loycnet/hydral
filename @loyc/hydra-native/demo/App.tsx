@@ -201,7 +201,7 @@ const wells = Array.from({ length: 1000 }, (_, i) => `Well ${i + 1}`);
 /** A ListBox of each kind, a long (virtualized) one, a ComboBox, and a Select of many options. */
 function ListsSection() {
     const fluid = useHeldState('water'), fluids = useHeldState<readonly string[]>(['oil']);
-    const well = useHeldState('Well 500'), city = useHeldState(''), otherWell = useHeldState('Well 7');
+    const well = useHeldState('Well 500'), city = useHeldState(''), otherWell = useHeldState<string | undefined>('Well 7');
     return (
         <c.FlexCol gap={12}>
             <m.Span style={{ fontSize: 18, fontWeight: 700 }}>Lists and combo boxes</m.Span>

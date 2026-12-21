@@ -79,12 +79,12 @@ export function useDropDownSelect<T>(p: SelectProps<T>) {
 }
 
 /** Props of `SelectList`. */
-export interface SelectListProps<T> extends SelectProps<T> {
+export type SelectListProps<T> = SelectProps<T> & {
     listId: string;
     initialQuery: string;
     choose(row: SelectRow<T>): void;
     close(): void;
-}
+};
 
 /** The content of an open DropDownSelect: the search box (an `e.TextBox`), and the list of its rows
  *  (an `e.ListBox`), which other heads built on this one reuse with their own drop-down button. */

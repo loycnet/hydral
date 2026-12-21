@@ -911,7 +911,7 @@ parts are `start-arrow`, `track` (holding the thumb) and `end-arrow`, and each a
 | `MultiListBoxProps<T>`: `MultiChoiceEditorProps<T>`, `ListBoxOwnProps<T>` and `multiple: true` | ListBox |
 | `MultiChoiceEditorProps<T>` | ToggleButtons, CheckBoxGroup |
 | `ComboBoxProps<T>`: `StringEditorProps<T>` and `ChoiceEditorProps<T>` | ComboBox |
-| `SelectOwnProps<T>` (`searchable`, `noneLabel`, `noneValue`), added to `SelectProps<T>` | Select |
+| `SelectProps<T>`: `ChoiceEditorProps<T>`, `SelectOwnProps` (`searchable`) and `NoneOptionProps<T>` | Select |
 
 - **Multiple choices** are held in an array, `HolderGet<readonly T[], T[]>`, not a `Set`: models
   and JSON usually store lists as arrays, and the two type arguments accept holders of both `T[]`
@@ -942,8 +942,13 @@ parts are `start-arrow`, `track` (holding the thumb) and `end-arrow`, and each a
   row's height take O(d log(b + 1)) time for depth d and up to b children per node, whatever the
   number of rows; nothing flattens the tree. A tree list would give `planRows` its root node.
 - **Select** is searchable when it has more than 20 options, or with `searchable`. Its rows
-  (`getSelectRows`) are the "(None)" option if `noneLabel` or `noneValue` is given, the options
-  matching the search, best first, and the stored value if it is not among the options. Search
+  (`getSelectRows`) are the "(None)" option if `noneLabel` or `noneValue` is not undefined, the
+  options matching the search, best first, and the stored value if it is not among the options.
+  To add the "(None)" option, `NoneOptionProps<T>` (`noneLabel` and `noneValue`) requires
+  `noneValue` unless T includes undefined, so the option cannot store undefined in a `Holder<string>`; T is
+  inferred from `value` and `options`, never from `noneValue` (it is a `NoInfer<T>`). TypeScript
+  accepts `noneValue={undefined}` as a missing `noneValue`; without `noneLabel`, neither adds the
+  option. Search
   ranking (`scoreMatch`, `findMatches`, adapted from Barreleye's FilterAlgorithm) puts options
   that start with the text first, then those with a word that starts with it, then those that
   contain it, then those that contain each of its words in order. `useSelectSearch` keeps the

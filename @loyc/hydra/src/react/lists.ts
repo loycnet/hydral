@@ -73,12 +73,13 @@ export function isSearchable<T>(p: SelectProps<T>): boolean {
  *  options or is null, undefined or ''. Showing that value keeps it from being hidden or lost. */
 export function getSelectRows<T>(p: SelectProps<T>, query: string): SelectRow<T>[] {
     const value = p.value.get();
-    const hasNone = p.noneLabel !== undefined || 'noneValue' in p;
+    const hasNone = p.noneLabel !== undefined || p.noneValue !== undefined;
     const indexes = findMatches(query, p.options.map((_, i) => i), i => getOptionText(p, p.options[i]));
     const isListed = hasNone && areOptionsEqual(p, value, p.noneValue as T)
         || p.options.some(option => areOptionsEqual(p, option, value));
     return [
-        // Without `noneValue`, the "(None)" option stores undefined, which `noneLabel` accepts
+        // Without `noneValue`, the "(None)" option stores undefined, which `NoneOptionProps`
+        // allows only if T includes undefined
         ...hasNone ? [{ kind: 'none' as const, value: p.noneValue as T, index: -1 }] : [],
         ...indexes.map(index => ({ kind: 'option' as const, value: p.options[index], index })),
         ...isListed || value == null || value === '' ? [] : [{ kind: 'unlisted' as const, value, index: -1 }],

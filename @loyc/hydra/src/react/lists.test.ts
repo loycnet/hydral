@@ -3,7 +3,9 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { logEdits } from '../../../../test-kit/editLog.js';
 import { holdValue } from '../holders.js';
-import { getListKeyTarget, getMultiChoice, getSelectRows, useListEditing, useSelectSearch } from './lists.js';
+import {
+    getListKeyTarget, getMultiChoice, getSelectRows, useListEditing, useSelectSearch, type SelectRow,
+} from './lists.js';
 
 describe('T45 list keys and multiple choices', () => {
     test('getListKeyTarget moves the cursor without wrapping, and leaves keys at the ends unused', () => {
@@ -36,8 +38,32 @@ describe('T45 list keys and multiple choices', () => {
         expect(multiVal.get()).toEqual([{ id: 1 }, { id: 2 }, { id: 99 }]);
         const rows = getSelectRows({ value: holdValue({ id: 2 }), options, equals: byId }, '');
         expect(rows.map(r => [r.kind, r.value.id])).toEqual([['option', 1], ['option', 2], ['option', 3]]);
-        const withNone = getSelectRows({ value: holdValue({ id: 2 }), options, equals: byId, noneLabel: '(None)' }, '');
+        const withNone = getSelectRows({ value: holdValue({ id: 2 }), options, equals: byId, noneValue: { id: 0 } },
+            '');
         expect(withNone.map(r => r.kind)).toEqual(['none', 'option', 'option', 'option']);
+    });
+
+    test('Regression_2026_12_NoneOptionStoresAcceptedValue (checked by tsc)', () => {
+        const options = ['a'], text = holdValue(''), maybeText = holdValue<string | undefined>('');
+        const getFirstRows = (...rowLists: SelectRow<string | undefined>[][]) => rowLists.map(rows => rows[0]);
+        // @ts-expect-error: without noneValue, the option would store undefined in a Holder<string>
+        getSelectRows({ value: text, options, noneLabel: '(None)' }, '');
+        // @ts-expect-error: T comes from value and options, not from noneValue
+        getSelectRows({ value: text, options, noneLabel: '(None)', noneValue: undefined }, '');
+        expect(getFirstRows(
+            // TypeScript cannot tell an undefined noneValue from a missing one, so it adds no option
+            getSelectRows({ value: text, options, noneValue: undefined }, ''),
+            getSelectRows({ value: maybeText, options, noneLabel: '(None)' }, ''),
+            getSelectRows({ value: text, options, noneLabel: '(None)', noneValue: '' }, ''),
+            getSelectRows({ value: text, options, noneValue: '' }, ''),
+            getSelectRows({ value: text, options }, ''),
+        )).toEqual([
+            { kind: 'option', value: 'a', index: 0 },
+            { kind: 'none', value: undefined, index: -1 },
+            { kind: 'none', value: '', index: -1 },
+            { kind: 'none', value: '', index: -1 },
+            { kind: 'option', value: 'a', index: 0 },
+        ]);
     });
 });
 

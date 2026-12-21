@@ -72,12 +72,12 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
     }
 });
 
-interface SelectListProps<T> extends SelectProps<T> {
+type SelectListProps<T> = SelectProps<T> & {
     listId: string;
     initialQuery: string;
     choose(row: SelectRow<T>): void;
     close(): void;
-}
+};
 
 /** The content of an open Select: the search box (an `e.TextBox`, if `searchable`), the list of its
  *  rows (an `e.ListBox`), and "No matches" (part `empty`) when the search matches no option. */

@@ -250,7 +250,7 @@ export type CheckBoxProps = BoolEditorProps & CheckBoxExtras;
 export type SwitchProps = BoolEditorProps & SwitchExtras;
 export type RadioGroupProps<T> = ChoiceEditorProps<T> & RadioGroupExtras;
 export type SegmentedControlProps<T> = ChoiceEditorProps<T> & SegmentedControlExtras;
-export type SelectProps<T> = ChoiceEditorProps<T> & SelectOwnProps<T> & SelectExtras;
+export type SelectProps<T> = ChoiceEditorProps<T> & SelectOwnProps & NoneOptionProps<T> & SelectExtras;
 export type FullButtonProps = ButtonProps & ButtonExtras;
 export type FullFlexProps = FlexProps & FlexExtras;
 export type FullDivProps = DivProps & DivExtras;
@@ -531,16 +531,19 @@ export interface ListBoxOwnProps<T> {
     toggleOnClick?: boolean;
 }
 
-/** Props of a Select besides those of a choice editor. */
-export interface SelectOwnProps<T> {
+/** Props of a Select besides those of a choice editor and `NoneOptionProps`. */
+export interface SelectOwnProps {
     /** Shows a search box above the options, which lists the options that match the text typed
      *  in it, best first. By default, a Select is searchable if it has more than 20 options. */
     searchable?: boolean;
-    /** Adds an option, first, that stores `noneValue`. It appears if either prop is given, and its
-     *  label is "(None)" (translated by `t`) by default. */
-    noneLabel?: ReactNode;
-    noneValue?: T;
 }
+
+/** Adds a first option that stores `noneValue` (undefined by default) when `noneLabel` or
+ *  `noneValue` is not undefined. Its label is "(None)" (translated by `t`) by default. To add this
+ *  option for a T that excludes undefined, supply `noneValue`. T is never inferred from `noneValue`. */
+export type NoneOptionProps<T> = { noneLabel?: ReactNode; noneValue?: NoInfer<T> }
+    // The intersection lets generic heads access and forward these props before T is known.
+    & (undefined extends T ? unknown : { noneLabel?: never; noneValue?: never } | { noneValue: NoInfer<T> });
 
 export interface ListBoxExtras {}
 export interface ComboBoxExtras {}
