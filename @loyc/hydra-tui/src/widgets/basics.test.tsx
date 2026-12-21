@@ -180,8 +180,9 @@ describe('T65 basic widgets', () => {
                 const x = lines[y].indexOf(label), before = buffer!.get(x, y)!;
                 await t.press('Tab');
                 const after = buffer!.get(x, y)!;
+                // (A Button keeps its face: its frame shows the focus; see the next test)
                 expect.soft([label, !!(after.attrs & Attr.Underline), after.bg !== before.bg])
-                    .toEqual([label, true, true]);
+                    .toEqual([label, true, label !== 'Save']);
             }
         } finally {
             t.app.exit();
@@ -223,13 +224,28 @@ describe('T65 basic widgets', () => {
         }
     });
 
-    test('a Button clicks with Enter, Space and the mouse; focused, it has a thin frame', async () => {
-        let clicks = 0;
+    test.each([0x101010, 0xffffff])('a Button clicks with Enter, Space and the mouse; its thin frame is dim, and '
+                                    + 'focus brightens it (not the face) and wins the column between two frames, '
+                                    + 'on %s', async background => {
+        let clicks = 0, buffer: CellBuffer | undefined;
         const t = await renderForTest(<c.FlexRow style={{ padding: '20px 10px' }}>
-            <m.Button autoFocus onClick={() => clicks++}>Save</m.Button>
+            <m.Button onClick={() => clicks++}>Save</m.Button>
             <m.Button>Undo</m.Button>
-        </c.FlexRow>, { columns: 20, rows: 3 });
-        expect(t.lines()).toEqual([' ▁▁▁▁▁▁', '▕ Save ▏ Undo', ' ▔▔▔▔▔▔']);
+        </c.FlexRow>, { columns: 20, rows: 3, background: '#' + background.toString(16).padStart(6, '0'),
+                        onFrame: frame => buffer = frame.buffer });
+        // The later frame gets the column between them, other things being equal
+        expect(t.lines()).toEqual([' ▁▁▁▁▁▁ ▁▁▁▁▁▁', '▕ Save ▕ Undo ▏', ' ▔▔▔▔▔▔ ▔▔▔▔▔▔']);
+        const [ring, face] = [buffer!.get(1, 0)!.fg, buffer!.get(1, 1)!.bg];
+        await t.press('Tab');
+        expect(t.lines()).toEqual([' ▁▁▁▁▁▁ ▁▁▁▁▁▁', '▕ Save ▏ Undo ▏', ' ▔▔▔▔▔▔ ▔▔▔▔▔▔']);
+        const [focusRing, focusedFace] = [buffer!.get(1, 0)!.fg, buffer!.get(1, 1)!.bg];
+        // Unfocused, the frame lies between the face and the background; focused, it is farther from the
+        // background than the face is
+        const distance = (a: number, b: number) =>
+            [16, 8, 0].reduce((sum, shift) => sum + Math.abs((a >> shift & 255) - (b >> shift & 255)), 0);
+        expect([distance(ring, background) < distance(face, background), distance(ring, face) > 0,
+                distance(focusRing, background) > distance(face, background), focusedFace])
+            .toEqual([true, true, true, face]);
         await t.press('Enter', 'Space');
         await t.click(3, 1);
         expect(clicks).toBe(3);

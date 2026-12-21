@@ -89,7 +89,7 @@ describe('T103 pointer mode with widgets', () => {
                 const [x, y] = t.pointerCell(), line = t.lines()[y];
                 const end = line.indexOf('│', x);
                 seen.push(line.includes('│')
-                    ? line.slice(line.lastIndexOf('│', x) + 1, end < 0 ? undefined : end).trim()
+                    ? line.slice(line.lastIndexOf('│', x) + 1, end < 0 ? undefined : end).replace(/[▏▕]/g, '').trim()
                     : line.match(/\w+( \w+)*/)![0]);
             }
             return seen;

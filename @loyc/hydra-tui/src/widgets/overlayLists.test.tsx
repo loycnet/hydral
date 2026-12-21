@@ -294,14 +294,18 @@ describe('T10 ComboBox', () => {
     });
 });
 
+/** The style of the buttons before and after the field: without the frames of buttons (S4.2), which
+ *  would add rows to every screen of these tests. */
+const unframed = { outline: 'none' };
+
 function SelectDemo(p: { value: { get(): string | undefined; set?(v: string | undefined): void }; searchable?: boolean;
                          noneLabel?: string }) {
     return (
         <c.FlexCol style={{ width: 300 }}>
-            <m.Button>Before</m.Button>
+            <m.Button style={unframed}>Before</m.Button>
             <e.Select label="Fruit" options={fruits} value={p.value} searchable={p.searchable} noneLabel={p.noneLabel}
                       autoFocus/>
-            <m.Button>After</m.Button>
+            <m.Button style={unframed}>After</m.Button>
         </c.FlexCol>
     );
 }
@@ -310,9 +314,9 @@ function ComboDemo<T>(p: { value: { get(): T; set?(v: T): void }; parse?(text: s
     const options = (p.parse ? [1, 2, 3] : fruits) as T[];
     return (
         <c.FlexCol style={{ width: 300 }}>
-            <m.Button>Before</m.Button>
+            <m.Button style={unframed}>Before</m.Button>
             <e.ComboBox<T> label="Fruit" options={options} value={p.value} parse={p.parse} autoFocus/>
-            <m.Button>After</m.Button>
+            <m.Button style={unframed}>After</m.Button>
         </c.FlexCol>
     );
 }

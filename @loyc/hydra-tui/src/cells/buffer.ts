@@ -78,8 +78,10 @@ export class CellBuffer {
         this.forEachCell(rect, clip, cell => cell.bg = bg);
     }
 
-    /** Writes text from (x, y) on one row, cut at `clip`; returns the column after it. */
-    writeText(x: number, y: number, text: string, style: TextStyle, clip: Rect): number {
+    /** Writes text from (x, y) on one row, cut at `clip`; returns the column after it. `onWrite`
+     *  learns each cell written (a wide character cut by `clip` is not). */
+    writeText(x: number, y: number, text: string, style: TextStyle, clip: Rect,
+              onWrite?: (x: number) => void): number {
         clip = intersect(clip, { x: 0, y: 0, width: this.width, height: this.height });
         for (const grapheme of splitGraphemes(text)) {
             const width = getGraphemeWidth(grapheme);
@@ -88,9 +90,11 @@ export class CellBuffer {
             if (isInside(x, y, clip) && (width === 1 || isInside(x + 1, y, clip))) {
                 this.breakWideCharacter(x, y);
                 this.setText(this.cells[y * this.width + x], grapheme, style);
+                onWrite?.(x);
                 if (width === 2) {
                     this.breakWideCharacter(x + 1, y);
                     this.setText(this.cells[y * this.width + x + 1], '', style);
+                    onWrite?.(x + 1);
                 }
             }
             x += width;

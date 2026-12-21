@@ -772,8 +772,9 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   is dark (asked with OSC 11), which picks one of two palettes. Normal text is not at full
   brightness, so that bold text and headings (`--h-bright`) stand out; h1 to h3 have lines instead
   of bigger letters (`═` above and below, `━` and `─` below). Outlines are drawn as borders are, in
-  the blank cells around a box; the `tight` line style (CSS's `solid` elsewhere) draws eighth blocks
-  that hug the box, which frame a focused Button in its own color.
+  the cells around a box, which they take from other edges by thickness, `zIndex`, pixels and paint
+  order (tui-head.md S4.2); the `tight` line style (CSS's `solid` elsewhere) draws eighth blocks
+  that hug the box, which frame every Button: dim, and brighter than its face when focused.
 - **Forms:** with labels on the left, a field takes one row; on top, three (label, control and a
   blank row); in the border, two, and adjacent frames join into one grid. Every control in a form is
   as wide as the widest, as in the HTML head.

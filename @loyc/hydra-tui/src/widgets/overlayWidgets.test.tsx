@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { Box, Text } from '../host/components.js';
+import type { CellBuffer } from '../cells/buffer.js';
 import type { HostNode } from '../host/nodes.js';
 import type { TuiSession } from '../host/session.js';
 import { renderForTest as renderTerminal, type TestTerminal } from '../host/testing.js';
@@ -56,13 +57,13 @@ describe('T1 Modal', () => {
         const t = await renderForTest(<ModalDemo/>, { columns: 44, rows: 9 });
         await t.press('Enter');
         expect(t.screen()).toBe([
-            ' Open',
-            '',
+            ' Open ▏',
+            '▔▔▔▔▔▔',
             '       ┌─ Delete tank ──────────────┐',
             '       │ Delete Tank 7?             │',
             '       │ Reason                     │',
-            '       │                            │',
-            '       │                  Yes   No  │',
+            '       │                 ▁▁▁▁▁ ▁▁▁▁ │',
+            '       │                ▕ Yes ▕ No ▏│', // the frames do not take the Modal's border
             '       └────────────────────────────┘',
         ].join('\n'));
     });
@@ -140,7 +141,7 @@ describe('T3 MenuButton and Menu', () => {
         const t = await renderForTest(<MenuDemo/>);
         await t.press('Enter');
         expect(t.screen()).toBe([
-            ' Format ▾',
+            ' Format ▾ ▏',
             '┌──────────────────┐',
             '│ ✓ Bold    Ctrl+B │',
             '│   Italic  Ctrl+I │',
@@ -184,7 +185,7 @@ describe('T3 MenuButton and Menu', () => {
         const t = await renderForTest(<MenuDemo run={run}/>);
         await t.press('Enter', 'End', 'ArrowRight');
         expect(t.screen()).toBe([
-            ' Format ▾',
+            ' Format ▾ ▏',
             '┌──────────────────┐',
             '│ ✓ Bold    Ctrl+B │',
             '│   Italic  Ctrl+I │',
@@ -262,7 +263,7 @@ describe('T4 ContextMenu', () => {
         await t.press('Shift+F10');
         expect(t.screen()).toBe([
             'Text',
-            ' Press',
+            ' Press ▏',
             '┌──────────┐',
             '│ Cut      │',
             '│ Copy     │',
@@ -325,16 +326,25 @@ describe('T5 Tabs', () => {
 });
 
 describe('T6 ButtonBar', () => {
-    test('joins its buttons in a row, with lines between them', async () => {
-        const t = await renderForTest(
-            <c.ButtonBar><m.Button>Save</m.Button><m.Button>Open</m.Button><m.Button>Close</m.Button></c.ButtonBar>);
-        expect(t.screen()).toBe(' Save │ Open │ Close');
+    test('joins its buttons in a row, with lines between them; a focused button\'s frame and the line before it '
+         + 'are bright', async () => {
+        let buffer: CellBuffer | undefined;
+        const t = await renderTerminal(<c.FlexCol style={{ padding: '20px 10px' }}>
+            <c.ButtonBar><m.Button>Save</m.Button><m.Button>Open</m.Button><m.Button>Close</m.Button></c.ButtonBar>
+        </c.FlexCol>, { columns: 30, rows: 3, onFrame: frame => buffer = frame.buffer });
+        expect(t.lines()).toEqual([' ' + '▁'.repeat(21), '▕ Save │ Open │ Close ▏', ' ' + '▔'.repeat(21)]);
+        const line = buffer!.get(7, 1)!.fg;
+        await t.press('Tab', 'Tab');
+        // Open's frame takes the cell of the line before Close
+        expect(t.lines()[1]).toBe('▕ Save │ Open ▏ Close ▏');
+        const [before, after] = [buffer!.get(7, 1)!.fg, buffer!.get(14, 1)!.fg];
+        expect([before === after, before !== line]).toEqual([true, true]);
     });
 
     test('vertical, its buttons stack', async () => {
         const t = await renderForTest(
             <c.ButtonBar vertical><m.Button>Save</m.Button><m.Button>Open</m.Button></c.ButtonBar>);
-        expect(t.screen()).toBe(' Save\n Open');
+        expect(t.screen()).toBe(' Save ▏\n Open ▏\n▔▔▔▔▔▔');
     });
 });
 

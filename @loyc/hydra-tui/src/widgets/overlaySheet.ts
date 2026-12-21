@@ -54,11 +54,14 @@ export function makeOverlaySheet(c: Record<keyof Palette, string>, looks: Shared
         TabPanels: { flex: '1 1 auto', '& panel': { flex: '1 1 auto', padding: '0 10px' } },
 
         // Buttons in a row, joined by lines: ` Save │ Open `. Between two buttons, 10px of padding,
-        // 5px of margin, a 1px line and 10px of padding round to three columns.
+        // 5px of margin, a 1px line and 10px of padding round to three columns. The line before a
+        // focused button takes the color of its frame, whose right side takes the next line's cell
+        // (S4.2): `│ Open ▏`
         ButtonBar: {
             flexDirection: 'row', alignSelf: 'flex-start',
             '&:vertical': { flexDirection: 'column' },
             '& > Button': { marginLeft: 5, borderLeft: `1px solid ${c.line}` },
+            '& > Button:focus': { borderLeftColor: looks.buttonFocusRing },
             '& > Button:first-child, &:vertical > Button': { marginLeft: 0, borderLeft: 'none' },
             '&:vertical > Button': { alignSelf: 'stretch' },
         },

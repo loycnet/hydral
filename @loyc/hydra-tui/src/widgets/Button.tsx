@@ -10,8 +10,8 @@ import type { HostNode } from '../host/nodes.js';
 import { getStates, pickEvents, useFocused, useHovered, usePressed, useWidgetStyle } from './styling.js';
 
 /** A push button, colored by its `color` set (see `getButtonStyle`), with the states `pressed`,
- *  `hover`, `focus`, `primary` and `disabled`. Enter and Space click it, as in a browser. If it is
- *  not `focusable`, a press on it leaves the focus where it is. */
+ *  `hover`, `focus`, `primary`, `disabled` and `unfocusable` (if `focusable` is false). Enter and
+ *  Space click it, as in a browser. If it is not `focusable`, a press leaves the focus where it is. */
 export const Button = reactive(function Button(p: FullButtonProps) {
     const [pressed, pressEvents] = usePressed();
     const [hovered, hoverEvents] = useHovered();
@@ -19,7 +19,7 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     const node = useRef<HostNode>(null);
     const root = useWidgetStyle('Button', { ...p, style: getButtonStyle(p) },
                                 getStates({ pressed, hover: hovered, focus: focused, primary: p.primary,
-                                            disabled: p.disabled }));
+                                            disabled: p.disabled, unfocusable: p.focusable === false }));
     const isFocusable = !p.disabled && p.focusable !== false;
     const own = {
         ...pressEvents, ...hoverEvents, ...focusEvents,

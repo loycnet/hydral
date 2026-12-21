@@ -89,6 +89,10 @@ export class HostNode implements Measurable, PointerCaptureTarget {
     /** Lengths in cells that the quantizer chose: `marginTop`, `borderTopWidth`, `paddingTop`,
      *  `gapTop` (space before the node from its container's gap)... */
     cells: Record<string, number> = {};
+    /** The pixels that each side ('Top', 'Right'...) brings to its run: its margin, border, padding
+     *  and outline (width and offset), set by the quantizer. Of two edges that want one cell, the
+     *  one whose side brings more pixels gets it, other things being equal (see paint.ts). */
+    edgePixels: Record<string, number> = {};
     /** The lines of an outermost text, as laid out for `lines.width` cells. */
     lines: { width: number; lines: TextLine[] } | undefined;
     hidden = false;

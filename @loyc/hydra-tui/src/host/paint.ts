@@ -13,36 +13,107 @@ import { getTextLineOffset } from './text.js';
 // than three quarters of a cell), borders as box-drawing lines that join where they meet (or, in
 // the `tight` style, eighth blocks that hug the content), borders that got no cells as an underline
 // or overline, text, and outlines, which are drawn as borders are, in the cells around a box.
+//
+// An outline takes no room, so it wants a cell that something else may have: the painter records
+// what each edge drew in each cell (a `Claim`), marks text as content, which no edge may cover,
+// and draws outlines last, giving a cell that two edges want to the stronger (see `compareClaims`):
+// the thicker, then the one with the higher zIndex, then the one whose side brings more pixels to
+// its run, then the later in paint order. Two edges that fit in one cell share it instead: two
+// box-drawing lines join, two half blocks facing each other fill the cell in their two colors, and
+// two eighth blocks of one color become one character that has both (U+1FB80 for the top and
+// the bottom, U+1FB7C to U+1FB7F for a side and the top or bottom; none exists for left and right).
 
 /** Paints `node` and its descendants (but not layers) into `buffer`, inside `clip`. `background` is
  *  the terminal's background color, which colors with transparency are mixed with. */
 export function paintTree(node: HostNode, buffer: CellBuffer, clip: Rect, background: number): void {
+    const p: Painter = { buffer, background, claims: new Array(buffer.width * buffer.height), outlines: [], order: 0 };
+    paintNode(node, p, clip, 0);
+    if (p.outlines.length)
+        paintOutlines(p);
+}
+
+/** The state of one `paintTree`. */
+interface Painter {
+    buffer: CellBuffer;
+    background: number;
+    /** What owns each cell (at y * width + x), if an edge or content does. */
+    claims: (Claim | undefined)[];
+    /** The outlines to draw after everything else. */
+    outlines: Outline[];
+    /** Counts boxes and outlines in paint order. */
+    order: number;
+}
+
+/** A box that draws something: its zIndex (or its nearest ancestor's) and its place in paint order. */
+interface Owner {
+    node: HostNode;
+    z: number;
+    order: number;
+}
+
+/** What an edge drew in a cell, by which an outline that wants the cell is weighed against it. */
+interface Claim {
+    /** The box that drew it (none for content). */
+    node?: HostNode;
+    /** How much of the cell it covers, in eighths: 8 for a whole cell of background, 4 for a half
+     *  block, 2 for a heavy or double line, 1 for a light line or an eighth block; for content
+     *  (text), infinity. */
+    thickness: number;
+    z: number;
+    /** The pixels that its side brings to its run (`HostNode.edgePixels`). */
+    px: number;
+    order: number;
+    /** Whether it is a box-drawing line, which another line joins. */
+    isLine: boolean;
+    /** The block drawn, if any, and its color, used to find compatible blocks to share with. */
+    block?: string;
+    fg?: number;
+}
+
+const textClaim: Claim = { thickness: Infinity, z: 0, px: 0, order: 0, isLine: false };
+
+/** An outline waiting to be drawn: its ring of cells and the background its box sits on. */
+interface Outline {
+    owner: Owner;
+    ring: Rect;
+    stroke: Stroke;
+    behind: number | undefined;
+    clip: Rect;
+    /** Which sides (top, right, bottom, left) won their cells. */
+    isDrawn: boolean[];
+}
+
+function paintNode(node: HostNode, p: Painter, clip: Rect, parentZ: number): void {
     if (node.hidden || node.style.display === 'none' || node.type === 'raw' || node.isNestedText)
         return;
+    const { buffer } = p;
     const box: Rect = { x: node.x, y: node.y, width: node.width, height: node.height };
     // Sample before the box paints, using the nearest unclipped cell if its origin is off screen
     const x = Math.max(0, clip.x, Math.min(box.x, buffer.width - 1, clip.x + clip.width - 1));
     const y = Math.max(0, clip.y, Math.min(box.y, buffer.height - 1, clip.y + clip.height - 1));
     const behind = buffer.get(x, y)?.bg;
-    paintBackground(node, box, buffer, clip, background);
-    paintBorders(node, box, buffer, clip, background);
+    const owner: Owner = { node, z: typeof node.style.zIndex === 'number' ? node.style.zIndex : parentZ,
+                           order: p.order++ };
+    paintBackground(owner, box, p, clip);
+    paintBorders(owner, box, p, clip);
     if (node.type === 'text')
-        paintText(node, buffer, clip, background);
+        paintText(node, p, clip);
     else {
         const inner = node.style.overflow && node.style.overflow !== 'visible'
             ? intersect(clip, insetBox(node, box, true)) : clip;
         const children = node.children.filter(c => !c.props.layer);
         for (const child of sortByZIndex(children))
-            paintTree(child, buffer, inner, background);
+            paintNode(child, p, inner, owner.z);
     }
-    paintOutline(node, box, behind, buffer, clip, background);
+    queueOutline(owner, box, behind, p, clip);
 }
 
-function paintBackground(node: HostNode, box: Rect, buffer: CellBuffer, clip: Rect, background: number): void {
+function paintBackground(owner: Owner, box: Rect, p: Painter, clip: Rect): void {
+    const { node } = owner, { buffer, background } = p;
     if (!hasBackground(node))
         return;
     const color = toRgba(node.style.backgroundColor)!;
-    if (paintThinLine(node, box, color, buffer, clip, background))
+    if (paintThinLine(owner, box, color, p, clip))
         return;
     const c = node.cells, s = node.style;
     // Padding thinner than three quarters of a cell, outside which no border is drawn, shows as a
@@ -55,91 +126,159 @@ function paintBackground(node: HostNode, box: Rect, buffer: CellBuffer, clip: Re
                          height: box.height - top - bottom };
     // Under the borders, lines drawn already stay (the borders of a box before, sharing a row with
     // this box's, which they join)
-    const inside = insetBox(node, full, false);
+    const inside = insetBox(node, full, false), content = insetBox(node, box, true);
     forEachCell(full, clip, buffer, (x, y) => {
         const cell = buffer.get(x, y)!;
         const bg = blendOver(color, cell.bg, background);
         if (cell.arms && !isInside(x, y, inside))
             cell.bg = bg;
-        else
+        else {
             buffer.fill({ x, y, width: 1, height: 1 }, bg, clip);
+            setClaim(p, x, y, isInside(x, y, content) ? undefined : makeClaim(owner, getSideAt(x, y, content), 8));
+        }
     });
-    const halves: [boolean, Rect, string][] = [
-        [top > 0, { x: full.x, y: box.y, width: full.width, height: 1 }, '▄'],
-        [bottom > 0, { x: full.x, y: box.y + box.height - 1, width: full.width, height: 1 }, '▀'],
-        [leftHalf > 0, { x: box.x, y: full.y, width: 1, height: full.height }, '▐'],
-        [rightHalf > 0, { x: box.x + box.width - 1, y: full.y, width: 1, height: full.height }, '▌'],
+    const halves: [boolean, Rect, string, string][] = [
+        [top > 0, { x: full.x, y: box.y, width: full.width, height: 1 }, '▄', 'Top'],
+        [bottom > 0, { x: full.x, y: box.y + box.height - 1, width: full.width, height: 1 }, '▀', 'Bottom'],
+        [leftHalf > 0, { x: box.x, y: full.y, width: 1, height: full.height }, '▐', 'Left'],
+        [rightHalf > 0, { x: box.x + box.width - 1, y: full.y, width: 1, height: full.height }, '▌', 'Right'],
     ];
-    for (const [isShown, rect, ch] of halves) {
+    for (const [isShown, rect, ch, side] of halves) {
         if (isShown && box.height > top + bottom) {
             forEachCell(rect, clip, buffer, (x, y) => {
-                const below = buffer.get(x, y)!.bg;
-                buffer.drawBlock(x, y, ch, blendOver(color, below, background), clip);
+                const cell = buffer.get(x, y)!, old = getClaim(p, x, y);
+                const fg = blendOver(color, cell.bg, background);
+                // The half that faces this one, of a box that shares the cell (see quantize.ts),
+                // keeps its half, and this one takes the other
+                const sharesCell = old?.block === facingBlocks[ch];
+                if (sharesCell)
+                    cell.bg = fg;
+                else
+                    buffer.drawBlock(x, y, ch, fg, clip);
+                // A shared cell's foreground may still belong to the earlier box.
+                setClaim(p, x, y, { ...makeClaim(owner, side, sharesCell || old?.thickness === 8 ? 8 : 4),
+                                    block: cell.ch, fg: cell.fg });
             });
         }
     }
 }
 
+/** The block that faces each half block from the other side of its cell. */
+const facingBlocks: Record<string, string> = { '▄': '▀', '▀': '▄', '▐': '▌', '▌': '▐' };
+/** The characters made of two eighth blocks, by the two blocks. */
+const eighthPairs: Record<string, string> = {
+    '▁▔': '\u{1FB80}', '▏▁': '\u{1FB7C}', '▏▔': '\u{1FB7D}', '▕▔': '\u{1FB7E}', '▕▁': '\u{1FB7F}',
+};
+
 const sides = ['Top', 'Right', 'Bottom', 'Left'];
 
-function paintBorders(node: HostNode, box: Rect, buffer: CellBuffer, clip: Rect, background: number): void {
+function paintBorders(owner: Owner, box: Rect, p: Painter, clip: Rect): void {
+    const { node } = owner;
     if (box.width <= 0 || box.height <= 0)
         return;
     const c = node.cells;
     const has = (side: string) => (c[`border${side}Width`] ?? 0) > 0 && isBorderVisible(node, side);
-    drawRing(node, box, sides.map(side => has(side) ? {
+    drawRing(owner, box, sides.map(side => has(side) ? {
         style: String(node.style[`border${side}Style`]), px: getBorderPixels(node, side),
         color: toRgba(node.style[`border${side}Color`] ?? node.style.color),
-    } : undefined), buffer, clip, background);
+    } : undefined), p, clip);
     // A visible border that got no cells underlines or overlines the box's edge rows
     const edgeRows = [['Bottom', Attr.Underline, box.y + box.height - 1], ['Top', Attr.Overline, box.y]] as const;
     for (const [side, attr, y] of edgeRows) {
         if (!has(side) && getBorderPixels(node, side) && isBorderVisible(node, side)) {
             const color = toRgba(node.style[`border${side}Color`] ?? node.style.color);
-            buffer.addAttributes({ x: box.x, y, width: box.width, height: 1 }, attr, clip,
-                                 color ? blendOver(color, defaultColor, background) : defaultColor);
+            p.buffer.addAttributes({ x: box.x, y, width: box.width, height: 1 }, attr, clip,
+                                   color ? blendOver(color, defaultColor, p.background) : defaultColor);
         }
     }
 }
 
-/** Draws an outline, which takes no room, as a ring of lines like a border's in the cells around the
- *  box (`outlineOffset` moves it out, or in, by whole cells), after the box's content, where there
- *  is room: on cells that are blank and show `behind`, the background that the box sits on. A side
- *  without room is left out, and so is a corner unless both of its sides are drawn. */
-function paintOutline(node: HostNode, box: Rect, behind: number | undefined, buffer: CellBuffer, clip: Rect,
-                      background: number): void {
-    const s = node.style, px = s.outlineWidth, offset = typeof s.outlineOffset === 'number' ? s.outlineOffset : 0;
+/** Queues a node's outline, if it has one, for `paintOutlines`: a ring of lines like a border's in
+ *  the cells around the box (`outlineOffset` moves it out, or in, by whole cells). `behind` is the
+ *  background that the box sits on. */
+function queueOutline(owner: Owner, box: Rect, behind: number | undefined, p: Painter, clip: Rect): void {
+    const s = owner.node.style, px = s.outlineWidth;
+    const offset = typeof s.outlineOffset === 'number' ? s.outlineOffset : 0;
     const dx = 1 + Math.round(offset / cellWidth), dy = 1 + Math.round(offset / cellHeight);
     const ring = { x: box.x - dx, y: box.y - dy, width: box.width + 2 * dx, height: box.height + 2 * dy };
     if (s.outlineStyle && s.outlineStyle !== 'none' && typeof px === 'number' && px > 0
         && ring.width > 1 && ring.height > 1) {
         const stroke = { style: s.outlineStyle === 'auto' ? 'solid' : String(s.outlineStyle), px,
                          color: toRgba(s.outlineColor ?? s.color) };
-        const x1 = ring.x + ring.width - 1, y1 = ring.y + ring.height - 1;
-        // Each side's cells between the corners
-        const edges = [{ x: ring.x + 1, y: ring.y, width: ring.width - 2, height: 1 },
-                       { x: x1, y: ring.y + 1, width: 1, height: ring.height - 2 },
-                       { x: ring.x + 1, y: y1, width: ring.width - 2, height: 1 },
-                       { x: ring.x, y: ring.y + 1, width: 1, height: ring.height - 2 }];
-        const strokes = edges.map(edge => isFree(edge) ? stroke : undefined);
-        const [top, right, bottom, left] = strokes;
-        const corners = [[ring.x, ring.y, top && left], [x1, ring.y, top && right], [x1, y1, bottom && right],
-                         [ring.x, y1, bottom && left]] as const;
-        const blockedCorners = corners.filter(([x, y, sides]) => !sides || !isFree({ x, y, width: 1, height: 1 }));
-        const canDraw = (x: number, y: number) => !blockedCorners.some(([cx, cy]) => cx === x && cy === y);
-        drawRing(node, ring, strokes, buffer, clip, background, canDraw);
+        p.outlines.push({ owner: { ...owner, order: p.order++ }, ring, stroke, behind, clip,
+                          isDrawn: [false, false, false, false] });
     }
+}
 
-    function isFree(rect: Rect): boolean {
-        for (let y = rect.y; y < rect.y + rect.height; y++) {
-            for (let x = rect.x; x < rect.x + rect.width; x++) {
-                const cell = buffer.get(x, y);
-                if (!isInside(x, y, clip) || cell?.ch !== ' ' || cell.bg !== behind)
-                    return false;
+/** Draws the queued outlines, after everything else. A side of an outline is drawn only where it
+ *  can take all of its cells: cells on the screen, unclipped, and either blank, showing the
+ *  background that its box sits on, or drawn by edges that it beats or shares the cell with (see
+ *  `canTake`); a corner only where both of its sides are drawn. Sides are weighed strongest first,
+ *  so that one that loses a cell to a stronger one is left out entirely. */
+function paintOutlines(p: Painter): void {
+    // Reserve winning sides in `taken` before drawing them. `p.claims` continues to describe what
+    // is already in the buffer, so `drawLine` can combine the blocks as it draws them.
+    const taken = [...p.claims];
+    const candidates = p.outlines.flatMap(outline => getRingSides(outline.ring).map((rect, i) => ({
+        outline, i, rect, claim: makeClaim(outline.owner, sides[i], getThickness(outline.stroke)),
+    })));
+    for (const { outline, i, rect, claim } of candidates.sort((a, b) => compareClaims(b.claim, a.claim))) {
+        const side = sides[i];
+        outline.isDrawn[i] = true;
+        for (const [x, y] of getCellPositions(rect)) {
+            if (!canTake(p, taken, x, y, outline, side, claim)) {
+                outline.isDrawn[i] = false;
+                break;
             }
         }
-        return true;
+        if (outline.isDrawn[i]) {
+            for (const [x, y] of getCellPositions(rect)) {
+                const at = y * p.buffer.width + x;
+                taken[at] = combineEighthClaims(taken[at], makeLineClaim(outline.owner, outline.stroke, side, p, x, y));
+            }
+        }
     }
+    for (const outline of p.outlines) {
+        const { ring, stroke, isDrawn, owner } = outline;
+        const x1 = ring.x + ring.width - 1, y1 = ring.y + ring.height - 1;
+        const strokes = isDrawn.map(drawn => drawn ? stroke : undefined);
+        const corners = [[ring.x, ring.y, 0, 3], [x1, ring.y, 0, 1], [x1, y1, 2, 1], [ring.x, y1, 2, 3]] as const;
+        const claim = makeClaim(owner, 'Top', getThickness(stroke));
+        const blockedCorners = corners.filter(([x, y, a, b]) =>
+            !isDrawn[a] || !isDrawn[b] || !canTake(p, taken, x, y, outline, sides[a], claim));
+        const canDraw = (x: number, y: number) => !blockedCorners.some(([cx, cy]) => cx === x && cy === y);
+        drawRing(owner, ring, strokes, p, outline.clip, canDraw);
+    }
+}
+
+/** Checks whether an outline's side can take the cell at (x, y), using `claims` indexed as
+ *  `Painter.claims`. A cell that no edge has drawn in must be blank and show the background behind
+ *  the outline's box. An edge's cell must belong to a weaker edge, or one that shares the cell:
+ *  a box-drawing line that this one joins, or an eighth block of the same color. Its box's
+ *  ancestors keep their edges (a popup's border around its buttons): those lie outside the box on
+ *  its side of the run, and keep their cells when the run is too short for all, as borders do (Q2). */
+function canTake(p: Painter, claims: readonly (Claim | undefined)[], x: number, y: number, outline: Outline,
+                 side: string, claim: Claim): boolean {
+    const cell = p.buffer.get(x, y);
+    if (!cell || !isInside(x, y, outline.clip))
+        return false;
+    const old = claims[y * p.buffer.width + x];
+    if (!old)
+        return cell.ch === ' ' && cell.bg === outline.behind;
+    if (old.node && isAncestor(old.node, outline.owner.node))
+        return false;
+    const isTight = outline.stroke.style === 'tight';
+    return (old.isLine && !isTight) || compareClaims(claim, old) > 0
+        || (isTight && !!getEighthPair(old, tightLines[side], getStrokeColor(outline.stroke, p, x, y)));
+}
+
+/** Gets the cells of each side of a ring, between its corners: top, right, bottom and left. */
+function getRingSides(ring: Rect): Rect[] {
+    const x1 = ring.x + ring.width - 1, y1 = ring.y + ring.height - 1;
+    return [{ x: ring.x + 1, y: ring.y, width: ring.width - 2, height: 1 },
+            { x: x1, y: ring.y + 1, width: 1, height: ring.height - 2 },
+            { x: ring.x + 1, y: y1, width: ring.width - 2, height: 1 },
+            { x: ring.x, y: ring.y + 1, width: 1, height: ring.height - 2 }];
 }
 
 /** One side of a ring of lines (a border or an outline): its style, width in pixels and color. */
@@ -154,8 +293,8 @@ interface Stroke {
  *  border is). `tight` sides are eighth blocks on each cell's inside edge, so that they hug what
  *  the ring surrounds (a border's content, an outline's box), and leave the corners blank.
  *  `canDraw`, if given, says which cells it may draw on. */
-function drawRing(node: HostNode, box: Rect, strokes: (Stroke | undefined)[], buffer: CellBuffer, clip: Rect,
-                  background: number, canDraw?: (x: number, y: number) => boolean) {
+function drawRing(owner: Owner, box: Rect, strokes: (Stroke | undefined)[], p: Painter, clip: Rect,
+                  canDraw?: (x: number, y: number) => boolean) {
     const [top, rightSide, bottom, leftSide] = strokes;
     const x0 = box.x, x1 = box.x + box.width - 1, y0 = box.y, y1 = box.y + box.height - 1;
     if (box.width <= 0 || box.height <= 0)
@@ -166,7 +305,7 @@ function drawRing(node: HostNode, box: Rect, strokes: (Stroke | undefined)[], bu
                    [rightSide, 'Right', x1, y0, x1, y1, top, bottom]] as const;
     for (const [stroke, side, xa, ya, xb, yb, start, end] of lines) {
         if (stroke)
-            drawLine(node, stroke, side, xa, ya, xb, yb, start, end, buffer, clip, background, canDraw);
+            drawLine(owner, stroke, side, xa, ya, xb, yb, start, end, p, clip, canDraw);
     }
 }
 
@@ -174,7 +313,8 @@ function drawRing(node: HostNode, box: Rect, strokes: (Stroke | undefined)[], bu
  *  line in its background color, which joins borders it touches. An end that lies on a line drawn
  *  already (a border that the separator overlaps with negative margins) joins it as a T, as `├` or
  *  `┤`, without crossing it. Returns false for other boxes. */
-function paintThinLine(node: HostNode, box: Rect, color: Rgba, buffer: CellBuffer, clip: Rect, background: number) {
+function paintThinLine(owner: Owner, box: Rect, color: Rgba, p: Painter, clip: Rect) {
+    const { node } = owner, { buffer } = p;
     const height = getContentlessSize(node, 'height'), width = getContentlessSize(node, 'width');
     const isRow = node.cells.contentheight !== undefined && height !== undefined && height < cellHeight / 2;
     const isColumn = node.cells.contentwidth !== undefined && width !== undefined && width < cellWidth / 2;
@@ -186,7 +326,8 @@ function paintThinLine(node: HostNode, box: Rect, color: Rgba, buffer: CellBuffe
         const cell = buffer.get(x, y)!, at = isRow ? x : y;
         const before = cell.arms && at === first ? 0 : weight, after = cell.arms && at === last ? 0 : weight;
         buffer.drawArms(x, y, isRow ? packArms(0, 0, before, after) : packArms(before, after, 0, 0),
-                        blendOver(color, cell.bg, background), clip);
+                        blendOver(color, cell.bg, p.background), clip);
+        claimLine(p, x, y, { ...makeClaim(owner, undefined, weight), isLine: true });
     });
     return true;
 }
@@ -194,11 +335,11 @@ function paintThinLine(node: HostNode, box: Rect, color: Rgba, buffer: CellBuffe
 /** Draws one side of a ring from (xa, ya) to (xb, yb), whose ends meet the perpendicular sides
  *  `start` and `end`, if those are drawn: box-drawing lines join them, making corners, and tight
  *  lines stop short of them; otherwise the line runs to the ring's edge. */
-function drawLine(node: HostNode, stroke: Stroke, side: string, xa: number, ya: number, xb: number, yb: number,
-                  start: Stroke | undefined, end: Stroke | undefined, buffer: CellBuffer, clip: Rect,
-                  background: number, canDraw?: (x: number, y: number) => boolean): void {
-    const { style, px, color } = stroke;
-    const weight = style === 'double' ? Weight.Double : px >= 3 ? Weight.Heavy : Weight.Light;
+function drawLine(owner: Owner, stroke: Stroke, side: string, xa: number, ya: number, xb: number, yb: number,
+                  start: Stroke | undefined, end: Stroke | undefined, p: Painter, clip: Rect,
+                  canDraw?: (x: number, y: number) => boolean): void {
+    const { node } = owner, { buffer } = p, style = stroke.style;
+    const weight = getWeight(stroke);
     const dash = style === 'dashed' || style === 'dotted' ? style : undefined;
     const joins = (other: Stroke | undefined) => !!other && other.style !== 'tight' && style !== 'tight';
     const startJoins = joins(start), endJoins = joins(end);
@@ -208,12 +349,16 @@ function drawLine(node: HostNode, stroke: Stroke, side: string, xa: number, ya: 
     const length = isHorizontal ? xb - xa : yb - ya;
     for (let i = 0; i <= length; i++) {
         const x = isHorizontal ? xa + i : xa, y = isHorizontal ? ya : ya + i;
-        if (canDraw && !canDraw(x, y))
+        if (!isInside(x, y, clip) || !buffer.get(x, y) || (canDraw && !canDraw(x, y)))
             continue;
-        const fg = color ? blendOver(color, buffer.get(x, y)?.bg ?? defaultColor, background) : defaultColor;
+        const fg = getStrokeColor(stroke, p, x, y), claim = makeLineClaim(owner, stroke, side, p, x, y);
         if (style === 'tight') {
-            if (!(i === 0 && start) && !(i === length && end))
-                buffer.drawBlock(x, y, tightLines[side], fg, clip);
+            if (!(i === 0 && start) && !(i === length && end)) {
+                // Two eighth blocks of one color share the cell, where a character shows both
+                const combined = combineEighthClaims(getClaim(p, x, y), claim);
+                buffer.drawBlock(x, y, combined.block ?? tightLines[side], fg, clip);
+                setClaim(p, x, y, combined);
+            }
             continue;
         }
         const before = i > 0 || !startJoins, after = i < length || !endJoins;
@@ -227,6 +372,7 @@ function drawLine(node: HostNode, stroke: Stroke, side: string, xa: number, ya: 
         const other = i === 0 ? (isHorizontal ? 'Left' : 'Top') : (isHorizontal ? 'Right' : 'Bottom');
         const corner = isCorner(node, other, side);
         buffer.drawArms(x, y, arms, fg, clip, toCorner !== undefined && corner, dash);
+        claimLine(p, x, y, claim);
     }
 }
 
@@ -241,7 +387,8 @@ function isCorner(node: HostNode, other: string, side: string): boolean {
     return typeof radius === 'number' ? radius > 0 : typeof radius === 'string' && parseFloat(radius) > 0;
 }
 
-function paintText(node: HostNode, buffer: CellBuffer, clip: Rect, background: number): void {
+function paintText(node: HostNode, p: Painter, clip: Rect): void {
+    const { buffer, background } = p;
     const content = insetBox(node, { x: node.x, y: node.y, width: node.width, height: node.height }, true);
     const lines = getTextLines(node, content.width);
     const textClip = intersect(clip, content);
@@ -261,9 +408,95 @@ function paintText(node: HostNode, buffer: CellBuffer, clip: Rect, background: n
                 attrs: style.attrs,
                 underline: style.underlineColor ? blendOver(style.underlineColor, cellBg, background) : defaultColor,
                 link: style.link,
-            }, textClip);
+            }, textClip, cx => setClaim(p, cx, y, textClaim));
         }
     });
+}
+
+/** Makes the claim of something that `owner` draws on its side `side` (if any), `thickness` eighths
+ *  of a cell thick. */
+function makeClaim(owner: Owner, side: string | undefined, thickness: number): Claim {
+    return { node: owner.node, thickness, z: owner.z, px: side ? owner.node.edgePixels[side] ?? 0 : 0,
+             order: owner.order, isLine: false };
+}
+
+/** Makes the claim of a side of a ring at (x, y). */
+function makeLineClaim(owner: Owner, stroke: Stroke, side: string, p: Painter, x: number, y: number): Claim {
+    const isTight = stroke.style === 'tight', claim = makeClaim(owner, side, getThickness(stroke));
+    return isTight ? { ...claim, block: tightLines[side], fg: getStrokeColor(stroke, p, x, y) }
+        : { ...claim, isLine: true };
+}
+
+/** Combines compatible eighth blocks, keeping the stronger owner and the combined shape so that
+ *  a third edge cannot displace either block without beating the stronger claim. */
+function combineEighthClaims(old: Claim | undefined, claim: Claim): Claim {
+    const block = claim.block && claim.fg !== undefined ? getEighthPair(old, claim.block, claim.fg) : undefined;
+    return block ? { ...(old && compareClaims(old, claim) > 0 ? old : claim), block, fg: claim.fg } : claim;
+}
+
+/** Gets the character that shows both the eighth block of a cell's claim and `block`, if both are
+ *  in the color `fg` and such a character exists. */
+function getEighthPair(claim: Claim | undefined, block: string, fg: number): string | undefined {
+    return claim?.block && claim.fg === fg ? eighthPairs[claim.block + block] ?? eighthPairs[block + claim.block]
+        : undefined;
+}
+
+/** Compares claims on a cell (positive if `a` is stronger): the thicker wins, then the higher
+ *  zIndex, then the one whose side brings more pixels to its run, then the later in paint order. */
+function compareClaims(a: Claim, b: Claim): number {
+    return a.thickness - b.thickness || a.z - b.z || a.px - b.px || a.order - b.order;
+}
+
+/** Records a line's claim on a cell, where lines join: the stronger of the two claims stays. */
+function claimLine(p: Painter, x: number, y: number, claim: Claim): void {
+    const old = getClaim(p, x, y);
+    if (!old?.isLine || compareClaims(claim, old) > 0)
+        setClaim(p, x, y, claim);
+}
+
+function getClaim(p: Painter, x: number, y: number): Claim | undefined {
+    return p.buffer.get(x, y) && p.claims[y * p.buffer.width + x];
+}
+
+function setClaim(p: Painter, x: number, y: number, claim: Claim | undefined): void {
+    if (p.buffer.get(x, y))
+        p.claims[y * p.buffer.width + x] = claim;
+}
+
+/** Gets how thick a line looks, in eighths of a cell: an eighth block or a light line 1, a heavy or
+ *  double line 2. */
+function getThickness(stroke: Stroke): number {
+    return stroke.style === 'tight' || getWeight(stroke) === Weight.Light ? 1 : 2;
+}
+
+function getWeight(stroke: Stroke): Weight {
+    return stroke.style === 'double' ? Weight.Double : stroke.px >= 3 ? Weight.Heavy : Weight.Light;
+}
+
+/** Gets the color of a line over the cell at (x, y). */
+function getStrokeColor(stroke: Stroke, p: Painter, x: number, y: number): number {
+    return stroke.color ? blendOver(stroke.color, p.buffer.get(x, y)?.bg ?? defaultColor, p.background) : defaultColor;
+}
+
+/** Gets the side of a box's content box that the cell at (x, y), outside it, lies on. */
+function getSideAt(x: number, y: number, content: Rect): string {
+    return y < content.y ? 'Top' : y >= content.y + content.height ? 'Bottom' : x < content.x ? 'Left' : 'Right';
+}
+
+function isAncestor(node: HostNode, of: HostNode): boolean {
+    for (let n = of.parent; n; n = n.parent) {
+        if (n === node)
+            return true;
+    }
+    return false;
+}
+
+/** Yields positions lazily, so a clipped outline stops checking at its first unavailable cell. */
+function* getCellPositions(rect: Rect): Generator<[number, number]> {
+    for (let y = rect.y; y < rect.y + rect.height; y++) {
+        for (let x = rect.x; x < rect.x + rect.width; x++)
+            yield [x, y];
+    }
 }
 
 /** Gets a box without its borders and, if `withPadding`, its padding: its padding box or content box. */

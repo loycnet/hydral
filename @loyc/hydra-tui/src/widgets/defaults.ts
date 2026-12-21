@@ -13,8 +13,9 @@ import { makeOverlaySheet } from './overlaySheet.js';
 // --h-popup (popups' and dialogs' background) and --h-selection (selected text). Normal text is not
 // full brightness, so that bold text and headings stand out. The terminal's own background shows
 // behind the page; the head picks the dark or light palette from it. Focus has one look everywhere
-// (see `SharedLooks`): a shifted background and underlined text, without dimming it; a focused
-// Button also gets a thin frame in its own color: a `tight` outline, in eighth blocks around it.
+// (see `SharedLooks`): a shifted background and underlined text, without dimming it; a Button
+// instead has a thin frame, a `tight` outline in eighth blocks around it, dim until it has the focus
+// and then brighter than its face.
 //
 // An editor's root is its Field frame, which counts as both a `Field` and the editor's type. The
 // parts of a Field are `line` (the label and the control, side by side when the label is on the
@@ -76,6 +77,9 @@ export interface SharedLooks {
     getFocusedOver(background: string): StyleProperties;
     /** A chosen item, and the focused item of a menu or a tab strip: in the accent color. */
     highlight: StyleProperties;
+    /** The color of a focused button's frame (a `tight` outline) and of lines that belong to it,
+     *  such as the one before a button in a ButtonBar: its face mixed toward --h-bright. */
+    buttonFocusRing: string;
 }
 
 /** Makes the head's style sheet from a palette. */
@@ -89,6 +93,7 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
         getFocusedOver: background => ({ backgroundColor: `color-mix(in srgb, ${background}, ${c.bright} 25%)`,
                                          ...underline }),
         highlight: { backgroundColor: c.accent, color: c.accentText },
+        buttonFocusRing: `color-mix(in srgb, var(--h-btn-face), ${c.bright} 50%)`,
     };
     return {
         ...spanTagSheet,
@@ -159,19 +164,26 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             '--h-btn-primary-text': palette.accentText,
             backgroundColor: 'var(--h-btn-face)', color: 'var(--h-btn-text)', fontWeight: 'bold',
             padding: '0 10px', flexDirection: 'row', justifyContent: 'center', alignSelf: 'flex-start',
+            // A thin frame (a tight outline) where there is room: in the face's color mixed halfway
+            // with what is behind, and when focused, mixed toward --h-bright instead, with a zIndex
+            // that wins it the cells it shares with neighbors' frames (S4.2)
+            outline: '1px tight color-mix(in srgb, var(--h-btn-face), transparent 50%)',
             '&:hover': { backgroundColor: 'color-mix(in srgb, var(--h-btn-face), white 15%)' },
-            '&:focus': { ...looks.getFocusedOver('var(--h-btn-face)'), outline: '1px tight var(--h-btn-face)' },
+            '&:focus': { ...underline, outlineColor: looks.buttonFocusRing, zIndex: 1 },
             '&:pressed': { backgroundColor: 'var(--h-btn-dark)' },
             '&:disabled': { color: c.muted, fontWeight: 'normal' },
+            // A button that does not take the focus is a part of something else that does, such as a
+            // day of a calendar or a preset of a color editor, and is framed by that
+            '&:unfocusable': { outline: 'none' },
         },
 
         // A button inside a field, such as the one of a password box that shows and hides its text
         // (see `usePasswordReveal`) or a date box's ▦: text in the accent color, highlighted when
         // focused, since the field around it has the focus background
         'Button.reveal': {
-            backgroundColor: 'transparent', color: c.accent, fontWeight: 'normal',
-            '&:hover, &:pressed': { backgroundColor: 'transparent', color: c.bright },
             // (No outline: the rows around it belong to other fields)
+            backgroundColor: 'transparent', color: c.accent, fontWeight: 'normal', outline: 'none',
+            '&:hover, &:pressed': { backgroundColor: 'transparent', color: c.bright },
             '&:focus': { ...looks.highlight, outline: 'none' },
         },
         // A row of blocks (the part `fill`) on the field color, as wide as its container
@@ -227,6 +239,9 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
         },
         // A row of colored cells, one of which holds the thumb
         'ColorBar input': { flex: '1 1 auto', flexDirection: 'row', minWidth: 200 },
+        // Presets are radio buttons in their colors, side by side: no frames, and focus shifts the color
+        'PresetColors Button': { outline: 'none' },
+        'PresetColors Button:focus': looks.getFocusedOver('var(--h-btn-face)'),
 
         InfoTip: { color: c.accent },
         'InfoTip bubble': { backgroundColor: c.popup, color: text, border: `1px solid ${c.line}`, maxWidth: 400,

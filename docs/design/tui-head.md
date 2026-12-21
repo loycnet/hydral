@@ -197,6 +197,13 @@ The rules, which apply the same way across a row of widgets with 10px columns:
 - **Q6.** Widths, heights and flex bases given in pixels round to the nearest cell (`height: 100`
   is 5 rows); percentages, `flex` and `auto` are left to Yoga, which then works in whole cells.
 - **Q7.** A text line is always one row, whatever its `fontSize` or `lineHeight`.
+- **Q8.** An outline joins its box's side of the run but gets no cells, so it never changes a size
+  or a position: its pixels (its width plus its offset) only add to what that side brings to the
+  run (`HostNode.edgePixels`), which decides who owns a cell that two edges want (S4.2).
+- **Q9.** Two facing paddings that would be drawn as half blocks (S4.2), with only margins or a gap
+  between them, share one cell when the run has too few for both: the margin between gets -1 cells,
+  as between two borders (Q1), and each half block takes its half of the cell, leaving nothing to
+  the margin.
 
 Yoga then sees integers only: `marginTop: 1` (rows), `paddingLeft: 1` (columns) and so on.
 
@@ -234,22 +241,60 @@ joined borders survive); padding under 0.75 cell becomes a half block, whose two
 padding's color and what is behind; margins are transparent, as in CSS.
 
 **Outlines** (`outline`, `outlineStyle`, `outlineColor`, `outlineWidth`, `outlineOffset`; the
-core's style engine knows them, so that sheets can use them in every head) take no room, as in CSS,
-and are drawn as borders are (the same code draws both rings, as in the table above): in the ring of
-cells just outside the box, or `outlineOffset` further out (rounded to whole cells; negative moves
-it in), after the box's content. Since an outline has no cells of its own, each side is drawn only
-where it has room: where all of its cells are on the screen, unclipped, blank and show the
-background that the box sits on (not a neighbor's text or background); a corner is drawn only if
-both of its sides are. A `tight` outline hugs its box, so a focused Button (S5) looks like this,
-with a thin frame in its own color around its face:
+core's style engine knows them, so that sheets can use them in every head) take no room, as in CSS
+(Q8), and are drawn as borders are (the same code draws both rings, as in the table above): in the
+ring of cells just outside the box, or `outlineOffset` further out (rounded to whole cells; negative
+moves it in), after everything else in the tree or layer. `auto` draws as `solid`, and `dotted`
+lines are `┈` `┊`, as for borders.
+
+**Who owns a cell that two edges want.** An outline has no cells of its own, so its ring wants
+cells that are blank or that other edges drew in, such as the column between two buttons, which
+both buttons' frames want. The painter records what each edge drew in each cell (a claim), marks
+text as content, and decides:
+
+1. Two edges that fit in one cell without overlapping share it: two box-drawing lines join (S4.3);
+   two half blocks facing each other (Q9) fill the cell in their two colors (`▌` in the left box's
+   color over the right box's color), and two eighth blocks of one color become one character
+   that has both: U+1FB80 `🮀` for the top and the bottom, U+1FB7C to U+1FB7F (`🭼🭽🭾🭿`) for a
+   side and the top or the bottom (Unicode has none for left and right). These are in Symbols for
+   Legacy Computing (Unicode 13), which Cascadia and many other terminal fonts have.
+2. Otherwise the stronger claim wins, compared in this order: the thicker drawing (below); then
+   the higher `zIndex` (the box's own, or its nearest ancestor's); then the side that brings more
+   pixels to the run (Q8), so that a button whose right padding is 1px wider than its neighbor's
+   left padding wins the cell between them with its right side; then the later in paint order, as
+   CSS stacking does.
+3. A ring never takes a cell of content (text, including its spaces), nor a cell drawn by the edges
+   of its own box's ancestors (a Modal's border around its buttons): on its side of the run those
+   lie outside it, and keep their cells when the run is too short for all, as borders do (Q2).
+
+| What an edge draws in a cell | Thickness, in eighths of a cell |
+|---|---|
+| Padding as a whole cell of background | 8 |
+| Padding as a half block | 4 |
+| A heavy or double line (border, outline, or a separator 3px or more thick) | 2 |
+| A light line (`solid`, `dashed`, `dotted`, a rounded corner, a thinner separator) | 1 |
+| An eighth block (`tight`) | 1 |
+
+So a frame never takes a neighbor's whole cell of padding, whatever its `zIndex`, but a focused
+Button's frame (`zIndex: 1`, S5) wins the column it shares with a neighbor's frame, even from a
+neighbor whose padding is wider: the `zIndex` comes before the pixels. A light line and an eighth
+block count as equally thick, so the `zIndex` also lets a focused frame take a neighbor's light line
+(ButtonBar, S7). Each side of a ring is drawn only if it can take all of its cells (sides are
+weighed strongest first, so a side that loses one cell is left out entirely, rather than drawn in
+pieces), and a corner only if both of its sides are. Two buttons one column apart, with nothing
+focused and then with Save focused (from `widgets/basics.test.tsx`):
 
 ```
- ▁▁▁▁▁▁
-▕ Save ▏ Revert
- ▔▔▔▔▔▔
+ ▁▁▁▁▁▁ ▁▁▁▁▁▁        ▁▁▁▁▁▁ ▁▁▁▁▁▁
+▕ Save ▕ Undo ▏      ▕ Save ▏ Undo ▏
+ ▔▔▔▔▔▔ ▔▔▔▔▔▔        ▔▔▔▔▔▔ ▔▔▔▔▔▔
 ```
 
-`auto` draws as `solid`, and `dotted` lines are `┈` `┊`, as for borders.
+When two facing half blocks have the same color, the shared cell is all that color, as a whole
+block, and the two boxes look joined (`▐Save█Undo▌`). The head's buttons do not meet this, since
+their 10px side padding is a whole column (and they have no vertical padding), but a sheet that
+gives same-colored boxes side padding under 7.5px should keep them at least 5px apart: then the run
+rounds to two cells, and the half blocks get one each.
 
 ### S4.3 Joining borders
 
@@ -266,6 +311,9 @@ Name     │Tank 7              │
 Volume   │1,500              L│
          └────────────────────┘
 ```
+
+Lines are not the only edges that share a cell: facing half blocks and eighth blocks of one color
+do too, and where two edges cannot share, one of them owns the cell (S4.2).
 
 ### S4.4 Examples
 
@@ -405,14 +453,20 @@ colors.
   and the terminal's own cursor sits in the focused text box (so input methods and screen
   magnifiers follow it). Items of lists, menus and tab strips, and the small buttons inside a field
   (`Button.reveal`: a password's "Show", a date box's `▦`), are highlighted in `--h-accent` instead.
-  A focused Button also gets a thin frame in its own color: a `tight` outline in `--h-btn-face`,
-  around the brightened face, where it has room (S4.2). The face stays brightened, since without
-  that the frame would merge with it and only make the button look bigger. `Button.reveal` has no
-  outline, since the rows around it belong to other fields. While a focusable part of a field other
-  than its control has the focus (a `Button.reveal`, or a unit picker in a NumberBox's `atEnd`), the
-  field has the state `part-focus` besides `focus`, and a text field keeps its unfocused background
-  and text color, so that the part's focus look stands out from the field instead of sharing its
-  focus background.
+  A Button is the exception: it has a thin frame, a `tight` outline, in every state, where it has
+  room (S4.2). Unfocused, the frame is its face's color mixed halfway with what is behind it
+  (`color-mix(in srgb, var(--h-btn-face), transparent 50%)`), dimmer than the face; focused, it is
+  the face mixed 50% toward `--h-bright` (`SharedLooks.buttonFocusRing`), brighter than the face (on
+  a light background, darker), and the Button gets `zIndex: 1`, so that its frame wins the cells it
+  shares with its neighbors' frames. Its face keeps its color, and its text is underlined. Buttons
+  that do not take the focus (`focusable={false}`, the state `unfocusable`: a calendar's days and
+  arrows) are parts of something else that frames them, and have no frame; nor do the swatches of
+  a PresetColors, which are radio buttons side by side, and whose focus still shifts their color.
+  `Button.reveal` has none either, since the rows around it belong to other fields. While a
+  focusable part of a field other than its control has the focus (a `Button.reveal`, or a unit
+  picker in a NumberBox's `atEnd`), the field has the state `part-focus` besides `focus`, and a text
+  field keeps its unfocused background and text color, so that the part's focus look stands out
+  from the field instead of sharing its focus background.
 - The underline's color goes out in the colon form `58:2::r:g:b`, which terminals that lack
   underline colors skip as one parameter; semicolon-separated parameters can make them interpret
   the `2` as faint text.
@@ -629,11 +683,11 @@ First guesses at looks, to settle while building:
 | TextBox, NumberBox, Select, ComboBox | a field background, one column of padding at each end; `▾` for drop-downs; a NumberBox's stepper is `▴▾` in a 2-column button |
 | CheckBox, Switch, RadioGroup | `[x]`, `[ ]`; a 3-column track with the knob at one end (`  ●` on the accent color when on); `(•)`, `( )`; focus puts the mark and label on the focus background (S5) |
 | SegmentedControl, ToggleButtons | options side by side on the field color, the chosen one in `--h-accent`; the focused one on the focus background, or the accent shifted toward `--h-bright` if chosen, underlined |
-| Button | ` Label ` on the button color; hover lightens it, focus shifts it toward `--h-bright`, underlines it and frames it in the button color (a `tight` outline), pressing darkens it |
+| Button | ` Label ` on the button color, in a dim frame of eighth blocks (a `tight` outline) where there is room; hover lightens it, focus brightens the frame and underlines the label, pressing darkens it |
 | Slider | `━━━━━●──────`, on the focus background when focused |
 | GroupBox, Expander | a box with the title in its top border (`┌─ Title ───┐`); a focusable `▸`/`▾` header |
 | Tabs | `Name │ Other ×` over the strip's line, the chosen tab bright; the panels scroll in a `c.Scroller` when taller than their room |
-| ButtonBar | `Save │ Open │ Close` |
+| ButtonBar | `Save │ Open │ Close`, framed as one; the line before the focused button takes its frame's color, and its frame takes the line after it: `│ Open ▏` |
 | Menu, Popup, Select's drop-down | a popup layer with a border, under or beside its anchor (the core's `placePopup`); menus show `✓`, shortcuts and `▸`, and a submenu opens beside its item with joined borders |
 | Modal | a centered modal layer with its title in its top border (`┌─ Title ──┐`), at least 30 columns wide, over a darkened page |
 | ListBox | one row per option (cut with `…`), at most 10 rows, virtualized through the core's `useRowPlan` |
@@ -903,3 +957,49 @@ moved, as when the page scrolls under an open popup. Also, Tab renders what the 
 changed before it moves the focus, as a browser runs React's updates before its default action, so
 that Tab from a field closes the popup before the focus could move into it (a ColorSelect's
 ColorChoice has tab stops).
+
+**D8. Who owns a cell that two edges want, and a frame on every button** (2026-12-21). Until then
+an outline took part in no run: the painter drew it afterwards into blank cells, and where two
+rings wanted one cell (two buttons one column apart: the left one's `▏`, the right one's `▕`), the
+first painted won. The user, earlier:
+
+> these buttons would look better if they got the eighth blocks all the time [...] if the buttons
+> had dimmer-colored borders by default, and the focus rect used a brighter color than the button
+> face, it would give the necessary focus highlight
+
+P44 proposed that outlines join the runs and ask the quantizer for a cell, as a border does, that
+the side that brings more pixels to the run gets a shared cell, that sizes do not change, and that
+`zIndex` can override, so that `Button:focus { zIndex: 1 }` wins:
+
+> P44 sounds right, do that.
+
+Correcting the proposal's words, "An outline adds no pixels":
+
+> it does. you mean it doesn't change the layout
+
+On the tiebreak:
+
+> I realize now that using zIndex / draw order is a better tiebreak than "arbitrarily". But [...] I
+> would say that the _thicker_ UI element should win: if widget A would be drawn with an
+> eighth/quarter and widget B would be drawn with a half, widget B wins. The zIndex/draw order
+> tiebreak comes in when they produce characters of the same thickness.
+
+On two half blocks that want one cell:
+
+> and of course if they both want a half block, that means the background between them gets
+> nothing and they each get a half, right?
+
+So Q8, Q9 and the rules of S4.2: edges that fit in one cell share it, and otherwise thickness, then
+`zIndex`, then pixels, then paint order decide; every Button has a dim frame that brightens with
+the focus (S5). The quantizer weighs the outline's pixels; the painter, which knows where cells
+landed (after wrapping, absolute positions and scrolling), records claims and decides, since a
+decision in the quantizer's run coordinates could not see the cells that Q3's splits and Yoga
+place. Decided without asking (revisit if wrong): a light line counts as thick as an eighth block;
+a ring never takes its ancestors' edges (without that rule, the buttons of a Modal or a calendar
+took the cells of the popup's border, since their sides bring more pixels than a 1px border);
+buttons that do not take the focus, and a PresetColors' swatches, have no frame (a calendar of
+framed days was a grid of `▕ 6  ▕ 7`); eighth blocks of one color also share a cell at right
+angles (U+1FB7C to U+1FB7F), by the same rule as U+1FB80; a ButtonBar colors the line before its
+focused button like the frame. Spacing between buttons is the app's (the demo's rows of buttons
+have no blank rows between them, so their frames show only where rows above and below are blank);
+whether the head should add some is to be decided after looking at the demo.
