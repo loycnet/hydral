@@ -1,0 +1,12 @@
+{
+  // Used by scripts/build-package.mjs, which adds the output settings.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Resolve @loyc/hydra to its built declarations so tsc does not include core's sources,
+    // which are outside this package's rootDir. yoga-layout declares its types only in its
+    // "exports" map, which the CommonJS build's node10 resolution ignores.
+    "paths": { "yoga-layout/load": ["../../node_modules/yoga-layout/dist/src/load.d.ts"] }
+  },
+  "include": ["src", "../hydra/src/timers.d.ts"],
+  "exclude": ["src/**/*.test.*"]
+}

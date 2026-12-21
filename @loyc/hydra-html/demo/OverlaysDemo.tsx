@@ -1,10 +1,10 @@
 import {
-    c, e, m, reactive, showQuestion, showYesNoCancelQuestion, useHeldState, useMessageBox, type MenuItem,
-    type TabInfo,
+    c, e, m, reactive, showQuestion, showYesNoCancelQuestion, useHeldState, useMessageBox, type Measurable,
+    type MenuItem, type TabInfo,
 } from '@loyc/hydra/react';
 import { useRef } from 'react';
 
-/** Shows the popups, menus, dialogs, message boxes, tabs and button bars of the HTML head. */
+/** Shows the popups, menus, dialogs, message boxes, tabs and button bars of a head. */
 export const OverlaysDemo = reactive(function OverlaysDemo() {
     const showMsg = useMessageBox();
     const lastAction = useHeldState('none yet');
@@ -12,7 +12,7 @@ export const OverlaysDemo = reactive(function OverlaysDemo() {
     const isRenaming = useHeldState(false);
     const newName = useHeldState('Tank 7');
     const isPopupOpen = useHeldState(false);
-    const popupButton = useRef<HTMLButtonElement>(null);
+    const popupButton = useRef<Measurable>(null);
     const fillPercent = useHeldState(40);
     const tabs = useHeldState<TabInfo[]>(initialTabs);
     const selectedTab = useHeldState('pumps');
@@ -35,7 +35,7 @@ export const OverlaysDemo = reactive(function OverlaysDemo() {
     ];
     return (
         <c.FlexCol gap={12}>
-            <h2>Popups, menus, dialogs and tabs</h2>
+            <m.Heading level={2}>Popups, menus, dialogs and tabs</m.Heading>
             <c.FlexRow gap={8} style={{ flexWrap: 'wrap' }}>
                 <c.ButtonBar>
                     <m.Button onClick={say('Undo')}>Undo</m.Button>
@@ -43,7 +43,11 @@ export const OverlaysDemo = reactive(function OverlaysDemo() {
                     <m.MenuButton items={menuItems}>Tank</m.MenuButton>
                 </c.ButtonBar>
                 <m.Button onClick={() => isRenaming.set(true)}>Rename…</m.Button>
-                <m.Button htmlButton={{ ref: popupButton }} onClick={() => isPopupOpen.set(!isPopupOpen.get())}>
+                <m.Button onClick={e => {
+                    // The popup appears under the button, which measures itself in every head
+                    popupButton.current = isMeasurable(e.currentTarget) ? e.currentTarget : null;
+                    isPopupOpen.set(!isPopupOpen.get());
+                }}>
                     Popup
                 </m.Button>
                 <m.Button onClick={() => showMsg('Saved (not really)', 1500)}>Message</m.Button>
@@ -58,7 +62,7 @@ export const OverlaysDemo = reactive(function OverlaysDemo() {
                     Right-click here (or press the context menu key) for a context menu
                 </c.FlexRow>
             </m.ContextMenu>
-            <div>Last action: {lastAction.get()}</div>
+            <c.Div>Last action: {lastAction.get()}</c.Div>
             <e.Switch label="Vertical tabs" labelAfter value={verticalTabs}/>
             <c.Tabs tabs={tabs.get()} selected={selectedTab} vertical={verticalTabs.get()} keepMounted
                     style={{ height: 220, border: '1px solid var(--h-line, #afb8c1)', borderRadius: 4 }}
@@ -103,7 +107,7 @@ const PumpSettingsTab = reactive(function PumpSettingsTab() {
     const notes = useHeldState('Scroll inside this tab panel to verify clipping.');
     return (
         <c.FlexCol gap={8} style={{ maxWidth: 460 }}>
-            <span>Arrow keys, Home and End move between tabs. This form is taller than the tab box so it scrolls:</span>
+            <m.Span>Arrow keys, Home and End move between tabs. This form is taller than the tab box so it scrolls:</m.Span>
             <c.GroupBox title="Pump P-7A">
                 <e.TextBox label="Tag" value={tag}
                            tooltip="Equipment identifier shown on P&ID drawings and SCADA alarms"/>
@@ -128,9 +132,18 @@ const PumpSettingsTab = reactive(function PumpSettingsTab() {
 
 const initialTabs: TabInfo[] = [
     { id: 'pumps', label: 'Pumps', content: <PumpSettingsTab/> },
-    { id: 'notes', label: 'Notes',
-      content: <textarea rows={3} style={{ width: '100%', font: 'inherit' }}
-                         placeholder="Type here and switch tabs: with keepMounted, the text stays"/> },
+    { id: 'notes', label: 'Notes', content: <NotesTab/> },
     { id: 'log', label: 'Log', icon: '≡', closable: true, content: 'Close this tab with its × or the Delete key.' },
     { id: 'alarms', label: 'Alarms', closable: true, content: 'No alarms.' },
 ];
+
+function NotesTab() {
+    const notes = useHeldState('');
+    return <e.TextArea label="Notes" labelPlacement="none" value={notes}
+                       placeholder="Type here and switch tabs: with keepMounted, the text stays"/>;
+}
+
+/** Whether an event's target measures itself (as HTML elements and the other heads' nodes do). */
+function isMeasurable(target: object): target is Measurable {
+    return 'getBoundingClientRect' in target;
+}

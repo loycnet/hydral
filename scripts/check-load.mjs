@@ -40,6 +40,7 @@ const expectedExports = {
         'htmlMuiHead', 'Field', 'TextBox', 'NumberBox', 'Button', 'Menu', 'Modal', 'Popup', 'TabStrip', 'ListBox',
         'ComboBox', 'DropDownSelect', 'GroupBox', 'Expander',
     ],
+    '@loyc/hydra-tui': ['tuiHead', 'renderTui', 'renderForTest', 'TuiSession', 'Box', 'Text', 'TextInput', 'TextBox'],
 };
 // Lists, searchable selects, combo boxes and multiple choices
 expectedExports['@loyc/hydra/react'].push('useListEditing', 'planRows', 'RowTreeNode', 'findMatches');
@@ -60,6 +61,17 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
             initUi({ heads: module.htmlMuiHead });
             assert.equal(e.TextBox, module.TextBox, `${how} MUI head should install its TextBox`);
             assert.equal(m.Field, module.Field, `${how} MUI head should install its Field`);
+        }
+        if (packageName === '@loyc/hydra-tui') {
+            // Renders a form in a terminal in memory (which needs Yoga's WebAssembly to load)
+            const { e, initUi } = how === 'import' ? await import('@loyc/hydra/react') : require('@loyc/hydra/react');
+            const { holdValue } = how === 'import' ? await import('@loyc/hydra') : require('@loyc/hydra');
+            const { createElement } = how === 'import' ? await import('react') : require('react');
+            initUi({ heads: module.tuiHead });
+            const terminal = await module.renderForTest(createElement(e.TextBox, { label: 'Name', value: holdValue('Tank') }),
+                                                        { columns: 24, rows: 1 });
+            assert.match(terminal.lines()[0], /^Name +Tank$/, `${how} terminal head should render a TextBox`);
+            terminal.app.exit();
         }
         if (packageName === '@loyc/hydra-html') {
             const { e, c, m, s, initUi } = how === 'import'

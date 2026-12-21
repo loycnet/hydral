@@ -19,7 +19,7 @@ interface PropertyInfo {
 
 export const sides = ['Top', 'Right', 'Bottom', 'Left'] as const;
 const corners = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'] as const;
-const borderStyles = ['none', 'solid', 'dashed', 'dotted'] as const;
+const borderStyles = ['none', 'hidden', 'solid', 'dashed', 'dotted', 'double'] as const;
 const decorationLines = ['none', 'underline', 'overline', 'line-through'];
 const borderWidthKeywords = new Map([['thin', 1], ['medium', 3], ['thick', 5]]);
 const inherited = true;

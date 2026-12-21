@@ -1,0 +1,179 @@
+import type { ComputedValue } from '@loyc/hydra/css';
+import type { Measurable, PointerCaptureTarget, WidgetAccessibilityProps, WidgetEvents, WindowArea } from '@loyc/hydra/react';
+import type { ReactNode, Ref } from 'react';
+import type { Node as YogaNode } from 'yoga-layout/load';
+
+import type { TextLine } from './text.js';
+
+// The nodes of the terminal head's host tree: what React creates for <Box> and <Text>, as React DOM
+// creates DOM elements. Each box and outermost text has a Yoga node for layout; layout leaves each
+// node's position and size on the screen, in cells. Refs to them offer a little of the DOM's API
+// (`focus()`, `getBoundingClientRect()`, pointer capture), in layout pixels.
+
+/** One cell is this many layout pixels wide and tall, so that style sheets and event coordinates
+ *  use the same pixels in every head. */
+export const cellWidth = 10, cellHeight = 20;
+
+/** A style for a host node: computed styles from the style engine (lengths in pixels, colors as
+ *  Rgba), or hand-written values (CSS colors as strings). */
+export type HostStyle = { readonly [property: string]: ComputedValue | undefined };
+
+/** The props of `Box` and `Text`. */
+export interface HostProps extends WidgetEvents, WidgetAccessibilityProps {
+    style?: HostStyle;
+    id?: string;
+    children?: ReactNode;
+    ref?: Ref<HostNode>;
+    /** As in the DOM: positive values come first in ascending order, then 0 in tree order;
+     *  -1 lets only code and clicks focus the node. */
+    tabIndex?: number;
+    autoFocus?: boolean;
+    /** Draws the box above the page (by `zIndex`, then mount order), positioned by its style's
+     *  `left` and `top` on the screen: 'popup', or 'modal', which also darkens what is below it and
+     *  keeps the Tab key's focus inside it. */
+    layer?: 'popup' | 'modal';
+    /** Where the terminal's cursor shows while this node has the focus: a cell of its content box,
+     *  counted from 0. */
+    caret?: { x: number; y: number };
+    /** Scrolls the content by this many layout pixels (rounded to whole cells), with
+     *  `overflow: 'hidden'` hiding what goes outside the box. */
+    scrollTop?: number;
+    scrollLeft?: number;
+    /** Called with text pasted while this node or a descendant has the focus. */
+    onPaste?(text: string): void;
+    /** Called after layout when the node's area on the screen changed, in layout pixels. */
+    onLayout?(area: Required<WindowArea>): void;
+}
+
+/** What a host node needs of the session it belongs to. */
+export interface NodeOwner {
+    /** The node with the focus, if any. */
+    readonly focused: HostNode | undefined;
+    focus(node: HostNode): void;
+    blur(node: HostNode): void;
+    capturePointer(node: HostNode, pointerId: number): void;
+    releasePointer(node: HostNode, pointerId: number): void;
+    hasPointerCapture(node: HostNode, pointerId: number): boolean;
+    /** Sends a click to a node and its ancestors, as `HTMLElement.click()` does. */
+    click(node: HostNode): void;
+    /** Called after React changes the host tree, before layout effects run. */
+    afterCommit(): void;
+}
+
+export type HostType = 'root' | 'box' | 'text' | 'raw';
+
+const emptyStyle: HostStyle = {};
+
+export class HostNode implements Measurable, PointerCaptureTarget {
+    parent: HostNode | undefined;
+    readonly children: HostNode[] = [];
+    /** Set on the root node only. */
+    owner: NodeOwner | undefined;
+    yoga: YogaNode | undefined;
+    /** The Yoga nodes of the children, in Yoga's order. */
+    yogaChildren: YogaNode[] = [];
+    /** Position and size on the screen, in cells, after layout and scrolling. */
+    x = 0;
+    y = 0;
+    width = 0;
+    height = 0;
+    /** Lengths in cells that the quantizer chose: `marginTop`, `borderTopWidth`, `paddingTop`,
+     *  `gapTop` (space before the node from its container's gap)... */
+    cells: Record<string, number> = {};
+    /** The lines of an outermost text, as laid out for `lines.width` cells. */
+    lines: { width: number; lines: TextLine[] } | undefined;
+    hidden = false;
+    /** The area reported to `onLayout` last. */
+    reportedArea: string | undefined;
+
+    constructor(readonly type: HostType, public props: HostProps, public text = '') {}
+
+    get style(): HostStyle {
+        return this.props.style ?? emptyStyle;
+    }
+
+    /** Whether this text node is inside another text (a span of a paragraph). */
+    get isNestedText(): boolean {
+        return this.type === 'text' && this.parent?.type === 'text';
+    }
+
+    getOwner(): NodeOwner | undefined {
+        let node: HostNode = this;
+        while (node.parent)
+            node = node.parent;
+        return node.owner;
+    }
+
+    /** The node's area in layout pixels, as in the DOM. Nested text reports its paragraph's area. */
+    getBoundingClientRect() {
+        const node = this.type === 'raw' || this.isNestedText ? this.getParagraph() : this;
+        const x = node.x * cellWidth, y = node.y * cellHeight, width = node.width * cellWidth, height = node.height * cellHeight;
+        return { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height };
+    }
+
+    /** The outermost text around a nested text or a string, or the node itself. */
+    getParagraph(): HostNode {
+        let node: HostNode = this;
+        while (node.parent && (node.type === 'raw' || node.isNestedText))
+            node = node.parent;
+        return node;
+    }
+
+    focus(): void {
+        this.getOwner()?.focus(this);
+    }
+
+    /** Whether this node has the focus (as `document.activeElement === element`). */
+    isFocused(): boolean {
+        return this.getOwner()?.focused === this;
+    }
+
+    blur(): void {
+        this.getOwner()?.blur(this);
+    }
+
+    /** Clicks the node, as a press of Enter or Space on a button does (`HTMLElement.click()`). */
+    click(): void {
+        this.getOwner()?.click(this);
+    }
+
+    contains(other: HostNode | null | undefined): boolean {
+        for (let node = other; node; node = node.parent) {
+            if (node === this)
+                return true;
+        }
+        return false;
+    }
+
+    setPointerCapture(pointerId: number): void {
+        this.getOwner()?.capturePointer(this, pointerId);
+    }
+
+    releasePointerCapture(pointerId: number): void {
+        this.getOwner()?.releasePointer(this, pointerId);
+    }
+
+    hasPointerCapture(pointerId: number): boolean {
+        return this.getOwner()?.hasPointerCapture(this, pointerId) ?? false;
+    }
+
+    /** Whether the node and its ancestors are shown (not `display: none`, not hidden by Suspense). */
+    isShown(): boolean {
+        for (let node: HostNode | undefined = this; node; node = node.parent) {
+            if (node.hidden || node.style.display === 'none')
+                return false;
+        }
+        return true;
+    }
+
+    /** The node's content box on the screen, in cells: inside its borders and padding. */
+    getContentBox() {
+        const c = this.cells;
+        const left = (c.borderLeftWidth ?? 0) + (c.paddingLeft ?? 0), top = (c.borderTopWidth ?? 0) + (c.paddingTop ?? 0);
+        return {
+            x: this.x + left, y: this.y + top,
+            width: Math.max(0, this.width - left - (c.borderRightWidth ?? 0) - (c.paddingRight ?? 0)),
+            height: Math.max(0, this.height - top - (c.borderBottomWidth ?? 0) - (c.paddingBottom ?? 0)),
+        };
+    }
+}

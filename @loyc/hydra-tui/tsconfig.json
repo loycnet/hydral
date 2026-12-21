@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // A Node.js package: no DOM
+    "lib": ["es2022"],
+    "types": ["node"],
+    // Typechecks against core's sources, so this works before @loyc/hydra is built.
+    "paths": {
+      "@loyc/hydra": ["../hydra/src/index.ts"],
+      "@loyc/hydra/css": ["../hydra/src/css/index.ts"],
+      "@loyc/hydra/react": ["../hydra/src/react/index.ts"],
+      "@loyc/hydra/mobx": ["../hydra/src/mobx.ts"]
+    }
+  },
+  "include": ["src", "../hydra/src/timers.d.ts"]
+}

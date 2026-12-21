@@ -1,0 +1,10 @@
+{
+  // For tsx, which runs the demo, and for typechecking it: @loyc/hydra resolves to core's sources.
+  // The HTML head's demo pages, which this demo shows, pass the HTML head's own props (htmlInput...),
+  // which this head ignores; typechecking them needs that head's declarations, and they need DOM types.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2022", "dom"]
+  },
+  "include": [".", "../src", "../../hydra/src", "../../hydra-html/demo", "../../hydra-html/src/extras.ts"]
+}
