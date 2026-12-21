@@ -55,6 +55,19 @@ describe('T63 cells', () => {
         expect(diffFrames(undefined, buffer, 'truecolor')).toContain('\x1b[59mb');
     });
 
+    test('Bug_2026_12_23: the underline color is in the colon form, which no terminal reads as faint text',
+         async () => {
+        const buffer = new CellBuffer(2, 1);
+        buffer.writeText(0, 0, 'ab', { fg: 0xffffff, attrs: Attr.Bold | Attr.Underline, underline: 0xffffff }, all);
+        const out = diffFrames(undefined, buffer, 'truecolor');
+        expect(out).toContain('58:2::255:255:255');
+        expect(out).not.toMatch(/\b58;/);
+        const terminal = new Terminal({ cols: 2, rows: 1, allowProposedApi: true });
+        await new Promise<void>(resolve => terminal.write(out.replace(/\x1b\[0m$/, ''), resolve));
+        const cell = terminal.buffer.active.getLine(0)!.getCell(0)!;
+        expect([cell.isUnderline(), cell.isDim(), cell.getFgColor()]).toEqual([1, 0, 0xffffff]);
+    });
+
     test('text with a link is a hyperlink (OSC 8), ended before other text and at the end of the frame',
         async () => {
         const buffer = new CellBuffer(8, 1);

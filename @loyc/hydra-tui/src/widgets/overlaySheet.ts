@@ -1,11 +1,11 @@
 import type { StyleSheet } from '@loyc/hydra/css';
 
-import type { Palette } from './defaults.js';
+import type { Palette, SharedLooks } from './defaults.js';
 
 /** Style rules of the widgets in overlayWidgets.ts. `c` holds each palette color as
- *  `var(--h-<name>, <value>)`; `palette` holds the plain values. */
-export function makeOverlaySheet(c: Record<keyof Palette, string>, palette: Palette): StyleSheet {
-    const highlight = { backgroundColor: c.accent, color: c.accentText };
+ *  `var(--h-<name>, <value>)`. */
+export function makeOverlaySheet(c: Record<keyof Palette, string>, looks: SharedLooks): StyleSheet {
+    const { highlight } = looks;
     return {
         // A dialog centered over the darkened page, with its title in its top border (moved up onto
         // it by a negative margin, so that the dialog is at least as wide as the title)
@@ -65,6 +65,7 @@ export function makeOverlaySheet(c: Record<keyof Palette, string>, palette: Pale
 
         ListBox: {
             '& frame': { backgroundColor: c.field },
+            '&:focus frame': { backgroundColor: c.fieldFocus },
             '& list': { flex: '1 1 auto', maxHeight: 200, overflow: 'hidden' },
             '& option': { padding: '0 10px', whiteSpace: 'nowrap', textOverflow: 'ellipsis' },
             '& option:selected': highlight,

@@ -91,6 +91,10 @@ export interface TuiOptions {
     pointerMode?: Partial<PointerModeOptions>;
     /** Whether Ctrl+C exits when no widget uses it (default true). */
     exitOnCtrlC?: boolean;
+    /** Whether the first node in the Tab order (inside the top modal, if any) takes the focus when
+     *  it appears, unless something has had the focus already (`autoFocus`), as a dialog does
+     *  (default true). Without it, nothing has the focus until Tab or a click. */
+    focusFirst?: boolean;
     /** Environment variables of the terminal's user, such as TERM and COLORTERM (default
      *  `process.env`); an SSH server gets them from the client. */
     env?: Record<string, string | undefined>;
@@ -235,6 +239,8 @@ export class TuiSession implements NodeOwner, TuiApp {
     private press: { target: HostNode; x: number; y: number; button: number; long: boolean; moved: boolean;
                      timer?: ReturnType<typeof setTimeout> } | undefined;
     private buttons = 0;
+    /** True until a node has had the focus, while the first one should take it (`focusFirst`). */
+    private isFocusPending: boolean;
     /** Open overlays, from the first opened to the last, with the focus when each opened. */
     private overlays: { overlay: Overlay; previousFocus: HostNode | undefined }[] = [];
 
@@ -243,6 +249,7 @@ export class TuiSession implements NodeOwner, TuiApp {
         this.input = options.input ?? (options.onFrame ? undefined : process.stdin);
         this.output = options.onFrame ? undefined : options.output ?? process.stdout;
         this.keys = { ...defaultKeys, ...options.keys };
+        this.isFocusPending = options.focusFirst ?? true;
         this.pointerMode = new PointerMode(this.makePointerHost(), options.pointerMode);
         this.columns = options.columns ?? this.output?.columns ?? 80;
         this.rows = options.rows ?? this.output?.rows ?? 24;
@@ -386,6 +393,7 @@ export class TuiSession implements NodeOwner, TuiApp {
             return;
         const old = this.focused;
         this.focused = node;
+        this.isFocusPending = false;
         this.endEmulatedHover('keyboard');
         this.batch(() => {
             if (old)
@@ -446,6 +454,12 @@ export class TuiSession implements NodeOwner, TuiApp {
         // Pointer mode's hover and moves send events, which wait until the commit is done
         if (this.pointerMode.isOn)
             queueMicrotask(() => this.batch(() => this.pointerMode.afterLayout()));
+        // After the commit's `autoFocus`, which takes the focus first
+        if (this.isFocusPending)
+            queueMicrotask(() => this.batch(() => {
+                if (this.isFocusPending)
+                    this.moveFocus(1);
+            }));
         this.scheduleFrame();
     }
 

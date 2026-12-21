@@ -372,17 +372,30 @@ colors.
 - Normal text: `--h-text`, about 80% brightness; bold text and headings: `--h-bright` (white, or
   black on a light background) plus SGR 1. Italic: SGR 3 plus a slight tint. `<m.Span
   class="code">` gets a background.
-- Focus must be visible without a mouse: a focused editor's field gets `--h-field-focus`, a focused
-  button is drawn in `--h-accent`, and the terminal's own cursor sits in the focused text box (so
-  input methods and screen magnifiers follow it).
+- Focus must be visible without a mouse, and it has one look everywhere (`SharedLooks` in
+  `src/widgets/defaults.ts`): the focused element's background shifts, and its text becomes
+  underlined without dimming. What has no background of its own (a check box, a radio button, a
+  switch, a link, a slider, an Expander's header, a field's frame) gets `--h-field-focus`, which is
+  tinted toward the accent and clearly brighter (dark palette) or bluer (light palette) than
+  `--h-field`; what has one (a button, a stepper, a chosen segment, a switch that is on) mixes it 25%
+  toward `--h-bright` while keeping its contrasting text color. A field's text is not underlined,
+  and the terminal's own cursor sits in the focused text box (so input methods and screen
+  magnifiers follow it). Items of lists, menus and tab strips, and the small buttons inside a field
+  (`Button.reveal`: a password's "Show", a date box's `▦`), are highlighted in `--h-accent` instead,
+  since they sit on a field's focus background.
+- The underline's color goes out in the colon form `58:2::r:g:b`, which terminals that lack
+  underline colors skip as one parameter; semicolon-separated parameters can make them interpret
+  the `2` as faint text.
 
 ## S6. Input
 
 ### S6.1 Keyboard and focus
 
 Tab and Shift+Tab move the focus through focusable host nodes (`tabIndex` as in the DOM: positive
-values first in ascending order, then 0 in tree order); a Modal traps the focus. Key events go to
-the focused node's path, capture then bubble, with
+values first in ascending order, then 0 in tree order); a Modal traps the focus. As in a dialog, the
+first node in the Tab order takes the focus when it appears, unless something has had the focus
+already (`autoFocus`), so that keys work from the start (`TuiOptions.focusFirst`; `renderForTest`
+turns it off). Key events go to the focused node's path, capture then bubble, with
 the DOM's `key` and `code` names. Ctrl+C exits unless a handler calls `preventDefault()` (a text
 box with a selection copies instead). The bindings below are defaults that `renderTui`'s `keys`
 option can change.
@@ -522,10 +535,10 @@ First guesses at looks, to settle while building:
 | Widget | Look |
 |---|---|
 | TextBox, NumberBox, Select, ComboBox | a field background, one column of padding at each end; `▾` for drop-downs; a NumberBox's stepper is `▴▾` in a 2-column button |
-| CheckBox, Switch, RadioGroup | `[x]`, `[ ]`; a 3-column track with the knob at one end (`  ●` on the accent color when on); `(•)`, `( )` |
-| SegmentedControl, ToggleButtons | options side by side, the chosen one in `--h-accent` |
-| Button | ` Label ` on the button color; hover and focus underline it, pressing darkens it |
-| Slider | `━━━━━●──────` |
+| CheckBox, Switch, RadioGroup | `[x]`, `[ ]`; a 3-column track with the knob at one end (`  ●` on the accent color when on); `(•)`, `( )`; focus puts the mark and label on the focus background (S5) |
+| SegmentedControl, ToggleButtons | options side by side on the field color, the chosen one in `--h-accent`; the focused one on the focus background, or the accent shifted toward `--h-bright` if chosen, underlined |
+| Button | ` Label ` on the button color; hover lightens it, focus shifts it toward `--h-bright` and underlines it, pressing darkens it |
+| Slider | `━━━━━●──────`, on the focus background when focused |
 | GroupBox, Expander | a box with the title in its top border (`┌─ Title ───┐`); a focusable `▸`/`▾` header |
 | Tabs | `Name │ Other ×` over the strip's line, the chosen tab bright; the panels scroll in a `c.Scroller` when taller than their room |
 | ButtonBar | `Save │ Open │ Close` |

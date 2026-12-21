@@ -18,7 +18,8 @@ export const CheckBox = reactive(function CheckBox(p: CheckBoxProps) {
 
 /** An on/off switch: a three-column part `track` with the knob ● at its end while on. */
 export const Switch = reactive(function Switch(p: SwitchProps) {
-    return renderBoolField('Switch', p, 'switch', checked => checked ? '  ●' : '●  ');
+    // No-break spaces, since a line's trailing spaces take no cells
+    return renderBoolField('Switch', p, 'switch', checked => checked ? '\u00a0\u00a0●' : '●\u00a0\u00a0');
 });
 
 // Called unconditionally by CheckBox and Switch, so it may use hooks
@@ -37,7 +38,7 @@ function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, role: 'ch
                 {role === 'switch'
                     ? <Text style={{ whiteSpace: 'nowrap' }}><TrackText>{getMark(checked)}</TrackText></Text>
                     : <MarkText before={before} after={after}>{getMark(checked)}</MarkText>}
-                {isLabelAfter && <Text>{p.label}</Text>}
+                {isLabelAfter && p.label}
             </Choice>
         </m.Field>
     );
@@ -124,14 +125,14 @@ function renderOptions(type: string, p: UntypedEditorProps, role: 'radio' | 'che
                     {info.mark && <MarkText before={info.mark[0]} after={info.mark[2]}>
                         {info.isChosen(i) ? info.mark[1] : ' '}
                     </MarkText>}
-                    <Text style={{ whiteSpace: 'nowrap' }}>{label}</Text>
+                    {label}
                 </Choice>)}
         </m.Field>
     );
 }
 
 /** A focusable box (a part of the Field's frame, with the states `checked` and `focus`) that
- *  Space, Enter or a click chooses. */
+ *  Space, Enter or a click chooses. Bare text in it, such as its label, takes its text style. */
 function Choice(p: Parameters<typeof Box>[0] & {
     part: string; checked: boolean; field: FieldState; onChoose(): void; nodeRef?(node: HostNode | null): void;
 }) {
@@ -149,7 +150,7 @@ function Choice(p: Parameters<typeof Box>[0] & {
                  }
              }}
              onClick={onChoose}>
-            {styled.provide(p.children)}
+            {styled.provideToBox(p.children)}
         </Box>
     );
 }

@@ -1,4 +1,4 @@
-import type { StyleSheet } from '@loyc/hydra/css';
+import type { StyleProperties, StyleSheet } from '@loyc/hydra/css';
 import { getButtonColorProperties, headingSheet, spanTagSheet } from '@loyc/hydra/react';
 
 import { makeLayoutSheet } from './layoutSheet.js';
@@ -12,7 +12,8 @@ import { makeOverlaySheet } from './overlaySheet.js';
 // --h-warning, --h-label-width), plus --h-bright (bold text and headings), --h-field-focus,
 // --h-popup (popups' and dialogs' background) and --h-selection (selected text). Normal text is not
 // full brightness, so that bold text and headings stand out. The terminal's own background shows
-// behind the page; the head picks the dark or light palette from it.
+// behind the page; the head picks the dark or light palette from it. Focus has one look everywhere
+// (see `SharedLooks`): a shifted background and underlined text, without dimming it.
 //
 // An editor's root is its Field frame, which counts as both a `Field` and the editor's type. The
 // parts of a Field are `line` (the label and the control, side by side when the label is on the
@@ -40,14 +41,14 @@ export interface Palette {
 }
 
 export const darkPalette: Palette = {
-    text: '#c3c7cf', bright: '#ffffff', muted: '#8a919e', line: '#5d6573', field: '#2b313c', fieldFocus: '#3b4454',
+    text: '#c3c7cf', bright: '#ffffff', muted: '#8a919e', line: '#5d6573', field: '#232830', fieldFocus: '#2f4160',
     accent: '#4aa3ff', accentText: '#0b1320', error: '#f0706a', warning: '#e5c07b', popup: '#262b35',
     button: '#3a404c', buttonText: '#f2f4f8', selection: '#3d5a80', italic: '#b9c7e0', code: '#2a2e37',
     codeText: '#e5c07b',
 };
 
 export const lightPalette: Palette = {
-    text: '#3b4049', bright: '#000000', muted: '#6b7280', line: '#9aa3b0', field: '#e8ebf0', fieldFocus: '#d4e3fa',
+    text: '#3b4049', bright: '#000000', muted: '#6b7280', line: '#9aa3b0', field: '#eef0f4', fieldFocus: '#cfe0f9',
     accent: '#0b63c5', accentText: '#ffffff', error: '#c4221b', warning: '#9a6700', popup: '#ffffff',
     button: '#dde1e8', buttonText: '#1a1d22', selection: '#b5d3ff', italic: '#3d4f74', code: '#eceef2',
     codeText: '#9a3d00',
@@ -63,11 +64,31 @@ export function getDefaultSheet(isDark: boolean): StyleSheet {
     return sheet;
 }
 
+/** Looks that the widgets of several style sheets share. */
+export interface SharedLooks {
+    /** The focus background (--h-field-focus) with bright, underlined text, for an element without
+     *  a background of its own (a check box, a link). */
+    focused: StyleProperties;
+    /** Gets the look of a focused element whose own background is `background` (a button, a
+     *  chosen segment): that background shifted toward --h-bright, and underlined text. Keeps the
+     *  text's existing color for contrast with that background. */
+    getFocusedOver(background: string): StyleProperties;
+    /** A chosen item, and the focused item of a menu or a tab strip: in the accent color. */
+    highlight: StyleProperties;
+}
+
 /** Makes the head's style sheet from a palette. */
 export function makeDefaultSheet(palette: Palette): StyleSheet {
     const c = Object.fromEntries(Object.entries(palette).map(([name, value]) =>
         [name, `var(--h-${name.replace(/[A-Z]/g, ch => '-' + ch.toLowerCase())}, ${value})`])) as Record<keyof Palette, string>;
     const text = `var(--h-text, ${palette.text})`;
+    const underline = { textDecorationLine: 'underline' };
+    const looks: SharedLooks = {
+        focused: { backgroundColor: c.fieldFocus, color: c.bright, ...underline },
+        getFocusedOver: background => ({ backgroundColor: `color-mix(in srgb, ${background}, ${c.bright} 25%)`,
+                                         ...underline }),
+        highlight: { backgroundColor: c.accent, color: c.accentText },
+    };
     return {
         ...spanTagSheet,
         ...headingSheet,
@@ -136,16 +157,18 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             backgroundColor: 'var(--h-btn-face)', color: 'var(--h-btn-text)', fontWeight: 'bold',
             padding: '0 10px', flexDirection: 'row', justifyContent: 'center', alignSelf: 'flex-start',
             '&:hover': { backgroundColor: 'color-mix(in srgb, var(--h-btn-face), white 15%)' },
-            '&:focus': { textDecorationLine: 'underline' },
+            '&:focus': looks.getFocusedOver('var(--h-btn-face)'),
             '&:pressed': { backgroundColor: 'var(--h-btn-dark)' },
             '&:disabled': { color: c.muted, fontWeight: 'normal' },
         },
 
-        // The button of a password box that shows and hides its text (see `usePasswordReveal`):
-        // text in the accent color
+        // A button inside a field, such as the one of a password box that shows and hides its text
+        // (see `usePasswordReveal`) or a date box's ▦: text in the accent color, highlighted when
+        // focused, since the field around it has the focus background
         'Button.reveal': {
             backgroundColor: 'transparent', color: c.accent, fontWeight: 'normal',
             '&:hover, &:pressed': { backgroundColor: 'transparent', color: c.bright },
+            '&:focus': looks.highlight,
         },
         // A row of blocks (the part `fill`) on the field color, as wide as its container
         ProgressBar: {
@@ -153,35 +176,40 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
         },
         // The alt text of a picture, cut off at the size given to the picture, as a browser does
         Image: { overflow: 'hidden', '& alt': { color: c.muted, whiteSpace: 'nowrap', textOverflow: 'ellipsis' } },
-        Link: { color: c.accent, textDecorationLine: 'underline', '&:hover, &:focus': { color: c.bright } },
+        Link: { color: c.accent, textDecorationLine: 'underline', '&:hover': { color: c.bright }, '&:focus': looks.focused },
 
         // A NumberBox's stepper: ▴ (up) and ▾ (down) on the button color
         StepperButtons: {
             ...getButtonColorProperties(),
             '--h-btn-default': palette.button, '--h-btn-default-text': palette.buttonText,
             flexDirection: 'row', backgroundColor: 'var(--h-btn-face)', color: 'var(--h-btn-text)',
+            '&:focus': looks.getFocusedOver('var(--h-btn-face)'),
             '& up:pressed, & down:pressed': { backgroundColor: 'var(--h-btn-dark)' },
+            '&:focus up, &:focus down': underline,
             '&:disabled': { color: c.muted },
         },
         // The value after the stepper
         'Stepper frame': { columnGap: 10 },
 
+        // The focusable parts (`input`, `option`) of the choice editors take the focus look; a
+        // switch's track and a chosen segment shift their own backgrounds
         'CheckBox, Switch, RadioGroup, SegmentedControl, ToggleButtons, CheckBoxGroup': {
+            '& option': { whiteSpace: 'nowrap' },
             '& mark': { color: c.muted },
             '&:checked mark, & option:checked mark': { color: c.bright },
-            '& input:focus, & option:focus': { textDecorationLine: 'underline', color: c.bright },
+            '& input:focus, & option:focus': looks.focused,
         },
         'CheckBox input, Switch input': { flexDirection: 'row', columnGap: 10 },
         'Switch track': { backgroundColor: c.field, color: c.muted, width: 30, flexDirection: 'row' },
         'Switch:checked track': { backgroundColor: c.accent, color: c.accentText, justifyContent: 'flex-end' },
+        'Switch input:focus track': { backgroundColor: c.fieldFocus },
+        'Switch:checked input:focus track': looks.getFocusedOver(c.accent),
         'RadioGroup frame, CheckBoxGroup frame': { flexDirection: 'column' },
-        'RadioGroup option, CheckBoxGroup option': { flexDirection: 'row', columnGap: 10 },
+        'RadioGroup option, CheckBoxGroup option': { flexDirection: 'row', columnGap: 10, alignSelf: 'flex-start' },
         'SegmentedControl frame, ToggleButtons frame': { flexDirection: 'row', backgroundColor: c.field },
         'SegmentedControl option, ToggleButtons option': { padding: '0 10px' },
-        'SegmentedControl option:checked, ToggleButtons option:checked': {
-            backgroundColor: c.accent, color: c.accentText,
-        },
-        'SegmentedControl option:focus, ToggleButtons option:focus': { textDecorationLine: 'underline' },
+        'SegmentedControl option:checked, ToggleButtons option:checked': looks.highlight,
+        'SegmentedControl option:checked:focus, ToggleButtons option:checked:focus': looks.getFocusedOver(c.accent),
 
         Slider: {
             '& frame': { columnGap: 10 },
@@ -189,7 +217,8 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             '& fill': { color: c.accent },
             '& thumb': { color: c.bright },
             '& track': { color: c.line },
-            '& input:focus thumb': { color: c.accent },
+            '& input:focus': looks.focused,
+            '& input:focus fill, & input:focus thumb, & input:focus track': underline,
             '& value': { minWidth: 40 },
         },
         // A row of colored cells, one of which holds the thumb
@@ -199,7 +228,7 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
         'InfoTip bubble': { backgroundColor: c.popup, color: text, border: `1px solid ${c.line}`, maxWidth: 400,
                            padding: '0 10px' },
         Popup: { backgroundColor: c.popup, color: text, border: `1px solid ${c.line}` },
-        ...makeOverlaySheet(c, palette),
-        ...makeLayoutSheet(c, palette),
+        ...makeOverlaySheet(c, looks),
+        ...makeLayoutSheet(c, looks),
     };
 }

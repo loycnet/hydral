@@ -67,8 +67,10 @@ function getStyleChange(from: Cell | undefined, to: Cell, depth: ColorDepth): st
     if (to.attrs & Attr.Underline && depth === 'truecolor'
         && (reset || to.underline !== from!.underline)) {
         const { underline: u } = to;
+        // Terminals without underline colors skip colon subparameters together; semicolons can
+        // make them interpret the 2 as faint text
         if (u !== defaultColor)
-            parameters.push(`58;2;${(u >> 16) & 255};${(u >> 8) & 255};${u & 255}`);
+            parameters.push(`58:2::${(u >> 16) & 255}:${(u >> 8) & 255}:${u & 255}`);
         else if (!reset)
             parameters.push('59');
     }

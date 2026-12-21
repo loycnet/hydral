@@ -1,10 +1,10 @@
 import type { StyleSheet } from '@loyc/hydra/css';
 
-import type { Palette } from './defaults.js';
+import type { Palette, SharedLooks } from './defaults.js';
 
 /** Style rules of the widgets in layoutWidgets.ts. `c` holds each palette color as
- *  `var(--h-<name>, <value>)`; `palette` holds the plain values. */
-export function makeLayoutSheet(c: Record<keyof Palette, string>, palette: Palette): StyleSheet {
+ *  `var(--h-<name>, <value>)`. */
+export function makeLayoutSheet(c: Record<keyof Palette, string>, looks: SharedLooks): StyleSheet {
     return {
         // SplitPane's separator: a line one cell thick, which the painter draws as │ (or ─) in its
         // background color. These rules do not name the SplitPane, which may omit its container.
@@ -58,7 +58,8 @@ export function makeLayoutSheet(c: Record<keyof Palette, string>, palette: Palet
             flexDirection: 'column', color: c.text,
             '& > header': { flexDirection: 'row', columnGap: 10, alignSelf: 'flex-start' },
             '& > header > icon': { color: c.muted },
-            '& > header:focus > title': { color: c.bright, textDecorationLine: 'underline' },
+            '& > header:focus': looks.focused,
+            '& > header:focus > title': { textDecorationLine: 'underline' },
             '& > content': { flexDirection: 'column', gap: 8, paddingLeft: 20 },
         },
         Separator: { flex: '0 0 1px', alignSelf: 'stretch', backgroundColor: c.line },

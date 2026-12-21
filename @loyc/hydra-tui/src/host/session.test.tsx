@@ -83,6 +83,31 @@ describe('T64 the session', () => {
         t.app.exit();
     });
 
+    test('the first node in the Tab order takes the focus when one appears, unless autoFocus took it', async () => {
+        for (const inline of [false, true]) {
+            const log: string[] = [];
+            const show = (autoFocus: boolean) => <Box>
+                <Recorder name="a" log={log} tabIndex={0}/>
+                <Recorder name="b" log={log} tabIndex={0} autoFocus={autoFocus}/>
+            </Box>;
+            // Nothing is focusable at first (as while lazy widgets load), then a and b appear
+            const t = await renderForTest(<Text>loading</Text>, { focusFirst: true, inline });
+            t.app.render(show(false));
+            await t.settle();
+            // Once something has had the focus, the session no longer focuses the first node
+            await t.click(30, 0);
+            t.app.render(<Box key="again">{show(false)}</Box>);
+            await t.settle();
+            expect(log).toEqual(['a.focus', 'a.blur']);
+            t.app.exit();
+
+            log.length = 0;
+            const u = await renderForTest(show(true), { focusFirst: true, inline });
+            expect(log).toEqual(['b.focus']);
+            u.app.exit();
+        }
+    });
+
     test('Regression_2026_12_17: positive tab indices precede zero in ascending order', async () => {
         const log: string[] = [];
         const t = await renderForTest(<Box>

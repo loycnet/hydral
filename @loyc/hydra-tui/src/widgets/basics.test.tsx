@@ -4,6 +4,7 @@ import { c, e, initUi, LabelPlacementContext, m, type LabelPlacement } from '@lo
 import { beforeAll, describe, expect, test } from 'vitest';
 
 import { logEdits } from '../../../../test-kit/editLog.js';
+import { Attr, type CellBuffer } from '../cells/buffer.js';
 import { renderForTest } from '../host/testing.js';
 import type { TuiSession } from '../host/session.js';
 import { tuiHead } from './head.js';
@@ -137,6 +138,54 @@ describe('T65 basic widgets', () => {
         expect(shape.get()).toBe('box');
         expect(t.lines().slice(1, 4).map(line => line.trim())).toEqual(['Shape          ( ) cylinder', '( ) sphere',
                                                                        '(•) box']);
+    });
+
+    test.each(['#101010', '#ffffff'])('Bug_2026_12_24: focused choice labels on %s', async background => {
+        let buffer: CellBuffer | undefined;
+        const t = await renderForTest(<c.FlexCol>
+            <e.CheckBox label="Heated" labelAfter value={holdValue(false)}/>
+            <e.Switch label="Alarms" labelAfter value={holdValue(true)}/>
+            <e.RadioGroup label="Shape" value={holdValue('box')} options={['cylinder', 'box']}/>
+            <e.SegmentedControl label="Size" value={holdValue('small')} options={['small', 'large']}/>
+            <e.ToggleButtons label="Style" value={holdValue<readonly string[]>(['bold'])} options={['bold', 'italic']}/>
+        </c.FlexCol>, { background, columns: 40, rows: 10, onFrame: frame => buffer = frame.buffer });
+        for (const label of ['Heated', 'Alarms', 'box', 'small', 'bold']) {
+            const before = getLook(label);
+            await t.press('Tab');
+            const after = getLook(label);
+            expect([label, before.isUnderlined, after.isUnderlined, after.bg !== before.bg])
+                .toEqual([label, false, true, true]);
+        }
+        t.app.exit();
+
+        function getLook(label: string) {
+            const lines = t.lines(), y = lines.findIndex(line => line.includes(label));
+            const cell = buffer!.get(lines[y].indexOf(label), y)!;
+            return { isUnderlined: !!(cell.attrs & Attr.Underline), bg: cell.bg };
+        }
+    });
+
+    test.each(['#101010', '#ffffff'])('Bug_2026_12_25: focus look on %s', async background => {
+        let buffer: CellBuffer | undefined;
+        const t = await renderForTest(<c.FlexCol>
+            <m.Button>Save</m.Button>
+            <m.Link href="https://example.com">Visit</m.Link>
+            <e.Stepper label="Count" value={holdValue(5)}/>
+            <e.Slider label="Level" value={holdValue(50)}/>
+            <c.Expander title="Details">Contents</c.Expander>
+        </c.FlexCol>, { background, columns: 40, rows: 10, onFrame: frame => buffer = frame.buffer });
+        try {
+            for (const label of ['Save', 'Visit', '▴', '━', 'Details']) {
+                const lines = t.lines(), y = lines.findIndex(line => line.includes(label));
+                const x = lines[y].indexOf(label), before = buffer!.get(x, y)!;
+                await t.press('Tab');
+                const after = buffer!.get(x, y)!;
+                expect.soft([label, !!(after.attrs & Attr.Underline), after.bg !== before.bg])
+                    .toEqual([label, true, true]);
+            }
+        } finally {
+            t.app.exit();
+        }
     });
 
     test('a Button clicks with Enter, Space and the mouse', async () => {
