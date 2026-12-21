@@ -35,7 +35,7 @@ describe('T101 plain color editors in the terminal', () => {
             '                            │                  │ │',
             '                            │          │         │',
             '                            │                  │ │',
-            '                            │                    │',
+            '                            │⡇⢸                  │', // the focused swatch
             '                            │                    │',
             '                            │ #ff0000            │',
             '                            └────────────────────┘',

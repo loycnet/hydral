@@ -13,7 +13,8 @@ import { makeOverlaySheet } from './overlaySheet.js';
 // --h-popup (popups' and dialogs' background) and --h-selection (selected text). Normal text is not
 // full brightness, so that bold text and headings stand out. The terminal's own background shows
 // behind the page; the head picks the dark or light palette from it. Focus has one look everywhere
-// (see `SharedLooks`): a shifted background and underlined text, without dimming it.
+// (see `SharedLooks`): a shifted background and underlined text, without dimming it; a focused
+// Button also gets a dotted outline, which the terminal draws in braille on its padding (⡇Save⢸).
 //
 // An editor's root is its Field frame, which counts as both a `Field` and the editor's type. The
 // parts of a Field are `line` (the label and the control, side by side when the label is on the
@@ -134,15 +135,17 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             '&:label-border:focus frame, &:label-border:focus label': { borderColor: c.accent, color: c.bright },
         },
 
-        // Editors whose control is a field of text
+        // Editors whose control is a field of text. While a part of the field (a unit picker, a
+        // stepper, a password's Show button) has the focus, the field keeps its unfocused look, so
+        // that the part's focus look stands out
         'TextBox, TextArea, NumberBox, Select, ComboBox': {
             '& frame': { backgroundColor: c.field },
             '& input': { flex: '1 1 auto', color: text, padding: '0 10px' },
             '& placeholder': { color: c.muted },
             '& selection': { backgroundColor: c.selection },
             '& unit': { color: c.muted, paddingRight: 10 },
-            '&:focus frame': { backgroundColor: c.fieldFocus },
-            '&:focus input': { color: c.bright },
+            '&:focus:not(:part-focus) frame': { backgroundColor: c.fieldFocus },
+            '&:focus:not(:part-focus) input': { color: c.bright },
             '&:invalid frame': { backgroundColor: `color-mix(in srgb, ${c.field}, ${c.error} 25%)` },
             '&:read-only frame, &:disabled frame': { backgroundColor: 'transparent' },
             '&:read-only input': { paddingLeft: 0 },
@@ -157,7 +160,7 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             backgroundColor: 'var(--h-btn-face)', color: 'var(--h-btn-text)', fontWeight: 'bold',
             padding: '0 10px', flexDirection: 'row', justifyContent: 'center', alignSelf: 'flex-start',
             '&:hover': { backgroundColor: 'color-mix(in srgb, var(--h-btn-face), white 15%)' },
-            '&:focus': looks.getFocusedOver('var(--h-btn-face)'),
+            '&:focus': { ...looks.getFocusedOver('var(--h-btn-face)'), outline: '1px dotted' },
             '&:pressed': { backgroundColor: 'var(--h-btn-dark)' },
             '&:disabled': { color: c.muted, fontWeight: 'normal' },
         },

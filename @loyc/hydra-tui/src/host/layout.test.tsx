@@ -104,6 +104,25 @@ describe('T60 the quantizer and painter', () => {
         ].join('\n'));
     });
 
+    test('an outline takes no room and draws braille dots on the blank cells of the box\'s edges, adding dots to '
+         + 'braille already there and leaving other text', async () => {
+        const outline = { outlineStyle: 'dotted', outlineWidth: 1, outlineColor: 'white' };
+        const t = await renderForTest(
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+                <Box style={{ ...outline, paddingLeft: 10, paddingRight: 10 }}><Text>Save</Text></Box>
+                <Box style={{ ...outline, width: 60, height: 60 }}><Text>ab</Text></Box>
+                <Box style={{ ...outline, outlineStyle: 'none', paddingLeft: 10, paddingRight: 10 }}>
+                    <Text>N</Text>
+                </Box>
+                <Box style={outline}><Text>⠐x</Text></Box>
+            </Box>);
+        expect(t.screen()).toBe([
+            '⡇Save⢸ab⠉⠉⠉⢹ N ⡗x',
+            '      ⡇    ⢸',
+            '      ⣇⣀⣀⣀⣀⣸',
+        ].join('\n'));
+    });
+
     test('a 1px separator between texts gets a row of its own and is drawn as a line', async () => {
         const t = await renderForTest(
             <Box style={{ width: 80 }}>

@@ -188,11 +188,48 @@ describe('T65 basic widgets', () => {
         }
     });
 
-    test('a Button clicks with Enter, Space and the mouse', async () => {
+    test.each(['#101010', '#ffffff'])('Bug_2026_12_26: a focused part of a field (a unit picker, a Show button) '
+                                      + 'looks unlike the focused text, on %s', async background => {
+        let buffer: CellBuffer | undefined;
+        const t = await renderForTest(<c.FlexCol>
+            <e.NumberBox label="Volume" value={holdValue(1.5)} step={1}
+                         atEnd={<e.Select label="Unit" labelPlacement="none" value={holdValue('gal')}
+                                          options={['gal', 'm³']}/>}/>
+            <e.TextBox label="Code" value={holdValue('hunter2')} isPassword/>
+        </c.FlexCol>, { background, columns: 40, rows: 4, onFrame: frame => buffer = frame.buffer });
+        try {
+            const unfocused = [getBackground('1.5'), getBackground('•••')];
+            await t.press('Tab');
+            const focusedText = getBackground('1.5');
+            expect(focusedText).not.toBe(unfocused[0]);
+            // (A NumberBox's stepper is not in the Tab order: arrow keys step the value)
+            for (const part of ['gal', 'Show']) {
+                await t.press(...(part === 'Show' ? ['Tab', 'Tab'] : ['Tab'])); // past the password's text
+                const text = part === 'Show' ? '•••' : '1.5', partBackground = getBackground(part);
+                expect.soft([part, getBackground(text), partBackground !== getBackground(text)])
+                    .toEqual([part, unfocused[text === '1.5' ? 0 : 1], true]);
+            }
+            await t.press('Shift+Tab');
+            expect(getBackground('•••')).not.toBe(unfocused[1]);
+            await t.press('Shift+Tab', 'Shift+Tab');
+            expect(getBackground('1.5')).toBe(focusedText);
+        } finally {
+            t.app.exit();
+        }
+
+        function getBackground(text: string) {
+            const lines = t.lines(), y = lines.findIndex(line => line.includes(text));
+            return buffer!.get(lines[y].indexOf(text), y)!.bg;
+        }
+    });
+
+    test('a Button clicks with Enter, Space and the mouse; focused, it has a dotted outline', async () => {
         let clicks = 0;
-        const t = await renderForTest(<m.Button autoFocus onClick={() => clicks++}>Save</m.Button>,
-                                      { columns: 20, rows: 3 });
-        expect(t.lines()[0]).toBe(' Save');
+        const t = await renderForTest(<c.FlexRow>
+            <m.Button autoFocus onClick={() => clicks++}>Save</m.Button>
+            <m.Button>Undo</m.Button>
+        </c.FlexRow>, { columns: 20, rows: 3 });
+        expect(t.lines()[0]).toBe('⡇Save⢸  Undo');
         await t.press('Enter', 'Space');
         await t.click(2, 0);
         expect(clicks).toBe(3);

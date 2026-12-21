@@ -28,6 +28,9 @@ export interface HostProps extends WidgetEvents, WidgetAccessibilityProps {
      *  -1 lets only code and clicks focus the node. */
     tabIndex?: number;
     autoFocus?: boolean;
+    /** Receives keys when nothing has focus; the nearest such node to the page or top modal's
+     *  root wins. Scroller marks its viewport so arrows scroll before Tab reaches a widget. */
+    defaultKeyTarget?: boolean;
     /** Draws the box above the page (by `zIndex`, then mount order), positioned by its style's
      *  `left` and `top` on the screen: 'popup', or 'modal', which also darkens what is below it and
      *  keeps the Tab key's focus inside it. */

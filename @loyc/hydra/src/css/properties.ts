@@ -20,6 +20,7 @@ interface PropertyInfo {
 export const sides = ['Top', 'Right', 'Bottom', 'Left'] as const;
 const corners = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'] as const;
 const borderStyles = ['none', 'hidden', 'solid', 'dashed', 'dotted', 'double'] as const;
+const outlineStyles = ['none', 'auto', 'solid', 'dashed', 'dotted', 'double'] as const;
 const decorationLines = ['none', 'underline', 'overline', 'line-through'];
 const borderWidthKeywords = new Map([['thin', 1], ['medium', 3], ['thick', 5]]);
 const inherited = true;
@@ -61,6 +62,12 @@ export const longhands = {
     ...makePropertyEntries('border', sides, 'Style', { kind: borderStyles, initial: 'none' }),
     ...makePropertyEntries('border', sides, 'Color', { kind: 'color', initial: 'currentcolor' }),
     ...makePropertyEntries('border', corners, 'Radius', { kind: 'length', initial: '0', nonNegative: true }),
+    /** An outline takes no room in layout; it is drawn `outlineOffset` beyond the border box
+     *  (the terminal head draws it on the box's edge cells instead). */
+    outlineWidth: { kind: 'borderWidth', initial: 'medium', nonNegative: true },
+    outlineStyle: { kind: outlineStyles, initial: 'none' },
+    outlineColor: { kind: 'color', initial: 'currentcolor' },
+    outlineOffset: { kind: 'length', initial: '0' },
     overflow: { kind: ['visible', 'hidden', 'clip'], initial: 'visible' },
     zIndex: { kind: 'integer|auto', initial: 'auto' },
     opacity: { kind: 'alpha', initial: '1' },
@@ -126,12 +133,16 @@ export const shorthands = {
         longhands: [...getLonghandNames('border', sides, 'Width'), ...getLonghandNames('border', sides, 'Style'),
                     ...getLonghandNames('border', sides, 'Color')],
         numbersArePixels: true,
-        expand: tokens => splitBorder(tokens)?.flatMap(value => [value, value, value, value]),
+        expand: tokens => splitBorder(tokens, borderStyles)?.flatMap(value => [value, value, value, value]),
     },
     borderTop: makeBorderSideShorthand('Top'),
     borderRight: makeBorderSideShorthand('Right'),
     borderBottom: makeBorderSideShorthand('Bottom'),
     borderLeft: makeBorderSideShorthand('Left'),
+    outline: {
+        longhands: ['outlineWidth', 'outlineStyle', 'outlineColor'], numbersArePixels: true,
+        expand: tokens => splitBorder(tokens, outlineStyles),
+    },
     textDecoration: {
         longhands: ['textDecorationLine', 'textDecorationStyle', 'textDecorationColor'], numbersArePixels: false,
         expand: expandTextDecoration,
@@ -291,7 +302,7 @@ function makeBoxShorthand(longhandNames: readonly LonghandName[]): ShorthandInfo
 /** Makes a shorthand such as `borderTop`, which sets the width, style and color of one side. */
 function makeBorderSideShorthand(side: typeof sides[number]): ShorthandInfo {
     return { longhands: getLonghandNames('border', [side], ['Width', 'Style', 'Color']),
-             numbersArePixels: true, expand: splitBorder };
+             numbersArePixels: true, expand: tokens => splitBorder(tokens, borderStyles) };
 }
 
 /** Splits `flex`: `none`, `auto`, or up to two numbers (grow and shrink) and one basis. */
@@ -310,11 +321,12 @@ function expandFlex(tokens: readonly string[]): ReadonlyArray<string | undefined
         : [numbers[0] ?? '1', numbers[1] ?? '1', basis ?? '0%'];
 }
 
-/** Splits `border` or `borderTop` into a width, a style and a color, which may come in any order. */
-function splitBorder(tokens: readonly string[]): Array<string | undefined> | undefined {
+/** Splits `border`, `borderTop` or `outline` into a width, one of `styles` and a color, which may
+ *  come in any order. */
+function splitBorder(tokens: readonly string[], styles: readonly string[]): Array<string | undefined> | undefined {
     const isWidth = (token: string) => /^([\d.+-]|(min|max|clamp)\()/i.test(token)
         || borderWidthKeywords.has(token.toLowerCase());
-    return assignToGroups(tokens, [isWidth, borderStyles, () => true]);
+    return assignToGroups(tokens, [isWidth, styles, () => true]);
 }
 
 /** Splits `textDecoration` into lines (several are allowed), a style and a color. */

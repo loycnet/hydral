@@ -292,6 +292,10 @@ describe('T9 shorthands', () => {
         [{ borderRadius: '4px 8px' }, { borderTopLeftRadius: 4, borderTopRightRadius: 8,
                                         borderBottomRightRadius: 4, borderBottomLeftRadius: 8 }],
         [{ textDecoration: 'underline red' }, { textDecorationLine: 'underline', textDecorationColor: red }],
+        [{ outline: '1px dotted red', outlineOffset: -2 },
+         { outlineWidth: 1, outlineStyle: 'dotted', outlineColor: red, outlineOffset: -2 }],
+        [{ outline: 'auto' }, { outlineWidth: 3, outlineStyle: 'auto', outlineColor: black, outlineOffset: 0 }],
+        [{ outlineWidth: 2 }, { outlineWidth: 0, outlineStyle: 'none' }], // no style means no outline
     ])('%j', (style, expected) => {
         expect(computeOne(style)).toMatchObject(expected);
     });

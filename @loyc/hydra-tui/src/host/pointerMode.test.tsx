@@ -191,6 +191,23 @@ describe('T102 pointer mode', () => {
         expect(t.lines()[0]).toMatch(/Esc\/F1$/);
     });
 
+    test('Shift+F10 right-clicks at the pointer, and so does Shift+Enter where the terminal tells it apart from '
+         + 'Enter (the kitty keyboard protocol), which F1 then lists', async () => {
+        const log: string[] = [];
+        const t = await renderStops(<Stop name="a" log={log} x={10} y={10}/>, log);
+        await t.press('F8', 'ArrowLeft', 'Shift+F10');
+        expect(log).toEqual(['a.down:', 'a.menu:', 'a.up:']);
+        await t.press('F1');
+        expect(t.screen()).toContain('│Shift+F10, Menu: right-click');
+        await t.press('x');
+        log.length = 0;
+        await t.type('\x1b[?3u'); // the terminal's kitty keyboard flags
+        await t.type('\x1b[13;2u\x1b[13;2:3u'); // Shift+Enter, pressed and released
+        expect(log).toEqual(['a.down:', 'a.menu:', 'a.up:']);
+        await t.press('F1');
+        expect(t.screen()).toContain('│Shift+F10, Menu, Shift+Enter: right-click');
+    });
+
     test('where the terminal reports key releases, holding a click key while pressing arrows drags', async () => {
         const log: string[] = [];
         const t = await renderStops(<>

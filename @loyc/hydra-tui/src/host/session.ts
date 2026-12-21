@@ -764,7 +764,9 @@ export class TuiSession implements NodeOwner, TuiApp {
                 this.scheduleFrame();
             return;
         }
-        const target = this.focused ?? this.root;
+        // With nothing focused, keys go to the outermost Scroller (in the top modal, if any), as a
+        // browser's go to the document, so that arrows scroll the page
+        const target = this.focused ?? findDefaultKeyTarget(this.getTopModal() ?? this.root) ?? this.root;
         const fields = {
             key: input.key, code: input.code, repeat: input.event === 'repeat', shiftKey: input.shiftKey,
             ctrlKey: input.ctrlKey, altKey: input.altKey, metaKey: input.metaKey,
@@ -850,13 +852,16 @@ export class TuiSession implements NodeOwner, TuiApp {
 
     /** Moves the focus to the next (or previous) node in the Tab order, inside the top modal if any. */
     private moveFocus(direction: 1 | -1): void {
-        const modal = [...this.layers].reverse().find(layer => layer.props.layer === 'modal');
-        const order = collectFocusable(modal ?? this.root);
+        const order = collectFocusable(this.getTopModal() ?? this.root);
         if (!order.length)
             return;
         const index = this.focused ? order.indexOf(this.focused) : -1;
         const next = index < 0 ? (direction > 0 ? 0 : order.length - 1) : (index + direction + order.length) % order.length;
         this.focus(order[next]);
+    }
+
+    private getTopModal(): HostNode | undefined {
+        return [...this.layers].reverse().find(layer => layer.props.layer === 'modal');
     }
 
     /** Handles a report of the mouse, or, with `at` (the point in layout pixels), of pointer mode's
@@ -1094,7 +1099,7 @@ export class TuiSession implements NodeOwner, TuiApp {
             get isDark() {
                 return isDark(session.background);
             },
-            get hasKeyReleases() {
+            get hasKittyKeys() {
                 return session.hasKitty;
             },
             hitTest: (x, y) => this.hitTest(x, y),
@@ -1170,6 +1175,19 @@ export function collectFocusable(node: HostNode): HostNode[] {
             collect(child);
         }
     }
+}
+
+/** Finds the nearest default key target below `node`, without entering nested layers. */
+function findDefaultKeyTarget(node: HostNode): HostNode | undefined {
+    const queue = [...node.children];
+    for (const child of queue) {
+        if (child.type === 'raw' || child.hidden || child.style.display === 'none' || child.props.layer)
+            continue;
+        if (child.props.defaultKeyTarget)
+            return child;
+        queue.push(...child.children);
+    }
+    return undefined;
 }
 
 function findCommonAncestor(a: HostNode, b: HostNode): HostNode {

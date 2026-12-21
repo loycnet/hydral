@@ -771,12 +771,14 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   in the React Native head; the engine depends on the terminal's size and on whether its background
   is dark (asked with OSC 11), which picks one of two palettes. Normal text is not at full
   brightness, so that bold text and headings (`--h-bright`) stand out; h1 to h3 have lines instead
-  of bigger letters (`═` above and below, `━` and `─` below).
+  of bigger letters (`═` above and below, `━` and `─` below). CSS outlines are drawn in braille on
+  a box's edge cells (`⡇Save⢸` is a focused Button).
 - **Forms:** with labels on the left, a field takes one row; on top, three (label, control and a
   blank row); in the border, two, and adjacent frames join into one grid. Every control in a form is
   as wide as the widest, as in the HTML head.
 - **Selectors:** as in the React Native head (an editor's root counts as both `Field` and its own
-  type), with the states `focus`, `hover` and `pressed`.
+  type), with the states `focus`, `hover` and `pressed`, and `part-focus` on a Field while a
+  focusable part other than its control (a unit picker, a password's "Show") has the focus.
 - **Keys:** Tab and Shift+Tab follow `tabIndex` order (a modal keeps the focus inside); F1, Ctrl+H
   or Alt+H toggle hover on the focused element, so a Field shows its tooltip or InfoTip; Shift+F10
   or the Menu key ask for its context menu; F12 turns mouse reporting off, so that the terminal can
@@ -797,7 +799,8 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
 - **Pointer mode:** F8 lets the keyboard drive a pointer (a cell in reverse video) to reach what Tab
   cannot: arrows jump to the nearest *stop* that way (a focusable element, a widget with the app's
   pointer handlers, or one with pointer behavior that keys cannot do, such as a Draggable without
-  `keyStep`; `pointerTarget` overrides), Enter and Space click, the Menu key right-clicks,
+  `keyStep`; `pointerTarget` overrides), Enter and Space click, Shift+F10, the Menu key and
+  Shift+Enter (where the terminal tells it apart from Enter) right-click,
   Alt+arrows drag, `-`, `=`, `[` and `]` turn the wheel, and what the pointer rests on hovers.
   F1 lists the keys; Esc or F8 leaves.
   The `pointerMode` option of `renderTui` changes the keys and adds more (`onKey` with a
@@ -814,7 +817,8 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   go to the search box.
 - **Layout widgets:** `c.Scroller` offsets its content by whole cells (scroll positions are
   multiples of 10px and 20px), scrolls by 3 rows a wheel notch, and with the keys that the focused
-  widget leaves alone. A terminal has no scroll bars of its own, so `scrollBars="platform"` draws
+  widget leaves alone (the outermost Scroller, when nothing has the focus). A terminal has no scroll
+  bars of its own, so `scrollBars="platform"` draws
   the head's `m.VScrollBar` and `m.HScrollBar` (one cell thick, with arrows and a thumb drawn in
   eighths of a cell) while the content overflows. SplitPane's separator is a one-cell line that
   drags by whole cells; GroupBox puts its title in its top border; Expander's header is a

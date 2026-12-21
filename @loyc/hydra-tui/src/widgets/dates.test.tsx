@@ -34,13 +34,13 @@ describe('T98 plain date and time boxes in the terminal', () => {
             '      │           1    2    3    4    5  │',
             '      │ 6    7    8    9    10   11   12 │',
             '      │ 13   14   15   16   17   18   19 │',
-            '      │ 20   21   22   23   24   25   26 │',
+            '      │ 20  ⡇21⢸  22   23   24   25   26 │',
             '      │ 27   28   29   30   31           │',
             '      └──────────────────────────────────┘',
         ].join('\n'));
         await t.press('ArrowRight', 'ArrowDown', 'Enter');
         expect([date.get(), t.screen()]).toEqual([new Date(Date.UTC(2026, 11, 29)),
-                                                 'Date        12/29/2026                ▦']);
+                                                 'Date        12/29/2026               ⡇▦⢸']);
     });
 
     test('a TimeBox lists times from the nearest one; a DateTimeBox has both pickers', async () => {

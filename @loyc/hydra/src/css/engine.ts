@@ -59,6 +59,7 @@ interface NodeEnvironment {
     context: LengthContext;
 }
 
+const strokePrefixes = [...sides.map(side => 'border' + side), 'outline'];
 const cssWideKeywords = new Set(['inherit', 'initial', 'unset']);
 const simpleNamePattern = /^(\.[\w-]+|[A-Z][\w-]*)$/;
 const defaultFontSize = 16;
@@ -123,9 +124,9 @@ export class StyleEngine {
                 : finish(name, this.computeLonghand(name, env));
         }
 
-        for (const side of sides) {
-            if (output[`border${side}Style`] === 'none')
-                output[`border${side}Width`] = 0;
+        for (const prefix of strokePrefixes) {
+            if (output[prefix + 'Style'] === 'none')
+                output[prefix + 'Width'] = 0;
         }
         for (const [size, value] of bounded)
             this.applyBounds(size, value, winners, output);

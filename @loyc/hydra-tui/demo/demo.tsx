@@ -36,6 +36,7 @@ function TerminalDemo() {
                     Tab and Shift+Tab move the focus. <m.Span class="b">F1</m.Span> (or Ctrl+H, or Alt+H) shows
                     the focused field's help, <m.Span class="b">Shift+F10</m.Span> asks for its context menu,
                     {' '}<m.Span class="b">F8</m.Span> lets the arrow keys drive a pointer that clicks with Enter
+                    and right-clicks with Shift+F10
                     (F1 there lists its keys), and <m.Span class="b">Ctrl+C</m.Span> quits. Dragging across text
                     selects it (with Alt, a rectangle; a double click selects a word) and Ctrl+C copies it;
                     {' '}<m.Span class="b">Shift</m.Span>+drag (Option+drag on a Mac) uses the terminal's own

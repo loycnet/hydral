@@ -83,6 +83,27 @@ describe('T64 the session', () => {
         t.app.exit();
     });
 
+    test.each([false, true])('unfocused keys use the nearest visible default target in the active layer '
+                            + '(modal: %s)', async modal => {
+        const keys: string[] = [];
+        const t = await renderForTest(<Box>
+            {renderTargets('page')}
+            {modal && <Box layer="modal">{renderTargets('modal')}</Box>}
+        </Box>);
+        await t.press('ArrowDown');
+        expect(keys).toEqual([modal ? 'modal' : 'page']);
+        t.app.exit();
+
+        function renderTargets(name: string) {
+            return <Box>
+                <Box defaultKeyTarget style={{ display: 'none' }} onKeyDown={() => keys.push('hidden')}/>
+                <Box defaultKeyTarget layer="popup" onKeyDown={() => keys.push('popup')}/>
+                <Box><Box defaultKeyTarget onKeyDown={() => keys.push('deep')}/></Box>
+                <Box defaultKeyTarget onKeyDown={() => keys.push(name)}/>
+            </Box>;
+        }
+    });
+
     test('the first node in the Tab order takes the focus when one appears, unless autoFocus took it', async () => {
         for (const inline of [false, true]) {
             const log: string[] = [];

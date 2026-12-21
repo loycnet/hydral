@@ -25,7 +25,8 @@ type Axis = 'x' | 'y';
  *  the class `platform` along the right and bottom edges, beside the viewport, each shown while
  *  the content overflows that way. The wheel scrolls 60px (3 rows) per notch, sideways with Shift;
  *  keys that the focused widget inside does not use scroll as in a browser (arrows 40px, PageUp and
- *  PageDown by 90% of the view, Home and End to the top and bottom); and when the focus moves to
+ *  PageDown by 90% of the view, Home and End to the top and bottom), as they do the outermost
+ *  Scroller when nothing has the focus; and when the focus moves to
  *  a node inside, the Scroller scrolls to show it. The root has the state `fill` or `fit`,
  *  `vertical` or `horizontal` when `direction` says so, and `hidden-scrollbars` when `scrollBars`
  *  is `'none'` or `'stumpy'`. */
@@ -65,7 +66,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
                  {...mergeProps(undefined, { ...pickEvents(p) }, { onWheel, onKeyDown, onFocusCapture: reveal })}>
                 <Box style={besideBarStyle}>
                     <Box ref={viewRef} id={viewId} style={viewport.style} scrollLeft={position.x} scrollTop={position.y}
-                         onLayout={onLayoutOf(0)}>
+                         defaultKeyTarget onLayout={onLayoutOf(0)}>
                         <Box style={{ ...contentPart.style, paddingTop: insets.top, paddingRight: insets.right,
                                       paddingBottom: insets.bottom, paddingLeft: insets.left }}
                              onLayout={onLayoutOf(1)}>
@@ -110,7 +111,8 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
         if (isUsedX || isUsedY)
             e.preventDefault();
     }
-    // Keys that a browser scrolls with when the focused element (in the viewport) does not use them
+    // Unused keys from the focused widget scroll as in a browser. With nothing focused, the
+    // session sends keys to the outermost Scroller's viewport.
     function onKeyDown(e: WidgetKeyEvent) {
         const page = 0.9 * view.height, line = 40; // as `scrollByLines` does
         const steps: Record<string, [Axis, number]> = {
@@ -118,7 +120,8 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
             PageUp: ['y', -page], PageDown: ['y', page], Home: ['y', -Infinity], End: ['y', Infinity],
         };
         const step = steps[e.key];
-        if (step && !e.ctrlKey && !e.altKey && !e.metaKey && getFocusedInView() && scrollBy(...step))
+        if (step && !e.ctrlKey && !e.altKey && !e.metaKey && (!session.focused || getFocusedInView())
+            && scrollBy(...step))
             e.preventDefault();
     }
     // Scrolls the node that is getting the focus into view, clear of the adornments

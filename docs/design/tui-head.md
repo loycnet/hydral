@@ -232,6 +232,17 @@ keeps the lines that are already drawn in a border's ring when it paints a backg
 joined borders survive); padding under 0.75 cell becomes a half block, whose two halves show the
 padding's color and what is behind; margins are transparent, as in CSS.
 
+**Outlines** (`outline`, `outlineStyle`, `outlineColor`, `outlineWidth`; the core's style engine
+knows them so that sheets can use them in every head) take no room, as in CSS. Outside a box there
+is no room either (its neighbors' cells), so the painter draws an outline on the box's own edge
+cells, after its content, in braille dots: `⡇` on the left edge and `⢸` on the right, and, for a box
+two or more rows tall, `⠉` on the top edge and `⣀` on the bottom, which make the corners `⡏ ⢹ ⣇ ⣸`
+(braille dots add up, so a corner is its two edges' dots). The dots go only on cells that are blank
+(padding, or the background of a box without padding), keeping their background; a cell that shows
+braille already gets the dots added, and a cell that shows other text keeps it. Every style other
+than `none` draws these dots (a `solid` outline looks `dotted`), and `outlineOffset` is ignored. A
+focused Button has one (S5): with one column of padding at each end, it shows as `⡇Save⢸`.
+
 ### S4.3 Joining borders
 
 When two boxes' borders land on the same cells (Q2 lets two borders share a row), the painter
@@ -347,7 +358,8 @@ A border spans its box, so a heading's line is as wide as its container unless t
   and `scrollLeft` offset its content by whole rows and columns (so its `scrollX` and `scrollY`
   holders get multiples of 10px and 20px). The wheel scrolls 3 rows a notch (Shift scrolls
   sideways); keys that the focused widget does not use (arrows, PageUp, PageDown, Home, End) scroll
-  the Scroller, as in a browser; focus moving inside scrolls the focused node into view. A terminal
+  the Scroller, as in a browser (with nothing focused, they scroll the outermost Scroller, S6.1);
+  focus moving inside scrolls the focused node into view. A terminal
   has no scroll bars of its own, so `scrollBars="platform"` (the default) draws `m.VScrollBar` and
   `m.HScrollBar` beside the viewport while the content overflows. Scroll bars are one cell thick:
   `▲`/`▼` (`◀`/`▶`) arrows that repeat while held, a `│` (`─`) track that pages when pressed, and a
@@ -384,8 +396,12 @@ colors.
   toward `--h-bright` while keeping its contrasting text color. A field's text is not underlined,
   and the terminal's own cursor sits in the focused text box (so input methods and screen
   magnifiers follow it). Items of lists, menus and tab strips, and the small buttons inside a field
-  (`Button.reveal`: a password's "Show", a date box's `▦`), are highlighted in `--h-accent` instead,
-  since they sit on a field's focus background.
+  (`Button.reveal`: a password's "Show", a date box's `▦`), are highlighted in `--h-accent` instead.
+  A focused Button (`Button.reveal` too) also gets a dotted outline, drawn in braille on its padding
+  (`⡇Save⢸`, S4.2). While a focusable part of a field other than its control has the focus (a
+  `Button.reveal`, or a unit picker in a NumberBox's `atEnd`), the field has the state `part-focus`
+  besides `focus`, and a text field keeps its unfocused background and text color, so that the
+  part's focus look stands out from the field instead of sharing its focus background.
 - The underline's color goes out in the colon form `58:2::r:g:b`, which terminals that lack
   underline colors skip as one parameter; semicolon-separated parameters can make them interpret
   the `2` as faint text.
@@ -399,7 +415,10 @@ values first in ascending order, then 0 in tree order); a Modal traps the focus.
 first node in the Tab order takes the focus when it appears, unless something has had the focus
 already (`autoFocus`), so that keys work from the start (`TuiOptions.focusFirst`; `renderForTest`
 turns it off). Key events go to the focused node's path, capture then bubble, with
-the DOM's `key` and `code` names. Ctrl+C exits unless a handler calls `preventDefault()` (a text
+the DOM's `key` and `code` names. With nothing focused (with `focusFirst: false`, or on a page
+without focusable nodes), they go to the outermost `c.Scroller` (in the top modal, if any), as a
+browser's go to the document, so that arrows, PageUp, PageDown, Home and End scroll the page.
+Ctrl+C exits unless a handler calls `preventDefault()` (a text
 box with a selection copies instead) or text on the screen is selected (S6.5). The bindings below
 are defaults that `renderTui`'s `keys` option can change.
 
@@ -415,7 +434,8 @@ React Native head does:
 - **A click that nothing handles** hovers the element until the next click, but only until the
   terminal has sent its first bare movement: once real hover has been seen, this emulation stops.
 - **Keyboard:** Shift+F10 and the Menu key send `onContextMenu` to the focused element (at its top
-  left corner); F1 hovers the focused element until the focus moves or F1 is pressed again (F1 is
+  left corner; Windows Terminal takes the Menu key for its own menu, so only Shift+F10 works
+  there); F1 hovers the focused element until the focus moves or F1 is pressed again (F1 is
   the traditional "help on this" key, and hover mostly shows help; GNOME Terminal keeps F1 for
   itself, so Ctrl+H and Alt+H do the same). A Field shows its tooltip or InfoTip bubble while it is
   hovered from the keyboard, so F1 on a TextBox shows its help, as the user asked. Ctrl+H is
@@ -465,10 +485,13 @@ up or down half of a stepper). Everything else is meant to be guessable, or show
 - **Hover:** once the pointer rests, the elements under it get hover events (`onPointerOver`,
   `onPointerEnter`...): after 1 s on a stop that takes clicks, after 0.3 s on a stop that only
   handles hover. Like F1's hover, they have `pointerType` '' and `pointerId` -1.
-- **Clicks:** Enter or Space presses and releases the left button at the pointer, and the Menu key
-  the right button, so whatever is under the pointer gets the events, as from a mouse. Hit testing
-  decides the target: jumping to a Field's center and pressing Enter clicks its text box.
-- **Dragging:** holding a click key or the Menu key while pressing arrows drags, in terminals that
+- **Clicks:** Enter or Space presses and releases the left button at the pointer, and Shift+F10,
+  the Menu key or Shift+Enter (where the terminal tells it apart from Enter: the kitty keyboard
+  protocol) the right button, as Shift+F10 and the Menu key ask for a context menu outside pointer
+  mode (Windows Terminal takes the Menu key); so whatever is under the pointer gets the events, as
+  from a mouse. Hit testing decides the target: jumping to a Field's center and pressing Enter
+  clicks its text box.
+- **Dragging:** holding a click or right-click key while pressing arrows drags, in terminals that
   report key releases (the kitty keyboard protocol with flag 2; see F7). In every terminal, Alt+arrows
   start a sticky drag, and Alt+Shift+arrows and Alt+Ctrl+arrows give the drag's events `shiftKey`
   or `ctrlKey`. During a sticky drag, Space or Enter releases the button, and Esc sends Escape to
@@ -508,7 +531,7 @@ renderTui(<App/>, {
         leave: ['F8', 'Escape'],
         help: ['F1'],
         click: ['Enter', ' '],
-        contextMenu: ['ContextMenu'],
+        contextMenu: ['Shift+F10', 'ContextMenu', 'Shift+Enter'],
         wheelUp: ['-'], wheelDown: ['=', '+'], wheelLeft: ['['], wheelRight: [']'],
         printableCharsExit: false,
         // Runs before the keys above; returns true if it handled the key.
@@ -595,7 +618,7 @@ First guesses at looks, to settle while building:
 | TextBox, NumberBox, Select, ComboBox | a field background, one column of padding at each end; `▾` for drop-downs; a NumberBox's stepper is `▴▾` in a 2-column button |
 | CheckBox, Switch, RadioGroup | `[x]`, `[ ]`; a 3-column track with the knob at one end (`  ●` on the accent color when on); `(•)`, `( )`; focus puts the mark and label on the focus background (S5) |
 | SegmentedControl, ToggleButtons | options side by side on the field color, the chosen one in `--h-accent`; the focused one on the focus background, or the accent shifted toward `--h-bright` if chosen, underlined |
-| Button | ` Label ` on the button color; hover lightens it, focus shifts it toward `--h-bright` and underlines it, pressing darkens it |
+| Button | ` Label ` on the button color; hover lightens it, focus shifts it toward `--h-bright`, underlines it and outlines it (`⡇Label⢸`), pressing darkens it |
 | Slider | `━━━━━●──────`, on the focus background when focused |
 | GroupBox, Expander | a box with the title in its top border (`┌─ Title ───┐`); a focusable `▸`/`▾` header |
 | Tabs | `Name │ Other ×` over the strip's line, the chosen tab bright; the panels scroll in a `c.Scroller` when taller than their room |
@@ -813,3 +836,26 @@ the pointer's stop, stops in line first, landing in the pointer's column, and sc
 view. The pointer could vanish on the right half of a wide character (which terminals do not
 draw), under "Esc/F1", and under a block cursor; the demo's text has no wide characters, so which
 of these the user saw is not known.
+
+**D6. Four changes after trying the demo in Windows Terminal** (2026-12-21).
+
+> oops, menu button is intercepted by Windows Terminal. Other ideas for right click?
+
+So pointer mode right-clicks with Shift+F10 too, the key that asks for a context menu outside
+pointer mode, and with Shift+Enter where the terminal tells it apart from Enter (S6.4).
+
+> if the initial page is mostly text, maybe up/down should just scroll, requiring Tab to reach a
+> widget. But a page where even the arrow keys initially do nothing is never useful AFAICT.
+
+So with nothing focused, keys go to the outermost Scroller (S6.1).
+
+> You can't tell when the unit selector inside the volume widget has focus, likely because the
+> outer textbox is treated as also having focus and it lights up the same space in the same way.
+
+So a Field has the state `part-focus` while a focusable part other than its control has the focus,
+and a text field keeps its unfocused background then (S5).
+
+> we could use `⡇` and `⢸` on the edges of buttons to represent focus, or more generally,
+> represent a "dotted border" with Braille. How hard?
+
+So the painter draws CSS outlines in braille (S4.2), and a focused Button has one (S5).

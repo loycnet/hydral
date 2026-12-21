@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { holdValue } from '@loyc/hydra';
-import { c, initUi, m, s, type DrawingHandle } from '@loyc/hydra/react';
+import { c, e, initUi, m, s, type DrawingHandle } from '@loyc/hydra/react';
 import { createRef, type ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 
-import { Text } from '../host/components.js';
+import { Box, Text } from '../host/components.js';
 import { renderForTest as renderTerminal, type TestTerminal } from '../host/testing.js';
 import { tuiHead } from './head.js';
 
@@ -125,6 +125,37 @@ describe('T70 Scroller and scroll bars', () => {
         expect(t.lines()[0]).toBe('line 6             ▲');
     });
 
+    test('with nothing focused, arrows, PageUp, PageDown, Home and End scroll the outermost Scroller', async () => {
+        const y = holdValue(0), inner = holdValue(0);
+        const t = await renderScroller(10, { scrollY: y },
+                                       <c.FlexCol style={{ height: 40 }}>
+                                           <c.Scroller scrollY={inner}>{makeLines(5)}</c.Scroller>
+                                       </c.FlexCol>);
+        await t.press('ArrowDown');
+        expect([y.get(), inner.get()]).toEqual([40, 0]);
+        await t.press('PageUp');
+        expect(y.get()).toBe(0);
+        await t.press('End');
+        expect(y.get()).toBe(160);
+        await t.press('Home', 'PageDown');
+        expect(y.get()).toBe(80); // 90% of the view's 4 rows
+    });
+
+    test('Regression_2026_12_27: unfocused keys skip a ListBox and scroll the page', async () => {
+        const y = holdValue(0), value = holdValue('a');
+        // Keep the ListBox nearer the root than the page's Scroller.
+        const page = Array.from({ length: 4 }).reduce<ReactNode>(child => <Box>{child}</Box>,
+            <Box style={{ height: 100 }}>
+                <c.Scroller scrollY={y} scrollBars="none">{makeLines(10)}</c.Scroller>
+            </Box>);
+        const t = await renderForTest(<Box>
+            <e.ListBox labelPlacement="none" value={value} options={['a', 'b']}/>
+            {page}
+        </Box>, { columns: 20, rows: 10 });
+        await t.press('ArrowDown');
+        expect([value.get(), y.get()]).toEqual(['a', 40]);
+    });
+
     test('keys that the focused widget does not use scroll, and focus scrolls into view', async () => {
         const y = holdValue(0);
         const t = await renderScroller(10, { scrollY: y }, <m.Button>Top</m.Button>, <m.Button>Bottom</m.Button>);
@@ -136,7 +167,7 @@ describe('T70 Scroller and scroll bars', () => {
         // Tab to the Bottom button, 11 rows below the top, which the Scroller brings into view
         await t.press('Tab');
         expect(y.get()).toBe(140);
-        expect(t.lines()[4]).toMatch(/^ Bottom /);
+        expect(t.lines()[4]).toMatch(/^⡇Bottom⢸/);
         await t.press('Shift+Tab');
         expect(y.get()).toBe(0);
     });

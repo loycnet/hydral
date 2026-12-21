@@ -28,7 +28,8 @@ export interface PointerModeOptions {
      *  drag, where the terminal reports key releases (the kitty keyboard protocol). During a drag
      *  that Alt+arrows started, release the button. */
     click: string[];
-    /** As `click`, with the right button, which asks for a context menu. */
+    /** As `click`, with the right button, which asks for a context menu. Shift+Enter arrives only
+     *  where the terminal tells it apart from Enter (the kitty keyboard protocol). */
     contextMenu: string[];
     /** Turn the wheel at the pointer (by 3 rows or 3 columns, as a mouse wheel's notch). */
     wheelUp: string[];
@@ -84,8 +85,9 @@ export interface PointerHost {
     readonly columns: number;
     readonly rows: number;
     readonly isDark: boolean;
-    /** Whether key releases arrive (the kitty keyboard protocol). */
-    readonly hasKeyReleases: boolean;
+    /** Whether the kitty keyboard protocol is on, so that key releases arrive and keys such as
+     *  Shift+Enter differ from Enter. */
+    readonly hasKittyKeys: boolean;
     /** Finds the node drawn at a cell. */
     hitTest(x: number, y: number): HostNode;
     /** Handles a mouse press, release or move (button -1: none held) at a point, made by no
@@ -106,7 +108,8 @@ export interface PointerHost {
 }
 
 const defaultOptions: PointerModeOptions = {
-    enter: ['F8'], leave: ['F8', 'Escape'], help: ['F1'], click: ['Enter', ' '], contextMenu: ['ContextMenu'],
+    enter: ['F8'], leave: ['F8', 'Escape'], help: ['F1'], click: ['Enter', ' '],
+    contextMenu: ['Shift+F10', 'ContextMenu', 'Shift+Enter'],
     wheelUp: ['-'], wheelDown: ['=', '+'], wheelLeft: ['['], wheelRight: [']'], printableCharsExit: false,
 };
 const directions: Record<string, [PointerDirection, number, number]> = {
@@ -210,7 +213,7 @@ export class PointerMode implements PointerControl {
                 this.release();
             else if (!this.held) {
                 this.press(has(o.click) ? 0 : 2);
-                if (this.host.hasKeyReleases)
+                if (this.host.hasKittyKeys)
                     this.held!.key = input.key;
                 else
                     this.release();
@@ -339,13 +342,16 @@ export class PointerMode implements PointerControl {
     renderHelp(): ReactNode {
         if (!this.isHelpShown)
             return null;
-        const o = this.options, keys = (...lists: string[][]) => lists.flat().map(getKeyLabel).join(', ');
+        // Without the kitty keyboard protocol, Shift+Enter is Enter
+        const o = this.options, keys = (...lists: string[][]) => lists.flat()
+            .filter(key => key !== 'Shift+Enter' || this.host.hasKittyKeys).map(getKeyLabel).join(', ');
         const lines = [
             `${keys(o.enter)} took you to pointer mode, which simulates a mouse with the keyboard.`,
             '',
             'Arrows: jump to the nearest thing to click that way',
             'Shift+arrows: move one cell',
-            `${keys(o.click)}: click; ${keys(o.contextMenu)}: right-click`,
+            `${keys(o.click)}: click`,
+            `${keys(o.contextMenu)}: right-click`,
             `Alt+arrows: drag, until ${keys(o.click)}`,
             `${keys(o.wheelUp, o.wheelDown)}: wheel up, down; ${keys(o.wheelLeft, o.wheelRight)}: left, right`,
             'Tab: move the focus',

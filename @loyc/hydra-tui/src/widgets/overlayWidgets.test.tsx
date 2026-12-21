@@ -166,7 +166,7 @@ describe('T3 MenuButton and Menu', () => {
         expect(getFocusedText(t)).toBe(' Italic' + 'Ctrl+I');
         await t.press('ArrowUp', 'Enter');
         expect(run).toHaveBeenCalledWith('Bold');
-        expect(t.screen()).toBe(' Format ▾');
+        expect(t.screen()).toBe('⡇Format ▾⢸');
         expect(getFocusedText(t)).toBe('Format▾');
     });
 
@@ -202,7 +202,7 @@ describe('T3 MenuButton and Menu', () => {
         await t.press('Escape');
         expect(getFocusedText(t)).toBe(' More▸');
         await t.press('Escape');
-        expect(t.screen()).toBe(' Format ▾');
+        expect(t.screen()).toBe('⡇Format ▾⢸');
         expect(getFocusedText(t)).toBe('Format▾');
     });
 
@@ -219,17 +219,17 @@ describe('T3 MenuButton and Menu', () => {
         await t.mouse('move', 22, 6, -1);
         await t.click(22, 6);
         expect(run).toHaveBeenCalledWith('Sub two');
-        expect(t.screen()).toBe(' Format ▾');
+        expect(t.screen()).toBe('⡇Format ▾⢸');
     });
 
     test('a click outside closes the menu; a click on the button toggles it', async () => {
         const t = await renderForTest(<MenuDemo/>);
         await t.click(2, 0);
         await t.click(2, 0);
-        expect(t.screen()).toBe(' Format ▾');
+        expect(t.screen()).toBe('⡇Format ▾⢸');
         await t.click(2, 0);
         await t.click(40, 10);
-        expect(t.screen()).toBe(' Format ▾');
+        expect(t.screen()).toBe('⡇Format ▾⢸');
     });
 });
 
@@ -270,7 +270,7 @@ describe('T4 ContextMenu', () => {
         ].join('\n'));
         expect(getFocusedText(t)).toBe('Cut');
         await t.press('Escape');
-        expect(t.screen()).toBe('Text\n Press');
+        expect(t.screen()).toBe('Text\n⡇Press⢸');
         expect(getFocusedText(t)).toBe('Press');
     });
 

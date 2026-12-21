@@ -11,7 +11,7 @@ import { getTextLineOffset } from './text.js';
 // Draws a laid-out host tree into a cell buffer (docs/design/tui-head.md, S4.2): backgrounds,
 // padding that the quantizer gave a row or column (as a half block when the padding is thinner
 // than three quarters of a cell), borders as box-drawing lines that join where they meet,
-// borders that got no cells as an underline or overline, and text.
+// borders that got no cells as an underline or overline, text, and outlines as braille dots.
 
 /** Paints `node` and its descendants (but not layers) into `buffer`, inside `clip`. `background` is
  *  the terminal's background color, which colors with transparency are mixed with. */
@@ -30,6 +30,7 @@ export function paintTree(node: HostNode, buffer: CellBuffer, clip: Rect, backgr
         for (const child of sortByZIndex(children))
             paintTree(child, buffer, inner, background);
     }
+    paintOutline(node, box, buffer, clip, background);
 }
 
 function paintBackground(node: HostNode, box: Rect, buffer: CellBuffer, clip: Rect, background: number): void {
@@ -149,6 +150,27 @@ function drawLine(node: HostNode, side: string, xa: number, ya: number, xb: numb
         const below = buffer.get(x, y)?.bg ?? defaultColor;
         buffer.drawArms(x, y, arms, color ? blendOver(color, below, background) : defaultColor, clip,
                         toCorner !== undefined && corner, dash);
+    }
+}
+
+/** Draws an outline (any style but `none`) as braille dots on blank cells at the box's edges,
+ *  after its content, since there is no room outside the box: `⡇` and `⢸` at the sides, and, if the
+ *  box is two or more rows tall, `⠉` at the top and `⣀` at the bottom, which make the corners
+ *  `⡏⢹⣇⣸`. Cells that show braille already get the dots added; other text stays. `outlineOffset`
+ *  is ignored. */
+function paintOutline(node: HostNode, box: Rect, buffer: CellBuffer, clip: Rect, background: number): void {
+    const s = node.style;
+    if (s.outlineStyle && s.outlineStyle !== 'none' && s.outlineWidth !== 0 && box.width > 0 && box.height > 0) {
+        const color = toRgba(s.outlineColor ?? s.color);
+        // Each edge and its dots; the corners get the dots of both edges
+        const x1 = box.x + box.width - 1, y1 = box.y + box.height - 1;
+        const edges: [Rect, number][] = [[{ ...box, width: 1 }, 0x47], [{ ...box, x: x1, width: 1 }, 0xb8]];
+        if (box.height > 1)
+            edges.push([{ ...box, height: 1 }, 0x09], [{ ...box, y: y1, height: 1 }, 0xc0]);
+        for (const [edge, dots] of edges) {
+            forEachCell(edge, clip, buffer, (x, y) => buffer.drawBraille(
+                x, y, dots, color ? blendOver(color, buffer.get(x, y)!.bg, background) : defaultColor, clip));
+        }
     }
 }
 
