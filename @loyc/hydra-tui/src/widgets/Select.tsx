@@ -45,7 +45,7 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
                 <SelectList {...p} searchable={isSearchable(p)} listId={field.controlId + '-list'}
                             initialQuery={initialQuery} close={close}
                             choose={row => {
-                                editing.change(() => p.value.set?.(row.value));
+                                editing.set(row.value);
                                 close();
                             }}/>
             </c.Popup>
@@ -82,7 +82,7 @@ interface SelectListProps<T> extends SelectProps<T> {
 /** The content of an open Select: the search box (an `e.TextBox`, if `searchable`), the list of its
  *  rows (an `e.ListBox`), and "No matches" (part `empty`) when the search matches no option. */
 const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
-    const { query, rows, cursor, cursorIndex, highlight } = useSelectSearch(p, p.initialQuery);
+    const { query, rows, cursor, cursorIndex, highlight, choose } = useSelectSearch(p, p.initialQuery);
     const list = useRef<HostNode>(null), search = useRef<HostNode>(null);
     return (
         <>
@@ -93,7 +93,7 @@ const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
                                                 label={p.label} labelPlacement="none" autoFocus={!p.searchable}
                                                 optionKey={row => row ? getSelectRowKey(p, row) : ''}
                                                 optionLabel={row => row && getSelectRowLabel(p, row)}
-                                                onPick={row => row && p.choose(row)}
+                                                onPick={row => row && choose(row)}
                                                 tuiList={{ ref: list, onKeyDown: onListKey }}/>
             {p.searchable && !rows.some(row => row.kind === 'option')
                 && <PartText part="empty">{t('No matches')}</PartText>}
@@ -108,7 +108,7 @@ const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
             list.current?.focus();
         } else if (e.key === 'Enter' && rows[cursorIndex]) {
             e.preventDefault();
-            p.choose(rows[cursorIndex]);
+            choose(rows[cursorIndex]);
         } else if (e.key === 'Escape') {
             e.preventDefault(); // closes the list instead of reverting the text
             p.close();

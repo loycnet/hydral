@@ -1,8 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
+import { logEdits } from '../../../../test-kit/editLog.js';
 import { holdValue } from '../holders.js';
-import { getListKeyTarget, getMultiChoice, getSelectRows, useListEditing } from './lists.js';
+import { getListKeyTarget, getMultiChoice, getSelectRows, useListEditing, useSelectSearch } from './lists.js';
 
 describe('T45 list keys and multiple choices', () => {
     test('getListKeyTarget moves the cursor without wrapping, and leaves keys at the ends unused', () => {
@@ -98,5 +99,78 @@ describe('T46 useListEditing', () => {
         cursor.set(9);
         rerender();
         expect(result.current.cursor).toBe(4);
+    });
+});
+
+describe('T82 previewing in lists', () => {
+    const options = ['a', 'b', 'c'];
+
+    test('moving the cursor of a single-choice list previews its row, which Enter stores', () => {
+        const { log, ...edits } = logEdits('a');
+        const { result } = renderHook(() => useListEditing<string>({ ...edits, options }));
+        act(() => result.current.onFocus());
+        act(() => { result.current.onKey('ArrowDown', {}, 3); });
+        expect([edits.value.get(), result.current.cursor, log]).toEqual(['a', 1, [['b', false]]]);
+        act(() => { result.current.onKey('Enter', {}, 3); });
+        expect([edits.value.get(), log.slice(1)]).toEqual(['b', [['b', true], ['set', 'b']]]);
+    });
+
+    test('moving the cursor of a multiple-choice list stores its row, as without preview', () => {
+        const { log, ...edits } = logEdits<readonly string[]>([]);
+        const { result } = renderHook(() => useListEditing<string>({ ...edits, multiple: true, options }));
+        act(() => { result.current.onKey('ArrowDown', {}, 3); });
+        expect(log).toEqual([[['a'], true], ['set', ['a']]]);
+    });
+
+    test('Regression_2026_12_PreviewSameChoice: confirming the stored row still confirms its preview', () => {
+        const { log, ...edits } = logEdits('a');
+        const { result } = renderHook(() => useListEditing<string>({ ...edits, options }));
+        act(() => result.current.onFocus());
+        act(() => { result.current.onKey('ArrowDown', {}, 3); });
+        act(() => { result.current.onKey('ArrowUp', {}, 3); });
+        act(() => { result.current.onKey('Enter', {}, 3); });
+        expect(log).toEqual([['b', false], ['a', false], ['a', true], ['set', 'a']]);
+    });
+
+    test('a Select previews the row of its cursor, and the stored value if the list closes without a choice',
+         () => {
+        const { log, ...edits } = logEdits('a');
+        const choose = vi.fn();
+        const closed = renderHook(() => useSelectSearch({ ...edits, options, choose }, ''));
+        act(() => closed.result.current.cursor.set(2));
+        act(() => closed.result.current.query.set('b'));
+        closed.unmount();
+        expect(log).toEqual([['c', false], ['b', false], ['a', false]]);
+        const chosen = renderHook(() => useSelectSearch({ ...edits, options, choose }, ''));
+        act(() => chosen.result.current.highlight.set(chosen.result.current.rows[1]));
+        act(() => chosen.result.current.choose(chosen.result.current.rows[1]));
+        chosen.unmount();
+        expect([log.slice(3), choose.mock.calls])
+            .toEqual([[['b', false]], [[{ kind: 'option', value: 'b', index: 1 }]]]);
+    });
+
+    test('Regression_2026_12_PreviewReadOnlySelect: read-only and disabled Selects do not preview rows', () => {
+        for (const locked of [{ readOnly: true }, { disabled: true }]) {
+            const { log, ...edits } = logEdits('a');
+            const { result, unmount } = renderHook(() => useSelectSearch({
+                ...edits, ...locked, options, choose: vi.fn(),
+            }, ''));
+            act(() => result.current.cursor.set(1));
+            unmount();
+            expect(log).toEqual([]);
+        }
+    });
+
+    test('Regression_2026_12_PreviewInitialSelect: opening a filtered list previews its highlighted row', () => {
+        for (const reactStrictMode of [false, true]) {
+            const { log, ...edits } = logEdits('a');
+            const { result, unmount } = renderHook(() => useSelectSearch({
+                ...edits, options, choose: vi.fn(),
+            }, 'b'), { reactStrictMode });
+            expect(result.current.highlight.get()?.value).toBe('b');
+            expect(log[log.length - 1]).toEqual(['b', false]);
+            unmount();
+            expect(log[log.length - 1]).toEqual(['a', false]);
+        }
     });
 });

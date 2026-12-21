@@ -1,4 +1,4 @@
-import { useContext, useId, useState, type ReactNode } from 'react';
+import { useContext, useId, useRef, useState, type ReactNode } from 'react';
 
 import { formatNumber, parseTypedNumber } from '../numbers.js';
 import { t } from '../translation.js';
@@ -6,8 +6,8 @@ import { Unit } from '../units.js';
 import { getThrownMessage, Message } from '../validation.js';
 import { LabelPlacementContext, ReadOnlyContext, TooltipModeContext, useFieldMessage } from './contexts.js';
 import type {
-    ChoiceEditorProps, FieldFrameProps, LabelPlacement, NumberEditorProps, StringEditorProps, TooltipMode,
-    UntypedEditorProps,
+    ChoiceEditorProps, EditorProps, FieldFrameProps, LabelPlacement, NumberEditorProps, StringEditorProps,
+    TooltipMode, UntypedEditorProps,
 } from './contracts.js';
 import { pickWidgetEvents } from './events.js';
 import { runInAction } from './reactivity.js';
@@ -70,18 +70,44 @@ export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: F
     };
 }
 
+/** What `useEditorAction` gives a non-text editor. */
+export interface EditorAction<T> {
+    /** An error thrown by the last action, such as one from the holder's `set`. */
+    error: Message | undefined;
+    /** Runs an action that changes the value, unless the editor is read-only or disabled. */
+    change(action: () => void): void;
+    /** Stores a value that the user chose (see `setEditorValue`) as `change` runs actions. */
+    set(value: T): void;
+    /** Calls `p.preview` with a value that the user has not confirmed, such as an option that the
+     *  keyboard cursor highlights, unless the editor is read-only or disabled. */
+    preview(value: T): void;
+}
+
 /** Runs a non-text editor's changes in an action, reports thrown errors, and refreshes the
  *  editor even when its holder does not provide observable updates. */
-export function useEditorAction(p: UntypedEditorProps) {
+export function useEditorAction<T>(p: EditorProps<T>): EditorAction<T> {
     const [state, setState] = useState<{ error?: Message }>({});
-    const readOnly = useReadOnly(p);
-    return {
+    const isEditable = !useReadOnly(p) && !p.disabled;
+    const editing: EditorAction<T> = {
         error: state.error,
         change(action: () => void): void {
-            if (!readOnly && !p.disabled)
+            if (isEditable)
                 setState({ error: tryRunAction(action) });
         },
+        set: value => editing.change(() => setEditorValue(p, value)),
+        preview(value: T) {
+            if (isEditable)
+                p.preview?.(value, false, p);
+        },
     };
+    return editing;
+}
+
+/** Stores a value that the user gave an editor, calling `p.preview(value, true, p)` first. */
+export function setEditorValue<T>(p: EditorProps<T>, value: T): void {
+    p.preview?.(value, true, p);
+    // As a method, since holders may rely on `this`
+    p.value.set?.(value);
 }
 
 /** What `useTextEditing` gives a text box. */
@@ -94,13 +120,34 @@ export interface TextEditing<T = unknown> {
     onFocus(): void;
     onBlur(): void;
     /** Handles a key, named as in `KeyboardEvent.key`. Returns true if the key was used, in
-     *  which case the head should prevent its default action. Escape reverts unsaved text. */
+     *  which case the head should prevent its default action. Escape reverts unsaved text, and
+     *  Enter stores text that `p.preview` only previewed (but is not used, so that a form can see
+     *  it too), unless the box is `multiline`. */
     onKey(key: string): boolean;
-    /** Discards unsaved text and its error, showing the stored value again. */
+    /** Discards unsaved text and its error, showing the stored value again, and cancels a
+     *  gesture that called `preview`: with `p.preview`, calls it with the stored value; without
+     *  it, stores the value that the gesture started from. */
     revert(): void;
     /** Stores a value that did not come from typed text, such as a stepped number, discarding
      *  unsaved text. An Error, or an error thrown by the holder's `set`, is shown instead. */
     store(value: T | Error): void;
+    /** Shows a value that the user has not confirmed, as while dragging a slider's thumb,
+     *  discarding unsaved text. With `p.preview`, calls it and stores nothing until `commit`;
+     *  without it, stores the value as `store` does. An Error is shown instead. */
+    preview(value: T | Error): void;
+    /** Ends a gesture that called `preview`, storing the value it previewed, if any. */
+    commit(): void;
+    /** Gets the value to show: the value that `p.preview` previewed, if it is not stored yet, or
+     *  else the stored value. */
+    getShownValue(): T;
+}
+
+/** Options of `useTextEditing`. */
+export interface TextEditingOptions<T> {
+    /** What the box shows while it has focus, e.g. a number without grouping. */
+    stringifyForEditing?(value: T): string;
+    /** Says that Enter types a line break, so that it does not store the text. */
+    multiline?: boolean;
 }
 
 interface TextEditingState {
@@ -115,13 +162,23 @@ interface TextEditingState {
     hadError?: boolean;
 }
 
-/** Text editing for a holder of any type: valid text is stored immediately; text that does not
- *  parse stays in the box with an error until the box loses focus (or longer with
- *  `keepBadText`); an error thrown by the holder's `set` is shown the same way. While the box
- *  has focus, it shows `stringifyForEditing(value)` if given, e.g. a number without grouping. */
-export function useTextEditing<T>(p: StringEditorProps<T>, stringifyForEditing?: (value: T) => string)
-    : TextEditing<T> {
+/** A change that the user has not confirmed: text typed with `p.preview`, or a gesture. */
+interface Draft<T> {
+    /** The stored value when the change began. */
+    original: T;
+    /** With `p.preview`, the value to store when the user confirms the change: the last value
+     *  previewed, unless the text typed since does not parse. */
+    pending?: { value: T };
+}
+
+/** Text editing for a holder of any type: valid text is stored immediately, or with `p.preview`,
+ *  previewed, and stored when the box loses focus or gets Enter; text that does not parse stays in
+ *  the box with an error until the box loses focus (or longer with `keepBadText`); an error thrown
+ *  by the holder's `set` is shown the same way. While the box has focus, it shows
+ *  `options.stringifyForEditing(value)` if given. */
+export function useTextEditing<T>(p: StringEditorProps<T>, options: TextEditingOptions<T> = {}): TextEditing<T> {
     const [state, setState] = useState<TextEditingState>({});
+    const draft = useRef<Draft<T> | undefined>(undefined);
     const readOnly = useReadOnly(p);
     const update = (change: TextEditingState) => setState(s => ({ ...s, ...change }));
     const value = p.value.get();
@@ -130,9 +187,11 @@ export function useTextEditing<T>(p: StringEditorProps<T>, stringifyForEditing?:
     const tempText = isStale ? undefined : state.tempText;
     const showError = (!p.keepBadText || p.showErrorEarly || state.hadError) && !isStale;
     const isEditable = !readOnly && !p.disabled;
-    const revert = () => update({ tempText: undefined, error: undefined });
+    const shownValue = getShownValue();
+    const revert = () => update({ tempText: undefined, error: cancelDraft() });
     return {
-        text: tempText ?? (state.hasFocus && stringifyForEditing ? stringifyForEditing(value) : valueText),
+        text: tempText ?? (state.hasFocus && options.stringifyForEditing ? options.stringifyForEditing(shownValue)
+            : stringifyValue(p, shownValue)),
         error: showError ? state.error : undefined,
         onTextChange(text: string) {
             if (isEditable) {
@@ -142,28 +201,46 @@ export function useTextEditing<T>(p: StringEditorProps<T>, stringifyForEditing?:
                 } catch (e) {
                     parsed = e instanceof Error ? e : new Error(String(e));
                 }
-                const error = trySet(parsed);
-                // The text of the value stored (or kept), so that a later change elsewhere shows
-                const tempTextFor = stringifyValue(p, error || parsed instanceof Error ? value : parsed);
-                // Keeping the typed text while focused stops reformatting from moving the caret,
-                // but it would hide changes made elsewhere while the box is not focused.
-                update(error ? { tempText: text, tempTextFor, error }
-                       : { tempText: state.hasFocus ? text : undefined, tempTextFor, error });
+                if (p.preview) {
+                    previewIfValid(parsed);
+                    update({ tempText: text, tempTextFor: valueText, error: getErrorOf(parsed) });
+                } else {
+                    storeText(text, parsed);
+                }
             }
         },
         store(result: T | Error) {
-            if (isEditable)
+            if (isEditable) {
+                draft.current = undefined;
                 update({ tempText: undefined, error: trySet(result) });
+            }
         },
+        preview(result: T | Error) {
+            if (isEditable && p.preview) {
+                previewIfValid(result);
+                update({ tempText: undefined, error: getErrorOf(result) });
+            } else if (isEditable) {
+                if (!draft.current)
+                    draft.current = { original: value };
+                update({ tempText: undefined, error: trySet(result) });
+            }
+        },
+        commit() {
+            commitDraft();
+        },
+        getShownValue,
         onFocus() {
             update({ hasFocus: true });
         },
         onBlur() {
-            update(p.keepBadText ? { hasFocus: false, hadError: !!state.error }
-                   : { hasFocus: false, hadError: !!state.error, tempText: undefined, error: undefined });
+            const error = commitDraft() ?? state.error;
+            update(p.keepBadText ? { hasFocus: false, hadError: !!error }
+                   : { hasFocus: false, hadError: !!error, tempText: undefined, error: undefined });
         },
         onKey(key: string) {
-            const isReverting = key === 'Escape' && (tempText !== undefined || !!state.error);
+            if (key === 'Enter' && !options.multiline && getPending())
+                commitDraft();
+            const isReverting = key === 'Escape' && (tempText !== undefined || !!state.error || !!draft.current);
             if (isReverting)
                 revert();
             return isReverting;
@@ -175,9 +252,78 @@ export function useTextEditing<T>(p: StringEditorProps<T>, stringifyForEditing?:
     function parseAsString(text: string): T {
         return text as T;
     }
+    /** Stores a value parsed from `text` (or shows its error), ending the draft; returns the error
+     *  to show, if any. */
+    function storeText(text: string | undefined, parsed: T | Error): Message | undefined {
+        draft.current = undefined;
+        const error = trySet(parsed);
+        // The text of the value stored (or kept), so that a later change elsewhere shows
+        const tempTextFor = stringifyValue(p, error || parsed instanceof Error ? value : parsed);
+        // Keeping the typed text while focused stops reformatting from moving the caret,
+        // but it would hide changes made elsewhere while the box is not focused.
+        update(error ? { tempText: text, tempTextFor, error }
+               : { tempText: state.hasFocus ? text : undefined, tempTextFor, error });
+        return error;
+    }
     /** Stores a value; returns the error to show if it is an Error or `set` throws. */
     function trySet(result: T | Error): Message | undefined {
-        return result instanceof Error ? getThrownMessage(result) : tryRunAction(() => p.value.set?.(result));
+        return result instanceof Error ? getThrownMessage(result) : tryRunAction(() => setEditorValue(p, result));
+    }
+    /** With `p.preview`, previews a value, to store it when the user confirms it; for an Error,
+     *  forgets the value previewed before, if any, since there is nothing to store. */
+    function previewIfValid(result: T | Error) {
+        const current = draft.current && isCurrent(draft.current) ? draft.current : undefined;
+        if (result instanceof Error) {
+            if (current)
+                current.pending = undefined;
+            draft.current = current;
+        } else {
+            draft.current = { original: current ? current.original : value, pending: { value: result } };
+            p.preview?.(result, false, p);
+        }
+    }
+    /** Ends the draft, storing its pending value; with `p.preview`, cancels it if it has none to
+     *  store, e.g. because the text typed since it was previewed does not parse. Returns the error
+     *  to show, if any. */
+    function commitDraft(): Message | undefined {
+        const pending = getPending();
+        let error: Message | undefined;
+        if (pending && isEditable)
+            error = storeText(tempText, pending.value);
+        else if (p.preview)
+            error = cancelDraft();
+        else
+            draft.current = undefined;
+        return error;
+    }
+    /** Ends the draft without storing it: with `p.preview`, previews the stored value; without it,
+     *  stores the value that the draft started from. Returns the error to show, if any. */
+    function cancelDraft(): Message | undefined {
+        const d = draft.current;
+        let error: Message | undefined;
+        draft.current = undefined;
+        if (d && isEditable && p.preview)
+            p.preview(p.value.get(), false, p);
+        else if (d && isEditable)
+            error = trySet(d.original);
+        return error;
+    }
+    /** Gets the value that `p.preview` previewed to store later, unless the value changed elsewhere
+     *  since then. */
+    function getPending(): { value: T } | undefined {
+        const d = draft.current;
+        return d?.pending && isCurrent(d) ? d.pending : undefined;
+    }
+    function getShownValue(): T {
+        const pending = getPending();
+        return pending ? pending.value : p.value.get();
+    }
+    /** Whether the stored value is still the one that a draft started from. */
+    function isCurrent(d: Draft<T>): boolean {
+        return stringifyValue(p, d.original) === stringifyValue(p, p.value.get());
+    }
+    function getErrorOf(result: T | Error): Message | undefined {
+        return result instanceof Error ? getThrownMessage(result) : undefined;
     }
 }
 
@@ -188,9 +334,10 @@ export function getStepsForKey(key: string): number {
 
 /** What `useNumberEditing` gives a number box. */
 export interface NumberEditing<T extends number | undefined = number> extends TextEditing<T> {
-    /** Adds `steps` times the step to the value, within `min` and `max`. Heads call it for
-     *  ArrowUp and ArrowDown (which `onKey` already handles) and step buttons. */
-    stepBy(steps: number): void;
+    /** Adds `steps` times the step to the value shown, within `min` and `max`. Heads call it for
+     *  ArrowUp and ArrowDown (which `onKey` already handles) and step buttons. With `isHeld`, as
+     *  for a button held down, previews the result (see `preview`) until `commit`. */
+    stepBy(steps: number, isHeld?: boolean): void;
     /** Effective lower limit in the holder's base units (from `displayRange.min` or `min`). */
     min: number | undefined;
     /** Effective upper limit in the holder's base units (from `displayRange.max` or `max`). */
@@ -224,10 +371,14 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
         ...p,
         parse: parseNumberText,
         stringify: value => formatValue(value, true),
-    }, value => formatValue(value, false));
-    const stepBy = (steps: number) => {
-        const stepped = Number(((p.value.get() ?? min ?? 0) + steps * step).toPrecision(12));
-        editing.store(checkNumber(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, stepped))));
+    }, { stringifyForEditing: value => formatValue(value, false) });
+    const stepBy = (steps: number, isHeld?: boolean) => {
+        const stepped = Number(((editing.getShownValue() ?? min ?? 0) + steps * step).toPrecision(12));
+        const result = checkNumber(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, stepped)));
+        if (isHeld)
+            editing.preview(result);
+        else
+            editing.store(result);
     };
     return {
         ...editing,
@@ -299,7 +450,7 @@ export interface Choice<T> {
     /** The index of the option equal to the current value, or -1. */
     selectedIndex: number;
     getLabel(option: T): ReactNode;
-    /** Stores the option with the given index. */
+    /** Stores the option with the given index (see `setEditorValue`). */
     choose(index: number): void;
 }
 
@@ -312,7 +463,7 @@ export function getChoice<T>(p: ChoiceEditorProps<T>): Choice<T> {
         getLabel: option => getOptionLabel(p, option),
         choose(index: number) {
             if (index >= 0 && index < p.options.length)
-                p.value.set?.(p.options[index]);
+                setEditorValue(p, p.options[index]);
         },
     };
 }

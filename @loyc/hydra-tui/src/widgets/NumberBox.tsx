@@ -19,7 +19,8 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
     return renderTextField('NumberBox', p, editing, field, p.tuiInput, {
         after: <>
             {editing.unitText && <PartText part="unit">{editing.unitText}</PartText>}
-            {editing.hasStep && <m.StepperButtons stepBy={editing.stepBy} disabled={!field.editable}/>}
+            {editing.hasStep &&
+                <m.StepperButtons stepBy={editing.stepBy} onRelease={editing.commit} disabled={!field.editable}/>}
         </>,
     });
 });
@@ -31,18 +32,18 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
     const [pressedStep, setPressedStep] = useState<number>();
     const [focused, focusEvents] = useFocused();
     const held = useRef(1);
-    const repeater = useRepeatWhileHeld(count => p.stepBy(count * held.current));
+    const repeater = useRepeatWhileHeld(count => p.stepBy(count * held.current, true));
     const root = useWidgetStyle('StepperButtons', p, getStates({ disabled: p.disabled, focus: focused }));
     const c = p.control, isFocusable = !!c && !p.disabled;
     useEffect(() => {
-        if (p.disabled) {
-            repeater.stop();
-            setPressedStep(undefined);
-        }
+        if (p.disabled)
+            release();
     }, [p.disabled, repeater]);
     const release = () => {
         repeater.stop();
         setPressedStep(undefined);
+        if (pressedStep !== undefined)
+            p.onRelease?.();
     };
     const renderCell = (part: 'up' | 'down', step: number, glyph: string) => (
         <Text style={root.part(part, pressedStep === step ? ['pressed'] : undefined).style}
@@ -79,8 +80,9 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
 /** A slider for numbers between `min` (0 by default) and `max` (100 by default): a part `input`
  *  (focusable, the control) holding a track drawn as ━ up to the value (part `fill`), the thumb ●
  *  (part `thumb`, with the state `dragging` during a drag) and ─ after it (part `track`). Clicking
- *  the input moves the thumb there, dragging moves it on, in whole `step`s from `min`; arrow keys,
- *  Home and End move it too. The value follows as text in a part named `value`. */
+ *  the input moves the thumb there, dragging moves it on, in whole `step`s from `min`, and Escape
+ *  cancels the drag; arrow keys, Home and End move it too. The value follows as text in a part
+ *  named `value`. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
@@ -88,7 +90,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const [dragging, setDragging] = useState(false);
     const input = useRef<HostNode>(null);
     const min = editing.min ?? 0, max = editing.max ?? 100;
-    const value = p.value.get() ?? min;
+    const value = editing.getShownValue() ?? min;
     const fraction = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
     const [width, setWidth] = useState(0);
     const valueText = editing.text + (editing.unitText ? ' ' + editing.unitText : '');
@@ -96,7 +98,8 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const moveTo = (e: WidgetPointerEvent) => {
         const box = input.current!.getContentBox();
         const x = Math.floor(e.clientX / cellWidth) - box.x;
-        editing.store(editing.check(getSliderValue(box.width > 1 ? x / (box.width - 1) : 0, min, max, editing.step)));
+        editing.preview(editing.check(getSliderValue(box.width > 1 ? x / (box.width - 1) : 0, min, max,
+                                                     editing.step)));
     };
     const keySteps: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
     return (
@@ -110,7 +113,10 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
                          onKeyDown={e => {
                              if (!field.editable)
                                  return;
-                             if (keySteps[e.key] || e.key === 'PageUp' || e.key === 'PageDown')
+                             if (e.key === 'Escape' && dragging) {
+                                 setDragging(false);
+                                 editing.revert();
+                             } else if (keySteps[e.key] || e.key === 'PageUp' || e.key === 'PageDown')
                                  editing.stepBy((keySteps[e.key] ?? 0) + (e.key === 'PageUp' ? 10 : e.key === 'PageDown' ? -10 : 0));
                              else if (e.key === 'Home' || e.key === 'End')
                                  editing.store(editing.check(e.key === 'Home' ? min : max));
@@ -129,7 +135,10 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
                              if (dragging)
                                  moveTo(e);
                          }}
-                         onPointerUp={() => setDragging(false)}/>
+                         onPointerUp={() => {
+                             setDragging(false);
+                             editing.commit();
+                         }}/>
             <PartText part="value">{valueText}</PartText>
         </m.Field>
     );

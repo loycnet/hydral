@@ -6,6 +6,7 @@ import { createRef, Profiler, type ReactNode } from 'react';
 import type { AccessibilityActionEvent, ScrollViewInstance, ViewProps } from 'react-native';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
+import { logEdits } from '../../../test-kit/editLog.js';
 import { nativeHead } from './head.js';
 import { installTheme } from './styling.js';
 
@@ -357,6 +358,19 @@ describe('T53 React Native layout widgets and Slider', () => {
         layOutContent(screen.getByText('Content'), 400, 1000);
         expect(onLayout).toHaveBeenCalledTimes(1);
         expect(onContentSizeChange).toHaveBeenCalledWith(400, 1000);
+    });
+
+    test('Slider with preview: dragging previews values and release stores the last; termination '
+         + 'previews the stored value', () => {
+        const { log, ...edits } = logEdits(50);
+        render(<e.Slider label="Level" {...edits} step={5}/>);
+        const slider = screen.getByRole('slider', { name: 'Level' });
+        layOut(slider, 200, 44);
+        drag(slider, [52, 0], [102, 0]);
+        fireEvent.mouseDown(slider, { button: 0, buttons: 1, clientX: 162 });
+        expect([edits.value.get(), slider.getAttribute('aria-valuenow')]).toEqual([50, '80']);
+        fireEvent.dragStart(slider);
+        expect(log).toEqual([[25, false], [50, false], [50, true], ['set', 50], [80, false], [50, false]]);
     });
 
     test('Regression_2026_12_C: cancelling a Slider drag restores its exact original value', () => {

@@ -674,3 +674,63 @@ many-headed name, in the npm scope `@loyc` (after loyc.net). Earlier entries use
   `hydra-head`, `hydra-theme-N`...
 - Hydra moves to a new repository, github.com/loycnet/hydra; qwertie/holders stays the home of
   the old `holders` library, so the readme still links there for tag v5.0.1.
+
+## 2026-12-21: `preview`, plain widgets, and the next batch of widgets
+
+A batch of widgets (dates and times, colors, password boxes, progress bars, images, links) began
+with a way to see values the user has not confirmed yet, which a color wheel and a Slider both
+need.
+
+> **Q9.** Should a color picker have an `onColorChosen` event, so that apps can keep a list of
+> recent colors without one entry per pointer move?
+>
+> "Maybe we should broaden it beyond color. A Slider moves similarly and we can either spam the
+> setter or spam a separate function, either an event handler (with full event object) or
+> something simpler. In both cases the user might prefer spamming the setter or prevent the
+> widget from doing that"
+>
+> **P18.** `EditorProps<T>.preview`: with it, an editor previews values and sets only confirmed
+> ones; Escape previews the original value.
+>
+> "rather than preview just receiving intermediate values it should receive all values. I wonder
+> if we could type it `preview?(value: T, isBeingSet: boolean, props: EditorProps<T>): void`
+> [...] when `preview` is provided on TextBox, we should avoid calling the setter until onblur.
+> For checkboxes and radios I'd not wait for blur but instead set isBeingSet always. For Stepper
+> [...] consistency with other widgets suggests always waiting until press is released."
+>
+> "for Select and (depending on implementation) ListBox, users may drag or otherwise select items
+> visually without confirming the choice so let's `preview(v, false, p)` for that too."
+>
+> **P17.** Widgets made of other widgets ("plain" widgets, such as `PlainDateBox`) register
+> themselves when imported (`import '@loyc/hydra/react/dateBox'`), which also makes `e.DateBox` a
+> required registry entry in TypeScript; React Native's Metro bundles every module that a
+> registry could load, so registering them all by default would cost every app space.
+>
+> "Putting unused widgets in the app is bad." / "plan sgtm"
+>
+> **Colors and times.** A number, a string, or Temporal?
+>
+> "I'd like to use the "codec-based" approach with 0xAARRGGBB-format numbers and with default
+> string conversions so people don't usually need to know about the integers [...] Likewise
+> let's use time of day in milliseconds, no Temporal."
+>
+> **P14.** Store transparency rather than alpha in the top byte (0xTTRRGGBB), so that `0xFF0000`
+> is opaque red? "good idea". **P15.** Editors write back the type they read (a string or a
+> number; a `Date` or `"YYYY-MM-DD"`)? "sgtm"
+>
+> **Password boxes.** "`masked` is only a clear name if you already know what it does. I favor
+> `isPassword`, but want a shortcut for installing a reveal button."
+
+As a result:
+
+- `preview` exists on every editor (this commit). Multiple-choice ListBoxes still store on cursor
+  moves, because toggling and extending a selection start from the stored value.
+- Coming next: `NoneOptionProps<T>`, which requires `noneValue` unless T includes undefined (a
+  `Holder<string>` must not receive undefined from a "(None)" option); `isPassword?: boolean |
+  'alwaysHide'` on TextBox, where `true` shows a reveal button; `m.ProgressBar` (determinate),
+  `m.Image` and `m.Link`; `e.DateBox` (a `Date` at UTC midnight, or `"YYYY-MM-DD"`), `e.TimeBox`
+  (milliseconds since midnight; the docs warn that on a day when DST starts or ends, a time of day
+  differs from the time elapsed since midnight) and `e.DateTimeBox`; and `e.ColorSelect`, a drop-down
+  of `e.ColorChoice`, which combines `e.ColorWheel` (hue and saturation), `e.ColorBar` (lightness or
+  opacity) and `e.PresetColors` (a choice editor whose option labels are tooltips), with
+  `noneLabel`, `noneValue` and `noneColor` for a "default color".

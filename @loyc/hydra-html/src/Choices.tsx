@@ -86,7 +86,7 @@ export const NativeSelect = reactive(function NativeSelect<T>(p: SelectProps<T>)
         <m.Field {...getFieldFrameProps('Select', p, field)}>
             <select {...p.htmlSelect} {...getControlAttributes(p, field)} className={partClass('input')}
                     value={chosen < 0 ? '' : String(chosen)} disabled={!field.editable} autoFocus={p.autoFocus}
-                    onChange={e => editing.change(() => p.value.set?.(rows[Number(e.target.value)].value))}>
+                    onChange={e => editing.set(rows[Number(e.target.value)].value)}>
                 {chosen < 0 && <option value="" disabled/>}
                 {rows.map((row, i) =>
                     <option key={getSelectRowKey(p, row)} value={String(i)} disabled={row.kind === 'unlisted'}>

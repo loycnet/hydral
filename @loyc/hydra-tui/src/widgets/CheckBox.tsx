@@ -27,7 +27,7 @@ function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, role: 'ch
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     const checked = !!p.value.get();
-    const toggle = () => editing.change(() => p.value.set?.(!checked));
+    const toggle = () => editing.set(!checked);
     const isLabelAfter = p.labelAfter && p.label !== undefined && field.labelPlacement !== 'none';
     return (
         <m.Field {...getFieldFrameProps(type, p, field)} label={isLabelAfter ? undefined : p.label}

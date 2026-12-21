@@ -33,7 +33,7 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
             </InputPart>
             <c.Popup open={dropDown.open} anchor={anchor} style={dropDown.style}>
                 <SelectList {...p} choose={row => {
-                    editing.change(() => p.value.set?.(row.value));
+                    editing.set(row.value);
                     dropDown.open.set(false);
                 }}/>
             </c.Popup>
@@ -47,7 +47,7 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
 // touch screen, the soft keyboard would then cover much of the list, and it shrinks the Modal's
 // window, which pushed the list off the screen under a field near the bottom of the window
 const SelectList = reactive(function SelectList<T>(p: SelectProps<T> & { choose(row: SelectRow<T>): void }) {
-    const { query, rows, cursor, cursorIndex, highlight } = useSelectSearch(p, '');
+    const { query, rows, cursor, cursorIndex, highlight, choose } = useSelectSearch(p, '');
     const isSearching = isSearchable(p);
     return (
         <>
@@ -55,13 +55,13 @@ const SelectList = reactive(function SelectList<T>(p: SelectProps<T> & { choose(
                                        className="search"
                                        nativeTextInput={{
                                            autoCorrect: false,
-                                           onSubmitEditing: () => rows[cursorIndex] && p.choose(rows[cursorIndex]),
+                                           onSubmitEditing: () => rows[cursorIndex] && choose(rows[cursorIndex]),
                                        }}/>}
             <e.ListBox<SelectRow<T> | undefined> options={rows} value={highlight} cursor={cursor} label={p.label}
                                                 labelPlacement="none"
                                                 optionKey={row => row ? getSelectRowKey(p, row) : ''}
                                                 optionLabel={row => getRowLabel(p, row)}
-                                                onPick={row => row && p.choose(row)}/>
+                                                onPick={row => row && choose(row)}/>
             {isSearching && !rows.some(row => row.kind === 'option')
                 && <PartText part="empty">{t('No matches')}</PartText>}
         </>

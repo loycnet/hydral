@@ -9,6 +9,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
+import { logEdits } from './editLog.js';
+
 /** T20: behavior that every head must have, whatever it looks like. A head's tests call this. */
 export function describeHeadConformance(headName: string, head: Head): void {
     describe(`T20 ${headName} conformance`, () => {
@@ -841,6 +843,54 @@ export function describeHeadConformance(headName: string, head: Head): void {
                                      onKeyDown={event => event.preventDefault()}/>);
             fireEvent.keyDown(screen.getByRole('spinbutton'), { key: 'ArrowUp' });
             expect(steps).toEqual([]);
+        });
+    });
+
+    describe(`T83 ${headName} preview`, () => {
+        beforeAll(() => initUi({ heads: head }));
+        afterEach(cleanup);
+
+        test('a TextBox with preview previews what is typed, and stores it on Enter or blur', () => {
+            const { log, ...edits } = logEdits(1);
+            render(<e.TextBox<number> label="Count" {...edits} parse={parseDigits}/>);
+            const input = screen.getByLabelText<HTMLInputElement>('Count');
+            fireEvent.focus(input);
+            for (const text of ['12', '12x', '123'])
+                fireEvent.change(input, { target: { value: text } });
+            expect([edits.value.get(), input.value, log]).toEqual([1, '123', [[12, false], [123, false]]]);
+            fireEvent.keyDown(input, { key: 'Enter' });
+            fireEvent.change(input, { target: { value: '7' } });
+            fireEvent.blur(input);
+            expect([edits.value.get(), input.value, log.slice(2)])
+                .toEqual([7, '7', [[123, true], ['set', 123], [7, false], [7, true], ['set', 7]]]);
+        });
+
+        test('Escape in a TextBox with preview reverts its text and previews the stored value', () => {
+            const { log, ...edits } = logEdits('Ann');
+            render(<e.TextBox label="Name" {...edits}/>);
+            const input = screen.getByLabelText<HTMLInputElement>('Name');
+            fireEvent.change(input, { target: { value: 'Bob' } });
+            fireEvent.keyDown(input, { key: 'Escape' });
+            expect([input.value, log]).toEqual(['Ann', [['Bob', false], ['Ann', false]]]);
+        });
+
+        test('CheckBox, Switch, RadioGroup and Select preview a choice with isBeingSet, then store it', () => {
+            const { log: checkLog, ...check } = logEdits(false), { log: switchLog, ...on } = logEdits(false);
+            const { log: radioLog, ...shape } = logEdits('box'), { log: selectLog, ...color } = logEdits('red');
+            render(<>
+                <e.CheckBox label="Heated" {...check}/>
+                <e.Switch label="On" {...on}/>
+                <e.RadioGroup label="Shape" options={['box', 'cylinder']} {...shape}/>
+                <e.Select label="Color" options={['red', 'blue']} {...color}/>
+            </>);
+            fireEvent.click(screen.getByLabelText('Heated'));
+            fireEvent.click(screen.getByRole('switch'));
+            fireEvent.click(screen.getByLabelText('cylinder'));
+            fireEvent.change(screen.getByLabelText('Color'), { target: { value: '1' } });
+            expect([checkLog, switchLog, radioLog, selectLog]).toEqual([
+                [[true, true], ['set', true]], [[true, true], ['set', true]],
+                [['cylinder', true], ['set', 'cylinder']], [['blue', true], ['set', 'blue']],
+            ]);
         });
     });
 }

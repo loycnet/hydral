@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
-import type { StepperProps } from './contracts.js';
+import type { StepperButtonsProps, StepperProps } from './contracts.js';
 import { getFieldFrameProps, useField, useNumberEditing } from './editing.js';
 import { reactive } from './reactivity.js';
 import { m, s } from './registry.js';
@@ -15,8 +15,8 @@ export const Stepper = reactive(function Stepper<T extends number | undefined = 
     const valueText = editing.text + (editing.unitText ? ' ' + editing.unitText : '');
     return (
         <m.Field {...getFieldFrameProps('Stepper', p, field)}>
-            <m.StepperButtons stepBy={editing.stepBy} disabled={!field.editable} control={{
-                id: field.controlId, label: field.labelText, value: p.value.get(), min: editing.min,
+            <m.StepperButtons stepBy={editing.stepBy} onRelease={editing.commit} disabled={!field.editable} control={{
+                id: field.controlId, label: field.labelText, value: editing.getShownValue(), min: editing.min,
                 max: editing.max, valueText, autoFocus: p.autoFocus,
             }}/>
             {!p.hideValue && <m.Span class="value">{valueText}</m.Span>}
@@ -31,16 +31,20 @@ export const Stepper = reactive(function Stepper<T extends number | undefined = 
  *  `color` paints them. Holding a triangle steps faster and faster (`useRepeatWhileHeld`); the
  *  one held has the state `pressed`, which also moves its glyph down and right a little. The
  *  drawing stretches to its container, which gives it its size. */
-export function StepperDrawing(p: { stepBy(steps: number): void; disabled?: boolean }) {
+export function StepperDrawing(p: Pick<StepperButtonsProps, 'stepBy' | 'onRelease' | 'disabled'>) {
     const [pressedStep, setPressedStep] = useState<number>();
     const held = useRef(1);
-    const repeater = useRepeatWhileHeld(count => p.stepBy(count * held.current));
+    const repeater = useRepeatWhileHeld(count => p.stepBy(count * held.current, true));
     useEffect(() => {
-        if (p.disabled) {
-            repeater.stop();
-            setPressedStep(undefined);
-        }
+        if (p.disabled)
+            release();
     }, [p.disabled, repeater]);
+    const release = () => {
+        repeater.stop();
+        setPressedStep(undefined);
+        if (pressedStep !== undefined)
+            p.onRelease?.();
+    };
     // An ID for the clip paths; React's IDs contain characters that `url(#...)` does not allow
     const clipId = useId().replace(/[^\w-]/g, '');
     return (
@@ -53,10 +57,6 @@ export function StepperDrawing(p: { stepBy(steps: number): void; disabled?: bool
 
     function renderTriangle(part: 'up' | 'down', step: number) {
         const shape = stepperShapes[part], clip = `${clipId}-${part}`, isPressed = pressedStep === step;
-        const release = () => {
-            repeater.stop();
-            setPressedStep(undefined);
-        };
         return (
             <s.G part={part} partStates={isPressed ? ['pressed'] : p.disabled ? ['disabled'] : undefined}
                  onPointerDown={e => {

@@ -35,7 +35,7 @@ export const CheckBox = reactive(function CheckBox(p: CheckBoxProps) {
     const { editing, field, checked } = useBoolEditor(p);
     return renderBoolField('CheckBox', p, field, checked,
         <Checkbox size="small" checked={checked} disabled={!field.editable} autoFocus={p.autoFocus} {...p.muiCheckbox}
-                  onChange={e => editing.change(() => p.value.set?.(e.target.checked))}
+                  onChange={e => editing.set(e.target.checked)}
                   slotProps={{
                       ...p.muiCheckbox?.slotProps,
                       input: mergeSlotProps(p.muiCheckbox?.slotProps?.input,
@@ -48,7 +48,7 @@ export const Switch = reactive(function Switch(p: SwitchProps) {
     const { editing, field, checked } = useBoolEditor(p);
     return renderBoolField('Switch', p, field, checked,
         <MuiSwitch size="small" checked={checked} disabled={!field.editable} autoFocus={p.autoFocus} {...p.muiSwitch}
-                   onChange={e => editing.change(() => p.value.set?.(e.target.checked))}
+                   onChange={e => editing.set(e.target.checked)}
                    slotProps={{
                        ...p.muiSwitch?.slotProps,
                        input: mergeSlotProps(p.muiSwitch?.slotProps?.input, {
@@ -188,7 +188,7 @@ export const NativeSelect = reactive(function NativeSelect<T>(p: SelectProps<T>)
             <MuiNativeSelect input={<OutlinedInput {...getOutlinedInputProps('Select', p, field)}
                                                    disabled={!field.editable}/>}
                              value={chosen < 0 ? '' : String(chosen)}
-                             onChange={e => editing.change(() => p.value.set?.(rows[Number(e.target.value)].value))}
+                             onChange={e => editing.set(rows[Number(e.target.value)].value)}
                              inputProps={{ ...p.htmlSelect, ...getControlAttributes(p, field) }}>
                 {chosen < 0 && <option value="" disabled/>}
                 {rows.map((row, i) =>

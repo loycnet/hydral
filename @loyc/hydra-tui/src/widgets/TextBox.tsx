@@ -18,7 +18,7 @@ export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>)
 
 /** A multi-line text box, three rows tall by default; lines wrap at its width while editing. */
 export const TextArea = reactive(function TextArea<T = string>(p: TextAreaProps<T>) {
-    const editing = useTextEditing(p);
+    const editing = useTextEditing(p, { multiline: true });
     return renderTextField('TextArea', p, editing, useField(p, editing.error), { multiline: true, ...p.tuiInput });
 });
 

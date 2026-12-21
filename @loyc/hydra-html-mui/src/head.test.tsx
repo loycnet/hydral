@@ -4,8 +4,9 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { config as transitionConfig } from 'react-transition-group';
-import { afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
+import { logEdits } from '../../../test-kit/editLog.js';
 import { describeHeadConformance, WithHeld } from '../../../test-kit/headConformance.js';
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
 import { getHtmlHeadColors } from './colors.js';
@@ -103,6 +104,40 @@ describe('T60 MUI head', () => {
         expect(screen.getByLabelText('box').closest('.MuiRadio-root')).toBeTruthy();
         expect(screen.getByLabelText('Level').closest('.MuiSlider-root')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Mon' }).className).toContain('MuiToggleButton-root');
+    });
+
+    test('dragging a Slider with preview previews values and stores the last on release; Escape cancels; '
+         + 'keys store', () => {
+        const { log, ...edits } = logEdits(10);
+        render(<e.Slider label="Level" {...edits}/>);
+        const root = screen.getByLabelText('Level').closest<HTMLElement>('.MuiSlider-root')!;
+        vi.spyOn(root, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 20));
+        const pointer = (type: 'Down' | 'Move' | 'Up', x: number) => fireEvent[`pointer${type}`](
+            type === 'Down' ? root : document, { pointerId: 1, button: 0, buttons: type === 'Up' ? 0 : 1, clientX: x });
+        pointer('Down', 20);
+        pointer('Move', 30);
+        expect(edits.value.get()).toBe(10);
+        pointer('Up', 30);
+        pointer('Down', 40);
+        fireEvent.keyDown(screen.getByLabelText('Level'), { key: 'Escape' });
+        pointer('Move', 50); // Ignored until the pointer comes up
+        pointer('Up', 50);
+        fireEvent.keyDown(screen.getByLabelText('Level'), { key: 'ArrowRight' });
+        expect([edits.value.get(), log]).toEqual([31, [
+            [20, false], [30, false], [30, true], ['set', 30], [40, false], [30, false], [31, true], ['set', 31],
+        ]]);
+    });
+
+    test('Regression_2026_12_PreviewDragKey: an arrow key during a drag stores its stepped value', () => {
+        const { log, ...edits } = logEdits(10);
+        render(<e.Slider label="Level" {...edits}/>);
+        const input = screen.getByLabelText('Level');
+        const root = input.closest<HTMLElement>('.MuiSlider-root')!;
+        vi.spyOn(root, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 20));
+        fireEvent.pointerDown(root, { pointerId: 1, button: 0, buttons: 1, clientX: 20 });
+        fireEvent.keyDown(input, { key: 'ArrowRight' });
+        fireEvent.pointerUp(document, { pointerId: 1, button: 0, buttons: 0, clientX: 20 });
+        expect([edits.value.get(), log]).toEqual([21, [[20, false], [21, true], ['set', 21]]]);
     });
 
     test('a CheckBox whose label is on the border puts it after the box, as MUI forms do', () => {

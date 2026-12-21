@@ -13,7 +13,7 @@ import { claimTap } from './events.js';
  *  the box, inside the Pressable, if `labelAfter`. */
 export const CheckBox = reactive(function CheckBox(p: CheckBoxProps) {
     const { editing, field, checked } = useBoolEditor(p);
-    const toggle = () => editing.change(() => p.value.set?.(!checked));
+    const toggle = () => editing.set(!checked);
     return renderBoolField('CheckBox', p, field, checked, 'checkbox', toggle, <Box checked={checked}/>);
 });
 
@@ -21,7 +21,7 @@ export const CheckBox = reactive(function CheckBox(p: CheckBoxProps) {
  *  rather than by the platform. Its label goes where a CheckBox's goes. */
 export const Switch = reactive(function Switch(p: SwitchProps) {
     const { editing, field, checked } = useBoolEditor(p);
-    const toggle = () => editing.change(() => p.value.set?.(!checked));
+    const toggle = () => editing.set(!checked);
     return renderBoolField('Switch', p, field, checked, 'switch', toggle, <Track/>);
 });
 

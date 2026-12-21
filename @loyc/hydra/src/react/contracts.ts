@@ -64,6 +64,14 @@ export interface EditorProps<T> extends WidgetProps, FieldProps {
     readOnly?: boolean;
     disabled?: boolean;
     autoFocus?: boolean;
+    /** Called with each value that the user gives the editor, including values not confirmed yet,
+     *  as while dragging a slider's thumb, typing or highlighting an option. `isBeingSet` is true
+     *  when the editor is about to store the value with `value.set`. With `preview`, an editor
+     *  stores such a value only when the user confirms it (by releasing the thumb, leaving the
+     *  text box or pressing Enter, choosing the option), and cancelling (as with Escape) calls
+     *  `preview` with the stored value. `p` is the editor's props, for a handler shared by several
+     *  editors. */
+    preview?(value: T, isBeingSet: boolean, p: EditorProps<T>): void;
 }
 
 /** Props of editors that edit a value as text. */
@@ -263,8 +271,11 @@ export interface StepperOwnProps {
 /** Props of `m.StepperButtons`: a stepper split diagonally into an increase and a decrease
  *  button, which repeat faster and faster while held (see `StepperDrawing`). */
 export interface StepperButtonsProps extends WidgetProps {
-    /** Steps the value: up for a positive count, down for a negative one. */
-    stepBy(steps: number): void;
+    /** Steps the value: up for a positive count, down for a negative one. `isHeld` is true for the
+     *  steps of a button held down, which end with `onRelease`, and false for a key's step. */
+    stepBy(steps: number, isHeld?: boolean): void;
+    /** Called when the user releases a button that was held down. */
+    onRelease?(): void;
     disabled?: boolean;
     /** Makes the buttons a control of their own: they take the focus, step with ArrowUp and
      *  ArrowDown, and are a spin button for screen readers (whose actions `increment` and
@@ -484,7 +495,7 @@ export type FullButtonBarProps = ButtonBarProps & ButtonBarExtras;
 /** The props of an editor that do not depend on the type of its value: what `useField`,
  *  `useEditorAction` and the heads' frame helpers use. Every editor's props fit this type. */
 export interface UntypedEditorProps extends Omit<EditorProps<unknown>, 'value'> {
-    value: { get(): unknown; readonly $name?: string; set?: unknown };
+    value: { get(): unknown; readonly $name?: string; set?(value: never): void };
 }
 
 /** Props of editors that choose any number of options. The value is an array, as models usually

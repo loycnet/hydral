@@ -2,12 +2,15 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, test } from 'vitest';
 
+import { logEdits } from '../../../../test-kit/editLog.js';
 import { holdProps, holdTree, holdValue, type Holder } from '../holders.js';
 import { Unit } from '../units.js';
 import { Message, type ValidationIssues } from '../validation.js';
 import { IssueScope, IssuesContext, LabelPlacementContext, ReadOnlyContext, TooltipModeContext } from './contexts.js';
 import type { NumberEditorProps, StringEditorProps } from './contracts.js';
-import { getChoice, getSliderValue, useField, useNumberEditing, useTextEditing } from './editing.js';
+import {
+    getChoice, getSliderValue, useEditorAction, useField, useNumberEditing, useTextEditing, type TextEditingOptions,
+} from './editing.js';
 
 test('Regression_2026_12_E: slider endpoints stay on the step grid', () => {
     expect(getSliderValue(1, 0, 98, 5)).toBe(95);
@@ -242,8 +245,100 @@ describe('getChoice', () => {
     });
 });
 
-function renderTextEditing<T>(p: StringEditorProps<T> & { value: Holder<T> }) {
-    return { ...renderHook(() => useTextEditing(p)), value: p.value };
+describe('T82 preview', () => {
+    test('a text box previews each keystroke that parses, and stores the value on blur', () => {
+        const { log, ...edits } = logEdits(1);
+        const { result, value } = renderTextEditing({ ...edits, parse: parseInteger });
+        act(() => result.current.onFocus());
+        act(() => result.current.onTextChange('12'));
+        act(() => result.current.onTextChange('12x'));
+        expect([value.get(), result.current.text, log]).toEqual([1, '12x', [[12, false]]]);
+        act(() => result.current.onTextChange('123'));
+        act(() => result.current.onBlur());
+        expect([value.get(), result.current.text, log]).toEqual([123, '123', [[12, false], [123, false],
+                                                                             [123, true], ['set', 123]]]);
+    });
+
+    test('Enter stores the value, except in a multi-line box', () => {
+        for (const multiline of [false, true]) {
+            const { log, ...edits } = logEdits('a');
+            const { result, value } = renderTextEditing(edits, { multiline });
+            act(() => result.current.onTextChange('b'));
+            let used = true;
+            act(() => { used = result.current.onKey('Enter'); });
+            expect([used, value.get(), log.length]).toEqual([false, multiline ? 'a' : 'b', multiline ? 1 : 3]);
+        }
+    });
+
+    test('Escape, or leaving unparseable text, reverts it and previews the stored value', () => {
+        const { log, ...edits } = logEdits(1);
+        const { result, value } = renderTextEditing({ ...edits, parse: parseInteger });
+        act(() => result.current.onTextChange('5'));
+        act(() => { result.current.onKey('Escape'); });
+        expect([value.get(), result.current.text, log]).toEqual([1, '1', [[5, false], [1, false]]]);
+        act(() => result.current.onTextChange('x'));
+        act(() => result.current.onBlur());
+        expect(log).toHaveLength(2); // Nothing was previewed since the Escape
+        act(() => result.current.onTextChange('6'));
+        act(() => result.current.onTextChange('6x'));
+        act(() => result.current.onBlur());
+        expect([value.get(), result.current.text, log.slice(2)]).toEqual([1, '1', [[6, false], [1, false]]]);
+    });
+
+    test('a gesture previews values, shows the last, and commit() stores it', () => {
+        const { log, ...edits } = logEdits(1);
+        const { result, value } = renderNumberEditing(edits);
+        act(() => result.current.preview(30));
+        act(() => result.current.preview(40));
+        expect([value.get(), result.current.getShownValue(), result.current.text]).toEqual([1, 40, '40']);
+        act(() => result.current.commit());
+        expect([value.get(), log]).toEqual([40, [[30, false], [40, false], [40, true], ['set', 40]]]);
+    });
+
+    test('revert() cancels a gesture, previewing the stored value, or without preview, restoring it', () => {
+        const { log, ...edits } = logEdits(1);
+        const previewed = renderNumberEditing(edits).result;
+        act(() => previewed.current.preview(30));
+        act(() => previewed.current.revert());
+        act(() => previewed.current.commit());
+        expect([edits.value.get(), log]).toEqual([1, [[30, false], [1, false]]]);
+        const { result, value } = renderNumberEditing({ value: holdValue(5) });
+        act(() => result.current.preview(30));
+        expect(value.get()).toBe(30);
+        act(() => result.current.revert());
+        expect(value.get()).toBe(5);
+    });
+
+    test('held steps preview from the value shown, and commit() stores the last; keys store at once', () => {
+        const { log, ...edits } = logEdits(1);
+        const { result, value } = renderNumberEditing(edits);
+        act(() => {
+            // As timers do while a button is held, without rendering in between
+            result.current.stepBy(1, true);
+            result.current.stepBy(2, true);
+        });
+        act(() => result.current.commit());
+        act(() => { result.current.onKey('ArrowUp'); });
+        expect([value.get(), log]).toEqual([5, [[2, false], [4, false], [4, true], ['set', 4],
+                                                [5, true], ['set', 5]]]);
+    });
+
+    test('useEditorAction and getChoice preview each value with isBeingSet before storing it', () => {
+        const { value, log, preview } = logEdits('a');
+        const { result } = renderHook(() => useEditorAction({ value, preview }));
+        act(() => result.current.set('b'));
+        act(() => result.current.preview('c'));
+        getChoice({ value, preview, options: ['a', 'd'] }).choose(1);
+        expect(log).toEqual([['b', true], ['set', 'b'], ['c', false], ['d', true], ['set', 'd']]);
+        const readOnly = renderHook(() => useEditorAction({ value, preview, readOnly: true }));
+        act(() => readOnly.result.current.set('e'));
+        act(() => readOnly.result.current.preview('e'));
+        expect([value.get(), log.length]).toEqual(['d', 5]);
+    });
+});
+
+function renderTextEditing<T>(p: StringEditorProps<T> & { value: Holder<T> }, options?: TextEditingOptions<T>) {
+    return { ...renderHook(() => useTextEditing(p, options)), value: p.value };
 }
 
 function renderNumberEditing(p: NumberEditorProps & { value: Holder<number> }) {

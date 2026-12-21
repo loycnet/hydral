@@ -1,8 +1,8 @@
 import {
     getStepsForKey, m, reactive, StepperDrawing, useField, useNumberEditing, type FullStepperButtonsProps,
-    type NumberBoxProps, type SliderProps,
+    type NumberBoxProps, type NumberEditing, type SliderProps,
 } from '@loyc/hydra/react';
-import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type KeyboardEvent } from 'react';
 
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
 import { mergeProps, partClass, useWidgetStyle } from './styling.js';
@@ -21,7 +21,8 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
                    className={partClass('input')} value={editing.text} placeholder={p.placeholder}
                    readOnly={field.readOnly} disabled={field.disabled} autoFocus={p.autoFocus}/>
             {renderUnit(editing.unitText)}
-            {editing.hasStep && <m.StepperButtons stepBy={editing.stepBy} disabled={!field.editable}/>}
+            {editing.hasStep &&
+                <m.StepperButtons stepBy={editing.stepBy} onRelease={editing.commit} disabled={!field.editable}/>}
         </m.Field>
     );
 });
@@ -57,25 +58,74 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
                   if (isFocusable)
                       e.currentTarget.focus();
               }}>
-            <StepperDrawing stepBy={p.stepBy} disabled={p.disabled}/>
+            <StepperDrawing stepBy={p.stepBy} onRelease={p.onRelease} disabled={p.disabled}/>
         </span>
     );
 });
 
 /** A slider for numbers between `min` (0 by default) and `max` (100 by default), followed by the
- *  value as text in a part named `value`. */
+ *  value as text in a part named `value`. Escape cancels a drag. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
-    const value = p.value.get();
+    const drag = useRangeDrag(editing, !!p.preview);
+    const value = editing.getShownValue();
     const min = editing.min ?? 0, max = editing.max ?? 100;
     return (
         <m.Field {...getFieldFrameProps('Slider', p, field)}>
-            <input type="range" {...p.htmlInput} {...getControlAttributes(p, field)} className={partClass('input')}
-                   min={min} max={max} step={editing.step} value={value ?? min}
-                   disabled={!field.editable} autoFocus={p.autoFocus}
-                   onChange={e => editing.store(editing.check(Number(e.target.value)))}/>
+            <input type="range" {...mergeProps(p.htmlInput, {}, drag)} {...getControlAttributes(p, field)}
+                   className={partClass('input')} min={min} max={max} step={editing.step} value={value ?? min}
+                   disabled={!field.editable} autoFocus={p.autoFocus}/>
             <span className={partClass('value')}>{editing.text}{editing.unitText && ' ' + editing.unitText}</span>
         </m.Field>
     );
 });
+
+/** Handlers for a range `<input>`: the values that it reports while the pointer is down are
+ *  previewed (see `NumberEditing.preview`) and stored when the pointer comes up, anywhere; Escape
+ *  or a `pointercancel` cancels the drag. Other values, as from arrow keys, are stored at once. */
+function useRangeDrag<T extends number | undefined>(editing: NumberEditing<T>, hasPreview: boolean) {
+    /** A drag in progress, which Escape may have cancelled. */
+    const drag = useRef<'dragging' | 'cancelled' | undefined>(undefined);
+    const latest = useRef({ editing, hasPreview });
+    latest.current = { editing, hasPreview };
+    const end = useRef(endDrag).current;
+    useEffect(() => () => end(), [end]);
+    return {
+        onPointerDown() {
+            drag.current = 'dragging';
+            for (const type of endEvents)
+                window.addEventListener(type, end);
+        },
+        onChange(e: ChangeEvent<HTMLInputElement>) {
+            const value = editing.check(Number(e.target.value));
+            // An arrow key pressed during a drag is previewed like the drag, not stored at once:
+            // the range input's change event does not say whether a key or the pointer caused it
+            if (drag.current === 'dragging')
+                editing.preview(value);
+            else if (!drag.current)
+                editing.store(value);
+        },
+        onKeyDown(e: KeyboardEvent) {
+            if (e.key === 'Escape' && drag.current === 'dragging') {
+                drag.current = 'cancelled';
+                editing.revert();
+                e.preventDefault();
+            }
+        },
+    };
+
+    function endDrag(e?: Event) {
+        for (const type of endEvents)
+            window.removeEventListener(type, end);
+        if (drag.current === 'dragging') {
+            if (e?.type === 'pointerup')
+                latest.current.editing.commit();
+            else if (e || latest.current.hasPreview)
+                latest.current.editing.revert();
+        }
+        drag.current = undefined;
+    }
+}
+
+const endEvents = ['pointerup', 'pointercancel'] as const;

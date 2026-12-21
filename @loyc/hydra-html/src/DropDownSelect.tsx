@@ -57,7 +57,7 @@ export function useDropDownSelect<T>(p: SelectProps<T>) {
         listProps: {
             ...p, searchable: isSearchable(p), listId, initialQuery,
             choose(row: SelectRow<T>) {
-                editing.change(() => p.value.set?.(row.value));
+                editing.set(row.value);
                 dropDown.open.set(false);
             },
             close: () => dropDown.open.set(false),
@@ -89,7 +89,7 @@ export interface SelectListProps<T> extends SelectProps<T> {
 /** The content of an open DropDownSelect: the search box (an `e.TextBox`), and the list of its rows
  *  (an `e.ListBox`), which other heads built on this one reuse with their own drop-down button. */
 export const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
-    const { query, rows, cursor, cursorIndex, highlight } = useSelectSearch(p, p.initialQuery);
+    const { query, rows, cursor, cursorIndex, highlight, choose } = useSelectSearch(p, p.initialQuery);
     const list = useRef<HTMLDivElement>(null), search = useRef<HTMLInputElement>(null);
     return (
         <>
@@ -102,7 +102,7 @@ export const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>)
                                                 label={p.label} labelPlacement="none" autoFocus={!p.searchable}
                                                 optionKey={row => row ? getSelectRowKey(p, row) : ''}
                                                 optionLabel={row => row && getSelectRowLabel(p, row)}
-                                                onPick={row => row && p.choose(row)}
+                                                onPick={row => row && choose(row)}
                                                 htmlList={{ ref: list, onKeyDown: onListKey }}/>
             {p.searchable && !rows.some(row => row.kind === 'option')
                 && <div className={partClass('empty')}>{t('No matches')}</div>}
@@ -117,7 +117,7 @@ export const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>)
             list.current?.focus();
         } else if (e.key === 'Enter' && rows[cursorIndex]) {
             e.preventDefault();
-            p.choose(rows[cursorIndex]);
+            choose(rows[cursorIndex]);
         } else if (e.key === 'Escape') {
             e.preventDefault(); // closes the list instead of reverting the text
             p.close();

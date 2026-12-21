@@ -13,7 +13,7 @@ export const CheckBox = reactive(function CheckBox(p: CheckBoxProps) {
     return renderBoolField('CheckBox', p, field, checked,
         <input type="checkbox" {...p.htmlInput} {...getControlAttributes(p, field)}
                className={partClass('input')} checked={checked} disabled={!field.editable}
-               autoFocus={p.autoFocus} onChange={e => editing.change(() => p.value.set?.(e.target.checked))}/>);
+               autoFocus={p.autoFocus} onChange={e => editing.set(e.target.checked)}/>);
 });
 
 /** An on/off switch: a `<button role="switch">` with the class `h-input`, containing a part
@@ -23,7 +23,7 @@ export const Switch = reactive(function Switch(p: SwitchProps) {
     return renderBoolField('Switch', p, field, checked,
         <button type="button" role="switch" {...p.htmlButton} {...getControlAttributes(p, field)}
                 className={partClass('input')} aria-checked={checked} autoFocus={p.autoFocus}
-                disabled={!field.editable} onClick={() => editing.change(() => p.value.set?.(!checked))}>
+                disabled={!field.editable} onClick={() => editing.set(!checked)}>
             <span className={partClass('thumb')}/>
         </button>);
 });

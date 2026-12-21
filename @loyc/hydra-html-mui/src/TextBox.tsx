@@ -8,6 +8,7 @@ import OutlinedInput from '@mui/material/OutlinedInput';
 import MuiSlider from '@mui/material/Slider';
 import Typography from '@mui/material/Typography';
 import { mergeSlotProps } from '@mui/material/utils';
+import { useRef, type KeyboardEvent } from 'react';
 
 import { getOutlinedInputProps, renderInputAdornment } from './Field.js';
 
@@ -29,7 +30,7 @@ export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>)
 
 /** A multi-line text box: a MUI `OutlinedInput` that grows with its text, from three lines. */
 export const TextArea = reactive(function TextArea<T = string>(p: TextAreaProps<T>) {
-    const editing = useTextEditing(p);
+    const editing = useTextEditing(p, { multiline: true });
     const field = useField(p, editing.error);
     return (
         <m.Field {...getFieldFrameProps('TextArea', p, field)}>
@@ -53,7 +54,7 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
         {editing.hasStep &&
             <InputAdornment position="end" className="h-stepper"
                             sx={{ mr: -1, height: 'auto', '& > .h-StepperButtons': { width: 28, height: 28 } }}>
-                <m.StepperButtons stepBy={editing.stepBy} disabled={!field.editable}/>
+                <m.StepperButtons stepBy={editing.stepBy} onRelease={editing.commit} disabled={!field.editable}/>
             </InputAdornment>}
     </>;
     return (
@@ -69,21 +70,37 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
 });
 
 /** A MUI `Slider` for numbers between `min` (0 by default) and `max` (100 by default), followed by
- *  the value as text in a part named `value`. */
+ *  the value as text in a part named `value`. Escape cancels a drag. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
+    /** A drag in progress, which Escape may have cancelled. */
+    const drag = useRef<'dragging' | 'cancelled' | undefined>(undefined);
     const min = editing.min ?? 0, max = editing.max ?? 100;
     return (
         <m.Field {...getFieldFrameProps('Slider', p, field)}>
-            <MuiSlider size="small" value={p.value.get() ?? min} min={min} max={max} step={editing.step}
+            <MuiSlider size="small" value={editing.getShownValue() ?? min} min={min} max={max} step={editing.step}
                        disabled={!field.editable} sx={{ mx: 1 }} {...p.muiSlider}
-                       onChange={(_, value) => editing.store(editing.check(typeof value === 'number' ? value : value[0]))}
+                       onChange={(e, value) => {
+                           const checked = editing.check(typeof value === 'number' ? value : value[0]);
+                           // Pointer events drag the thumb; others, such as keys, store at once
+                           if (/^(pointer|mouse|touch)/.test(e.type) && drag.current !== 'cancelled') {
+                               drag.current = 'dragging';
+                               editing.preview(checked);
+                           } else if (drag.current !== 'cancelled') {
+                               editing.store(checked);
+                           }
+                       }}
+                       onChangeCommitted={() => {
+                           if (drag.current === 'dragging')
+                               editing.commit();
+                           drag.current = undefined;
+                       }}
                        slotProps={{
                            ...p.muiSlider?.slotProps,
                            input: mergeSlotProps(p.muiSlider?.slotProps?.input,
                                                  { ...p.htmlInput, ...getControlAttributes(p, field),
-                                                   autoFocus: p.autoFocus }),
+                                                   autoFocus: p.autoFocus, onKeyDown: cancelDragOnEscape }),
                        }}/>
             <Typography component="span" variant="body2" className="h-value"
                         sx={{ minWidth: '3em', textAlign: 'right', color: 'text.secondary',
@@ -92,4 +109,13 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
             </Typography>
         </m.Field>
     );
+
+    function cancelDragOnEscape(e: KeyboardEvent<HTMLInputElement>) {
+        p.htmlInput?.onKeyDown?.(e);
+        if (e.key === 'Escape' && drag.current === 'dragging' && !e.defaultPrevented) {
+            drag.current = 'cancelled';
+            editing.revert();
+            e.preventDefault();
+        }
+    }
 });

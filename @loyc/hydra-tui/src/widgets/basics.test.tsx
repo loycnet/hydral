@@ -3,6 +3,7 @@ import { holdValue, Unit } from '@loyc/hydra';
 import { c, e, initUi, LabelPlacementContext, m, type LabelPlacement } from '@loyc/hydra/react';
 import { beforeAll, describe, expect, test } from 'vitest';
 
+import { logEdits } from '../../../../test-kit/editLog.js';
 import { renderForTest } from '../host/testing.js';
 import type { TuiSession } from '../host/session.js';
 import { tuiHead } from './head.js';
@@ -33,6 +34,24 @@ describe('T65 basic widgets', () => {
         expect(value.get()).toBe(0);
         await t.click(box.x + box.width - 1, box.y);
         expect(value.get()).toBe(100);
+        t.app.exit();
+    });
+
+    test('dragging a Slider with preview previews values and stores the last on release, and Escape '
+         + 'cancels a drag', async () => {
+        const { log, ...edits } = logEdits(50);
+        const t = await renderForTest(<e.Slider {...edits} labelPlacement="none" style={{ width: 200 }}/>);
+        await t.press('Tab');
+        const box = (t.app as TuiSession).focused!.getContentBox();
+        await t.mouse('down', box.x, box.y);
+        await t.mouse('move', box.x + box.width - 1, box.y);
+        expect(edits.value.get()).toBe(50);
+        await t.mouse('up', box.x + box.width - 1, box.y);
+        await t.mouse('down', box.x, box.y);
+        await t.press('Escape');
+        await t.mouse('up', box.x, box.y);
+        expect([edits.value.get(), log]).toEqual([100, [[0, false], [100, false], [100, true], ['set', 100],
+                                                       [0, false], [100, false]]]);
         t.app.exit();
     });
 

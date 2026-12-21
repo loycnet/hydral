@@ -19,7 +19,7 @@ export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>)
 
 /** A multi-line text box. */
 export const TextArea = reactive(function TextArea<T = string>(p: TextAreaProps<T>) {
-    const editing = useTextEditing(p);
+    const editing = useTextEditing(p, { multiline: true });
     return renderTextField('TextArea', p, editing, useField(p, editing.error),
                            { multiline: true, numberOfLines: 3, ...p.nativeTextInput });
 });

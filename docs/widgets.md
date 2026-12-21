@@ -317,7 +317,7 @@ same type are interchangeable (see `contracts.ts`):
 | `ChoiceEditorProps<T>` (`options`, `optionLabel`, `optionKey`, `equals`) | RadioGroup, SegmentedControl, Select |
 
 Every editor's props include `EditorProps<T>` (`value: HolderGet<T>`, `readOnly`, `disabled`,
-`autoFocus`), `FieldProps` (`label`, `tooltip`, the adornments `atStart` and `atEnd`,
+`autoFocus`, `preview`), `FieldProps` (`label`, `tooltip`, the adornments `atStart` and `atEnd`,
 `labelPlacement`, `tooltipMode`, `messages`) and `WidgetProps` (`className`, `class`, `style`,
 `id`, the events, and `WidgetAccessibilityProps`). `className` and `class` add to the widget's
 default classes; `class` exists for code written as HTML, and a head reads both with
@@ -415,10 +415,25 @@ accidental use of these props.
   `iconLabel` names for screen readers. In the HTML head, its bubble shows while the icon or the
   bubble is hovered or has the focus, and stays 150 ms after the pointer leaves, so that the
   pointer can move into it to click a button there.
-- **Text editing** (`useTextEditing`): valid text is stored immediately. Text that does not parse
-  stays in the box with an error, and reverts when the box loses focus unless `keepBadText`.
-  Escape reverts. An error thrown by the holder's `set` is shown like a parse error. While the
-  box has focus, it keeps the typed text, so that reformatting does not move the caret.
+- **Text editing** (`useTextEditing`): valid text is stored immediately (with `preview`, when the
+  box loses focus or gets Enter). Text that does not parse stays in the box with an error, and
+  reverts when the box loses focus unless `keepBadText`. Escape reverts. An error thrown by the
+  holder's `set` is shown like a parse error. While the box has focus, it keeps the typed text, so
+  that reformatting does not move the caret.
+- **Previewing values:** an editor calls `preview(value, isBeingSet, p)`, if given, with each value
+  that the user gives it, including values not confirmed yet; `isBeingSet` is true just before it
+  calls `value.set`, as `setEditorValue` and `useEditorAction(p).set` do. With `preview`, an editor
+  stores such values only when the user confirms them: a text box previews each keystroke that
+  parses, and stores the value on blur or Enter (but not Enter in a TextArea); a Slider previews
+  values while its thumb is dragged, and stores the last on release; a stepper button held down
+  previews each step, and stores the last on release; a single-choice ListBox previews the row
+  that the keyboard cursor moves to, and stores it on Enter, Space or a click; and an open Select
+  previews the row of its cursor (`useSelectSearch`). Cancelling, with Escape in a text box or
+  during a drag, or by closing a Select's list without choosing, previews the stored value. Other
+  changes, such as a click on a CheckBox or a radio button, or a key that steps a number, call
+  `preview(value, true, p)` and store the value at once. Without `preview`, editors store every
+  value at once, and Escape during a drag restores the value that the drag started from. Heads
+  forward a gesture's values to `TextEditing.preview`, then call `commit` or `revert`.
 - **Numbers** (`useNumberEditing`): typed numbers are parsed in the user's locale, refusing
   ambiguous ones such as "1,5" in English; digits are grouped except while editing; a `Unit`
   converts between the holder's units and the units shown, and its suffix may be typed; arrow
@@ -905,14 +920,14 @@ parts are `start-arrow`, `track` (holding the thumb) and `end-arrow`, and each a
   followed by any values that are not options, which they keep. They build a `Set` of the value
   once per render, so membership tests stay cheap.
 - **ListBox** (`useListEditing`): in a single-choice list, the arrow keys, PageUp, PageDown, Home
-  and End move the keyboard cursor and choose its row. With `multiple`, a click or a cursor move
-  chooses one row only; Ctrl+click (⌘ on a Mac) and Space toggle a row (`toggleOnClick` makes a
-  plain click toggle); Shift extends the choice from the last row chosen otherwise; Ctrl with
-  arrow keys moves the cursor alone; Ctrl+A chooses all. `onPick` reports a row chosen by a click,
-  Enter, or (in a single-choice list) Space. A `cursor` holder and `focusable={false}` let another
-  widget, with the focus, move the cursor, as a ComboBox does. The list's props type is a union,
-  so `e.ListBox` has one overload for each kind; helpers that do not care about the value's type
-  take `UntypedEditorProps`.
+  and End move the keyboard cursor and choose its row (or with `preview`, preview it). With
+  `multiple`, a click or a cursor move chooses one row only; Ctrl+click (⌘ on a Mac) and Space
+  toggle a row (`toggleOnClick` makes a plain click toggle); Shift extends the choice from the
+  last row chosen otherwise; Ctrl with arrow keys moves the cursor alone; Ctrl+A chooses all.
+  `onPick` reports a row chosen by a click, Enter, or (in a single-choice list) Space. A `cursor`
+  holder and `focusable={false}` let another widget, with the focus, move the cursor, as a
+  ComboBox does. The list's props type is a union, so `e.ListBox` has one overload for each kind;
+  helpers that do not care about the value's type take `UntypedEditorProps`.
 - **Virtualization:** a ListBox with more than 100 options (or `virtualize`) renders only the rows
   near its visible part, plus the row of the cursor, with gaps for the others. The core's
   `planRows(layout, top, bottom, margin, pinned)` chooses the rows; a `RowLayout` says where rows

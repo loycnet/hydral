@@ -26,7 +26,8 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
     return renderTextField('NumberBox', p, editing, field, { keyboardType, ...stepActions, ...p.nativeTextInput }, {
         after: <>
             {editing.unitText && <PartText part="unit">{editing.unitText}</PartText>}
-            {editing.hasStep && <m.StepperButtons stepBy={editing.stepBy} disabled={!field.editable}/>}
+            {editing.hasStep &&
+                <m.StepperButtons stepBy={editing.stepBy} onRelease={editing.commit} disabled={!field.editable}/>}
         </>,
     });
 });
@@ -42,21 +43,26 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
     const min = editing.min ?? 0, max = editing.max ?? 100;
-    const value = p.value.get() ?? min;
+    const value = editing.getShownValue() ?? min;
     const fraction = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
     const [sizes, onLayoutOf] = useLayoutSizes();
     const width = sizes[0]?.width ?? 0;
     // The thumb's distance in pixels from the start of the input, which dragging changes
     const thumbAt: Holder<number> = {
         get: () => fraction * width,
-        set: x => editing.store(editing.check(getSliderValue(width ? x / width : 0, min, max, editing.step))),
+        set: x => editing.preview(editing.check(getSliderValue(width ? x / width : 0, min, max, editing.step))),
     };
-    const dragging = useDragging({ xValue: thumbAt });
+    const dragging = useDragging({
+        xValue: thumbAt,
+        onStopDrag: cancelled => {
+            if (!cancelled)
+                editing.commit();
+        },
+    });
     // A drag starts as if the touch were on the thumb, then moves the thumb to the touch
     const responder = useDragResponder(dragging, field.editable, e => {
         const { pageX, pageY, locationX } = e.nativeEvent;
-        const originalValue = p.value.get();
-        dragging.start(pageX - locationX + thumbAt.get(), pageY, () => editing.store(originalValue));
+        dragging.start(pageX - locationX + thumbAt.get(), pageY, editing.revert);
         dragging.move(pageX, pageY);
     });
     const valueText = editing.text + (editing.unitText ? ' ' + editing.unitText : '');
@@ -118,7 +124,7 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
                       }
                   },
               })}>
-            {root.provideToView(<StepperDrawing stepBy={p.stepBy} disabled={p.disabled}/>)}
+            {root.provideToView(<StepperDrawing stepBy={p.stepBy} onRelease={p.onRelease} disabled={p.disabled}/>)}
         </View>
     );
 });

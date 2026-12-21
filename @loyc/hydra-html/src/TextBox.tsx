@@ -29,7 +29,7 @@ export function renderUnit(text: string | undefined) {
 
 /** A multi-line text box. Its `<textarea>` has the class `h-input`. */
 export const TextArea = reactive(function TextArea<T = string>(p: TextAreaProps<T>) {
-    const editing = useTextEditing(p);
+    const editing = useTextEditing(p, { multiline: true });
     const field = useField(p, editing.error);
     const textArea = p.htmlTextArea;
     return (

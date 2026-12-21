@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 import type { Holder } from '../holders.js';
 import type { Message } from '../validation.js';
@@ -6,7 +6,7 @@ import type {
     ChoiceEditorProps, ComboBoxProps, ListBoxProps, MultiChoiceEditorProps, MultiListBoxProps, SelectProps,
 } from './contracts.js';
 import {
-    areOptionsEqual, getOptionKey, getOptionLabel, stringifyValue, useEditorAction, type TextEditing,
+    areOptionsEqual, getOptionKey, getOptionLabel, setEditorValue, stringifyValue, useEditorAction, type TextEditing,
 } from './editing.js';
 import { useHeldState, useHeldStateIfNotGivenBy } from './hooks.js';
 import { findMatches } from './search.js';
@@ -40,7 +40,8 @@ export function getMultiChoice<T>(p: MultiChoiceEditorProps<T>): MultiChoice<T> 
 
     function choose(accepts: (index: number) => boolean): void {
         const isListed = makeOptionLookup(p.options, p.equals);
-        p.value.set?.([...p.options.filter((_, i) => accepts(i)), ...value.filter(v => !isListed(v))]);
+        setEditorValue<readonly T[]>(p, [...p.options.filter((_, i) => accepts(i)),
+                                         ...value.filter(v => !isListed(v))]);
     }
 }
 
@@ -102,23 +103,44 @@ export interface SelectSearch<T> {
     /** For the `value` of the ListBox that shows `rows`: the row of the cursor, which the Select
      *  stores when the user picks it. Setting it moves the cursor. */
     highlight: Holder<SelectRow<T> | undefined>;
+    /** Chooses a row with `p.choose`. The list must choose rows with this function, which tells
+     *  it not to preview the stored value when it closes. */
+    choose(row: SelectRow<T>): void;
 }
 
 /** Keeps the search text and the keyboard cursor of the open list of a Select, starting with
  *  `initialQuery`. The cursor starts on the chosen row, or, for a nonblank query, on the first
- *  matching option. */
-export function useSelectSearch<T>(p: SelectProps<T>, initialQuery: string): SelectSearch<T> {
+ *  matching option. Highlighting another value previews it (see `EditorProps.preview`),
+ *  and if the list then closes (unmounts) without a choice, it previews the stored value. */
+export function useSelectSearch<T>(p: SelectProps<T> & { choose(row: SelectRow<T>): void }, initialQuery: string)
+    : SelectSearch<T> {
     const typed = useHeldState(initialQuery);
+    const action = useEditorAction(p);
     const value = p.value.get();
     const rows = getSelectRows(p, typed.get());
-    const cursor = useHeldState(() => findCursorRow(rows, initialQuery));
-    const cursorIndex = Math.min(cursor.get(), rows.length - 1);
+    const cursorState = useHeldState(() => findCursorRow(rows, initialQuery));
+    const cursorIndex = Math.min(cursorState.get(), rows.length - 1);
+    /** The value of the row last previewed, until the list chooses a row. */
+    const previewed = useRef<{ value: T } | undefined>(undefined);
+    const props = useRef(p);
+    props.current = p;
+    useEffect(() => {
+        moveCursor(cursorIndex, rows);
+        return () => {
+            const q = props.current, stored = q.value.get();
+            if (previewed.current && !areOptionsEqual(q, previewed.current.value, stored))
+                q.preview?.(stored, false, q);
+            previewed.current = undefined;
+        };
+    }, []);
+    const cursor: Holder<number> = { get: cursorState.get, set: index => moveCursor(index, rows) };
     return {
         query: {
             get: typed.get,
             set(text: string) {
                 typed.set(text);
-                cursor.set(findCursorRow(getSelectRows(p, text), text));
+                const shownRows = getSelectRows(p, text);
+                moveCursor(findCursorRow(shownRows, text), shownRows);
             },
         },
         rows,
@@ -128,7 +150,24 @@ export function useSelectSearch<T>(p: SelectProps<T>, initialQuery: string): Sel
             get: () => rows[cursorIndex],
             set: row => cursor.set(row ? rows.indexOf(row) : -1),
         },
+        choose(row: SelectRow<T>) {
+            previewed.current = undefined;
+            p.choose(row);
+        },
     };
+
+    /** Moves the cursor to row `index` of `shownRows`, previewing its value if it differs from the
+     *  value previewed last (or if none was, from the stored value). */
+    function moveCursor(index: number, shownRows: SelectRow<T>[]) {
+        cursorState.set(index);
+        const row = shownRows[index];
+        const last = previewed.current ? previewed.current.value : value;
+        if (row && p.preview && !areOptionsEqual(p, row.value, last))
+            action.change(() => {
+                previewed.current = { value: row.value };
+                p.preview?.(row.value, false, p);
+            });
+    }
 
     /** Finds the row for the cursor: the first option that matches `text`, or with no text, the
      *  chosen row. */
@@ -185,14 +224,15 @@ export interface ListEditing {
  *  only, the rows from the anchor to that row, toggles that row, or keeps the choice. */
 type Choosing = 'only' | 'extend' | 'toggle' | 'keep';
 
-/** The behavior of a list box. In a single-choice list, moving the cursor chooses its row. In a
- *  multiple-choice list, a click or moving the cursor chooses one row only; Ctrl+click (or a
+/** The behavior of a list box. In a single-choice list, moving the cursor chooses its row, or with
+ *  `preview`, previews it (see `EditorProps.preview`) until Enter, Space or a click chooses it.
+ *  In a multiple-choice list, a click or moving the cursor chooses one row only; Ctrl+click (or a
  *  click, if `toggleOnClick`) and Space toggle a row; Shift+click and Shift with arrow keys choose
  *  the rows from the last row chosen otherwise; Ctrl with arrow keys moves the cursor alone; and
  *  Ctrl+A chooses every row. Clicking a row without Shift or Ctrl, Enter, and Space in a
  *  single-choice list call `onPick`. Read-only lists change nothing but the cursor. */
 export function useListEditing<T>(p: ListBoxProps<T> | MultiListBoxProps<T>): ListEditing {
-    const action = useEditorAction(p);
+    const action = useEditorAction<T | readonly T[]>(p);
     const cursorHolder = useHeldStateIfNotGivenBy(p.cursor, -1);
     /** The row from which Shift extends the choice. */
     const anchor = useRef(-1);
@@ -211,7 +251,11 @@ export function useListEditing<T>(p: ListBoxProps<T> | MultiListBoxProps<T>): Li
             const isChoosingKey = (key === ' ' || key === 'Enter') && cursor >= 0;
             if (target !== undefined) {
                 cursorHolder.set(target);
-                choose(target, !multi ? 'only' : modifiers.ctrl ? 'keep' : modifiers.shift ? 'extend' : 'only', false);
+                if (!multi && p.preview)
+                    action.preview(p.options[target]);
+                else
+                    choose(target, !multi ? 'only' : modifiers.ctrl ? 'keep' : modifiers.shift ? 'extend' : 'only',
+                           false);
             } else if (isChoosingKey) {
                 const isSpace = key === ' ';
                 choose(cursor, !multi ? 'only' : isSpace ? 'toggle' : 'keep', !isSpace || !multi);
@@ -246,8 +290,8 @@ export function useListEditing<T>(p: ListBoxProps<T> | MultiListBoxProps<T>): Li
                         multi.toggle(index);
                     else if (multi)
                         multi.choose(i => i === index);
-                    else if (!p.multiple && !areOptionsEqual(p, p.options[index], value))
-                        p.value.set?.(p.options[index]);
+                    else if (!p.multiple && (p.preview || !areOptionsEqual(p, p.options[index], value)))
+                        setEditorValue(p, p.options[index]);
                 }
                 if (pick)
                     p.onPick?.(p.options[index], index);

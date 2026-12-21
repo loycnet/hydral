@@ -1,9 +1,10 @@
 import { holdValue } from '@loyc/hydra';
 import { c, e, initUi, isHtmlHead, m, type FullFieldFrameProps } from '@loyc/hydra/react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
+import { logEdits } from '../../../test-kit/editLog.js';
 import { describeHeadConformance, WithHeld } from '../../../test-kit/headConformance.js';
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
 import { htmlHead } from './head.js';
@@ -217,5 +218,72 @@ describe('HTML head', () => {
         fireEvent.click(screen.getByText('Heated'));
         fireEvent.click(screen.getByText('Alarms'));
         expect([heated.get(), alarms.get()]).toEqual([true, true]);
+    });
+});
+
+describe('T84 HTML head: preview', () => {
+    beforeAll(() => initUi({ heads: htmlHead }));
+    afterEach(cleanup);
+
+    test('dragging a Slider previews values and stores the last on release; Escape cancels; keys store', () => {
+        const { log, ...edits } = logEdits(10);
+        render(<e.Slider label="Level" {...edits}/>);
+        const slider = screen.getByLabelText<HTMLInputElement>('Level');
+        const changeTo = (value: number) => fireEvent.change(slider, { target: { value: String(value) } });
+        fireEvent.pointerDown(slider);
+        changeTo(20);
+        changeTo(30);
+        expect([edits.value.get(), slider.value]).toEqual([10, '30']);
+        fireEvent.pointerUp(window);
+        fireEvent.pointerDown(slider);
+        changeTo(40);
+        fireEvent.keyDown(slider, { key: 'Escape' });
+        changeTo(50); // Ignored until the pointer comes up
+        fireEvent.pointerUp(window);
+        changeTo(31); // As from an arrow key
+        expect([edits.value.get(), slider.value, log]).toEqual([31, '31', [
+            [20, false], [30, false], [30, true], ['set', 30], [40, false], [30, false], [31, true], ['set', 31],
+        ]]);
+    });
+
+    test('holding a stepper button previews each step, and releasing it stores the last', () => {
+        vi.useFakeTimers();
+        Object.assign(SVGElement.prototype, { setPointerCapture: vi.fn() });
+        try {
+            const { log, ...edits } = logEdits(5);
+            const { container } = render(<e.NumberBox label="Count" {...edits} step={1}/>);
+            const up = container.querySelector('.h-up')!;
+            fireEvent.pointerDown(up, { pointerId: 1 });
+            act(() => vi.advanceTimersByTime(1000)); // (1 s / 0.5 s)² = 4 steps in all
+            expect([edits.value.get(), screen.getByLabelText<HTMLInputElement>('Count').value]).toEqual([5, '9']);
+            fireEvent.pointerUp(up, { pointerId: 1 });
+            expect([edits.value.get(), log.slice(-2), log.slice(0, -2).every(entry => entry[1] === false)])
+                .toEqual([9, [[9, true], ['set', 9]], true]);
+        } finally {
+            Reflect.deleteProperty(SVGElement.prototype, 'setPointerCapture');
+            vi.useRealTimers();
+        }
+    });
+
+    test('Regression_2026_12_PreviewUnmount: removing a dragged Slider cancels its pending value', () => {
+        const { log, ...edits } = logEdits(10);
+        const { unmount } = render(<e.Slider label="Level" {...edits}/>);
+        const slider = screen.getByLabelText<HTMLInputElement>('Level');
+        fireEvent.pointerDown(slider);
+        fireEvent.change(slider, { target: { value: '30' } });
+        unmount();
+        fireEvent.pointerUp(window);
+        expect([edits.value.get(), log]).toEqual([10, [[30, false], [10, false]]]);
+    });
+
+    test('Regression_2026_12_LiveSliderUnmount: removing a Slider without preview keeps the stored value', () => {
+        const value = holdValue(10);
+        const { unmount } = render(<e.Slider label="Level" value={value}/>);
+        const slider = screen.getByLabelText<HTMLInputElement>('Level');
+        fireEvent.pointerDown(slider);
+        fireEvent.change(slider, { target: { value: '30' } });
+        unmount();
+        fireEvent.pointerUp(window);
+        expect(value.get()).toBe(30);
     });
 });
