@@ -2,7 +2,7 @@ import '@loyc/hydra/react/dateTimeBox';
 
 import { getLanguage, holdValue, msPerMinute, setLanguage } from '@loyc/hydra';
 import { e, initUi } from '@loyc/hydra/react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { htmlHead } from './head.js';
@@ -40,19 +40,21 @@ describe('T97 HTML head: plain date and time boxes', () => {
     test('the calendar previews the day that the keyboard moves to; Escape previews the stored day', () => {
         const date = holdValue(day(21)), preview = vi.fn();
         render(<e.DateBox label="Date" value={date} preview={preview}/>);
-        fireEvent.click(screen.getByRole('button', { name: 'Choose a date' }));
+        const input = screen.getByLabelText('Date');
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
         expect(screen.getByText('December 2026')).toBeTruthy();
-        expect(document.activeElement?.getAttribute('aria-label')).toBe('Monday, December 21, 2026');
-        expect(document.activeElement?.getAttribute('data-state')).toContain('primary');
-        for (const [key, expected] of [['ArrowRight', 22], ['ArrowDown', 29], ['Home', 27], ['ArrowUp', 20]] as const) {
-            fireEvent.keyDown(document.activeElement!, { key });
-            expect([preview.mock.lastCall, document.activeElement?.textContent]).toEqual([
+        const getCursor = () => document.getElementById(input.getAttribute('aria-activedescendant') ?? '');
+        expect(getCursor()?.getAttribute('aria-label')).toBe('Monday, December 21, 2026');
+        expect(getCursor()?.getAttribute('data-state')).toContain('primary');
+        for (const [key, expected] of [['ArrowRight', 22], ['ArrowDown', 29], ['ArrowUp', 22], ['ArrowLeft', 21]] as const) {
+            fireEvent.keyDown(input, { key });
+            expect([preview.mock.lastCall, getCursor()?.textContent]).toEqual([
                 [day(expected), false, expect.anything()], String(expected)]);
         }
-        fireEvent.keyDown(document.activeElement!, { key: 'PageDown' });
+        fireEvent.keyDown(input, { key: 'PageDown' });
         expect([screen.getByText('January 2027'), preview.mock.lastCall?.[0]]).toEqual([
-            expect.anything(), new Date(Date.UTC(2027, 0, 20))]);
-        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+            expect.anything(), new Date(Date.UTC(2027, 0, 21))]);
+        fireEvent.keyDown(input, { key: 'Escape' });
         expect([screen.queryByText('January 2027'), preview.mock.lastCall, date.get()])
             .toEqual([null, [day(21), false, expect.anything()], day(21)]);
     });
@@ -67,18 +69,6 @@ describe('T97 HTML head: plain date and time boxes', () => {
         const newYear = new Date(Date.UTC(2027, 0, 1));
         expect([preview.mock.lastCall, date.get(), screen.queryByText('January 2027')])
             .toEqual([[newYear, true, expect.anything()], newYear, null]);
-    });
-
-    test('Regression_2026_12_2: focusing another calendar day moves the cursor before arrow navigation', () => {
-        const date = holdValue(day(21)), preview = vi.fn();
-        render(<e.DateBox label="Date" value={date} preview={preview}/>);
-        fireEvent.click(screen.getByRole('button', { name: 'Choose a date' }));
-        const button = screen.getByRole('button', { name: 'Friday, December 25, 2026' });
-        act(() => button.focus());
-        expect(document.activeElement).toBe(button);
-        fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
-        expect([document.activeElement?.textContent, preview.mock.lastCall])
-            .toEqual(['26', [day(26), false, expect.anything()]]);
     });
 
     test('a TimeBox reads times leniently, and its list of times stores the time chosen', () => {

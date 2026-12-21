@@ -813,8 +813,8 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   title sits in its top border. A submenu opens beside its item, one row higher, so that their
   borders join. For Shift+F10, `m.ContextMenu` opens its menu under the focused node. TabPanels
   scroll their panel in a `c.Scroller` when it is taller than their room. A ListBox shows one row
-  per option and at most 10 rows. In a searchable Select, keys typed while the list has the focus
-  go to the search box.
+  per option and at most 10 rows. An open popup follows its field when the page scrolls (see
+  "Drop-downs of fields").
 - **Layout widgets:** `c.Scroller` offsets its content by whole cells (scroll positions are
   multiples of 10px and 20px), scrolls by 3 rows a wheel notch, and with the keys that the focused
   widget leaves alone (the outermost Scroller, when nothing has the focus). A terminal has no scroll
@@ -894,15 +894,18 @@ These are plain widgets (see "Registries"): import their modules, or `@loyc/hydr
   locale's AM and PM ("午後2:30"); and in a DateTimeBox, a date and then a time after a space, a
   comma or a "T".
 - **Pickers:** after `atEnd`, buttons (`m.Button`s with the classes `reveal`, which gives them the
-  look of a password box's reveal button, and `picker`) open popups under them. A DateBox's ▦
-  opens a calendar of a month: buttons for the previous and next months around the month's name,
-  the weekdays' initials from the locale's first day of the week (`getFirstDayOfWeek`), and a
-  button for each day, in rows of `c.FlexRow`s (the terminal head has no `c.Grid`). The chosen day
-  is `primary`, and today is bold. The focused day is the cursor: arrow keys move it a day or a
-  week, PageUp and PageDown a month, and Home and End to the ends of its week; Enter or a click
-  chooses a day. A TimeBox's ◷ opens an `e.ListBox` of the times every `step` minutes (30 by
-  default), starting at the time nearest the value. A DateTimeBox has both buttons: its calendar
-  keeps the time of day, and its list of times keeps the date (today's, if the box is blank).
+  look of a password box's reveal button, and `picker`) open popups under them. The buttons are
+  not focusable: the text box keeps the focus and drives the popup (see "Drop-downs of fields").
+  A DateBox's ▦ (or ArrowDown) opens a calendar of a month: buttons for the previous and next
+  months around the month's name, the weekdays' initials from the locale's first day of the week
+  (`getFirstDayOfWeek`), and a button for each day, in rows of `c.FlexRow`s (the terminal head has
+  no `c.Grid`). Today is bold. The cursor, a `primary` day named by the text box's
+  `aria-activedescendant`, starts on the chosen day; arrow keys move it a day or a week, and
+  PageUp and PageDown a month; Enter or a click chooses a day. A TimeBox's ◷ opens an `e.ListBox`
+  of the times every `step` minutes (30 by default), starting at the time nearest the value. A
+  DateTimeBox has both buttons: its calendar keeps the time of day, and its list of times keeps
+  the date (today's, if the box is blank). ArrowDown opens its calendar, where Enter stores a day
+  and opens the list of times, so that the keyboard reaches both.
 - **Previews:** with `preview`, moving the cursor of a calendar or a list of times calls
   `preview(value, false, p)`; choosing calls `preview(value, true, p)` and stores the value; and
   closing the popup without choosing (with Escape or a press outside it) previews the stored value.
@@ -954,7 +957,10 @@ These are plain widgets (see "Registries"). T is `string`, `number`, null or und
   apart), and a text box for the # code (`ColorTextBox`), which refuses transparent codes without
   `allowTransparent`. All of them edit the same holder.
 - **ColorSelect** is a `ColorTextBox` after a sample of the color, with a button (▾) that opens a
-  ColorChoice in a popup.
+  ColorChoice in a popup. The text box keeps the focus (see "Drop-downs of fields"): ArrowDown
+  opens the popup, whose preset colors the arrow keys then choose among, a row at a time up and
+  down, as they are shown (6 to a row, each group starting a row), and PageUp and PageDown choose
+  the first and last; Enter and Escape close it.
 - **"Default color":** with `noneLabel` or `noneValue` (`NoneOptionProps<T>`, as in a Select), a
   ColorChoice has a CheckBox labeled `noneLabel` ("Default color" by default), checked while the
   value is `noneValue`. Checking it stores `noneValue`, and unchecking it stores the color shown:
@@ -1019,6 +1025,67 @@ These are plain widgets (see "Registries"). T is `string`, `number`, null or und
   iframes that would lose their state. A closable tab calls `onClose(id)`,
   from its × or the Delete key; the app removes the tab and selects another.
 - **ButtonBar** joins its children, such as `m.Button`s and `m.MenuButton`s, into one bar.
+
+### Drop-downs of fields
+
+Every editor whose popup opens under it (Select, searchable Select, ComboBox, DateBox, TimeBox,
+DateTimeBox, ColorSelect) handles keys and the focus the same way, in every head with a keyboard,
+through the core's `useFieldPopup(dropDown, isEditable, hasPopup)` (`fieldPopups.ts`), which
+`useSelectPopup`, `useComboBoxList` and the pickers' `usePickerPopup` call:
+
+1. No separate focusable button: the arrow or picker button is not a tab stop, and a press on it
+   leaves the focus where it is (`ButtonProps.focusable={false}`), though a click still opens and
+   closes the popup.
+2. ArrowDown (or Alt+ArrowDown) opens the popup, and the focus stays in the field. A Select also
+   opens with Enter, Space and ArrowUp, and a searchable Select with a typed character, which
+   starts the search; while it is open, typed characters and Backspace edit the search, still with
+   the focus on the field (the search box shows the text, and takes the focus only if clicked).
+3. While the popup is open, the field passes it the keys that move its highlight: a list gets
+   ArrowUp, ArrowDown, PageUp and PageDown, which stop at its ends rather than scroll the page
+   (`getPopupListTarget`); a calendar and the preset colors get all four arrows, PageUp and PageDown.
+   Every other key, including Home, End and typing, goes to the field. The content registers its
+   key handler with `usePopupContent(popup, onKey, activeId)`, and `activeId` becomes the field's
+   `aria-activedescendant`; `FieldPopup.controlAria` also gives the control the role `combobox`,
+   `aria-haspopup` and `aria-expanded` (a plain text box takes it as `TextBoxOwnProps.controlAria`).
+   A calendar's days and the list's rows are not tab stops.
+4. Enter picks the highlighted item and closes the popup; Escape (or Alt+ArrowUp) closes it,
+   leaving the focus in the field; Tab and Shift+Tab close it and move on; and it closes when the
+   focus leaves both the field and the popup (`FieldPopup.frameEvents` on the field's frame), but
+   not when a click moves the focus into the popup (`popupEvents` on the `c.Popup` tell keys
+   pressed in there apart, which the popup's own widgets handle).
+
+Menus are not field popups: a MenuButton moves the focus into its menu, as the WAI-ARIA menu
+pattern says.
+
+The user asked for this (2026-12-21):
+
+> ColorSelect UI has separate focusable down-arrow; instead I'd like pressing down arrow to open it,
+> no separate focusable
+
+> Dropdowns other than select have a separate focusable element for the dropdown. Instead I
+> propose no second focusable, instead pressing down should open the dropdown as it does for
+> Select already.
+
+So item 1 and item 2 hold for every field's popup.
+
+> After opening a dropdown one can press Tab/Shift+Tab to move focus outside the dropdown; input
+> goes outside the dropdown while it remains open which could be problematic, so the dropdown
+> should close on losing focus — unless it never had focus; for the date/time/color widgets ― and
+> this extends to all dropdowns in all heads wherein arrow keys make sense for selecting things in
+> dropdowns ― user should be able to choose an item with arrow keys while the focus stays on the
+> upper textbox part, and still close the dropdown with Esc. The Date dropdown, for example,
+> appears to have 30 buttons for 30 days of the month and it's no good to make users tab through
+> them one by one.
+
+So items 3 and 4. A popup opened by a click while the field did not have the focus stays open
+until Escape or a press outside it. Arrow keys conflict in a two-dimensional popup, whose
+ArrowLeft and ArrowRight a text box would use to move its caret:
+
+> I'm fine with alternative where popup gets all four arrows and PgUp/PgDown while other keys
+> including Home/End still go to textbox.
+
+So the calendar and the preset colors take all four arrows and PageUp and PageDown, and Home and
+End move the caret. For the terminal head, see docs/design/tui-head.md, S10 (D7).
 
 In the HTML head, Popup uses the Popover API (`popover="manual"`), so popups appear above
 everything, modals included; without it (as in jsdom), a popup is a `position: fixed` element.
@@ -1180,7 +1247,7 @@ parts are `start-arrow`, `track` (holding the thumb) and `end-arrow`, and each a
   (`stringify` gives an option's text); ArrowDown lists every option. While the list is open,
   arrow keys move through it, Enter or a click stores a suggestion, and Escape closes the list;
   then Escape reverts unsaved text, as in a TextBox. `useComboBoxList` implements this, apart from
-  the text editing.
+  the text editing (see "Drop-downs of fields").
 
 In the HTML head:
 
@@ -1190,10 +1257,10 @@ In the HTML head:
   `htmlList` passes attributes to the list.
 - **Select** is a native `<select>` unless it is searchable or `htmlNative={false}`; then it is a
   `DropDownSelect`: a button (parts `input` and `picker`) that opens a `c.Popup` with the class
-  `h-DropDown` holding an `e.TextBox` (the search box) and an `e.ListBox`. ArrowDown moves the
-  focus from the search box to the list, ArrowUp on the list's first row moves it back, and
-  typing in the list types in the search box. The popup's height is capped to the room below the
-  field, or above it if there is more room there; its ListBox shrinks to fit and scrolls.
+  `h-DropDown` holding an `e.TextBox` (the search box) and an `e.ListBox`, neither of them a tab
+  stop: the button keeps the focus (see "Drop-downs of fields"). The popup's height is capped to
+  the room below the field, or above it if there is more room there; its ListBox shrinks to fit
+  and scrolls.
   `htmlNative` makes even a searchable Select native.
 - **ComboBox** is a TextBox (`extends: ['TextBox']` in the style sheet) whose `<input>` has the
   role `combobox`, with an arrow button (part `arrow`) and an `h-DropDown` popup.

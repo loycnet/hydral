@@ -25,7 +25,7 @@ describe('T101 plain color editors in the terminal', () => {
         const t = await renderInColumn(<e.ColorSelect label="Color" value={color} noneLabel="Default" noneValue=""
                                                      allowTransparent/>);
         expect(t.screen()).toBe('Color         #ff0000                 ▾');
-        await t.press('Tab', 'Tab', 'Enter');
+        await t.press('Tab', 'ArrowDown');
         // The bars of hue, saturation, lightness and opacity, then two rows of preset colors
         expect(t.lines().slice(1, 13)).toEqual([
             '                            ┌────────────────────┐',
@@ -35,16 +35,17 @@ describe('T101 plain color editors in the terminal', () => {
             '                            │                  │ │',
             '                            │          │         │',
             '                            │                  │ │',
-            '                            │⡇⢸                  │', // the focused swatch
+            '                            │                    │',
             '                            │                    │',
             '                            │ #ff0000            │',
             '                            └────────────────────┘',
             '',
         ]);
-        // The first preset has the focus; the hue bar is four fields before it
-        await t.press('Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'ArrowRight');
-        expect([color.get(), t.lines()[0], t.lines()[4]]).toEqual(['#ff1500', 'Color         #ff1500                 ▾',
-                                                                   '                            │ ◆                  │']);
+        // The text box keeps the focus, and passes arrow keys to the presets
+        await t.press('ArrowRight', 'ArrowRight');
+        expect([color.get(), t.lines()[0]]).toEqual(['#ffffff', 'Color         #ffffff                 ▾']);
+        await t.press('Tab');
+        expect(t.lines()[1]).toBe('');
     });
 
     test('clicking a cell of a bar or a preset stores its color; Enter in the text box stores a code', async () => {

@@ -1,5 +1,5 @@
 import {
-    getOptionKey, getOptionLabel, m, mergeRefs, reactive, useField, useListEditing, type Editors,
+    getListOptionId, getOptionKey, getOptionLabel, m, mergeRefs, reactive, useField, useListEditing, type Editors,
     type KeyModifiers, type ListBoxProps, type MultiListBoxProps,
 } from '@loyc/hydra/react';
 import { useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
@@ -127,11 +127,6 @@ export function useListBox<T>(p: ListBoxProps<T> | MultiListBoxProps<T>, rowHeig
         const cursorRow = document.getElementById(getListOptionId(field.controlId, cursor));
         return Math.max(1, Math.floor((list.current?.clientHeight ?? 0) / (cursorRow?.offsetHeight || rowHeight)));
     }
-}
-
-/** The id of the element of option number `index` of the ListBox whose list has the id `listId`. */
-export function getListOptionId(listId: string, index: number): string {
-    return `${listId}-option-${index}`;
 }
 
 /** Gets the modifier keys of a mouse or keyboard event, where `ctrl` means ⌘ on a Mac (whose

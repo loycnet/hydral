@@ -9,9 +9,6 @@ import { usePart } from './styling.js';
 import { claimTap } from './events.js';
 import { renderTextField } from './TextBox.js';
 
-/** The rows that PageDown and PageUp, on a hardware keyboard, move through the suggestions. */
-const pageSize = 8;
-
 /** A text box whose options are suggestions. Typing stores the text as a TextBox does, and lists
  *  the options that match the text, best first, in an `e.ListBox` under the text box (in the
  *  Field's part `below`); the arrow button (part `arrow`) lists every option. Pressing a
@@ -30,7 +27,7 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
             editing.onTextChange(text);
             list.onType(text);
         },
-        onKey: (key: string) => list.onKey(key, pageSize) || editing.onKey(key),
+        onKey: (key: string) => list.popup.onKey({ key }) || editing.onKey(key),
     };
     const suggestions = list.isOpen &&
         <e.ListBox<T> options={list.suggestions} value={list.highlight} cursor={list.cursor} focusable={false}
@@ -40,7 +37,7 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
     return renderTextField('ComboBox', p, typing, field, {
         role: 'combobox', 'aria-expanded': list.isOpen, ...app,
         onSubmitEditing(e) {
-            list.onKey('Enter', pageSize);
+            list.popup.onKey({ key: 'Enter' });
             app?.onSubmitEditing?.(e);
         },
     }, {

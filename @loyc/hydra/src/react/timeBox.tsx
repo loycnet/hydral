@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { formatTime, msPerDay, msPerMinute, parseTypedTime } from '../dates.js';
 import { getLanguage, t } from '../translation.js';
 import type { Codec, TimeBoxProps, TimeEditorOwnProps } from './contracts.js';
-import { PickerButton, renderDateEditor, usePicking, type Picking } from './dateEditing.js';
+import { PickerButton, renderDateEditor, usePickerPopup, usePicking, type Picking } from './dateEditing.js';
+import { getPopupListTarget, usePopupContent, type FieldPopup } from './fieldPopups.js';
+import { getListOptionId } from './lists.js';
 import { reactive } from './reactivity.js';
 import { e, setRegistryDefaults } from './registry.js';
 
@@ -24,8 +26,10 @@ declare module './registry.js' {
 export const PlainTimeBox = reactive(function PlainTimeBox<T>(p: TimeBoxProps<T>) {
     const codec = p.codec ?? timeCodec as Codec<T, number>;
     const picking = usePicking(p, codec);
+    const popup = usePickerPopup(picking, 'listbox');
     return renderDateEditor(p, codec, picking, parseTypedTime, (time, locale) => formatTime(time, p.precision, locale),
-                            <TimePicker picking={picking} precision={p.precision} step={p.step}/>);
+                            <TimePicker picking={picking} popup={popup} precision={p.precision} step={p.step}/>,
+                            [popup]);
 });
 
 setRegistryDefaults({ e: { TimeBox: PlainTimeBox } });
@@ -36,39 +40,53 @@ const timeCodec: Codec<unknown, number> = {
     encode: time => time,
 };
 
+/** Props of `TimePicker`. */
+export type TimePickerProps = TimeEditorOwnProps & {
+    picking: Picking<number>;
+    /** The popup of the list (see `usePickerPopup`). */
+    popup: FieldPopup;
+};
+
 /** A button that opens a list of the times of a day (an `e.ListBox`), every `step` minutes, in a
- *  popup, for a TimeBox (and a DateTimeBox). The list starts at the time nearest the value. */
-export function TimePicker(p: { picking: Picking<number> } & TimeEditorOwnProps) {
+ *  popup, for a TimeBox (and a DateTimeBox). The list starts at the time nearest the value; the
+ *  field passes it ArrowDown, ArrowUp, PageDown and PageUp, which move its cursor, previewing its
+ *  time, and Enter, which chooses it, as a click does. */
+export function TimePicker(p: TimePickerProps) {
     return (
-        <PickerButton picking={p.picking} label={t('Choose a time')} face="◷">
-            {close => <TimeList {...p} close={close}/>}
+        <PickerButton popup={p.popup} label={t('Choose a time')} face="◷">
+            <TimeList {...p}/>
         </PickerButton>
     );
 }
 
-const TimeList = reactive(function TimeList(p: { picking: Picking<number>; close(): void } & TimeEditorOwnProps) {
+const TimeList = reactive(function TimeList(p: TimePickerProps) {
     const locale = getLanguage();
+    const listId = useId();
     const step = (p.step ?? 30) * msPerMinute;
     const [times] = useState(() => Array.from({ length: Math.ceil(msPerDay / step) }, (_, i) => i * step));
     const value = p.picking.getValue();
     const [cursor, setCursor] = useState(value === undefined ? 0
         : Math.min(times.length - 1, Math.round(value / step)));
+    usePopupContent(p.popup, key => {
+        const target = getPopupListTarget(key, cursor, times.length);
+        if (target !== undefined) {
+            setCursor(target);
+            p.picking.preview(times[target]);
+        } else if (key === 'Enter') {
+            choose(times[cursor]);
+        }
+        return target !== undefined || key === 'Enter';
+    }, getListOptionId(listId, cursor));
     return (
-        <e.ListBox<number | undefined> options={times} label={t('Choose a time')} labelPlacement="none" autoFocus
-                                       cursor={{ get: () => cursor, set: setCursor }}
-                                       optionLabel={time => time === undefined ? ''
-                                           : formatTime(time, p.precision, locale)}
-                                       value={{
-                                           get: () => value,
-                                           set(time) {
-                                               if (time !== undefined)
-                                                   p.picking.choose(time);
-                                               p.close();
-                                           },
-                                       }}
-                                       preview={(time, isBeingSet) => {
-                                           if (time !== undefined && !isBeingSet)
-                                               p.picking.preview(time);
-                                       }}/>
+        <e.ListBox<number> id={listId} options={times} label={t('Choose a time')} labelPlacement="none"
+                           focusable={false} cursor={{ get: () => cursor, set: setCursor }}
+                           optionLabel={time => formatTime(time, p.precision, locale)}
+                           value={{ get: () => times[cursor], set: time => setCursor(times.indexOf(time)) }}
+                           onPick={choose}/>
     );
+
+    function choose(time: number) {
+        p.picking.choose(time);
+        p.popup.open.set(false);
+    }
 });

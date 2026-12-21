@@ -559,7 +559,7 @@ center is (`getBoundingClientRect` gives a span its paragraph's area).
 editing keys (arrows, Home, End, Ctrl+arrows by word, Backspace and Ctrl+H, Delete, Shift to select,
 Ctrl+A, Ctrl+C and Ctrl+X through OSC 52), mouse clicks and drags, and bracketed paste. Where the
 app sets the text (rather than the user typing it), and when the box first gets the focus, the caret
-is at the end of the text, so that typing adds to it (a Select's search box and a ComboBox rely on
+is at the end of the text, so that typing adds to it (a ComboBox relies on
 this); a click puts the caret where it pressed. One line scrolls sideways to keep the caret in
 view; a TextArea wraps between characters at its width. The terminal's cursor sits at the caret.
 The editors call the core's `useTextEditing` with it, as the other heads do with `<input>` and
@@ -859,3 +859,17 @@ and a text field keeps its unfocused background then (S5).
 > represent a "dotted border" with Braille. How hard?
 
 So the painter draws CSS outlines in braille (S4.2), and a focused Button has one (S5).
+
+**D7. Drop-downs in the terminal** (2026-12-21). Fields' popups follow docs/design/widgets.md,
+"Drop-downs of fields"; the terminal adds two things, for which the user said:
+
+> when up/down arrows are not handled by Select's dropdown, the page scrolls but the dropdown stays
+> in the same place, which looks weird.
+
+So an open list uses ArrowUp and ArrowDown even at its ends, instead of letting them reach the
+Scroller around the field, and a popup layer follows its anchor: `usePlacement` asks the session to
+call it after every layout (`TuiSession.watchLayout`) and places the layer again if the anchor
+moved, as when the page scrolls under an open popup. Also, Tab renders what the key's handlers
+changed before it moves the focus, as a browser runs React's updates before its default action, so
+that Tab from a field closes the popup before the focus could move into it (a ColorSelect's
+ColorChoice has tab stops).

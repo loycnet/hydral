@@ -1,12 +1,15 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 
 import { formatColorCode } from '../colors.js';
 import { t } from '../translation.js';
-import { ColorTextBox, useRefreshingHolder } from './colorChoice.js';
-import { colorCodec } from './colorEditing.js';
-import type { Codec, ColorChoiceProps, ColorSelectProps, HeldColor } from './contracts.js';
-import { PickerButton } from './dateEditing.js';
+import { ColorTextBox, getPresetColors, useRefreshingHolder } from './colorChoice.js';
+import { colorCodec, isSameColor } from './colorEditing.js';
+import type { Codec, ColorChoiceProps, ColorSelectProps, HeldColor, PresetColor } from './contracts.js';
+import { PickerButton, usePickerPopup, withPopups } from './dateEditing.js';
 import { useEditorAction } from './editing.js';
+import { usePopupContent, type FieldPopup } from './fieldPopups.js';
+import { getListOptionId } from './lists.js';
+import { defaultPresetColumns } from './presetColors.js';
 import { reactive } from './reactivity.js';
 import { c, e, setRegistryDefaults } from './registry.js';
 
@@ -24,10 +27,15 @@ declare module './registry.js' {
 
 /** A ColorSelect made of other widgets: a `ColorTextBox` whose `atStart` ends with a sample of the
  *  color shown (`noneColor` for `noneValue`), and whose `atEnd` ends with a button (▾, as a
- *  DateBox's picker buttons) that opens an `e.ColorChoice` of the same holder in a popup. */
+ *  DateBox's picker buttons) that opens an `e.ColorChoice` of the same holder in a popup. The text
+ *  box passes the popup arrow keys, PageUp and PageDown, which choose preset colors (see
+ *  `ColorSelectChoice`). */
 export const PlainColorSelect = reactive(function PlainColorSelect<T extends HeldColor>(p: ColorSelectProps<T>) {
     const held = useRefreshingHolder(p.value);
-    const editable = useEditorAction(p).editable;
+    const editing = useEditorAction({ ...p, value: held });
+    const popup = usePickerPopup({ editable: editing.editable, cancel() {} }, 'dialog');
+    const choiceId = useId();
+    const presets = getPresetColors(p);
     const codec = p.codec ?? colorCodec as Codec<T, number>;
     const value = held.get(), shown = value === p.noneValue ? p.noneColor : value;
     const color = value === p.noneValue ? colorCodec.decode(shown) : codec.decode(value);
@@ -38,7 +46,7 @@ export const PlainColorSelect = reactive(function PlainColorSelect<T extends Hel
         preview: p.preview && ((v: T, isBeingSet: boolean) => p.preview?.(v, isBeingSet, p)),
     } as ColorChoiceProps<T>;
     return (
-        <ColorTextBox {...p} value={held}
+        <ColorTextBox {...withPopups(p, [popup])} value={held}
                       atStart={<>
                           {p.atStart}
                           <c.Div style={{ width: 20, height: 16, alignSelf: 'center', borderRadius: 2,
@@ -48,11 +56,64 @@ export const PlainColorSelect = reactive(function PlainColorSelect<T extends Hel
                       </>}
                       atEnd={<>
                           {p.atEnd}
-                          <PickerButton picking={{ editable, cancel() {} }} label={t('Choose a color')} face="▾">
-                              {() => <e.ColorChoice<T> {...choice} autoFocus labelPlacement="none"/>}
+                          <PickerButton popup={popup} label={t('Choose a color')} face="▾">
+                              <ColorSelectChoice popup={popup} presets={presets.groups} choiceId={choiceId}
+                                                 value={p.codec ? color : value}
+                                                 choose={preset => editing.set(presets.convert(preset))}>
+                                  <e.ColorChoice<T> {...choice} id={choiceId} labelPlacement="none"/>
+                              </ColorSelectChoice>
                           </PickerButton>
                       </>}/>
     );
 });
 
 setRegistryDefaults({ e: { ColorSelect: PlainColorSelect } });
+
+/** The ColorChoice (`children`) of an open ColorSelect, whose field passes it keys that choose a
+ *  preset color (see `findPresetTarget`); Enter closes the popup. */
+function ColorSelectChoice(p: { popup: FieldPopup; presets: readonly (readonly PresetColor[])[]; choiceId: string;
+                                value: unknown;
+                                choose(preset: PresetColor): void; children: ReactNode }) {
+    const groupIndex = p.presets.findIndex(group => group.some(color => isSameColor(color, p.value)));
+    const index = p.presets[groupIndex]?.findIndex(color => isSameColor(color, p.value));
+    usePopupContent(p.popup, key => {
+        const target = findPresetTarget(p.presets, p.value, key);
+        if (target !== undefined)
+            p.choose(target);
+        else if (key === 'Enter')
+            p.popup.open.set(false);
+        return target !== undefined || key === 'Enter';
+    }, index !== undefined ? getListOptionId(getListOptionId(p.choiceId, groupIndex), index) : undefined);
+    return p.children;
+}
+
+/** Finds the preset color that a key moves to from `value` among groups of `presets`, which a
+ *  ColorChoice shows in rows of `defaultPresetColumns`: ArrowLeft and ArrowRight go to the previous
+ *  and next preset, ArrowUp and ArrowDown to the same column of the row above and below (or to the
+ *  end of a shorter row), and PageUp and PageDown to the first and last presets. From a value that
+ *  is not a preset, they go to the first. Returns undefined for other keys. */
+function findPresetTarget(presets: readonly (readonly PresetColor[])[], value: unknown,
+                          key: string): PresetColor | undefined {
+    const columns = defaultPresetColumns;
+    const rows = presets.flatMap(group => Array.from({ length: Math.ceil(group.length / columns) },
+                                                     (_, row) => group.slice(row * columns, (row + 1) * columns)));
+    const all = rows.flat(), last = all.length - 1;
+    const index = all.findIndex(color => isSameColor(color, value));
+    const steps: Partial<Record<string, number>> = {
+        ArrowLeft: -1, ArrowRight: 1, ArrowUp: 0, ArrowDown: 0, PageUp: -all.length, PageDown: all.length,
+    };
+    const step = steps[key];
+    let target: PresetColor | undefined;
+    if (step !== undefined && index < 0) {
+        target = all[0];
+    } else if (step === 0) {
+        let row = 0, column = index;
+        while (column >= rows[row].length)
+            column -= rows[row++].length;
+        const toRow = rows[Math.max(0, Math.min(rows.length - 1, row + (key === 'ArrowUp' ? -1 : 1)))];
+        target = toRow[Math.min(column, toRow.length - 1)];
+    } else if (step !== undefined) {
+        target = all[Math.max(0, Math.min(last, index + step))];
+    }
+    return target;
+}

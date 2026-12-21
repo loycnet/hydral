@@ -5,7 +5,7 @@ import {
 } from '../dates.js';
 import type { Codec, DateTimeBoxProps } from './contracts.js';
 import { DatePicker } from './dateBox.js';
-import { mapPicking, renderDateEditor, usePicking } from './dateEditing.js';
+import { mapPicking, renderDateEditor, usePickerPopup, usePicking } from './dateEditing.js';
 import { reactive } from './reactivity.js';
 import { setRegistryDefaults } from './registry.js';
 import { TimePicker } from './timeBox.js';
@@ -25,7 +25,8 @@ declare module './registry.js' {
 /** A DateTimeBox made of other widgets: an `e.TextBox` that shows an instant's local date and time
  *  (see `formatDateTime`) and reads them leniently (see `parseTypedDateTime`), followed by a
  *  `DatePicker`, which keeps the time of day, and a `TimePicker`, which keeps the date (today's,
- *  if the box is blank). */
+ *  if the box is blank). ArrowDown opens the calendar, where Enter stores a day and opens the
+ *  list of times. */
 export const PlainDateTimeBox = reactive(function PlainDateTimeBox<T>(p: DateTimeBoxProps<T>) {
     const codec = p.codec ?? instantCodec as Codec<T, Date>;
     const picking = usePicking(p, codec);
@@ -33,12 +34,14 @@ export const PlainDateTimeBox = reactive(function PlainDateTimeBox<T>(p: DateTim
                             (day, instant) => combineDateAndTime(day, instant ? getTimeOfDay(instant) : 0));
     const time = mapPicking(picking, getTimeOfDay,
                             (timeOfDay, instant) => combineDateAndTime(getLocalDate(instant ?? new Date()), timeOfDay));
+    const datePopup = usePickerPopup(date, 'dialog'), timePopup = usePickerPopup(time, 'listbox');
     return renderDateEditor(p, codec, picking, parseTypedDateTime,
                             (instant, locale) => formatDateTime(instant, p.precision, locale),
                             <>
-                                <DatePicker picking={date}/>
-                                <TimePicker picking={time} precision={p.precision} step={p.step}/>
-                            </>);
+                                <DatePicker picking={date} popup={datePopup} next={timePopup}/>
+                                <TimePicker picking={time} popup={timePopup} precision={p.precision} step={p.step}/>
+                            </>,
+                            [datePopup, timePopup]);
 });
 
 setRegistryDefaults({ e: { DateTimeBox: PlainDateTimeBox } });

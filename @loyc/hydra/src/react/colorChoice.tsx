@@ -13,6 +13,7 @@ import type {
     Codec, ColorChoiceOwnProps, ColorChoiceProps, ColorEditorProps, HeldColor, PresetColor,
 } from './contracts.js';
 import { getFieldFrameProps, useField } from './editing.js';
+import { getListOptionId } from './lists.js';
 import { reactive } from './reactivity.js';
 import { c, e, m, setRegistryDefaults } from './registry.js';
 import { getNodeText } from './text.js';
@@ -34,13 +35,14 @@ declare module './registry.js' {
  *  the value is `noneValue`, stores `noneValue` when checked, and stores the color shown when
  *  unchecked; an `e.ColorWheel`; an `e.ColorBar` of lightness and, with `allowTransparent`, one of
  *  opacity; an `e.PresetColors` for each group of `presets`; and a `ColorTextBox`. Its parts edit
- *  the same holder, and `autoFocus` focuses the first group of presets. */
+ *  the same holder, and `autoFocus` focuses the first group of presets (a ColorSelect's does not:
+ *  its text box keeps the focus). */
 export const PlainColorChoice = reactive(function PlainColorChoice<T extends HeldColor>(p: ColorChoiceProps<T>) {
     const held = useRefreshingHolder(p.value);
     const field = useField(p);
-    const codec = p.codec ?? colorCodec as Codec<T, number>;
     const value = p.value.get();
-    const allowNamedPresets = !p.codec && typeof value !== 'number';
+    const presets = getPresetColors(p);
+    const convertPreset = presets.convert;
     const preview = p.preview && ((color: T, isBeingSet: boolean) => p.preview?.(color, isBeingSet, p));
     // The parts' names come from their own defaults ("Lightness"...), not from the panel's label,
     // and the panel alone shows the holder's validation messages
@@ -60,13 +62,14 @@ export const PlainColorChoice = reactive(function PlainColorChoice<T extends Hel
                 <e.ColorWheel {...parts}/>
                 <e.ColorBar {...parts} channel="lightness"/>
                 {p.allowTransparent && <e.ColorBar {...parts} channel="opacity"/>}
-                {(p.presets ?? [colorBlindPresets]).map((group, i) =>
-                    <e.PresetColors<PresetColor | T> key={i} {...common}
-                                                     options={group.filter(color => allowNamedPresets
-                                                         || colorCodec.decode(color) !== undefined)}
+                {presets.groups.map((group, i) =>
+                    <e.PresetColors<PresetColor | T> key={i} id={getListOptionId(field.controlId, i)}
+                                                     {...common} options={group}
                                                      autoFocus={p.autoFocus && !i}
-                                                     value={{ get: held.get, set: held.set && (preset => held.set?.(
-                                                         convertPreset(preset))) }}
+                                                     value={{
+                                                         get: () => p.codec?.decode(held.get()) ?? held.get(),
+                                                         set: held.set && (preset => held.set?.(convertPreset(preset))),
+                                                     }}
                                                      preview={preview && ((preset, isBeingSet) =>
                                                          preview(convertPreset(preset), isBeingSet))}/>)}
                 <ColorTextBox {...parts} noneLabel={p.noneLabel} allowTransparent={p.allowTransparent}
@@ -79,12 +82,6 @@ export const PlainColorChoice = reactive(function PlainColorChoice<T extends Hel
     function store(color: T) {
         preview?.(color, true);
         held.set?.(color);
-    }
-    /** Converts a preset or noneColor to the holder's type, keeping named colors as strings when
-     *  possible, or using medium gray if a named noneColor cannot be converted to a number. */
-    function convertPreset(preset: PresetColor | T): T {
-        const color = colorCodec.decode(preset);
-        return color === undefined && allowNamedPresets ? preset as T : codec.encode(color ?? 0x808080, p.value.get());
     }
 });
 
@@ -119,6 +116,24 @@ export function ColorTextBox<T extends HeldColor>(p: ColorTextBoxProps<T>) {
 /** Props of a `ColorTextBox`. */
 export type ColorTextBoxProps<T extends HeldColor> = ColorEditorProps<T> & ColorChoiceOwnProps
     & { noneLabel?: ReactNode };
+
+/** Gets the groups of preset colors of a color editor (by default, `colorBlindPresets`), leaving out
+ *  named colors (such as "red") if the holder holds numbers or has a codec, and a function that
+ *  converts a preset (or noneColor) to the holder's type, keeping named colors as strings when
+ *  possible, or using medium gray if a named noneColor cannot be converted to a number. */
+export function getPresetColors<T extends HeldColor>(p: ColorEditorProps<T> & ColorChoiceOwnProps) {
+    const codec = p.codec ?? colorCodec as Codec<T, number>;
+    const allowNamedPresets = !p.codec && typeof p.value.get() !== 'number';
+    return {
+        groups: (p.presets ?? [colorBlindPresets]).map(group =>
+            group.filter(color => allowNamedPresets || colorCodec.decode(color) !== undefined)),
+        convert(preset: PresetColor | T): T {
+            const color = colorCodec.decode(preset);
+            return color === undefined && allowNamedPresets ? preset as T
+                : codec.encode(color ?? 0x808080, p.value.get());
+        },
+    };
+}
 
 /** Wraps a holder so that storing a value through it refreshes the component that called this, as
  *  editors do for themselves, so that a widget made of several editors of one holder shows the

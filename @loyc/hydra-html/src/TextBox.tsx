@@ -26,15 +26,19 @@ export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>)
     );
 });
 
-/** Gets the attributes of a TextBox's `<input>` that depend on `isPassword`: the `type`, which is
- *  `password` while `reveal` hides the text, and for a password, `autoComplete="current-password"`,
- *  and no spell checking or capitalization of the text while it is shown. Give `htmlInput` an
- *  `autoComplete` of `new-password` in a form that chooses a password. */
-export function getTextInputAttributes(p: Pick<TextBoxProps, 'isPassword'>, reveal: PasswordReveal) {
-    return p.isPassword
-        ? { type: reveal.isHidden ? 'password' : 'text', autoComplete: 'current-password', spellCheck: false,
-            autoCapitalize: 'off' }
-        : { type: 'text' };
+/** Gets the attributes of a TextBox's `<input>` that come from its props: `controlAria`, and those
+ *  that depend on `isPassword`: the `type`, which is `password` while `reveal` hides the text, and
+ *  for a password, `autoComplete="current-password"`, and no spell checking or capitalization of
+ *  the text while it is shown. Give `htmlInput` an `autoComplete` of `new-password` in a form that
+ *  chooses a password. */
+export function getTextInputAttributes(p: Pick<TextBoxProps, 'isPassword' | 'controlAria'>, reveal: PasswordReveal) {
+    return {
+        ...p.controlAria,
+        ...p.isPassword
+            ? { type: reveal.isHidden ? 'password' : 'text', autoComplete: 'current-password', spellCheck: false,
+                autoCapitalize: 'off' }
+            : { type: 'text' },
+    };
 }
 
 /** Renders the text after a box, such as its unit, in a part named `unit`. */

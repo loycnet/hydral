@@ -208,7 +208,7 @@ export const DropDownSelect = reactive(function DropDownSelect<T>(p: SelectProps
     const select = useDropDownSelect(p);
     const { ref, disabled: _, autoFocus, ...picker } = select.pickerProps;
     return (
-        <m.Field {...getFieldFrameProps('Select', p, select.field)}>
+        <m.Field {...select.frameProps}>
             <OutlinedInput {...getOutlinedInputProps('Select', p, select.field,
                                                      <ArrowDropDownIcon className="h-arrow" sx={arrowSx}/>)}
                            disabled={!select.field.editable} value={select.chosen ? 'chosen' : ''}

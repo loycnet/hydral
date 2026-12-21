@@ -171,7 +171,6 @@ describe('T100 HTML head: plain color editors', () => {
         const sample = () => container.querySelector<HTMLElement>('.h-start .h-Div')!.style.backgroundColor;
         expect(sample()).toBe('rgb(255, 0, 0)');
         fireEvent.click(screen.getByRole('button', { name: 'Choose a color' }));
-        expect(document.activeElement?.getAttribute('aria-label')).toBe('#123456');
         fireEvent.click(screen.getByRole('radio', { name: 'red' }));
         expect([color.get(), getText('Line'), sample()]).toEqual(['red', 'red', 'red']);
         fireEvent.click(screen.getByRole('radio', { name: '#123456' }));

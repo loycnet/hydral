@@ -2,7 +2,7 @@ import {
     addHeadingClass, getButtonStyle, getSpanTag, m, reactive, TooltipModeContext, type FullButtonProps,
     type FullDivProps, type FullFlexProps, type FullHeadingProps, type FullHtmlProps, type FullSpanProps,
 } from '@loyc/hydra/react';
-import { useContext, type Ref } from 'react';
+import { useContext, type MouseEvent, type Ref } from 'react';
 
 import { mergeProps, useWidgetStyle } from './styling.js';
 
@@ -12,7 +12,8 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     const tooltipModeContext = useContext(TooltipModeContext);
     const tooltipMode = p.tooltipMode ?? tooltipModeContext;
     const states = [...p.primary ? ['primary'] : [], ...p.disabled ? ['disabled'] : []];
-    const root = mergeProps(p.htmlButton, useWidgetStyle('Button', { ...p, style: getButtonStyle(p) }, states));
+    const root = mergeProps(p.htmlButton, useWidgetStyle('Button', { ...p, style: getButtonStyle(p) }, states),
+                            p.focusable === false ? unfocusable : undefined);
     const tooltipIsTitle = tooltipMode === 'title' && typeof p.tooltip === 'string';
     const button =
         // React only stores the element in its ref, which may be a ref to a supertype (Measurable)
@@ -23,6 +24,9 @@ export const Button = reactive(function Button(p: FullButtonProps) {
         </button>;
     return p.tooltip === undefined || tooltipIsTitle ? button : <>{button}<m.InfoTip>{p.tooltip}</m.InfoTip></>;
 });
+
+/** The attributes of a button that is not focusable (see `ButtonProps.focusable`). */
+export const unfocusable = { tabIndex: -1, onMouseDown: (e: MouseEvent) => e.preventDefault() };
 
 /** Arranges its children in a row. */
 export const FlexRow = reactive(function FlexRow(p: FullFlexProps) {

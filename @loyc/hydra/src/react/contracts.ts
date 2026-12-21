@@ -6,6 +6,7 @@ import type { Unit } from '../units.js';
 import type { Message } from '../validation.js';
 import type { ButtonColor } from './buttonColors.js';
 import type { WidgetEvents } from './events.js';
+import type { ControlAria } from './fieldPopups.js';
 
 // Props of the widgets that every head provides. They are defined by the type of data a widget
 // edits, not by how it looks, so that e.g. a Slider and a NumberBox take the same props.
@@ -157,6 +158,9 @@ export interface ButtonProps extends WidgetProps {
     color?: ButtonColor | (string & {});
     /** Focuses the button when it mounts, such as the default answer of a question. */
     autoFocus?: boolean;
+    /** False keeps the button out of the Tab order, and keeps a press on it from taking the
+     *  focus, as for the button that opens a field's popup, whose keys the field handles. */
+    focusable?: boolean;
     /** Receives the button's element, which can measure itself, e.g. so that a `c.Popup` can
      *  appear under the button. */
     ref?: Ref<Measurable>;
@@ -283,6 +287,9 @@ export type TextBoxProps<T = string> = StringEditorProps<T> & TextBoxOwnProps & 
 
 /** Props of a TextBox besides those of every string editor. */
 export interface TextBoxOwnProps {
+    /** ARIA attributes of the text control itself (not of the frame, as other props'), such as
+     *  those that a `FieldPopup` gives a text box with a popup. */
+    controlAria?: ControlAria;
     /** Text shown after the box, such as a unit (`'kg'`), in a part named `unit`. */
     unit?: string;
     /** Hides the text as a password, showing a dot for each character. `true` also puts a button

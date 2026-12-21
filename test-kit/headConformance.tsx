@@ -1,7 +1,9 @@
-import '@loyc/hydra/react/dateBox';
+import '@loyc/hydra/react/colorSelect';
+import '@loyc/hydra/react/dateTimeBox';
 
 import {
-    getLanguage, holdProps, holdValue, makeTranslator, Message, setLanguage, setTranslators, Unit, widgetTranslations,
+    formatTime, getLanguage, holdProps, holdValue, makeTranslator, Message, setLanguage, setTranslators, Unit,
+    widgetTranslations,
     type Holder,
 } from '@loyc/hydra';
 import {
@@ -10,7 +12,7 @@ import {
     type MessageBoxRef,
 } from '@loyc/hydra/react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { createRef, type ReactNode } from 'react';
+import { createRef, StrictMode, type ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { logEdits } from './editLog.js';
@@ -936,6 +938,149 @@ export function describeHeadConformance(headName: string, head: Head): void {
         });
     });
 
+    describe(`T49 ${headName} drop-downs: the focus stays in the field`, () => {
+        beforeAll(() => initUi({ heads: head }));
+        afterEach(cleanup);
+
+        test('the buttons that open pickers are not tab stops, and a press on one keeps the focus', () => {
+            render(<>
+                <e.DateTimeBox label="When" value={holdValue(new Date(2026, 11, 21, 14, 30))}/>
+                <e.ColorSelect label="Fill" value={holdValue('#000000')}/>
+            </>);
+            const buttons = ['Choose a date', 'Choose a time', 'Choose a color']
+                .map(name => screen.getByRole('button', { name }));
+            expect(buttons.map(button => button.tabIndex)).toEqual([-1, -1, -1]);
+            expect(buttons.map(button => fireEvent.mouseDown(button))).toEqual([false, false, false]);
+        });
+
+        test('ArrowDown opens a calendar; the field passes it arrow keys and PageDown; Enter stores the day', () => {
+            const date = holdValue(new Date(Date.UTC(2026, 11, 21)));
+            render(<e.DateBox label="Date" value={date}/>);
+            const input = focusField('Date');
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            expect([getActiveItem(input)?.textContent, document.activeElement]).toEqual(['21', input]);
+            expect(getActiveItem(input)?.tabIndex).toBe(-1);
+            for (const [key, expected] of [['ArrowRight', '22'], ['ArrowDown', '29'], ['ArrowLeft', '28'],
+                                           ['ArrowUp', '21'], ['PageDown', '21']] as const) {
+                expect(fireEvent.keyDown(input, { key })).toBe(false); // used
+                expect(getActiveItem(input)?.textContent).toBe(expected);
+            }
+            expect(fireEvent.keyDown(input, { key: 'Home' })).toBe(true); // left to the text box
+            fireEvent.keyDown(input, { key: 'Enter' });
+            expect([date.get(), getActiveItem(input), document.activeElement])
+                .toEqual([new Date(Date.UTC(2027, 0, 21)), null, input]);
+        });
+
+        test('Escape, Tab, and the focus leaving the field close a list of times without storing', async () => {
+            const time = holdValue(9 * 3600_000);
+            render(<><e.TimeBox label="Time" value={time}/><input aria-label="Elsewhere"/></>);
+            const input = focusField('Time');
+            fireEvent.keyDown(input, { key: 'ArrowDown', altKey: true });
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            expect([screen.getByRole('listbox'), getActiveItem(input)?.textContent?.replace(/\s/g, ' ')])
+                .toEqual([expect.anything(), formatTime(9.5 * 3600_000, undefined, getLanguage())]);
+            fireEvent.keyDown(input, { key: 'Escape' });
+            expect([screen.queryByRole('listbox'), document.activeElement, time.get()]).toEqual([null, input, 9 * 3600_000]);
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            fireEvent.keyDown(input, { key: 'Tab' });
+            expect(screen.queryByRole('listbox')).toBeNull();
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            act(() => screen.getByLabelText('Elsewhere').focus());
+            await act(async () => {});
+            expect(screen.queryByRole('listbox')).toBeNull();
+        });
+
+        test('Enter on a day of a DateTimeBox opens its list of times', () => {
+            const when = holdValue(new Date(2026, 11, 21, 14, 30));
+            render(<e.DateTimeBox label="When" value={when}/>);
+            const input = focusField('When');
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            fireEvent.keyDown(input, { key: 'ArrowRight' });
+            fireEvent.keyDown(input, { key: 'Enter' });
+            expect(when.get()).toEqual(new Date(2026, 11, 22, 14, 30));
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            fireEvent.keyDown(input, { key: 'Enter' });
+            expect([when.get(), screen.queryByRole('listbox')]).toEqual([new Date(2026, 11, 22, 15), null]);
+        });
+
+        test('a ColorSelect\'s field passes arrow keys to the preset colors; moving the focus inside keeps it open',
+             async () => {
+            const fill = holdValue('#ffffff');
+            render(<><e.ColorSelect label="Fill" value={fill}/><input aria-label="Elsewhere"/></>);
+            const input = focusField('Fill');
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            for (const [key, expected] of [['ArrowRight', '#ffff00'], ['ArrowDown', '#00ff80'], ['ArrowLeft', '#4b4b4b'],
+                                           ['PageUp', '#969696']] as const) {
+                fireEvent.keyDown(input, { key });
+                expect([fill.get(), document.activeElement]).toEqual([expected, input]);
+                expect(getActiveItem(input)?.getAttribute('aria-label')).toBe(expected);
+            }
+            act(() => screen.getAllByRole('radio')[1].focus());
+            await act(async () => {});
+            expect(screen.queryAllByRole('radio')).not.toEqual([]);
+            act(() => screen.getByLabelText('Elsewhere').focus());
+            await act(async () => {});
+            expect(screen.queryAllByRole('radio')).toEqual([]);
+        });
+
+        test('Regression_2026_12_21: ColorSelect navigation uses the color decoded by a custom codec', () => {
+            const fill = holdValue('16777215');
+            render(<e.ColorSelect label="Fill" value={fill} codec={{ decode: Number, encode: String }}
+                                  presets={[['#ffffff', '#ffff00', '#ff8000']]}/>);
+            const input = focusField('Fill');
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            fireEvent.keyDown(input, { key: 'ArrowRight' });
+            expect([fill.get(), getActiveItem(input)?.getAttribute('aria-label')]).toEqual(['16776960', '#ffff00']);
+            fireEvent.keyDown(input, { key: 'ArrowRight' });
+            expect([fill.get(), getActiveItem(input)?.getAttribute('aria-label')]).toEqual(['16744448', '#ff8000']);
+            expect(getActiveItem(input)?.getAttribute('aria-checked')).toBe('true');
+        });
+
+        test('Regression_2026_12_22: ColorSelect handles keys in StrictMode without an initial matching preset', () => {
+            const fill = holdValue('#123456');
+            render(<StrictMode><e.ColorSelect label="Fill" value={fill}/></StrictMode>);
+            const input = focusField('Fill');
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            fireEvent.keyDown(input, { key: 'ArrowRight' });
+            expect(fill.get()).toBe('#969696');
+        });
+
+        test('a searchable Select keeps the focus on its field: typing searches, arrow keys move, Enter chooses', () => {
+            const fluid = holdValue('oil');
+            render(<e.Select label="Fluid" value={fluid} searchable options={['saltwater', 'oil', 'water', 'brine']}/>);
+            const field = focusField('Fluid');
+            fireEvent.keyDown(field, { key: 'w' });
+            fireEvent.keyDown(field, { key: 'a' });
+            expect([screen.getByRole<HTMLInputElement>('textbox', { name: 'Search' }).value, document.activeElement])
+                .toEqual(['wa', field]);
+            expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['water', 'saltwater']);
+            fireEvent.keyDown(field, { key: 'ArrowDown' });
+            expect(getActiveItem(field)?.textContent).toBe('saltwater');
+            expect(fireEvent.keyDown(field, { key: 'ArrowDown' })).toBe(false); // used at the end, too
+            fireEvent.keyDown(field, { key: 'Enter' });
+            expect([fluid.get(), screen.queryByRole('listbox'), document.activeElement]).toEqual(['saltwater', null, field]);
+            fireEvent.keyDown(field, { key: 'ArrowDown' });
+            fireEvent.keyDown(field, { key: 'Tab' });
+            expect(screen.queryByRole('listbox')).toBeNull();
+            fireEvent.keyDown(field, { key: 'ArrowDown' });
+            act(() => screen.getByRole('textbox', { name: 'Search' }).focus());
+            pressKey('Escape');
+            expect(document.activeElement).toBe(field);
+            fireEvent.keyDown(field, { key: 'ArrowDown' });
+            fireEvent.keyDown(field, { key: 'ArrowDown' });
+            expect(getActiveItem(field)?.textContent).toBe('oil');
+        });
+
+        test('Tab closes a ComboBox\'s list', () => {
+            render(<e.ComboBox label="City" value={holdValue('')} options={['Calgary', 'Edmonton']}/>);
+            const input = focusField('City');
+            fireEvent.keyDown(input, { key: 'ArrowDown' });
+            expect(screen.getByRole('listbox')).toBeTruthy();
+            fireEvent.keyDown(input, { key: 'Tab' });
+            expect(screen.queryByRole('listbox')).toBeNull();
+        });
+    });
+
     describe(`T83 ${headName} preview`, () => {
         beforeAll(() => initUi({ heads: head }));
         afterEach(cleanup);
@@ -1002,6 +1147,19 @@ export function WithHeld<T>(p: { initial: T; render(held: Holder<T>): ReactNode 
 function renderOpenMenu(items: MenuItem[]) {
     cleanup();
     render(<WithHeld initial={true} render={open => <m.Menu open={open} anchor={{ x: 0, y: 0 }} items={items}/>}/>);
+}
+
+/** Focuses the control labeled `label`, and returns it. */
+function focusField(label: string): HTMLElement {
+    const control = screen.getByLabelText(label);
+    act(() => control.focus());
+    return control;
+}
+
+/** Gets the item that a field's `aria-activedescendant` names, if any. */
+function getActiveItem(field: HTMLElement): HTMLElement | null {
+    const id = field.getAttribute('aria-activedescendant');
+    return id ? document.getElementById(id) : null;
 }
 
 /** Presses a key on the focused element. */

@@ -71,7 +71,7 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
             </IconButton>
         </InputAdornment>;
     return (
-        <m.Field {...getFieldFrameProps('ComboBox', p, comboBox.field)}>
+        <m.Field {...comboBox.frameProps}>
             <OutlinedInput {...getOutlinedInputProps('ComboBox', p, comboBox.field, arrow)} value={value}
                            placeholder={placeholder} inputRef={ref} inputProps={input} {...p.muiInput}/>
             <c.Popup {...comboBox.popupProps}>

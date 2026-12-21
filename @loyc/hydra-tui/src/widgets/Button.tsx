@@ -1,7 +1,7 @@
 import {
     addHeadingClass, getButtonStyle, mergeProps, mergeRefs, pickAccessibilityProps, reactive,
     type FullButtonProps, type FullDivProps, type FullFlexProps, type FullHeadingProps, type FullHtmlProps,
-    type FullSpanProps, type WidgetKeyEvent,
+    type FullSpanProps, type WidgetKeyEvent, type WidgetPointerEvent,
 } from '@loyc/hydra/react';
 import { useMemo, useRef, type Ref } from 'react';
 
@@ -10,7 +10,8 @@ import type { HostNode } from '../host/nodes.js';
 import { getStates, pickEvents, useFocused, useHovered, usePressed, useWidgetStyle } from './styling.js';
 
 /** A push button, colored by its `color` set (see `getButtonStyle`), with the states `pressed`,
- *  `hover`, `focus`, `primary` and `disabled`. Enter and Space click it, as in a browser. */
+ *  `hover`, `focus`, `primary` and `disabled`. Enter and Space click it, as in a browser. If it is
+ *  not `focusable`, a press on it leaves the focus where it is. */
 export const Button = reactive(function Button(p: FullButtonProps) {
     const [pressed, pressEvents] = usePressed();
     const [hovered, hoverEvents] = useHovered();
@@ -19,8 +20,14 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     const root = useWidgetStyle('Button', { ...p, style: getButtonStyle(p) },
                                 getStates({ pressed, hover: hovered, focus: focused, primary: p.primary,
                                             disabled: p.disabled }));
+    const isFocusable = !p.disabled && p.focusable !== false;
     const own = {
         ...pressEvents, ...hoverEvents, ...focusEvents,
+        onPointerDown: (e: WidgetPointerEvent) => {
+            pressEvents.onPointerDown(e);
+            if (p.focusable === false)
+                e.preventDefault(); // keeps the focus where it is
+        },
         onKeyDown: (e: WidgetKeyEvent) => {
             if ((e.key === 'Enter' || e.key === ' ') && !e.ctrlKey && !e.altKey) {
                 e.preventDefault();
@@ -33,7 +40,7 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     return (
         <Box {...mergeProps(p.tuiBox, { ...events, onClick: p.disabled ? undefined : events?.onClick }, own)}
              {...pickAccessibilityProps(p)} ref={mergeRefs(node, (p.ref ?? p.tuiBox?.ref) as Ref<HostNode>)}
-             id={p.id} role="button" aria-disabled={p.disabled} tabIndex={p.disabled ? undefined : 0}
+             id={p.id} role="button" aria-disabled={p.disabled} tabIndex={isFocusable ? 0 : undefined}
              autoFocus={p.autoFocus} style={root.style}>
             {root.provideToBox(p.children)}
         </Box>

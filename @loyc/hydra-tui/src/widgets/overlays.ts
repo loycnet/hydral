@@ -36,11 +36,17 @@ export function useOverlay(ref: RefObject<HostNode | null>, options: OverlayOpti
 
 /** Places a layer next to its anchor, once the layer has been measured: returns the layer's
  *  position (in layout pixels, for its style), and a `maxHeight` if the placement limits it, and
- *  the `onLayout` that measures it. Without an anchor, the layer goes to the top left corner. */
+ *  the `onLayout` that measures it. Without an anchor, the layer goes to the top left corner. The
+ *  layer follows its anchor when a layout moves it, as when the page scrolls. */
 export function usePlacement(anchor: PopupAnchor | undefined, beside?: boolean) {
-    const { columns, rows } = useTuiSession();
+    const { session, columns, rows } = useTuiSession();
     const [size, setSize] = useState<{ width: number; height: number }>();
     const anchorRect = getAnchorRect(anchor);
+    const [, setAnchorKey] = useState('');
+    useLayoutEffect(() => session.watchLayout(() => {
+        const { left, top, right, bottom } = getAnchorRect(anchor);
+        setAnchorKey(`${left},${top},${right},${bottom}`);
+    }), [session, anchor]);
     const placement = size
         ? placePopup(anchorRect, size, { width: columns * cellWidth, height: rows * cellHeight }, { margin: 0, beside })
         : { left: anchorRect.left, top: anchorRect.bottom, maxHeight: undefined };

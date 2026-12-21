@@ -132,7 +132,7 @@ describe('T9 Select', () => {
             '               │ Elderberry  │',
             '               └─────────────┘',
         ].join('\n'));
-        expect(getFocused(t)?.props.role).toBe('listbox');
+        expect(getFocused(t)?.props.role).toBe('combobox'); // the field keeps the focus
         await t.press('ArrowDown', 'Enter');
         expect(fruit.get()).toBe('Cherry');
         expect(t.screen()).toBe(' Before\nFruit           Cherry      ▾\n After');
@@ -167,7 +167,7 @@ describe('T9 Select', () => {
             '               │ Cherry      │', '               │ Date        │', '               │ Elderberry  │',
             '               │ Kiwi        │',
         ]);
-        await t.press('Home', 'Enter');
+        await t.press('PageUp', 'Enter');
         expect(fruit.get()).toBeUndefined();
     });
 
@@ -193,25 +193,37 @@ describe('T9 Select', () => {
         expect(fruit.get()).toBe('Cherry');
     });
 
-    test('searchable: ArrowDown moves to the list, ArrowUp back, and typing in the list types in the box', async () => {
+    test('searchable: the field keeps the focus; its keys edit the search and move through the list', async () => {
         const fruit = holdValue('Banana');
         const t = await renderForTest(<SelectDemo value={fruit} searchable/>);
         await t.press('Enter');
-        expect(getFocused(t)?.props.role).toBeUndefined(); // the search box
-        await t.press('ArrowDown');
-        expect(getFocused(t)?.props.role).toBe('listbox');
-        await t.press('ArrowDown');
-        expect(getCursorRow(t)).toBe('Cherry');
         await t.type('da');
-        expect(t.lines()[3]).toBe('               │ da          │');
-        expect(getFocused(t)?.props.role).toBeUndefined();
-        await t.press('ArrowDown', 'ArrowUp');
-        expect(getFocused(t)?.props.role).toBeUndefined();
+        expect([t.lines()[3], getFocused(t)?.props.role]).toEqual(['               │ da          │', 'combobox']);
+        await t.press('Backspace');
+        expect(t.lines()[3]).toBe('               │ d           │');
         await t.type('x');
         expect(t.screen()).toContain('No matches');
-        await t.press('Escape');
-        expect(t.screen()).toBe(' Before\nFruit           Banana      ▾\n After');
-        expect(fruit.get()).toBe('Banana');
+        await t.press('Backspace', 'Backspace', 'ArrowDown', 'ArrowDown', 'Enter');
+        expect(fruit.get()).toBe('Date');
+    });
+
+    test('at the ends of an open list, arrow keys do not scroll the page; the list follows the field', async () => {
+        const t = await renderForTest(
+            <c.Scroller style={{ height: 200 }}>
+                <c.FlexCol style={{ width: 300 }}>
+                    <e.Select label="Fruit" options={fruits} value={holdValue('Banana')} autoFocus/>
+                    {range(1, 20).map(i => <m.Span key={i}>Line {i}</m.Span>)}
+                </c.FlexCol>
+            </c.Scroller>, { columns: 40, rows: 10 });
+        await t.press('Enter', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp');
+        expect(t.lines().slice(0, 2).map(line => line.slice(0, 30)))
+            .toEqual(['Fruit           Banana      ▾ ', 'Line 1         ┌─────────────┐']);
+        // The page scrolls three rows, and so does the list
+        await wheel(t, 2, 8, 'down');
+        expect(t.lines().slice(0, 5).map(line => line.slice(0, 30))).toEqual([
+            'Line 3         │ Banana      │', 'Line 4         │ Cherry      │', 'Line 5         │ Date        │',
+            'Line 6         │ Elderberry  │', 'Line 7         └─────────────┘',
+        ]);
     });
 
     test('a read-only Select does not open', async () => {

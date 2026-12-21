@@ -21,11 +21,11 @@ afterEach(() => {
 afterAll(() => setLanguage(defaultLanguage));
 
 describe('T98 plain date and time boxes in the terminal', () => {
-    test('a DateBox opens a calendar of its month, where arrow keys and Enter choose a day', async () => {
+    test('ArrowDown in a DateBox opens a calendar of its month, where arrow keys and Enter choose a day', async () => {
         const date = holdValue(new Date(Date.UTC(2026, 11, 21)));
         const t = await renderInColumn(<e.DateBox label="Date" value={date}/>);
         expect(t.screen()).toBe('Date        12/21/2026                ▦');
-        await t.press('Tab', 'Tab', 'Enter');
+        await t.press('Tab', 'ArrowDown');
         expect(t.screen()).toBe([
             'Date        12/21/2026                ▦',
             '      ┌──────────────────────────────────┐',
@@ -34,27 +34,31 @@ describe('T98 plain date and time boxes in the terminal', () => {
             '      │           1    2    3    4    5  │',
             '      │ 6    7    8    9    10   11   12 │',
             '      │ 13   14   15   16   17   18   19 │',
-            '      │ 20  ⡇21⢸  22   23   24   25   26 │',
+            '      │ 20   21   22   23   24   25   26 │',
             '      │ 27   28   29   30   31           │',
             '      └──────────────────────────────────┘',
         ].join('\n'));
         await t.press('ArrowRight', 'ArrowDown', 'Enter');
         expect([date.get(), t.screen()]).toEqual([new Date(Date.UTC(2026, 11, 29)),
-                                                 'Date        12/29/2026               ⡇▦⢸']);
+                                                 'Date        12/29/2026                ▦']);
     });
 
-    test('a TimeBox lists times from the nearest one; a DateTimeBox has both pickers', async () => {
+    test('a TimeBox lists times from the nearest one; Enter on a DateTimeBox\'s day opens its times', async () => {
         const t = await renderInColumn(<>
             <e.TimeBox label="Time" value={holdValue(870 * msPerMinute)}/>
             <e.DateTimeBox label="When" value={holdValue(new Date(2026, 11, 21, 14, 30))}/>
         </>);
         expect(t.lines().slice(0, 2)).toEqual(['Time        2:30 PM                   ◷',
                                                'When        12/21/2026 2:30 PM     ▦  ◷']);
-        await t.press('Tab', 'Tab', 'Enter');
+        await t.press('Tab', 'ArrowDown');
         expect(t.lines().slice(1, 4)).toEqual(['When        12/21/2026 2:30 PM┌──────────┐',
                                                '                              │ 10:00 AM │',
                                                '                              │ 10:30 AM │']);
         expect(t.lines()[11]).toBe('                              │ 2:30 PM  │');
+        await t.press('Tab', 'ArrowDown', 'Enter');
+        expect(t.screen()).toContain('│ 2:30 PM  │');
+        await t.press('ArrowDown', 'Enter');
+        expect(t.lines()[1]).toBe('When        12/21/2026 3:00 PM     ▦  ◷');
     });
 });
 

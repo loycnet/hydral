@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { Holder } from '../holders.js';
 import type { Message } from '../validation.js';
@@ -8,8 +8,12 @@ import type {
 import {
     areOptionsEqual, getOptionKey, getOptionLabel, setEditorValue, stringifyValue, useEditorAction, type TextEditing,
 } from './editing.js';
+import {
+    getPopupListTarget, useFieldPopup, usePopupContent, type FieldPopup, type KeyPress,
+} from './fieldPopups.js';
 import { useHeldState, useHeldStateIfNotGivenBy } from './hooks.js';
 import { findMatches } from './search.js';
+import type { WidgetEvent } from './events.js';
 import { getNodeText } from './text.js';
 
 // Head-neutral behavior of lists and of editors that choose any number of options.
@@ -107,6 +111,14 @@ export interface SelectSearch<T> {
     /** Chooses a row with `p.choose`. The list must choose rows with this function, which tells
      *  it not to preview the stored value when it closes. */
     choose(row: SelectRow<T>): void;
+    /** Handles a key that the Select passes to its open list (see `usePopupContent`): ArrowDown,
+     *  ArrowUp, PageDown and PageUp move the cursor, and Enter chooses its row. In a searchable
+     *  Select, typed characters and Backspace edit the search text; otherwise Space chooses. */
+    onKey(key: string): boolean;
+    /** For the `onKeyDown` of the search box, which a click can focus: Escape (instead of reverting
+     *  the text) and Tab close the list with `close()`, and `onKey` gets other keys, apart from
+     *  typed characters and Backspace, which edit the box's text. */
+    onSearchBoxKey(e: KeyPress & Pick<WidgetEvent, 'preventDefault'>, close: () => void): void;
 }
 
 /** Keeps the search text and the keyboard cursor of the open list of a Select, starting with
@@ -135,7 +147,7 @@ export function useSelectSearch<T>(p: SelectProps<T> & { choose(row: SelectRow<T
         };
     }, []);
     const cursor: Holder<number> = { get: cursorState.get, set: index => moveCursor(index, rows) };
-    return {
+    const search: SelectSearch<T> = {
         query: {
             get: typed.get,
             set(text: string) {
@@ -151,11 +163,40 @@ export function useSelectSearch<T>(p: SelectProps<T> & { choose(row: SelectRow<T
             get: () => rows[cursorIndex],
             set: row => cursor.set(row ? rows.indexOf(row) : -1),
         },
-        choose(row: SelectRow<T>) {
-            previewed.current = undefined;
-            p.choose(row);
+        choose,
+        onKey(key: string) {
+            const target = getPopupListTarget(key, cursorIndex, rows.length);
+            const query = typed.get(), isSearch = isSearchable(p);
+            let isUsed = true;
+            if (target !== undefined)
+                moveCursor(target, rows);
+            else if ((key === 'Enter' || key === ' ' && !isSearch) && rows[cursorIndex])
+                choose(rows[cursorIndex]);
+            else if (isSearch && (key.length === 1 || key === 'Backspace' && query))
+                search.query.set(key === 'Backspace' ? query.slice(0, -1) : query + key);
+            else
+                isUsed = false;
+            return isUsed;
+        },
+        onSearchBoxKey(e, close) {
+            const isPlain = !e.ctrlKey && !e.altKey && !e.metaKey;
+            const isClosing = e.key === 'Escape' && isPlain
+                || e.key === 'ArrowUp' && e.altKey && !e.ctrlKey && !e.metaKey;
+            if (isClosing || e.key === 'Tab') {
+                if (isClosing)
+                    e.preventDefault();
+                close();
+            } else if (isPlain && e.key.length > 1 && e.key !== 'Backspace' && search.onKey(e.key)) {
+                e.preventDefault();
+            }
         },
     };
+    return search;
+
+    function choose(row: SelectRow<T>) {
+        previewed.current = undefined;
+        p.choose(row);
+    }
 
     /** Moves the cursor to row `index` of `shownRows`, previewing its value if it differs from the
      *  value previewed last (or if none was, from the stored value). */
@@ -182,7 +223,7 @@ export function useSelectSearch<T>(p: SelectProps<T> & { choose(row: SelectRow<T
  *  `cursor` (or from none, if it is -1): ArrowDown and ArrowUp move one row, PageDown and PageUp
  *  `pageSize` rows, and Home and End to the first and last rows. Returns undefined for other keys,
  *  and for keys that would move the cursor past either end, so that a widget around the list can
- *  use them (as a searchable Select moves the focus from the first row to its search box). */
+ *  use them. */
 export function getListKeyTarget(key: string, cursor: number, count: number, pageSize: number): number | undefined {
     const step = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : key === 'PageDown' ? pageSize
         : key === 'PageUp' ? -pageSize : 0;
@@ -196,6 +237,55 @@ export function getListKeyTarget(key: string, cursor: number, count: number, pag
             target = Math.max(0, Math.min(count - 1, cursor + step));
     }
     return target === cursor ? undefined : target;
+}
+
+/** Gets the id of option number `index` in a ListBox or PresetColors with `id` `listId`, for a
+ *  widget that names the option in its `aria-activedescendant`. */
+export function getListOptionId(listId: string, index: number): string {
+    return `${listId}-option-${index}`;
+}
+
+/** What `useSelectPopup` gives a Select whose list drops down. */
+export interface SelectPopup {
+    /** The list's popup (see `useFieldPopup`); its content calls `usePopupContent` with the
+     *  `onKey` of `useSelectSearch`. */
+    popup: FieldPopup;
+    /** The search text that the list starts with: the key typed on the field that opened it. */
+    initialQuery: string;
+    /** Opens the list (if the Select is editable), or closes it, as a click on the field does. */
+    toggle(): void;
+    /** For the field's `onKeyDown`: `popup.onKeyDown`, and while the list is closed, Enter, Space
+     *  and ArrowUp open it too, and in a searchable Select, typing opens it with what was typed. */
+    onKeyDown: FieldPopup['onKeyDown'];
+}
+
+/** Keeps the drop-down list of a Select, which opens with `dropDown.show()` and shows while
+ *  `dropDown.open` holds true. The field keeps the focus (see `useFieldPopup`). */
+export function useSelectPopup<T>(p: SelectProps<T>, dropDown: { open: Holder<boolean>; show(): void },
+                                  isEditable: boolean): SelectPopup {
+    const [initialQuery, setInitialQuery] = useState('');
+    const popup = useFieldPopup({ open: dropDown.open, show: () => open('') }, isEditable, 'listbox');
+    return {
+        popup,
+        initialQuery,
+        toggle: () => dropDown.open.get() ? dropDown.open.set(false) : open(''),
+        onKeyDown(e) {
+            popup.onKeyDown(e);
+            const isTyping = e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey;
+            const isOpening = ['Enter', ' ', 'ArrowUp'].includes(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey;
+            if (!e.defaultPrevented && !dropDown.open.get() && (isOpening || isTyping && isSearchable(p))) {
+                e.preventDefault();
+                open(isTyping ? e.key : '');
+            }
+        },
+    };
+
+    function open(query: string) {
+        if (isEditable) {
+            setInitialQuery(query);
+            dropDown.show();
+        }
+    }
 }
 
 /** Modifier keys held during a click or a key press. `ctrl` means ⌘ on a Mac. */
@@ -315,6 +405,12 @@ export interface ComboBoxList<T> {
     highlight: Holder<T>;
     /** Whether the list is shown: the drop-down is open, and some option matches. */
     isOpen: boolean;
+    /** The list's popup (see `useFieldPopup`): while the list is closed, ArrowDown lists every
+     *  option; while it is open, ArrowDown, ArrowUp, PageDown and PageUp move the cursor (up from
+     *  the first suggestion, back to the typed text), Enter stores the suggestion of the cursor,
+     *  and Escape closes the list. Give the text box `popup.onKeyDown` before its own key
+     *  handling, so that Escape closes the list before it reverts the text. */
+    popup: FieldPopup;
     /** Lists the options that match `text`, which the user typed, opening the list if the
      *  ComboBox is editable. */
     onType(text: string): void;
@@ -322,12 +418,6 @@ export interface ComboBoxList<T> {
     showAll(): void;
     /** Stores an option, as the user picked it, and closes the list. */
     pick(option: T): void;
-    /** Handles a key, named as in `KeyboardEvent.key`, pressed in the text box. While the list is
-     *  closed, ArrowDown, ArrowUp, PageDown and PageUp (which moves `pageSize` rows) list every
-     *  option; while it is open, they move the cursor (up from the first suggestion, back to the
-     *  typed text), Enter stores the suggestion of the cursor, and Escape closes the list. Returns
-     *  true if the key was used, in which case the text box should not use it too. */
-    onKey(key: string, pageSize: number): boolean;
 }
 
 /** Keeps the list of suggestions of a ComboBox, which opens in `dropDown`; `editing` and
@@ -342,6 +432,17 @@ export function useComboBoxList<T>(p: ComboBoxProps<T>, editing: Pick<TextEditin
         : findMatches(typed, p.options, option => stringifyValue(p, option));
     const cursorIndex = Math.min(cursor.get(), suggestions.length - 1);
     const isOpen = dropDown.open.get() && suggestions.length > 0;
+    const popup = useFieldPopup({ open: { get: () => isOpen, set: dropDown.open.set }, show: () => list.showAll() },
+                                isEditable, 'listbox');
+    usePopupContent(popup, key => {
+        const target = getPopupListTarget(key, cursorIndex, suggestions.length);
+        if (target !== undefined)
+            // Moving up from the first suggestion returns to the typed text
+            cursor.set(target === cursorIndex && (key === 'ArrowUp' || key === 'PageUp') ? -1 : target);
+        else if (key === 'Enter' && cursorIndex >= 0)
+            list.pick(suggestions[cursorIndex]);
+        return target !== undefined || key === 'Enter' && cursorIndex >= 0;
+    });
     const list: ComboBoxList<T> = {
         suggestions,
         cursor,
@@ -351,6 +452,7 @@ export function useComboBoxList<T>(p: ComboBoxProps<T>, editing: Pick<TextEditin
             set: option => cursor.set(suggestions.findIndex(s => areOptionsEqual(p, s, option))),
         },
         isOpen,
+        popup,
         onType(text: string) {
             query.set(text);
             cursor.set(-1);
@@ -365,24 +467,6 @@ export function useComboBoxList<T>(p: ComboBoxProps<T>, editing: Pick<TextEditin
         pick(option: T) {
             editing.store(option);
             dropDown.open.set(false);
-        },
-        onKey(key: string, pageSize: number) {
-            const isMove = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(key);
-            let isUsed = true;
-            if (isMove && !isOpen && isEditable) {
-                list.showAll();
-            } else if (isMove && isOpen) {
-                // Moving up from the first suggestion returns to the typed text
-                const target = getListKeyTarget(key, cursorIndex, suggestions.length, pageSize);
-                cursor.set(target ?? (key === 'ArrowUp' || key === 'PageUp' ? -1 : cursorIndex));
-            } else if (key === 'Enter' && isOpen && cursorIndex >= 0) {
-                list.pick(suggestions[cursorIndex]);
-            } else if (key === 'Escape' && isOpen) {
-                dropDown.open.set(false);
-            } else {
-                isUsed = false;
-            }
-            return isUsed;
         },
     };
     return list;

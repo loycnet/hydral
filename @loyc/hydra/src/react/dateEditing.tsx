@@ -1,14 +1,18 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 
 import { getLanguage, t } from '../translation.js';
 import type { Message } from '../validation.js';
 import type { Codec, DateEditorProps, EditorProps, Measurable } from './contracts.js';
 import { useEditorAction } from './editing.js';
+import { mergeProps } from './events.js';
+import { useFieldPopup, type ControlAria, type FieldPopup } from './fieldPopups.js';
+import { useHeldState } from './hooks.js';
 import { c, e, m } from './registry.js';
 
-// What the plain editors of dates and times (`e.DateBox`, `e.TimeBox`, `e.DateTimeBox`) have in
-// common: an `e.TextBox` that edits the holder's value through a codec, followed by buttons that
-// open pickers in `c.Popup`s.
+// What the plain editors of dates and times (`e.DateBox`, `e.TimeBox`, `e.DateTimeBox`) and
+// colors (`e.ColorSelect`) have in common: an `e.TextBox` followed by buttons that open pickers in
+// `c.Popup`s, whose keys the text box handles (see `useFieldPopup`). Date and time editors edit
+// the holder's value through a codec.
 
 /** What a picker does with the value of a date or time editor, of type V. */
 export interface Picking<V> {
@@ -30,13 +34,15 @@ export interface Picking<V> {
 
 /** Renders a date or time editor: an `e.TextBox` that shows the holder's value, converted by
  *  `codec`, with `format`, and stores what `parse` reads from the text (or `p.blank`, for blank
- *  text), followed by `pickers` after `p.atEnd`. Both use the user's language (`getLanguage`). */
+ *  text), followed by `pickers` after `p.atEnd`, whose `popups` it handles keys for (see
+ *  `withPopups`). Both use the user's language (`getLanguage`). */
 export function renderDateEditor<T, V>(p: DateEditorProps<T>, codec: Codec<T, V>, picking: Picking<V>,
                                        parse: (text: string, locale: string) => V | Error | undefined,
-                                       format: (value: V, locale: string) => string, pickers: ReactNode): ReactNode {
+                                       format: (value: V, locale: string) => string, pickers: ReactNode,
+                                       popups: readonly FieldPopup[]): ReactNode {
     const locale = getLanguage();
     return (
-        <e.TextBox<T> {...p} atEnd={<>{p.atEnd}{pickers}</>}
+        <e.TextBox<T> {...withPopups(p, popups)} atEnd={<>{p.atEnd}{pickers}</>}
                       messages={picking.error ? [...p.messages ?? [], picking.error] : p.messages}
                       parse={(text, oldValue) => {
                           const value = parse(text, locale);
@@ -90,38 +96,60 @@ export function mapPicking<V, W>(picking: Picking<V>, getPart: (value: V) => W,
     };
 }
 
+/** Adds what a text box needs for the popups that its pickers open (see `useFieldPopup`) to its
+ *  props: its frame's handlers of the focus and of keys, which go to the open popup (or to the
+ *  first, which ArrowDown opens), and the ARIA attributes of its control. */
+export function withPopups<P extends object>(p: P, popups: readonly FieldPopup[]): P & { controlAria?: ControlAria } {
+    const getShown = () => popups.find(popup => popup.open.get()) ?? popups[0];
+    return mergeProps(p, {
+        ...popups.reduce((events, popup) => mergeProps(events, popup.frameEvents), {}),
+        onKeyDownCapture: (e: Parameters<FieldPopup['onKeyDown']>[0]) => getShown()?.onKeyDown(e),
+        controlAria: getShown()?.controlAria,
+    });
+}
+
+/** Keeps the popup of a picker (see `useFieldPopup`), whose previews end with `picking.cancel()`
+ *  when it closes. */
+export function usePickerPopup(picking: Pick<Picking<unknown>, 'editable' | 'cancel'>,
+                               hasPopup: 'listbox' | 'dialog'): FieldPopup {
+    const isOpen = useHeldState(false);
+    const open = {
+        get: isOpen.get,
+        set(value: boolean) {
+            if (!value)
+                picking.cancel();
+            isOpen.set(value);
+        },
+    };
+    return useFieldPopup({ open, show: () => isOpen.set(true) }, picking.editable, hasPopup);
+}
+
 /** Props of `PickerButton`. */
 export interface PickerButtonProps {
-    picking: Pick<Picking<unknown>, 'editable' | 'cancel'>;
+    /** The popup that the button opens (see `usePickerPopup`). */
+    popup: FieldPopup;
     /** The button's name for screen readers. */
     label: string;
     /** The text on the button. */
     face: string;
-    /** Renders the picker, given a function that closes it. */
-    children(close: () => void): ReactNode;
+    /** The picker. */
+    children: ReactNode;
 }
 
-/** A button (`m.Button` with the classes `reveal` and `picker`) that opens a picker in a `c.Popup`
- *  under it, for the date and time editors and a ColorSelect. When the popup closes by itself (with
- *  Escape or a press outside it), the picker's previews end with `picking.cancel()`. */
+/** A button (`m.Button` with the classes `reveal` and `picker`) that opens or closes a picker in a
+ *  `c.Popup` under it, for the date and time editors and a ColorSelect. It is not focusable: the
+ *  text box before it has the focus, and handles the popup's keys (see `withPopups`). */
 export function PickerButton(p: PickerButtonProps) {
-    const [isOpen, setOpen] = useState(false);
     const anchor = useRef<Measurable>(null);
-    const open = {
-        get: () => isOpen,
-        set(value: boolean) {
-            if (!value)
-                p.picking.cancel();
-            setOpen(value);
-        },
-    };
+    const { open } = p.popup, isOpen = open.get();
     return (
         <>
-            <m.Button class="reveal picker" ref={anchor} aria-label={p.label} aria-haspopup="dialog"
-                      aria-expanded={isOpen} disabled={!p.picking.editable} onClick={() => open.set(!isOpen)}>
+            <m.Button class="reveal picker" ref={anchor} focusable={false} aria-label={p.label}
+                      aria-haspopup={p.popup.controlAria['aria-haspopup']} aria-expanded={isOpen}
+                      disabled={!p.popup.editable} onClick={() => open.set(!isOpen)}>
                 {p.face}
             </m.Button>
-            <c.Popup open={open} anchor={anchor}>{p.children(() => setOpen(false))}</c.Popup>
+            <c.Popup open={open} anchor={anchor} {...p.popup.popupEvents}>{p.children}</c.Popup>
         </>
     );
 }

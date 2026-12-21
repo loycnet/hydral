@@ -99,16 +99,20 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
         expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Search' }).value).toBe('7');
     });
 
-    test('ArrowDown moves the focus to the list, and ArrowUp on its first row back to the search box', () => {
-        render(<e.Select label="Item" value={holdValue('Item 5')} options={items}/>);
+    test('neither the search box nor the list is a tab stop; a focused search box moves the cursor', () => {
+        const item = holdValue('Item 5');
+        render(<e.Select label="Item" value={item} options={items}/>);
         fireEvent.click(screen.getByRole('combobox', { name: 'Item' }));
         const search = screen.getByRole('textbox', { name: 'Search' });
-        expect(document.activeElement).toBe(search);
-        fireEvent.change(search, { target: { value: 'Item 99' } });
+        expect([search.tabIndex, screen.getByRole('listbox').tabIndex]).toEqual([-1, -1]);
+        act(() => search.focus());
+        fireEvent.change(search, { target: { value: 'Item 9' } });
+        expect(fireEvent.keyDown(search, { key: 'ArrowDown', ctrlKey: true })).toBe(true);
         fireEvent.keyDown(search, { key: 'ArrowDown' });
-        expect(document.activeElement).toBe(screen.getByRole('listbox'));
-        fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ArrowUp' });
-        expect(document.activeElement).toBe(search);
+        expect([document.activeElement, screen.getByRole('option', { selected: true }).textContent])
+            .toEqual([search, 'Item 90']);
+        fireEvent.keyDown(search, { key: 'Enter' });
+        expect(item.get()).toBe('Item 90');
     });
 
     test("a ComboBox's arrow button lists every option; the text box names the suggestion of the cursor", () => {
