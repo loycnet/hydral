@@ -11,6 +11,9 @@
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
+    // Keeps const enums in the published JavaScript, for consumers that compile each file alone
+    // (esbuild, Vite, Babel), which cannot inline a const enum imported from a package.
+    "preserveConstEnums": true,
     "noEmit": true
   }
 }
