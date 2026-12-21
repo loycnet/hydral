@@ -102,8 +102,8 @@ export interface PickerButtonProps {
 }
 
 /** A button (`m.Button` with the classes `reveal` and `picker`) that opens a picker in a `c.Popup`
- *  under it. When the popup closes by itself (with Escape or a press outside it), the picker's
- *  previews end with `picking.cancel()`. */
+ *  under it, for the date and time editors and a ColorSelect. When the popup closes by itself (with
+ *  Escape or a press outside it), the picker's previews end with `picking.cancel()`. */
 export function PickerButton(p: PickerButtonProps) {
     const [isOpen, setOpen] = useState(false);
     const anchor = useRef<Measurable>(null);

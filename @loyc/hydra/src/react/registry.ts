@@ -134,7 +134,8 @@ export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox',
                                              'Switch', 'RadioGroup', 'SegmentedControl', 'Select',
                                              'ListBox', 'ComboBox', 'ToggleButtons', 'CheckBoxGroup'],
                                        // Plain widgets
-                                       ['DateBox', 'TimeBox', 'DateTimeBox']);
+                                       ['DateBox', 'TimeBox', 'DateTimeBox', 'PresetColors', 'ColorWheel', 'ColorBar',
+                                        'ColorChoice', 'ColorSelect']);
 export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div', 'Grid', 'GridRow',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander', 'Html']);

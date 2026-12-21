@@ -192,6 +192,8 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             '& input:focus thumb': { color: c.accent },
             '& value': { minWidth: 40 },
         },
+        // A row of colored cells, one of which holds the thumb
+        'ColorBar input': { flex: '1 1 auto', flexDirection: 'row', minWidth: 200 },
 
         InfoTip: { color: c.accent },
         'InfoTip bubble': { backgroundColor: c.popup, color: text, border: `1px solid ${c.line}`, maxWidth: 400,

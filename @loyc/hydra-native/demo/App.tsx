@@ -2,11 +2,12 @@
 import '@loyc/hydra/react/dateBox';
 import '@loyc/hydra/react/timeBox';
 import '@loyc/hydra/react/dateTimeBox';
+import '@loyc/hydra/react/colorSelect';
 
-import { Unit } from '@loyc/hydra';
+import { colorBlindPresets, Unit } from '@loyc/hydra';
 import {
-    c, e, initUi, LabelPlacementContext, m, MessageBoxProvider, ReadOnlyContext, s, showYesNoQuestion,
-    useHeldState, useMessageBox, type LabelPlacement, type MenuItem, type TabInfo,
+    c, e, initUi, isSameColor, LabelPlacementContext, m, MessageBoxProvider, ReadOnlyContext, s, showYesNoQuestion,
+    useHeldState, useMessageBox, type Codec, type LabelPlacement, type MenuItem, type TabInfo,
 } from '@loyc/hydra/react';
 import { nativeHead } from '@loyc/hydra-native';
 import { useState } from 'react';
@@ -19,6 +20,8 @@ import { HtmlLikeSection } from './HtmlLike';
 initUi({ heads: nativeHead, globallyReplaceElementCreation: true });
 
 const liters = new Unit('L', 1000, { decimals: 1 });
+/** Keeps colors as numbers (0xTTRRGGBB), even after the holder held undefined */
+const numberColors: Codec<number | undefined, number> = { decode: color => color, encode: color => color };
 const countries = ['Argentina', 'Australia', 'Austria', 'Belgium', 'Brazil', 'Canada', 'Chile', 'China',
                    'Denmark', 'Egypt', 'Finland', 'France', 'Germany', 'Greece', 'India', 'Ireland', 'Italy', 'Japan',
                    'Kenya', 'Mexico', 'Norway', 'Peru', 'Spain', 'Sweden', 'United Kingdom', 'United States'];
@@ -30,6 +33,7 @@ export default function App() {
     const notes = useHeldState(''), accessCode = useHeldState('hunter2');
     const inspected = useHeldState('2026-11-30'), shiftStart = useHeldState(7.5 * 3_600_000);
     const lastFilled = useHeldState(new Date(2026, 11, 21, 14, 30));
+    const mapColor = useHeldState<number | undefined>(undefined), recentColors = useHeldState<number[]>([]);
     const shape = useHeldState('box'), size = useHeldState('M'), days = useHeldState<string[]>(['Mon']);
     const alarmLevels = useHeldState<string[]>(['High']);
     const placement = useHeldState<LabelPlacement>('left'), readOnly = useHeldState(false);
@@ -58,6 +62,15 @@ export default function App() {
                 <e.DateBox label="Inspected" value={inspected}/>
                 <e.TimeBox label="Shift starts" value={shiftStart}/>
                 <e.DateTimeBox label="Last filled" value={lastFilled}/>
+                {/* A number holder, with a codec, since a blank holder would otherwise get strings */}
+                <e.ColorSelect label="Map color" value={mapColor} noneLabel="Default color" noneColor={0x0080ff}
+                               codec={numberColors} presets={[colorBlindPresets, recentColors.get()]}
+                               preview={(color, isBeingSet) => {
+                                   if (isBeingSet && color !== undefined) {
+                                       recentColors.set([color, ...recentColors.get()
+                                           .filter(old => !isSameColor(old, color))].slice(0, 6));
+                                   }
+                               }}/>
                 <e.Switch label="Alarms" value={alarms}/>
                 <e.Select label="Fluid" value={fluid} options={['oil', 'water', 'brine']}/>
                 <e.Select label="Country" value={country} options={countries}/>

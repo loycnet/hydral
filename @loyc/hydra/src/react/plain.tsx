@@ -9,11 +9,21 @@ import { lazyWidget, setRegistryDefaults } from './registry.js';
 export type { PlainDateBox } from './dateBox.js';
 export type { PlainTimeBox } from './timeBox.js';
 export type { PlainDateTimeBox } from './dateTimeBox.js';
+export type { PlainPresetColors } from './presetColors.js';
+export type { PlainColorWheel } from './colorWheel.js';
+export type { PlainColorBar } from './colorBar.js';
+export type { PlainColorChoice } from './colorChoice.js';
+export type { PlainColorSelect } from './colorSelect.js';
 
 setRegistryDefaults({
     e: {
         DateBox: lazyWidget(() => import('./dateBox.js').then(module => module.PlainDateBox)),
         TimeBox: lazyWidget(() => import('./timeBox.js').then(module => module.PlainTimeBox)),
         DateTimeBox: lazyWidget(() => import('./dateTimeBox.js').then(module => module.PlainDateTimeBox)),
+        PresetColors: lazyWidget(() => import('./presetColors.js').then(module => module.PlainPresetColors)),
+        ColorWheel: lazyWidget(() => import('./colorWheel.js').then(module => module.PlainColorWheel)),
+        ColorBar: lazyWidget(() => import('./colorBar.js').then(module => module.PlainColorBar)),
+        ColorChoice: lazyWidget(() => import('./colorChoice.js').then(module => module.PlainColorChoice)),
+        ColorSelect: lazyWidget(() => import('./colorSelect.js').then(module => module.PlainColorSelect)),
     },
 });

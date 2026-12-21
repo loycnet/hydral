@@ -264,6 +264,8 @@ export const defaultSheet: StyleSheet = {
     // Separator. Like other boxes, they are flex columns that may shrink to nothing, and the ones
     // that fill space do so with `flex`.
     Draggable: { extends: [box], flexDirection: 'column', touchAction: 'none', userSelect: 'none' },
+    // The drawings of the plain ColorWheel and ColorBar, which touches drag rather than scroll
+    'ColorWheel Svg, ColorBar Svg': { touchAction: 'none' },
     // SplitPane's separator: a thin line in a wider strip that overlaps the panes' edges, so that
     // it is easy to grab but takes 1px of space. Its rules do not mention the SplitPane, which
     // may omit its container (`noContainer`).

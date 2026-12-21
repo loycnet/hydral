@@ -1,3 +1,4 @@
+export * from './colors.js';
 export * from './dates.js';
 export * from './holders.js';
 export * from './numbers.js';

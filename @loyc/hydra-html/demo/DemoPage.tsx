@@ -2,13 +2,14 @@
 import '@loyc/hydra/react/dateBox';
 import '@loyc/hydra/react/timeBox';
 import '@loyc/hydra/react/dateTimeBox';
+import '@loyc/hydra/react/colorSelect';
 
 import { makeAutoObservable, runInAction } from 'mobx';
 
-import { holdProps, Message, Unit, type ValidationIssues } from '@loyc/hydra';
+import { colorBlindPresets, holdProps, Message, Unit, type ValidationIssues } from '@loyc/hydra';
 import {
-    c, e, IssuesContext, LabelPlacementContext, m, reactive, ReadOnlyContext, TooltipModeContext, useHeldState,
-    useMessageBox, type LabelPlacement, type TooltipMode,
+    c, e, isSameColor, IssuesContext, LabelPlacementContext, m, reactive, ReadOnlyContext, TooltipModeContext,
+    useHeldState, useMessageBox, type LabelPlacement, type TooltipMode,
 } from '@loyc/hydra/react';
 import { LayoutDemo } from './LayoutDemo.js';
 import { ListsDemo } from './ListsDemo.js';
@@ -32,6 +33,7 @@ class Tank {
     inspected = new Date(Date.UTC(2026, 10, 30)); // a date, at midnight UTC
     shiftStart = 7.5 * 3_600_000; // a time of day, in milliseconds
     lastFilled = new Date(2026, 11, 21, 14, 30);
+    mapColor: string | undefined = undefined; // undefined: the map's default color
     shape: 'cylinder' | 'sphere' | 'box' = 'cylinder';
     fluid = 'water';
     units: Unit = liters;
@@ -47,7 +49,8 @@ export const DemoPage = reactive(function DemoPage(p: { initialPlacement: LabelP
     const readOnly = useHeldState(false);
     const showIssues = useHeldState(false);
     const t = holdProps(tank, ['name', 'accessCode', 'notes', 'volume', 'temperature', 'fillPercent', 'heated',
-                               'alarms', 'inspected', 'shiftStart', 'lastFilled', 'shape', 'fluid', 'units']);
+                               'alarms', 'inspected', 'shiftStart', 'lastFilled', 'mapColor', 'shape', 'fluid',
+                               'units']);
     const issues: ValidationIssues = new Map(showIssues.get() ? [
         ['name', [new Message('Tank names must be unique; "Tank 7" is taken', 'Error', 'Name taken')]],
         ['fillPercent', [new Message('Above 90% the tank may overflow when heated', 'Warning')]],
@@ -84,6 +87,7 @@ export const DemoPage = reactive(function DemoPage(p: { initialPlacement: LabelP
 const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdProps<Tank, keyof Tank>> }) {
     const units = t.units.get();
     const inlets = useHeldState(2);
+    const recentColors = useHeldState<string[]>([]);
     const showMsg = useMessageBox();
     return (
         <c.FlexCol gap={10} style={{ maxWidth: 560 }}>
@@ -106,6 +110,15 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
             <e.DateBox label="Inspected" value={t.inspected}/>
             <e.TimeBox label="Shift starts" value={t.shiftStart}/>
             <e.DateTimeBox label="Last filled" value={t.lastFilled}/>
+            {/* `preview` says when a color is chosen (not merely dragged over), for the recent colors */}
+            <e.ColorSelect label="Map color" value={t.mapColor} noneLabel="Default color" noneColor="#0080ff"
+                           allowTransparent presets={[colorBlindPresets, recentColors.get()]}
+                           preview={(color, isBeingSet) => {
+                               if (isBeingSet && color !== undefined) {
+                                   recentColors.set([color, ...recentColors.get()
+                                       .filter(old => !isSameColor(old, color))].slice(0, 6));
+                               }
+                           }}/>
             <e.TextArea label="Notes" value={t.notes} placeholder="Anything unusual about this tank"/>
             <c.FlexRow>
                 <m.Image src={tankPicture} alt="Tank" fit="contain" style={{ width: 60, height: 40 }}/>

@@ -11,7 +11,8 @@ const expectedExports = {
     '@loyc/hydra': [
         'hold', 'holdValue', 'holdProp', 'Unit', 'Message', 't', 'setTranslators', 'fillPlaceholders', 'choosePlural',
         'chooseLanguage', 'makeTranslator', 'mergeTranslationMaps', 'widgetTranslations',
-        'parseTypedDate', 'formatTime', 'combineDateAndTime',
+        'parseTypedDate', 'formatTime', 'combineDateAndTime', 'parseColorCode', 'convertHslaToColor',
+        'colorBlindPresets',
     ],
     '@loyc/hydra/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets'],
     '@loyc/hydra/react': [
@@ -19,12 +20,18 @@ const expectedExports = {
         'showYesNoCancelQuestion', 'showOkCancelQuestion', 'getMenuKeyAction', 'getTabKeyAction', 'getRovingIndex',
         'runMenuCommand', 'useDragging', 'useHeldStateIfNotHolder', 'useSplitPane', 'computeOverlapSplit',
         'ScrollerContext', 'useScrollBar', 'computeScrollThumb', 'layoutAdornments', 'getAnchorRect', 'placePopup',
+        'colorCodec', 'useColorBar',
     ],
     // Plain widgets, which register themselves in the registries when imported
     '@loyc/hydra/react/plain': [],
     '@loyc/hydra/react/dateBox': ['PlainDateBox', 'DatePicker', 'dateCodec'],
     '@loyc/hydra/react/timeBox': ['PlainTimeBox', 'TimePicker'],
     '@loyc/hydra/react/dateTimeBox': ['PlainDateTimeBox'],
+    '@loyc/hydra/react/presetColors': ['PlainPresetColors'],
+    '@loyc/hydra/react/colorWheel': ['PlainColorWheel'],
+    '@loyc/hydra/react/colorBar': ['PlainColorBar'],
+    '@loyc/hydra/react/colorChoice': ['PlainColorChoice', 'ColorTextBox'],
+    '@loyc/hydra/react/colorSelect': ['PlainColorSelect'],
     '@loyc/hydra/mobx': ['mobxReactivityAdapter'],
     '@loyc/hydra/jsx': ['convertJsxTagsToWidgets', 'createElement'],
     '@loyc/hydra/jsx/jsx-runtime': ['jsx', 'jsxs', 'Fragment'],
@@ -61,8 +68,9 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
         for (const name of names) {
             assert.notEqual(module[name], undefined, `${how} '${packageName}' should give ${name}`);
         }
-        const plainEntry = { plain: 'DateBox', dateBox: 'DateBox', timeBox: 'TimeBox', dateTimeBox: 'DateTimeBox' }[
-            packageName.split('/react/')[1]];
+        const plainModule = packageName.split('/react/')[1];
+        const plainEntry = plainModule === 'plain' ? 'DateBox'
+            : plainModule && plainModule[0].toUpperCase() + plainModule.slice(1);
         if (plainEntry) {
             const { e } = how === 'import' ? await import('@loyc/hydra/react') : require('@loyc/hydra/react');
             assert.doesNotThrow(() => e[plainEntry]({}), `${how} '${packageName}' should register e.${plainEntry}`);

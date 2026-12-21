@@ -21,7 +21,8 @@ const t = holdProps(tank, ['name', 'volume']);
 - **`@loyc/hydra`** (no React): `Holder` and the `hold*` functions, `Message` and
   `ValidationIssues`, `Unit`, number parsing (`parseTypedNumber`, `formatNumber`), dates and
   times as text (`parseTypedDate`, `formatTime`, `combineDateAndTime`...; see "Dates and times"),
-  and translation (`t`, `makeTranslator`, `widgetTranslations`; see translation.md).
+  colors as numbers and # codes (`parseColorCode`, `convertHslaToColor`...; see "Colors"), and
+  translation (`t`, `makeTranslator`, `widgetTranslations`; see translation.md).
 - **`@loyc/hydra/react`**: the widget contracts (props types), the registries, the contexts,
   hooks such as `useHeldState`, the reactivity adapter, and the head-neutral behavior of editors
   (`useTextEditing`, `useNumberEditing`, `useField`, `usePasswordReveal`, `getChoice`). React is an
@@ -70,7 +71,8 @@ each loaded when it first renders (`lazyWidget(load, fallback?)` wraps React's `
 `Suspense`), so that web bundlers put each one in a chunk of its own; in React Native, import each
 widget's module instead. The package's `sideEffects` field lists these modules, so that bundlers
 keep them. The modules are `dateBox`, `timeBox` and `dateTimeBox` (which reuses the other two's
-pickers, and so registers them too).
+pickers, and so registers them too), and `presetColors`, `colorWheel`, `colorBar`, `colorChoice`
+(which registers those three) and `colorSelect` (which registers `colorChoice`).
 
 ### HTML outside the widgets: `c.Html`
 
@@ -315,7 +317,8 @@ leaves its bounds, as in the DOM:
 ```
 
 For touch dragging on the web, set `style={{ touchAction: 'none' }}` on `m.Svg` if the browser
-should leave scrolling to the drawing.
+should leave scrolling to the drawing. `tabIndex={0}` puts the surface in the tab order, so that it
+gets key events, as a color wheel does.
 
 #### API decisions
 
@@ -339,6 +342,7 @@ same type are interchangeable (see `contracts.ts`):
 | `BoolEditorProps` | CheckBox, Switch |
 | `ChoiceEditorProps<T>` (`options`, `optionLabel`, `optionKey`, `equals`) | RadioGroup, SegmentedControl, Select |
 | `DateEditorProps<T>` (`blank`, `placeholder`, `keepBadText`, `showErrorEarly`) and `CodecProps` (`codec`); TimeBox and DateTimeBox also take `TimeEditorOwnProps` (`precision`, `step`) | DateBox, TimeBox, DateTimeBox |
+| `ColorEditorProps<T>` (`codec`, `noneValue`, `noneColor`; see "Colors") | ColorWheel, ColorBar, ColorChoice, ColorSelect |
 
 Every editor's props include `EditorProps<T>` (`value: HolderGet<T>`, `readOnly`, `disabled`,
 `autoFocus`, `preview`), `FieldProps` (`label`, `tooltip`, the adornments `atStart` and `atEnd`,
@@ -792,7 +796,9 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   eighths of a cell) while the content overflows. SplitPane's separator is a one-cell line that
   drags by whole cells; GroupBox puts its title in its top border; Expander's header is a
   focusable `▸`/`▾`; `m.Separator` is a `─` row in a column and a `│` column in a row. `m.Svg`
-  draws nothing yet. Escape cancels a drag only while the dragged widget has the focus.
+  draws nothing yet, so the head has its own `e.ColorBar`, a row of colored cells (part `input`)
+  whose thumb (part `thumb`) is `│`, or `◆` while it has the focus, and its own `e.ColorWheel`,
+  ColorBars of hue and saturation (see "Colors"). Escape cancels a drag only while the dragged widget has the focus.
 - **Passwords, progress bars, images and links:** a password box shows `•` for each character
   (`TextInput`'s `secureTextEntry`), which Ctrl+Left and Ctrl+Right treat as one word and Ctrl+C
   does not copy, and its reveal button's face is the text "Show" or "Hide", since `m.Svg` draws
@@ -879,6 +885,72 @@ elapsed since midnight, not the time of day: at 3:00 PM on the day when clocks s
 is 14 hours. Conversely, midnight plus a time of day is not always the instant when clocks show
 that time. Convert with the functions of `@loyc/hydra` that use local fields, not with arithmetic:
 `getTimeOfDay(instant)`, `getLocalDate(instant)` and `combineDateAndTime(date, timeOfDay)`.
+
+## Colors
+
+| Props | Widgets (all in `e`) | Module |
+|---|---|---|
+| `PresetColorsProps<T>`: `ChoiceEditorProps<T>` and `columns` | PresetColors | `@loyc/hydra/react/presetColors` |
+| `ColorWheelProps<T>`: `ColorEditorProps<T>` | ColorWheel | `@loyc/hydra/react/colorWheel` |
+| `ColorBarProps<T>`: `ColorEditorProps<T>` and `channel` (`ColorChannel`) | ColorBar | `@loyc/hydra/react/colorBar` |
+| `ColorChoiceProps<T>`: `ColorEditorProps<T>`, `NoneOptionProps<T>` and `ColorChoiceOwnProps` (`presets`, `allowTransparent`) | ColorChoice | `@loyc/hydra/react/colorChoice` |
+| `ColorSelectProps<T>`: the same | ColorSelect | `@loyc/hydra/react/colorSelect` |
+
+These are plain widgets (see "Registries"). T is `string`, `number`, null or undefined
+(`HeldColor`).
+
+- **Values:** a color is a CSS # code (#rgb, #rgba, #rrggbb or #rrggbbaa) or a number 0xTTRRGGBB
+  whose top byte is *transparency*, not alpha (0 is opaque), so that `0xFF0000` is opaque red; #
+  codes have alpha in their last byte, which `parseColorCode` and `formatColorCode` convert. The
+  editors write back the type that the holder held (`colorCodec`): "#rrggbb" (or "#rrggbbaa" if
+  transparent) for a string, a number for a number, and a string for a holder that held neither,
+  such as one at its `noneValue`. A `codec` (`Codec<T, number>`) changes that, e.g. to keep numbers
+  in a `Holder<number | undefined>`. Other strings, such as "red", work as presets without a codec
+  when the holder does not hold a number: choosing one stores it as it is, and the sample shows
+  it, but the wheel and bars cannot show where it is. Otherwise those presets are omitted.
+  `convertColorToHsla` and `convertHslaToColor` convert to and from HSL (`Hsla`).
+- **ColorWheel** is a disc of hue (red at the top, then clockwise) and saturation (from its center
+  out) at the color's lightness; **ColorBar** is a bar of one `channel`: `hue`, `saturation`,
+  `lightness` or `opacity`. Both are `m.Svg` drawings with the role `slider`. As with a Slider,
+  pressing and dragging previews colors and releasing stores the last (see "Previewing values"),
+  and Escape cancels; arrow keys change the hue by 5 degrees, or another channel by 5 percent (a
+  wheel's ArrowUp and ArrowDown change the saturation), one press at a time; a bar's Home and End
+  go to its ends. They keep the color in HSL while editing it, so that dragging the lightness to
+  black and back keeps the hue. `useColorEditing` and `useColorBar` hold this behavior, for heads
+  that draw these widgets themselves.
+- **PresetColors** is a grid of buttons (`columns`, 6 by default), one per option, whose faces have
+  the option's color. `optionLabel` names each button and gives its tooltip (by default its #
+  code). Arrow keys choose colors, as in other choice editors.
+- **ColorChoice** is a column of a CheckBox for the none option (see below), a ColorWheel, a
+  lightness bar, an opacity bar if `allowTransparent`, a PresetColors for each group of `presets`
+  (by default one group, `colorBlindPresets`, colors that people with color blindness can tell
+  apart), and a text box for the # code (`ColorTextBox`), which refuses transparent codes without
+  `allowTransparent`. All of them edit the same holder.
+- **ColorSelect** is a `ColorTextBox` after a sample of the color, with a button (▾) that opens a
+  ColorChoice in a popup.
+- **"Default color":** with `noneLabel` or `noneValue` (`NoneOptionProps<T>`, as in a Select), a
+  ColorChoice has a CheckBox labeled `noneLabel` ("Default color" by default), checked while the
+  value is `noneValue`. Checking it stores `noneValue`, and unchecking it stores the color shown:
+  `noneColor`, which every color editor shows while the value is `noneValue`. Blank text in the text
+  box also stores `noneValue`.
+- **Recent colors:** apps keep their own groups, such as recently used colors, and track the colors
+  chosen with `preview`, whose `isBeingSet` is true only for a color that is about to be stored, not
+  for one that a drag merely passes:
+
+  ```tsx
+  const recent = useHeldState<string[]>([]);
+  <e.ColorSelect label="Fill" value={fill} presets={[colorBlindPresets, recent.get()]}
+                 preview={(color, isBeingSet) => {
+                     if (isBeingSet)
+                         recent.set([color, ...recent.get().filter(old => !isSameColor(old, color))].slice(0, 6));
+                 }}/>
+  ```
+
+  With `preview`, the other parts of a ColorChoice show the stored color during a drag. The holder's
+  `set` can track colors instead, but then a drag stores every color it passes.
+- **The terminal head** cannot draw an `m.Svg`, so its ColorBar is a row of colored cells and its
+  ColorWheel is a ColorBar of hue above one of saturation; presets, the text box and the CheckBox
+  work as elsewhere.
 
 ## Popups, menus, dialogs and tabs
 

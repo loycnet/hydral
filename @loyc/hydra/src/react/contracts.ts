@@ -654,3 +654,76 @@ export type TimeBoxProps<T = number> = DateEditorProps<T> & TimeEditorOwnProps &
 /** Props of a DateTimeBox, which edits an instant, shown in local time: by default, a `Date`. */
 export type DateTimeBoxProps<T = Date> = DateEditorProps<T> & TimeEditorOwnProps & CodecProps<T, Date, Date>
     & DateTimeBoxExtras;
+
+// ---- Colors ----
+
+/** A color: a CSS color such as "#ff8000" or "red", or a number 0xTTRRGGBB whose top byte is
+ *  transparency (0 is opaque), so that 0xFF0000 is opaque red. Among strings, the color editors
+ *  understand only # codes (see `parseColorCode`); they show others, but cannot place them on the
+ *  wheel or the bars. */
+export type PresetColor = string | number;
+
+/** The types of value that color editors hold: a color, or a "none" value (see `noneValue`). */
+export type HeldColor = PresetColor | null | undefined;
+
+/** A part of a color that a ColorBar shows: hue (0 to 360 degrees), saturation, lightness or
+ *  opacity (0 to 1), as in CSS's `hsl()`. */
+export type ColorChannel = 'hue' | 'saturation' | 'lightness' | 'opacity';
+
+/** Props of the editors of colors besides `EditorProps`. */
+export interface ColorEditorOwnProps<T> {
+    /** Converts the holder's values to color numbers (0xTTRRGGBB) and back. By default (see
+     *  `colorCodec`), a holder holds a # code or a number, and gets back the type that it held: a
+     *  string ("#rrggbb", or "#rrggbbaa" if transparent) unless it held a number. */
+    codec?: Codec<T, number>;
+    /** The value that means "no color", such as "use the default color" (undefined by default). */
+    noneValue?: NoInfer<T>;
+    /** The color shown while the value is `noneValue`, such as the default color. */
+    noneColor?: PresetColor;
+}
+
+/** Props of a ColorChoice and a ColorSelect besides those of every color editor. */
+export interface ColorChoiceOwnProps {
+    /** Groups of preset colors, each shown as a grid of buttons (`e.PresetColors`); by default, one
+     *  group, `colorBlindPresets`. Apps can add groups such as recently used colors. */
+    presets?: readonly (readonly PresetColor[])[];
+    /** Shows an opacity bar, and accepts #rgba and #rrggbbaa in the text box, so that the user can
+     *  choose transparent colors. */
+    allowTransparent?: boolean;
+}
+
+/** Props of a ColorBar besides those of every color editor. */
+export interface ColorBarOwnProps {
+    channel: ColorChannel;
+}
+
+/** Props of a PresetColors besides those of a choice editor. */
+export interface PresetColorsOwnProps {
+    /** The buttons in each row (6 by default). */
+    columns?: number;
+}
+
+export interface PresetColorsExtras {}
+export interface ColorWheelExtras {}
+export interface ColorBarExtras {}
+export interface ColorChoiceExtras {}
+export interface ColorSelectExtras {}
+
+/** Props of every editor of colors. */
+export type ColorEditorProps<T extends HeldColor> = EditorProps<T> & ColorEditorOwnProps<T>;
+/** Props of a grid of buttons, one per preset color (the options), of which the user chooses one.
+ *  `optionLabel` gives each button's name and tooltip. */
+export type PresetColorsProps<T extends HeldColor = string> = ChoiceEditorProps<T> & PresetColorsOwnProps
+    & PresetColorsExtras;
+/** Props of a disc that edits a color's hue (around it) and saturation (from its center out). */
+export type ColorWheelProps<T extends HeldColor = string> = ColorEditorProps<T> & ColorWheelExtras;
+/** Props of a bar that edits one channel of a color. */
+export type ColorBarProps<T extends HeldColor = string> = ColorEditorProps<T> & ColorBarOwnProps & ColorBarExtras;
+/** Props of a panel that edits a color with a wheel, bars, preset colors and a text box, and whose
+ *  CheckBox labeled `noneLabel` stores `noneValue`. */
+export type ColorChoiceProps<T extends HeldColor = string> = ColorEditorProps<T> & NoneOptionProps<T>
+    & ColorChoiceOwnProps & ColorChoiceExtras;
+/** Props of a text box for a color code, after a sample of the color, with a button that opens a
+ *  ColorChoice. */
+export type ColorSelectProps<T extends HeldColor = string> = ColorEditorProps<T> & NoneOptionProps<T>
+    & ColorChoiceOwnProps & ColorSelectExtras;

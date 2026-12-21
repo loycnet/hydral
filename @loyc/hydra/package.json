@@ -27,6 +27,11 @@
     "./dist/*/react/dateBox.js",
     "./dist/*/react/timeBox.js",
     "./dist/*/react/dateTimeBox.js",
+    "./dist/*/react/presetColors.js",
+    "./dist/*/react/colorWheel.js",
+    "./dist/*/react/colorBar.js",
+    "./dist/*/react/colorChoice.js",
+    "./dist/*/react/colorSelect.js",
     "./dist/*/react/plain.js"
   ],
   "main": "./dist/cjs/index.js",
@@ -90,6 +95,56 @@
       "require": {
         "types": "./dist/cjs/react/dateTimeBox.d.ts",
         "default": "./dist/cjs/react/dateTimeBox.js"
+      }
+    },
+    "./react/presetColors": {
+      "import": {
+        "types": "./dist/esm/react/presetColors.d.ts",
+        "default": "./dist/esm/react/presetColors.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react/presetColors.d.ts",
+        "default": "./dist/cjs/react/presetColors.js"
+      }
+    },
+    "./react/colorWheel": {
+      "import": {
+        "types": "./dist/esm/react/colorWheel.d.ts",
+        "default": "./dist/esm/react/colorWheel.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react/colorWheel.d.ts",
+        "default": "./dist/cjs/react/colorWheel.js"
+      }
+    },
+    "./react/colorBar": {
+      "import": {
+        "types": "./dist/esm/react/colorBar.d.ts",
+        "default": "./dist/esm/react/colorBar.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react/colorBar.d.ts",
+        "default": "./dist/cjs/react/colorBar.js"
+      }
+    },
+    "./react/colorChoice": {
+      "import": {
+        "types": "./dist/esm/react/colorChoice.d.ts",
+        "default": "./dist/esm/react/colorChoice.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react/colorChoice.d.ts",
+        "default": "./dist/cjs/react/colorChoice.js"
+      }
+    },
+    "./react/colorSelect": {
+      "import": {
+        "types": "./dist/esm/react/colorSelect.d.ts",
+        "default": "./dist/esm/react/colorSelect.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react/colorSelect.d.ts",
+        "default": "./dist/cjs/react/colorSelect.js"
       }
     },
     "./react/plain": {
@@ -159,6 +214,21 @@
       ],
       "react/dateTimeBox": [
         "./dist/cjs/react/dateTimeBox.d.ts"
+      ],
+      "react/presetColors": [
+        "./dist/cjs/react/presetColors.d.ts"
+      ],
+      "react/colorWheel": [
+        "./dist/cjs/react/colorWheel.d.ts"
+      ],
+      "react/colorBar": [
+        "./dist/cjs/react/colorBar.d.ts"
+      ],
+      "react/colorChoice": [
+        "./dist/cjs/react/colorChoice.d.ts"
+      ],
+      "react/colorSelect": [
+        "./dist/cjs/react/colorSelect.d.ts"
       ],
       "react/plain": [
         "./dist/cjs/react/plain.d.ts"
