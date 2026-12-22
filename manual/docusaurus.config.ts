@@ -43,6 +43,8 @@ export default {
         expandObjects: true,
     }]],
     themeConfig: {
+        // The picture that links to the site show
+        image: 'social.png',
         colorMode: { respectPrefersColorScheme: true },
         navbar: {
             title: 'Hydra',

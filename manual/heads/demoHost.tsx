@@ -1,5 +1,7 @@
+import type { Holder } from '@loyc/hydra';
 import {
-    initUi, LabelPlacementContext, MessageBoxProvider, simpleReactivityAdapter, type Head, type LabelPlacement,
+    box, initUi, LabelPlacementContext, MessageBoxProvider, runInAction, simpleReactivityAdapter, type Head,
+    type LabelPlacement,
 } from '@loyc/hydra/react';
 import { Component, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -10,8 +12,18 @@ import { compileExample, type ModuleLoaders } from './compile.js';
 // its own copy of @loyc/hydra. The widget registries (`e`, `c`, `m`) are global within a copy, so
 // this is what lets one page show examples in several heads.
 
-/** Shows examples in an element. */
-export type MountDemo = (element: HTMLElement, onError: (message: string | undefined) => void) => Demo;
+/** Shows examples in an element. With `shared`, they can import `holders` from './shared'. */
+export type MountDemo = (element: HTMLElement, onError: (message: string | undefined) => void,
+                         shared?: SharedState) => Demo;
+
+/** State that examples in several heads share, by property. It holds plain data only (strings,
+ *  numbers...), since each head has its own copy of the classes in @loyc/hydra. */
+export interface SharedState {
+    get(): Readonly<Record<string, unknown>>;
+    set(name: string, value: unknown): void;
+    /** Calls `listener` after each change; returns a function that stops it. */
+    subscribe(listener: () => void): () => void;
+}
 
 export interface Demo {
     /** Compiles an example's module and shows its component `name`. If it does not compile, the
@@ -32,8 +44,12 @@ export interface DemoLook {
 export function setUpHead(head: Head, wrap: (example: ReactNode, isDark: boolean) => ReactNode,
                           modules: ModuleLoaders): MountDemo {
     initUi({ heads: head, reactivity: simpleReactivityAdapter });
-    return (element, onError) => {
-        const root = createRoot(element);
+    return (element, onError, shared) => {
+        // Each bundle's copy of React counts IDs from the start, so without a prefix a label could
+        // point to a control in another head. (crypto.randomUUID is missing in pages without HTTPS.)
+        const root = createRoot(element, { identifierPrefix: `demo-${Math.random().toString(36).slice(2)}-` });
+        const sharing = shared && makeSharedHolders(shared);
+        const allModules = sharing ? { ...modules, './shared': async () => sharing } : modules;
         let runs = 0, shown: { key: number; Example: ComponentType } | undefined;
         let latest: { code: string; key: number; example: Promise<ComponentType> } | undefined;
         return {
@@ -41,7 +57,7 @@ export function setUpHead(head: Head, wrap: (example: ReactNode, isDark: boolean
                 const run = ++runs;
                 // The same code with another look keeps its component, and so its state
                 if (latest?.code !== code)
-                    latest = { code, key: run, example: compileExample(code, name, modules) };
+                    latest = { code, key: run, example: compileExample(code, name, allModules) };
                 const { key, example } = latest;
                 try {
                     const Example = await example;
@@ -66,11 +82,26 @@ export function setUpHead(head: Head, wrap: (example: ReactNode, isDark: boolean
             },
             unmount() {
                 runs++;
+                sharing?.stop();
                 // React objects if a root unmounts while another root (the page's) renders
                 setTimeout(() => root.unmount());
             },
         };
     };
+}
+
+/** Makes a holder for each property of the shared state. This copy of @loyc/hydra tracks the
+ *  values through boxes of its own, which follow the state. */
+function makeSharedHolders(shared: SharedState) {
+    const boxes = Object.entries(shared.get()).map(([name, value]) => [name, box(value)] as const);
+    const holders: Record<string, Holder<unknown>> = Object.fromEntries(boxes.map(([name, box]) =>
+        [name, { $name: name, get: () => box.get(), set: value => shared.set(name, value) }]));
+    const stop = shared.subscribe(() => runInAction(() => {
+        const values = shared.get();
+        for (const [name, box] of boxes)
+            box.set(values[name]);
+    }));
+    return { holders, stop };
 }
 
 /** Reports an error in an example, and renders nothing in its place. */

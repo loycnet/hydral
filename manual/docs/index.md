@@ -1,6 +1,6 @@
 ---
 title: Introduction
-slug: /
+slug: /introduction
 ---
 
 # Hydra

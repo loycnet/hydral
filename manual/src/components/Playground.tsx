@@ -1,11 +1,9 @@
-import useBaseUrl from '@docusaurus/useBaseUrl';
-import { useColorMode } from '@docusaurus/theme-common';
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 
-import type { Demo as MountedDemo } from '../../heads/demoHost';
 import { findComponentName } from '../exampleCode';
-import { headLabels, headNames, loadHead, type HeadName } from '../heads';
+import { headLabels, headNames, type HeadName } from '../heads';
 import { CodeEditor } from './CodeEditor';
+import { HeadDemo } from './HeadDemo';
 import { useLabelPlacement } from './LabelPlacementPicker';
 import styles from './Playground.module.css';
 
@@ -33,7 +31,7 @@ export function Playground(p: PlaygroundProps): ReactNode {
     const isEditing = layout === 'tabs' && !isCodeBelow && isEditTab;
     const isSplit = layout === 'split' || isEditing;
     const [error, setError] = useState<string>();
-    const panelId = useId();
+    const panelId = useId(), labelPlacement = useLabelPlacement();
     const header = (
         <div className={styles.header}>
             <TabList>
@@ -60,8 +58,9 @@ export function Playground(p: PlaygroundProps): ReactNode {
                 <div className={styles.result}>
                     {layout === 'split' && header}
                     <div {...layout === 'split' && { id: panelId, role: 'tabpanel' }}>
-                        <Demo key={head} head={head} code={code} name={findComponentName(initialCode) ?? ''}
-                              height={height} onError={setError}/>
+                        <HeadDemo key={head} head={head} code={code} name={findComponentName(initialCode) ?? ''}
+                                  height={height} labelPlacement={labelPlacement} className={styles.demo}
+                                  onError={setError}/>
                     </div>
                 </div>
                 {(isCodeBelow || isSplit) &&
@@ -103,64 +102,4 @@ function Tab(p: { isSelected: boolean; panelId: string; onSelect(): void; childr
                 tabIndex={p.isSelected ? 0 : -1} onClick={p.onSelect}
                 className={`${styles.tab} ${p.isSelected ? styles.selected : ''}`}>{p.children}</button>
     );
-}
-
-interface DemoProps {
-    head: HeadName;
-    code: string;
-    name: string;
-    height?: number;
-    onError(message: string | undefined): void;
-}
-
-/** The result of the code in one head, whose bundle loads when the demo scrolls into view. */
-function Demo({ head, code, name, height, onError }: DemoProps): ReactNode {
-    const element = useRef<HTMLDivElement>(null);
-    const [mounted, setMounted] = useState<MountedDemo>();
-    const isDark = useColorMode().colorMode === 'dark', labelPlacement = useLabelPlacement();
-    const baseUrl = useBaseUrl('/');
-
-    useEffect(() => {
-        let demo: MountedDemo | undefined, isUnmounted = false;
-        const observer = new IntersectionObserver(async entries => {
-            if (entries.some(entry => entry.isIntersecting)) {
-                observer.disconnect();
-                try {
-                    const mountDemo = await loadHead(head, baseUrl);
-                    if (!isUnmounted)
-                        setMounted(demo = mountDemo(element.current!, report));
-                } catch (e) {
-                    report(`Could not load the ${headLabels[head]} head: ${e}`);
-                }
-            }
-        }, { rootMargin: '300px' });
-        observer.observe(element.current!);
-        return () => {
-            isUnmounted = true;
-            observer.disconnect();
-            demo?.unmount();
-            onError(undefined);
-        };
-
-        // The error of a head that the reader has left would hide that of the current one
-        function report(message: string | undefined) {
-            if (!isUnmounted)
-                onError(message);
-        }
-    }, [head, baseUrl, onError]);
-
-    const shownCode = useRef(code);
-    useEffect(() => {
-        if (mounted) {
-            // Wait for a pause in typing
-            const timer = setTimeout(() => {
-                shownCode.current = code;
-                void mounted.show(code, name, { isDark, labelPlacement });
-            }, code === shownCode.current ? 0 : 300);
-            return () => clearTimeout(timer);
-        }
-    }, [mounted, code, name, isDark, labelPlacement]);
-
-    return <div ref={element} className={styles.demo}
-                style={{ minHeight: height, '--demo-height': height && `${height}px` } as CSSProperties}/>;
 }

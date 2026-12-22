@@ -1,0 +1,204 @@
+/* The colors come from the page: --ground is the vase, and --figure what is painted on it */
+.drawing {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.figure {
+    fill: var(--figure);
+    stroke: var(--ground);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+}
+
+.incised,
+.incisedHead {
+    fill: none;
+    stroke: var(--ground);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+}
+
+.incisedHead {
+    stroke-width: 2.2;
+}
+
+.crest,
+.flame {
+    fill: var(--second);
+    stroke: var(--ground);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.eye,
+.tooth {
+    fill: var(--ground);
+}
+
+.pupil {
+    fill: var(--figure);
+}
+
+.closedEye {
+    display: none;
+    fill: none;
+    stroke: var(--ground);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+
+.tongue {
+    fill: none;
+    stroke: var(--second);
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+.flameCore {
+    fill: var(--flame);
+}
+
+/* Movement */
+
+.moving {
+    transition: d 0.7s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.place {
+    transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.neck {
+    transform-origin: 320px 460px;
+    animation: grow 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards, sway var(--sway) var(--delay) ease-in-out infinite alternate;
+}
+
+@keyframes grow {
+    from { scale: 0.35; opacity: 0; }
+}
+
+@keyframes sway {
+    from { transform: rotate(-1.4deg); }
+    to { transform: rotate(1.4deg); }
+}
+
+.gaze {
+    transition: rotate 0.35s ease-out;
+}
+
+.jaw {
+    transform-origin: 2px 4px;
+    transition: transform 0.4s ease-out;
+}
+
+.drawing[data-mood='Hungry'] .jaw,
+.drawing[data-fire='true'] .jaw {
+    transform: rotate(17deg);
+}
+
+.drawing[data-mood='Sleepy'] :is(.eye, .pupil, .tongue) {
+    display: none;
+}
+
+.drawing[data-mood='Sleepy'] .closedEye {
+    display: block;
+}
+
+.drawing[data-mood='Sleepy'] .gaze {
+    rotate: 14deg;
+}
+
+.flames {
+    opacity: 0;
+    transform: scale(0.2);
+    transform-origin: 48px 3px;
+    transition: transform 0.35s ease-out, opacity 0.2s;
+}
+
+.drawing[data-fire='true'] .flames {
+    opacity: 1;
+    transform: none;
+}
+
+.flame,
+.flameCore {
+    transform-origin: 50px 4px;
+    animation: flicker 0.42s ease-in-out infinite alternate;
+}
+
+.flameCore {
+    animation-duration: 0.31s;
+}
+
+@keyframes flicker {
+    from { transform: scale(0.94, 0.9) skewY(-2deg); }
+    to { transform: scale(1.06, 1.08) skewY(2deg); }
+}
+
+/* Christmas */
+
+.hat,
+.lights,
+.scarf,
+.scarfLines {
+    display: none;
+}
+
+:global([data-season='christmas']) :is(.hat, .lights, .scarf, .scarfLines) {
+    display: inline;
+}
+
+.hatCloth,
+.scarf {
+    fill: #c8202f;
+    stroke: var(--ground);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.hatFur {
+    fill: #fffdf7;
+    stroke: var(--ground);
+    stroke-width: 1.5;
+}
+
+.scarfLines {
+    fill: none;
+    stroke: #fffdf7;
+    stroke-width: 5;
+}
+
+.lights path {
+    fill: none;
+    stroke: #0b1f18;
+    stroke-width: 1.8;
+}
+
+.lights circle {
+    stroke: #0b1f18;
+    stroke-width: 1.2;
+    animation: twinkle 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+    0%, 35% { opacity: 0.45; }
+    65%, 100% { opacity: 1; filter: drop-shadow(0 0 5px currentColor) brightness(1.15); }
+}
+
+.perched {
+    display: block;
+    width: 96px;
+    height: 70px;
+    overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .drawing *,
+    .perched * {
+        animation: none !important;
+        transition: none !important;
+    }
+}

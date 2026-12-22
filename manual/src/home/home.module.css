@@ -1,0 +1,516 @@
+/* The homepage looks like a Greek vase: black figures on terracotta, and in dark mode the reverse, as
+   on later vases. In the Christmas variant it is a sweater. */
+:global(html.home-page) {
+    --page: #f6ecdd;
+    --ink: #1c1411;
+    --quiet: #5d4a40;
+    --ground: #d9824a;
+    --figure: #1a1210;
+    --second: #8c2b1c;
+    --flame: #ffd98a;
+    --band: #1a1210;
+    --band-ground: #d9824a;
+    --accent: #9a3b1b;
+    --on-accent: #fff6ea;
+    --line: #d9c4a8;
+    --docusaurus-highlighted-code-line-bg: color-mix(in srgb, var(--accent) 22%, transparent);
+    --display: 'Commissioner Variable', system-ui, sans-serif;
+    --ifm-background-color: var(--page);
+    --ifm-navbar-background-color: var(--page);
+    --ifm-navbar-shadow: none;
+    --ifm-color-primary: var(--accent);
+    --ifm-font-color-base: var(--ink);
+    --ifm-heading-color: var(--ink);
+}
+
+:global(html.home-page[data-theme='dark']) {
+    --page: #15100e;
+    --ink: #f4e4d0;
+    --quiet: #bfa792;
+    --ground: #100b09;
+    --figure: #d9824a;
+    --second: #f2d3a6;
+    --flame: #ffe9b8;
+    --band: #d9824a;
+    --band-ground: #100b09;
+    --accent: #e8935a;
+    --on-accent: #1a100b;
+    --line: #43332a;
+}
+
+:global(html.home-page[data-season='christmas']) {
+    --page: #f7f5ee;
+    --ink: #14231d;
+    --quiet: #4a5b53;
+    --ground: #1d5241;
+    --figure: #f3e7cc;
+    --second: #e9b44c;
+    --flame: #ffd34d;
+    --band: #fdf8ec;
+    --band-ground: #b3202c;
+    --accent: #b3202c;
+    --on-accent: #fffaf0;
+    --line: #d5d9cc;
+}
+
+:global(html.home-page[data-season='christmas'][data-theme='dark']) {
+    --page: #0b1613;
+    --ink: #f1ecdd;
+    --quiet: #a9b9b0;
+    --ground: #0f2c24;
+    --band-ground: #8f1822;
+    --accent: #ff8a80;
+    --on-accent: #2a0709;
+    --line: #29423a;
+}
+
+.home {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--display);
+    font-size: 1.05rem;
+    overflow-x: clip;
+}
+
+.home :is(h1, h2, h3) {
+    font-variation-settings: 'FLAR' 100;
+    text-wrap: balance;
+}
+
+.home :focus-visible {
+    outline-offset: 3px;
+}
+
+/* Introduction */
+
+.intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 1.5rem 4rem;
+    align-items: end;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 2.6rem 2rem 2.4rem;
+}
+
+.intro h1 {
+    margin: 0;
+    font-size: clamp(2.5rem, 5vw, 4.4rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 0.98;
+}
+
+.intro p {
+    margin: 0 0 1.2rem;
+    max-width: 34em;
+    color: var(--quiet);
+    font-size: 1.2rem;
+    line-height: 1.5;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.actions a {
+    padding: 0.7rem 1.3rem;
+    border: 2px solid var(--accent);
+    border-radius: 3px;
+    font-weight: 650;
+    line-height: 1.2;
+}
+
+.actions a:hover {
+    text-decoration: none;
+}
+
+.primary,
+.primary:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.primary:hover {
+    filter: brightness(1.08);
+}
+
+.secondary,
+.secondary:hover {
+    color: var(--accent);
+}
+
+.secondary:hover {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* Ornament */
+
+.band {
+    height: 44px;
+    background: var(--band-ground);
+}
+
+.band::before {
+    content: '';
+    display: block;
+    height: 100%;
+    background: var(--band);
+    mask: var(--key) repeat-x center;
+}
+
+:global([data-season='christmas']) .band {
+    height: 79px;
+}
+
+:global([data-season='christmas']) .band::before {
+    mask-image: var(--knit);
+}
+
+/* The stage */
+
+.picture {
+    position: relative;
+    background: var(--ground);
+}
+
+.windows {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas: 'html hydra mui' 'terminal stage native';
+    gap: 4.6rem 2.2rem;
+    align-items: start;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 4.4rem 2rem 4rem;
+}
+
+.hydra {
+    grid-area: hydra;
+    margin: -3rem -1.5rem 0;
+}
+
+.window[data-head='html'] { grid-area: html; align-self: center; }
+.window[data-head='mui'] { grid-area: mui; align-self: center; }
+.window[data-head='native'] { grid-area: native; }
+.window[data-head='terminal'] { grid-area: terminal; }
+.window[data-head='3d'] { grid-area: stage; }
+
+:global([data-season='christmas']) .windows {
+    padding-top: 6.4rem;
+}
+
+/* The name of a vase's figure is painted next to it */
+.inscription {
+    overflow: hidden;
+    margin: 0.4rem 0 0;
+    color: var(--figure);
+    font-size: 2rem;
+    font-variation-settings: 'FLAR' 100;
+    font-weight: 750;
+    letter-spacing: 0.22em;
+    line-height: 1.2;
+    text-align: center;
+    text-indent: 0.22em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.hint {
+    max-width: 27em;
+    margin: 0.5rem auto 0;
+    color: var(--figure);
+    line-height: 1.45;
+    text-align: center;
+}
+
+.window {
+    position: relative;
+    /* Keeps the perched head, which is behind the window, in front of the stage */
+    isolation: isolate;
+    min-width: 0;
+    border-radius: 7px;
+}
+
+.windowTitle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0.5rem 0.9rem;
+    border-radius: 7px 7px 0 0;
+    background: var(--figure);
+    color: var(--ground);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.windowTitle code {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 0.8rem;
+    font-weight: 400;
+}
+
+.screen {
+    --h-label-width: 6.5em;
+    padding: 1rem;
+    border: 2px solid var(--figure);
+    border-top: none;
+    border-radius: 0 0 7px 7px;
+    background: #ffffff;
+    color: #1c1411;
+    font-family: system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: normal;
+}
+
+:global([data-theme='dark']) .screen {
+    background: #1b1b1d;
+    color: #e3e3e3;
+}
+
+.window[data-head='terminal'] .screen {
+    padding: 0.4rem;
+    background: #111111;
+    color: #d4d4d4;
+}
+
+.window[data-head='native'] .screen {
+    background: #ffffff;
+}
+
+.window[data-head='3d'] .screen {
+    overflow: hidden;
+    padding: 0;
+}
+
+.perch {
+    position: absolute;
+    right: 1.2rem;
+    bottom: 100%;
+    z-index: -1;
+    height: 54px;
+}
+
+.window:is([data-head='html'], [data-head='terminal']) .perch {
+    right: auto;
+    left: 1.2rem;
+}
+
+/* Snow on the windows */
+:global([data-season='christmas']) .window::before {
+    content: '';
+    position: absolute;
+    inset: -9px -3px auto;
+    z-index: 1;
+    height: 17px;
+    background: radial-gradient(circle at 50% 38%, #ffffff 58%, transparent 61%) 0 0 / 23px 17px repeat-x,
+                linear-gradient(#ffffff, #ffffff) 0 3px / 100% 7px no-repeat;
+    border-radius: 9px;
+    pointer-events: none;
+}
+
+.garland {
+    display: none;
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 60px;
+}
+
+:global([data-season='christmas']) .garland {
+    display: block;
+}
+
+.snow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* The rest */
+
+.section {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 5rem 2rem 1rem;
+}
+
+.section h2 {
+    max-width: 18em;
+    margin: 0 0 0.8rem;
+    font-size: clamp(1.9rem, 3.6vw, 3rem);
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+}
+
+.lede {
+    max-width: 40em;
+    margin-bottom: 2rem;
+    color: var(--quiet);
+    font-size: 1.15rem;
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+}
+
+.headPicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+}
+
+.headPicker button {
+    padding: 0.5rem 1rem;
+    border: 2px solid var(--line);
+    border-radius: 3px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.headPicker button:hover {
+    border-color: var(--accent);
+}
+
+.headPicker button[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.note,
+.more {
+    color: var(--quiet);
+}
+
+.features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 4rem;
+    margin-top: 2rem;
+}
+
+.features article {
+    display: flex;
+    flex-direction: column;
+    padding-top: 1.4rem;
+    border-top: 3px solid var(--ink);
+}
+
+.features h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+.features p {
+    color: var(--quiet);
+}
+
+.features article > div {
+    margin-top: auto;
+}
+
+.more {
+    max-width: 46em;
+    margin: 2rem 0 0;
+    font-size: 1.1rem;
+}
+
+.seasonBar {
+    margin-top: 5rem;
+    text-align: center;
+}
+
+.seasonBar button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 1.3rem;
+    padding: 0.4rem 0.8rem;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.seasonBar button span {
+    width: 46px;
+    height: 26px;
+    border-radius: 13px;
+    background: radial-gradient(circle, var(--page) 9px, transparent 10px) -10px 0 / 100% 100% no-repeat var(--quiet);
+    transition: background-position 0.2s, background-color 0.2s;
+}
+
+.seasonBar button[aria-checked='true'] span {
+    background-color: var(--accent);
+    background-position: 10px 0;
+}
+
+@media (max-width: 1150px) {
+    .intro {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .windows {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas: 'hydra hydra' 'html mui' 'terminal native' 'stage stage';
+    }
+
+    .window[data-head] {
+        align-self: start;
+    }
+
+    .hydra {
+        width: min(100%, 620px);
+        margin: -2rem auto 0;
+    }
+}
+
+@media (max-width: 800px) {
+    .columns,
+    .features {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .intro {
+        padding: 1.8rem 1.2rem;
+    }
+
+    .section {
+        padding: 3.5rem 1.2rem 0;
+    }
+
+    .windows {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'hydra' 'html' 'mui' 'native' 'terminal' 'stage';
+        padding-inline: 1rem;
+    }
+}
+
+@media (max-width: 420px) {
+    .screen {
+        --h-label-width: 4.6em;
+        padding: 0.7rem;
+    }
+}
