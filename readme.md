@@ -150,9 +150,9 @@ Every head understands the same camelCase style language in `@loyc/hydra/css`, w
 selectors, `&` nesting, `extends`, CSS custom properties (`--h-*`), and cascade layers:
 
 ```tsx
-import { installTheme } from '@loyc/hydra-html'; // same API in @loyc/hydra-native and @loyc/hydra-tui
+import { m } from '@loyc/hydra/react';
 
-installTheme({
+m.installTheme({
   '*': { '--h-accent': '#0a66c2', '--h-label-width': '11em' },
   Button: { borderRadius: 6, '&:hover': { opacity: 0.9 } },
   TextBox: { '&:invalid frame': { borderColor: 'var(--h-error)' } },

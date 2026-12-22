@@ -524,8 +524,8 @@ accidental use of these props.
   `h-adornment`, `h-message`, `h-input`. A root's `data-state` lists its states, such as
   `read-only`, `disabled`, `invalid`, `warning`, `checked`, `primary` and `label-left`.
 - **Styles:** the head's look is a style sheet in the core's style language (`defaults.ts`),
-  compiled to CSS in the layer `hydra-head` the first time a widget renders. `installTheme(
-  sheet)` adds a later layer. In a theme, `TextBox` means `.h-TextBox`, `label` means `.h-label`,
+  compiled to CSS in the layer `hydra-head` the first time a widget renders. `m.installTheme(
+  sheet)`, which every head provides, adds a later layer. In a theme, `TextBox` means `.h-TextBox`, `label` means `.h-label`,
   and `:invalid` means `[data-state~="invalid"]` (see `compile.ts` for the full mapping).
 - **A widget's own `style`:** flat CSS properties become an inline style (unless overridden by a
   nested rule targeting the node itself, such as `&:hover`); nested rules and `extends` are
@@ -554,7 +554,7 @@ the repository root starts an emulator if needed and runs it there.
 
 - **Styles:** React Native has no CSS, so `StyleEngine` computes each node's style from the head's
   style sheet (`defaults.ts`, in the same style language as the HTML head's) and the app's themes
-  (`installTheme(sheet)`). `toViewStyle` and `toTextStyle` turn the result into React Native
+  (`m.installTheme(sheet)`). `toViewStyle` and `toTextStyle` turn the result into React Native
   styles, leaving out values that equal React Native's defaults. Text styles do not inherit
   outside `<Text>` in React Native, so the engine does the inheriting: every node knows its
   ancestors, through a context across widgets and through `StyledPart.part()` within a widget.
@@ -716,7 +716,7 @@ initUi({ heads: htmlMuiHead });
 
 - **Styles:** MUI's theme styles the MUI components. A widget's root has the class `h-Mui<Type>`
   (`h-MuiField h-MuiTextBox`), not `h-<Type>`, so that the HTML head's style sheet leaves it alone,
-  while themes (`installTheme` from `@loyc/hydra-html`) and nested rules in `style` can still style it
+  while themes (`m.installTheme`) and nested rules in `style` can still style it
   as `MuiTextBox`; `className`, `class`, `data-state` and flat `style` properties work as in the HTML
   head. Parts carry MUI's classes, and some also `h-<part>` (`h-frame`, `h-label`, `h-message`,
   `h-option`, `h-list`...). Controls are MUI's `small` size.

@@ -1,5 +1,6 @@
 import { createElement, lazy, Suspense, type ReactNode } from 'react';
 
+import type { StyleSheet } from '../css/types.js';
 import { isElementCreationReplaced, replaceElementCreation } from '../jsx/global.js';
 import { setLanguage, setTranslators, type Translator } from '../translation.js';
 import { installReactivityAdapter, type AnyComponent, type ReactivityAdapter } from './reactivity.js';
@@ -497,6 +498,15 @@ export interface Misc {
      *  );
      *  ``` */
     VScrollBar(props: FullScrollBarProps): ReactNode;
+    /** Adds a theme: a style sheet whose rules beat those of the head and of earlier themes,
+     *  regardless of specificity. Not a widget; call it after `initUi`. Returns a function that
+     *  removes the theme. Heads without CSS restyle a widget when it next renders. (Each head also
+     *  exports its own `installTheme`, for themes that suit one head.)
+     *  @example
+     *  ```ts
+     *  const removeTheme = m.installTheme({ Button: { borderRadius: 6 } });
+     *  ``` */
+    installTheme(sheet: StyleSheet): () => void;
 }
 
 /** The widgets of a head, for `initUi()`. */
@@ -539,7 +549,7 @@ export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div', 'Gr
 export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span', 'Heading', 'Svg', 'StepperButtons',
                                          'ProgressBar', 'Image', 'Link', 'Icon',
                                          'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
-                                         'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']);
+                                         'Draggable', 'Separator', 'HScrollBar', 'VScrollBar', 'installTheme']);
 
 /** SVG children of `m.Svg`. Use these entries in JSX, as a head can supply a tag or a component. */
 export const s: SvgElements = makeRegistry('s', [

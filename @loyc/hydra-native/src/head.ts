@@ -23,6 +23,7 @@ import { Draggable } from './Draggable.js';
 import { Slider } from './NumberBox.js';
 import { HScrollBar, Scroller, VScrollBar } from './Scroller.js';
 import { SplitPane } from './SplitPane.js';
+import { installTheme } from './styling.js';
 import { nativeSvg, Svg } from './Svg.js';
 
 /** The widgets of the React Native head, for `initUi({ heads: nativeHead })` from `@loyc/hydra/react`. */
@@ -39,7 +40,8 @@ export const nativeHead = {
     m: { Button, Field, InfoTip, Span, Heading, Svg, Icon, StepperButtons,
          ProgressBar, Image, Link, Separator,
          Menu, MenuButton, ContextMenu, TabStrip,
-         Draggable, HScrollBar, VScrollBar },
+         Draggable, HScrollBar, VScrollBar,
+         installTheme },
     rendersHtml: false,
     useClipboard: useNativeClipboard,
 } satisfies Head;

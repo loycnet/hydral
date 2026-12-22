@@ -56,7 +56,9 @@ export function readWidgets(): { widgets: WidgetInfo[]; api: ApiSymbol[] } {
 
     const found = Object.entries(registries).flatMap(([registry, interfaceName]) => {
         const type = checker.getDeclaredTypeOfSymbol(findExport(core + 'react/index.ts', interfaceName));
-        return checker.getPropertiesOfType(type).map(symbol => {
+        // Not `m.installTheme`, which is not a widget
+        const symbols = checker.getPropertiesOfType(type).filter(symbol => /^[A-Z]/.test(symbol.name));
+        return symbols.map(symbol => {
             const signatures = symbol.declarations!.filter(ts.isMethodSignature);
             return { registry: registry as WidgetInfo['registry'], symbol, signatures, props: readProps(signatures) };
         });

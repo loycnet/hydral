@@ -11,6 +11,7 @@ import { Image, Link, ProgressBar } from './Misc.js';
 import { NumberBox, Slider, StepperButtons } from './NumberBox.js';
 import { overlayWidgets } from './overlayWidgets.js';
 import { InfoTip, Popup } from './Popup.js';
+import { installTheme } from './styling.js';
 import { TextArea, TextBox } from './TextBox.js';
 
 /** The basic widgets: containers, text, icons, buttons, editors, progress bars, images and links,
@@ -26,7 +27,7 @@ const basicWidgets = {
 export const tuiHead = {
     e: { ...basicWidgets.e, ...overlayWidgets.e, ...layoutWidgets.e },
     c: { ...basicWidgets.c, ...overlayWidgets.c, ...layoutWidgets.c },
-    m: { ...basicWidgets.m, ...overlayWidgets.m, ...layoutWidgets.m },
+    m: { ...basicWidgets.m, ...overlayWidgets.m, ...layoutWidgets.m, installTheme },
     s: layoutWidgets.s,
     rendersHtml: false,
     useClipboard: useTerminalClipboard,

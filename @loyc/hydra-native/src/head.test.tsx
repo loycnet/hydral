@@ -278,7 +278,7 @@ describe('T22 the React Native head', () => {
     });
 
     test('A theme styles widgets through the style engine, inheriting text styles', () => {
-        const remove = installTheme({ FlexCol: { color: 'rgb(255, 0, 0)' }, Button: { padding: 3 } });
+        const remove = m.installTheme({ FlexCol: { color: 'rgb(255, 0, 0)' }, Button: { padding: 3 } });
         try {
             render(<c.FlexCol><m.Span>Red</m.Span><m.Button>Go</m.Button></c.FlexCol>);
             expect(getComputedStyle(screen.getByText('Red')).color).toBe('rgb(255, 0, 0)');

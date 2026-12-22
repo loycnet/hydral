@@ -188,7 +188,7 @@ describe('HTML head', () => {
 
     test('the default sheet and themes are compiled into layers', () => {
         render(<m.Button>Go</m.Button>);
-        const uninstall = installTheme({ Button: { color: 'green' } });
+        const uninstall = m.installTheme({ Button: { color: 'green' } });
         const css = document.getElementById('hydra-sheets')!.textContent!;
         const layer = css.match(/^@layer hydra-head, (hydra-theme-\d+);/)?.[1];
         expect(layer).toBeTruthy();

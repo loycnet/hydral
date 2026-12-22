@@ -1,7 +1,7 @@
 # @loyc/hydra-native: the React Native head of Hydra
 
 Renders Hydra's widgets with React Native components, styled by Hydra's `StyleEngine`
-(`installTheme()`). Requires React 19, React Native 0.82 or later (New Architecture), and
+(`m.installTheme()`). Requires React 19, React Native 0.82 or later (New Architecture), and
 `react-native-svg`.
 
 Head-neutral components must not render raw HTML elements such as `<span>` or `<div>`: use

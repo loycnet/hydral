@@ -14,13 +14,14 @@ Hydra styles widgets in every head with one TypeScript-checked style language de
 
 ## Installing a theme
 
-Call `installTheme(sheet)` from the active head (`@loyc/hydra-html`, `@loyc/hydra-native`, or
-`@loyc/hydra-tui`). It returns a cleanup function that removes the theme.
+After `initUi`, call `m.installTheme(sheet)`, which the active head provides. It returns a function
+that removes the theme. Browser heads restyle the page at once; the others restyle each widget when
+it next renders, so install themes before you render the app.
 
 ```tsx
-import { installTheme } from '@loyc/hydra-html'; // same API in @loyc/hydra-native and @loyc/hydra-tui
+import { m } from '@loyc/hydra/react';
 
-const removeTheme = installTheme({
+const removeTheme = m.installTheme({
   '*': {
     '--h-accent': '#0a66c2',
     '--h-label-width': '11em',
@@ -35,6 +36,9 @@ const removeTheme = installTheme({
 });
 ```
 
+Each head also exports `installTheme` itself (e.g. from `@loyc/hydra-tui`), for a theme that suits
+only that head.
+
 ## Style language highlights
 
 - **CamelCase properties:** properties use React's camelCase names (`backgroundColor`,
@@ -48,7 +52,7 @@ const removeTheme = installTheme({
   `var(--h-accent)`. For example, `--h-icon-faint` controls the opacity of two-tone icons in
   `m.Icon`.
 - **`extends`:** share rules or mixins between selectors without repeating declarations.
-- **Cascade layers:** each `installTheme()` call creates a new cascade layer that beats the head's
+- **Cascade layers:** each `m.installTheme()` call creates a new cascade layer that beats the head's
   `defaultSheet` and all earlier themes regardless of selector specificity. A widget's own `style`
   prop always beats all themes.
 

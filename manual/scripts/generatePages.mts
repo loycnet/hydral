@@ -11,7 +11,8 @@ const manual = new URL('..', import.meta.url), repository = new URL('../../', im
 const registries = {
     e: { folder: 'editors', title: 'Editors (e)', about: 'Widgets that edit a value in a [holder](/guides/holders).' },
     c: { folder: 'containers', title: 'Containers (c)', about: 'Widgets that contain and arrange other widgets.' },
-    m: { folder: 'misc', title: 'Misc (m)', about: 'Buttons, menus, text, pictures and other widgets.' },
+    m: { folder: 'misc', title: 'Misc (m)', about: 'Buttons, menus, text, pictures and other widgets. '
+         + '`m` also has a function, `m.installTheme`, which [adds a theme](/guides/styling#installing-a-theme).' },
 };
 const defaultTopic = 'For writing widgets and heads';
 /** The topics of functions and classes, with the source files that declare those of each. */

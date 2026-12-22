@@ -799,5 +799,7 @@ The manual is generated from the doc comments, so that no documentation is writt
   get those props". The groups shared by the fewest widgets come first; those shared by most widgets,
   and those of heads, start collapsed.
 - **Errors** in the code show at the bottom of the example, so that it does not jump while one types.
-- **To do: themes.** Each head exports its own `installTheme`, so an example with a theme would work in
-  one head only. "how about if `installTheme` were a pluggable function on `m`?" Yes.
+- **Themes.** Each head exported its own `installTheme`, so code that installs a theme worked in one
+  head only. "how about if `installTheme` were a pluggable function on `m`?" So `m.installTheme` is the
+  one entry of the registries that is not a widget; the heads' exports remain, for themes that suit
+  one head.

@@ -27,6 +27,16 @@ function Form(p: { placement: LabelPlacement }) {
 }
 
 describe('T65 basic widgets', () => {
+    test('m.installTheme styles widgets until the function that it returns is called', async () => {
+        const remove = m.installTheme({ FlexCol: { paddingLeft: 30 } });
+        try {
+            expect((await renderForTest(<c.FlexCol>Tank</c.FlexCol>)).screen()).toBe('   Tank');
+        } finally {
+            remove();
+        }
+        expect((await renderForTest(<c.FlexCol>Tank</c.FlexCol>)).screen()).toBe('Tank');
+    });
+
     test('Regression_2026_12_21: clicking the slider endpoints selects min and max', async () => {
         const value = holdValue(50);
         const t = await renderForTest(<e.Slider value={value} labelPlacement="none" style={{ width: 200 }}/>);

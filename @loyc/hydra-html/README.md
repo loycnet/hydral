@@ -1,7 +1,7 @@
 # @loyc/hydra-html: the HTML head of Hydra
 
 Renders Hydra's widgets as lightweight HTML elements, compiling Hydra's style language and themes
-(`installTheme()`) into native CSS `@layer` rules. Also exports `htmlStructureHead` for building
+(`m.installTheme()`) into native CSS `@layer` rules. Also exports `htmlStructureHead` for building
 custom web heads that replace only the interactive controls. Requires React 18 or later.
 
 ## Install
@@ -13,11 +13,11 @@ npm install @loyc/hydra @loyc/hydra-html
 ## Minimal example
 
 ```tsx
-import { c, e, initUi, useHeldState } from '@loyc/hydra/react';
-import { htmlHead, installTheme } from '@loyc/hydra-html';
+import { c, e, initUi, m, useHeldState } from '@loyc/hydra/react';
+import { htmlHead } from '@loyc/hydra-html';
 
 initUi({ heads: htmlHead });
-installTheme({ '*': { '--h-accent': '#0a66c2' } });
+m.installTheme({ '*': { '--h-accent': '#0a66c2' } });
 
 function TankForm() {
   const name = useHeldState('Tank 7');

@@ -20,6 +20,7 @@ import { NumberBox, Slider, StepperButtons } from './NumberBox.js';
 import { Popup } from './Popup.js';
 import { HScrollBar, Scroller, VScrollBar } from './Scroller.js';
 import { SplitPane } from './SplitPane.js';
+import { installTheme } from './styling.js';
 import { htmlSvg, Svg } from './Svg.js';
 import { TabPanels, Tabs, TabStrip } from './Tabs.js';
 import { TextArea, TextBox } from './TextBox.js';
@@ -27,12 +28,13 @@ import { TextArea, TextBox } from './TextBox.js';
 /** The widgets of the HTML head that a head for a design system (such as `htmlMuiHead`) can
  *  borrow without bundling the HTML head's controls: layout (including grids), scrolling,
  *  dragging, SVG, icons and images, widgets made of other widgets (`Stepper`, `Tabs`,
- *  `MenuButton`, `ContextMenu`), and the browser's clipboard. */
+ *  `MenuButton`, `ContextMenu`), themes, and the browser's clipboard. */
 export const htmlStructureHead = {
     s: htmlSvg,
     e: { Stepper },
     c: { FlexRow, FlexCol, Div, Grid, GridRow, Tabs, TabPanels, SplitPane, Scroller, Html },
-    m: { Span, Heading, Svg, Icon, Image, MenuButton, ContextMenu, Draggable, HScrollBar, VScrollBar },
+    m: { Span, Heading, Svg, Icon, Image, MenuButton, ContextMenu, Draggable, HScrollBar, VScrollBar,
+         installTheme },
     rendersHtml: true,
     useClipboard: useBrowserClipboard,
 } satisfies Head;

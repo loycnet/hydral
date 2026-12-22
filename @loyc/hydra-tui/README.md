@@ -2,7 +2,7 @@
 
 Renders Hydra's widgets in a text terminal from Node.js 22.12 or later, including over SSH, with
 mouse support, hover emulation, and joined box-drawing borders, styled by Hydra's `StyleEngine`
-(`installTheme()`). Requires React 19.3 or later.
+(`m.installTheme()`). Requires React 19.3 or later.
 
 ## Install
 
