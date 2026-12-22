@@ -16,9 +16,19 @@ export const HydraForm = reactive(function HydraForm() {
     );
 });
 
-function cutOffHead() {
-    // Two grow back
-    hydra.heads.set(Math.min(9, hydra.heads.get() + 1));
+async function cutOffHead() {
+    if (hydra.heads.get() > 0) {
+        addHeads(-1);
+        // Two grow back
+        for (let i = 0; i < 2; i++) {
+            await new Promise(resolve => setTimeout(resolve, 750));
+            addHeads(1);
+        }
+    }
+}
+
+function addHeads(count: number) {
+    hydra.heads.set(Math.max(0, Math.min(9, hydra.heads.get() + count)));
 }
 `;
 
@@ -29,7 +39,7 @@ export const sharedCode = `import { simpleReactivityAdapter } from '@loyc/hydra/
 const { box } = simpleReactivityAdapter;
 export const holders = {
     name: box('Hydra'),
-    heads: box(5),
+    heads: box(3),
     mood: box('Alert'),
     fire: box(false),
 };

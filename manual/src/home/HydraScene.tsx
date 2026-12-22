@@ -14,11 +14,15 @@ export interface HydraSceneProps {
     contents: readonly [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>];
 }
 
+/** How often to start the scene again after the browser took its graphics away. */
+const maxLosses = 3;
+
 /** The hydra behind the homepage's first two pages, which stays in the window while they scroll: a
  *  3D scene, or a flat drawing if the browser cannot render that. */
 export function HydraScene({ section, contents }: HydraSceneProps): ReactNode {
     const container = useRef<HTMLDivElement>(null);
     const [scene, setScene] = useState<Scene>(), [isFlat, setIsFlat] = useState(false);
+    const [losses, setLosses] = useState(0);
     const [framing, setFraming] = useState<HydraFraming>();
     const { heads, mood, fire, name } = useSyncExternalStore(hydraState.subscribe, hydraState.get, hydraState.get);
     const season = useSeason(), isDark = useColorMode().colorMode === 'dark';
@@ -34,13 +38,23 @@ export function HydraScene({ section, contents }: HydraSceneProps): ReactNode {
                 setIsFlat(true);
             }
         };
+        // A browser takes the graphics away after a driver's reset, or when a page has too many
+        // WebGL contexts, so a new one usually works
+        const recover = () => {
+            if (losses >= maxLosses)
+                showDrawing();
+            else if (!isUnmounted) {
+                setScene(undefined);
+                setLosses(losses + 1);
+            }
+        };
         void (async () => {
             try {
                 const { mountHydraScene } = await import('../hydra3d');
                 if (!isUnmounted) {
                     const { look, framing } = latest.current;
                     mounted = await mountHydraScene(container.current!, look, framing ?? measureFraming(contents),
-                                                    showDrawing);
+                                                    recover);
                     if (isUnmounted)
                         mounted.dispose();
                     else
@@ -55,7 +69,7 @@ export function HydraScene({ section, contents }: HydraSceneProps): ReactNode {
             isUnmounted = true;
             mounted?.dispose();
         };
-    }, [contents]);
+    }, [contents, losses]);
     useEffect(() => scene?.update({ heads, mood, fire, season: season ?? 'regular', isDark }),
               [scene, heads, mood, fire, season, isDark]);
     useEffect(() => {

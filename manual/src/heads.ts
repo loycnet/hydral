@@ -2,7 +2,7 @@ import type { MountDemo } from '../heads/demoHost';
 
 /** The heads that examples can be shown in, by the names of their modules in the heads folder, with
  *  the labels of their tabs. */
-export const headLabels = { html: 'HTML', mui: 'MUI', '3d': '3D', native: 'Native', terminal: 'Terminal' };
+export const headLabels = { html: 'HTML', mui: 'MUI', '3d': '3D', native: 'React Native', terminal: 'Terminal' };
 
 export type HeadName = keyof typeof headLabels;
 

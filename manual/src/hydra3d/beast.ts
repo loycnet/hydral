@@ -4,7 +4,7 @@ import {
     Vector4,
 } from 'three';
 
-import { getRise, neckJoint, neckRadius, roots } from './anatomy';
+import { getRise, neckJoint, neckRadius, roots, type Triple } from './anatomy';
 import type { BakedTextures } from './bakeTextures';
 import { type Framed, getLoweredSlot, getRaisedSlot, unproject } from './layout';
 import { type Atmosphere, makeDepthMaterial, makeMaterial, type ShaderParts } from './materials';
@@ -32,11 +32,20 @@ export interface Head {
     tongue: IUniform<number>;
     drool: IUniform<number>;
     skull: Mesh;
-    /** From 0 (not grown) to 1. */
+    /** Whether it is one of the hydra's heads now; if not, it has been cut off or never grew. */
+    isAlive: boolean;
+    /** Its place among the heads (see layout.ts), and where its neck grows from the shoulders. */
+    slot: number;
+    root: Triple;
+    /** From 0 (not grown) to 1; the length of the stump after the head was cut off. */
     growth: number;
+    /** Its fall after it was cut off. */
+    fall?: Fall;
     /** The damped progress, and its speed. */
     progress: number;
     speed: number;
+    /** Whether it takes its slot at once, since it just started to grow. */
+    isNew: boolean;
     /** The damped slots. */
     raised: Vector3;
     lowered: Vector3;
@@ -47,6 +56,19 @@ export interface Head {
     /** Where the mouth is and looks, in the world. */
     mouth: Vector3;
     forward: Vector3;
+}
+
+interface Fall {
+    age: number;
+    /** How large its motion is, so that a near head doesn't leave the view at once. */
+    pace: number;
+    velocity: Vector3;
+    axis: Vector3;
+    /** In radians per second. */
+    spin: number;
+    position: Vector3;
+    pose: Quaternion;
+    scale: Vector3;
 }
 
 export interface Beast {
@@ -93,6 +115,8 @@ export function makeBeast(atmosphere: Atmosphere, textures: BakedTextures, headM
         makeBeastUniforms(kinds[0][0])));
     body.receiveShadow = true;
     const heads = kinds.map((_, i) => makeHead(i));
+    /** The number of heads, damped, and the seconds since one was cut off. */
+    let crowd = 1, secondsSinceCut = Infinity;
     return {
         group, heads, move,
         dispose() {
@@ -161,14 +185,18 @@ export function makeBeast(atmosphere: Atmosphere, textures: BakedTextures, headM
         return {
             index, drool: uDrool, group: headGroup, neck, objects, uniforms, frames, eyes, eyeUniforms, skull,
                 tongue: uTongue, fire: 0,
-            growth: 0, progress: 0, speed: 0, raised: new Vector3(), lowered: new Vector3(), jaw: 0.1, lids: 0,
+            isAlive: false, isNew: true, slot: index, root: roots[index], growth: 0, progress: 0, speed: 0,
+                raised: new Vector3(), lowered: new Vector3(), jaw: 0.1, lids: 0,
             mouth: new Vector3(), forward: new Vector3(),
         };
     }
 
     function move(time: number, step: number, input: BeastInput) {
+        const count = input.state.heads;
+        cutAndGrow(count, step, input.camera);
+        crowd += (Math.max(1, count) - crowd) * (1 - Math.exp(-2.5 * step));
         for (const head of heads) {
-            moveHead(head, time, step, input);
+            moveHead(head, time, step, crowd, input);
             const distance = head.group.position.distanceTo(input.camera.position);
             const level = Math.min(2, input.coarseness + (distance > 4.2 ? 1 : 0)
                 + (distance > 9 && input.coarseness ? 1 : 0));
@@ -176,7 +204,40 @@ export function makeBeast(atmosphere: Atmosphere, textures: BakedTextures, headM
         }
         body.geometry = bodyMesh.levels[input.coarseness ? 1 : 0];
     }
+
+    /** Cuts off random heads, or grows new ones in the free slots, until there are `count`. */
+    function cutAndGrow(count: number, step: number, camera: PerspectiveCamera) {
+        const alive = heads.filter(head => head.isAlive).sort((a, b) => a.slot - b.slot);
+        const isStill = step > 1;
+        if (isStill) {
+            for (const head of heads)
+                head.fall = undefined;
+        }
+        while (alive.length > count) {
+            const at = isStill ? alive.length - 1 : Math.floor(Math.random() * alive.length);
+            const [head] = alive.splice(at, 1);
+            head.isAlive = false;
+            head.fall = isStill ? undefined : startFall(head, camera);
+            secondsSinceCut = 0;
+        }
+        while (alive.length < count) {
+            const free = heads.filter(head => !head.isAlive), head = free.find(head => !head.fall) ?? free[0];
+            const slot = findFreeSlot(alive);
+            Object.assign(head, { isAlive: true, slot, root: roots[slot], growth: 0, fall: undefined, isNew: true });
+            alive.push(head);
+        }
+        // If no head grows back where one is missing, the last one moves there
+        secondsSinceCut += step;
+        if (secondsSinceCut > 2.5) {
+            for (const head of alive) {
+                if (head.slot >= count)
+                    head.slot = findFreeSlot(alive);
+            }
+        }
+    }
 }
+
+const findFreeSlot = (heads: Head[]) => kinds.findIndex((_, slot) => heads.every(head => head.slot !== slot));
 
 const eyeColors: [number, number, number][] = [[1.0, 0.42, 0.04], [0.95, 0.62, 0.08], [0.85, 0.22, 0.03],
     [0.70, 0.75, 0.10]];
@@ -213,18 +274,23 @@ const matrix = new Matrix4();
 /** Slow, irregular motion around 0. */
 const sway = (time: number, seed: number) =>
     Math.sin(time + seed * 7.1) * 0.6 + Math.sin(time * 0.61 + seed * 3.3) * 0.4;
+/** A random number between -1 and 1. */
+const toss = () => Math.random() * 2 - 1;
 const smooth = (a: number, b: number, x: number) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
 };
 
-function moveHead(head: Head, time: number, step: number, { state, progress, camera, framed, pointer }: BeastInput) {
-    const { index: i, group } = head, isWanted = i < state.heads, count = Math.max(1, state.heads);
+function moveHead(head: Head, time: number, step: number, crowd: number, input: BeastInput) {
+    const { state, progress, camera, framed, pointer } = input;
+    const { index: i, slot, group, isAlive } = head, count = Math.max(1, state.heads);
     const damp = (rate: number) => 1 - Math.exp(-rate * step);
     // New heads break out one after the other
-    head.growth += ((isWanted ? 1 : 0) - head.growth) * damp(isWanted ? 1.5 : 2.6);
-    head.objects.visible = head.growth > 0.02;
-    if (!isWanted && head.growth < 0.02)
+    head.growth += ((isAlive ? 1 : 0) - head.growth) * damp(isAlive ? 1.5 : 2.6);
+    head.neck.visible = head.growth > 0.02;
+    group.visible = isAlive ? head.neck.visible : head.fall !== undefined;
+    head.objects.visible = head.neck.visible || group.visible;
+    if (!isAlive && head.growth < 0.02)
         head.growth = 0;
 
     // Each neck follows the scrolling as a spring of its own, so that they strike one by one
@@ -242,14 +308,15 @@ function moveHead(head: Head, time: number, step: number, { state, progress, cam
     const pace = isSleepy ? 0.35 : isHungry ? 1.25 : 0.75, seed = i * 1.37 + 0.4;
     const strike = isHungry * Math.max(0, Math.sin(time * 0.55 + seed * 5)) ** 24;
 
-    const slotRate = damp(1.6), aspect = framed.aspect;
-    head.raised.lerp(raised.set(...getRaisedSlot(i, aspect)), slotRate);
-    head.lowered.lerp(lowered.set(...getLoweredSlot(i, count, aspect)), slotRate);
+    const slotRate = head.isNew ? 1 : damp(1.6), aspect = framed.aspect;
+    head.isNew = false;
+    head.raised.lerp(raised.set(...getRaisedSlot(slot, aspect)), slotRate);
+    head.lowered.lerp(lowered.set(...getLoweredSlot(slot, count, aspect)), slotRate);
 
     // On the first page a head stands in the scene; on the second it hangs before the camera
     const breath = Math.sin(time * (0.9 - 0.4 * isSleepy) + seed) * 0.05;
     const wide = Math.min(framed.tanX * 11.5, 3.6), high = 3.3;
-    raised.set(head.raised.x * wide, 7.0 + head.raised.y * high - Math.max(0, 3 - count) * 0.35 - isSleepy
+    raised.set(head.raised.x * wide, 7.0 + head.raised.y * high - Math.max(0, 3 - crowd) * 0.35 - isSleepy
         * (0.9 + 0.4 * sway(1, seed)), head.raised.z)
         .add(right.set(sway(time * pace * 0.8, seed) * 0.22, sway(time * pace * 0.7, seed + 2) * 0.16 + breath,
             sway(time * pace * 0.5, seed + 4) * 0.25 + strike * 1.6));
@@ -264,8 +331,8 @@ function moveHead(head: Head, time: number, step: number, { state, progress, cam
     target.lerpVectors(raised, lowered, p);
     target.y += Math.sin(Math.min(1, Math.max(0, p)) * Math.PI) * 0.3;
 
-    root.set(...roots[i]);
-    rise.set(...getRise(roots[i])).normalize();
+    root.set(...head.root);
+    rise.set(...getRise(head.root)).normalize();
     target.lerpVectors(root, target, smooth(0, 1, head.growth) * 0.98 + 0.02);
 
     // Where it looks: at the reader, at the pointer, or around
@@ -282,7 +349,7 @@ function moveHead(head: Head, time: number, step: number, { state, progress, cam
     }
     // The snout points a little below the lens, so that the eyes look over it
     pitch += 0.20 * p + 0.16 * (1 - p) - strike * 0.15;
-    head.fire += ((state.fire && isWanted && isFireHead(i, count) ? 1 : 0) - head.fire) * damp(3);
+    head.fire += ((state.fire && isAlive && isFireHead(slot, count) ? 1 : 0) - head.fire) * damp(3);
     yaw *= 1 - head.fire * 0.8;
     pitch *= 1 - head.fire * 0.8;
     // Fire goes up into the sky, or down onto the rock, but not toward the page's content
@@ -297,7 +364,7 @@ function moveHead(head: Head, time: number, step: number, { state, progress, cam
         .multiply(other.setFromAxisAngle(right.set(0, 0, 1),
             sway(time * pace * 0.4, seed + 6) * 0.10 - head.lowered.x * 0.16 * p - head.raised.x * 0.12 * (1 - p)));
     group.quaternion.copy(pose);
-    const alone = count < 4 ? 1 + (4 - count) * 0.11 * (1 - p) : 1;
+    const alone = 1 + Math.max(0, 4 - crowd) * 0.11 * (1 - p);
     const size = 1.12 * kinds[i][1].z * shrinking * alone * (0.15 + 0.85 * smooth(0, 0.9, head.growth));
     group.scale.set(kinds[i][1].x * size, kinds[i][1].y * size, size);
     // `target` is the middle of the head
@@ -323,12 +390,16 @@ function moveHead(head: Head, time: number, step: number, { state, progress, cam
     for (let j = 1; j < 4; j++)
         controls[j].add(right);
     const swelling = 1 + breath * 0.5, base = 0.47;
+    // The end of a stump is round
+    const getEnd = (s: number) => isAlive ? 1 : Math.sqrt(1 - Math.max(0, (s - 0.9) / 0.1) ** 2);
     sampleNeck(controls, back.set(lean * 0.5, 0.2, -1).normalize(), up, s =>
-        size * (neckRadius + (base - neckRadius) * (1 - s) ** 1.6 * swelling + 0.05 * smooth(0.12, 0,
+        getEnd(s) * size * (neckRadius + (base - neckRadius) * (1 - s) ** 1.6 * swelling + 0.05 * smooth(0.12, 0,
             Math.abs(s - 0.86))),
         head.frames);
 
     // The face
+    if (head.fall)
+        fall(head, head.fall, step);
     const snapping = isHungry * (0.42 + 0.16 * Math.sin(time * 2.1 + seed * 4) + strike * 0.35);
     const jaw = Math.max(isSleepy * 0.05 + (1 - isSleepy) * (0.10 + 0.05 * Math.sin(time * 0.9 + seed) + 0.24 * p),
         snapping,
@@ -336,7 +407,7 @@ function moveHead(head: Head, time: number, step: number, { state, progress, cam
     head.jaw += (jaw - head.jaw) * damp(7);
     head.uniforms.uJaw.value = head.jaw;
     const blink = Math.max(0, 1 - Math.abs((time * 0.21 + seed * 0.77) % 1 - 0.5) * 42);
-    head.lids += (Math.max(isSleepy * (0.68 + 0.1 * Math.sin(time * 0.4 + seed)), blink) - head.lids)
+    head.lids += (Math.max(isAlive ? 0 : 0.8, isSleepy * (0.68 + 0.1 * Math.sin(time * 0.4 + seed)), blink) - head.lids)
         * damp(blink ? 30 : 9);
     closeLids(head.eyes, head.lids);
     head.eyeUniforms.uPupil.value = 0.22 + 0.10 * Math.sin(time * 0.37 + seed) + isHungry * 0.15;
@@ -348,5 +419,31 @@ function moveHead(head: Head, time: number, step: number, { state, progress, cam
     head.forward.copy(forward);
 }
 
-/** The heads that breathe fire: those away from the page's content, and never the one in front. */
-export const isFireHead = (i: number, count: number) => count === 1 || i === 1 || i === 6;
+/** Lets go of a head, which was where the last frame showed it. */
+function startFall({ group }: Head, camera: PerspectiveCamera): Fall {
+    return {
+        age: 0, pace: group.position.distanceTo(camera.position) / 10,
+        velocity: new Vector3(toss() * 0.9, 1.6, 0.8), axis: new Vector3(1, toss() * 0.5, toss()).normalize(),
+        spin: 2.2 + Math.random() * 1.6, scale: group.scale.clone(), position: group.position.clone(),
+        pose: group.quaternion.clone(),
+    };
+}
+
+/** Moves a head that was cut off, until it is out of view. */
+function fall(head: Head, fall: Fall, step: number) {
+    const { group } = head;
+    fall.age += step;
+    fall.velocity.y -= 14 * step;
+    fall.position.addScaledVector(fall.velocity, step * fall.pace);
+    fall.pose.premultiply(other.setFromAxisAngle(fall.axis, fall.spin * step));
+    group.position.copy(fall.position);
+    group.quaternion.copy(fall.pose);
+    group.scale.copy(fall.scale);
+    group.updateMatrixWorld();
+    if (fall.age > 1.8)
+        head.fall = undefined;
+}
+
+/** The slots whose heads breathe fire: those away from the page's content, and never the one in
+ *  front. */
+const isFireHead = (slot: number, count: number) => count === 1 || slot === 1 || slot === 6;

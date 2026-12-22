@@ -9,7 +9,8 @@ import { lairState, measureAgain, panelState } from './lair/lairState';
 const order: HeadName[] = ['html', '3d', 'terminal', 'mui', 'native'];
 /** How a head replaces another: classes of HeadShow.module.css, after the wipes of old films. */
 const wipes = ['sweep', 'clock', 'diagonal', 'iris', 'doors'] as const;
-const secondsPerHead = 5, secondsAfterEdit = 10, preloadSeconds = 2.5, wipeMilliseconds = 1100;
+const secondsPerHead = 5, secondsAfterEdit = 10, preloadSeconds = 2.5, wipeMilliseconds = 1100,
+    chosenWipeMilliseconds = wipeMilliseconds / 3;
 
 /** The lair panel, in one head after another. All show the same state in the same places, so that
  *  only the look changes. It waits while the reader uses it. */
@@ -25,6 +26,8 @@ export function HeadShow(): ReactNode {
     const [reportErrors] = useState(() => order.map((_, index) => (message: string | undefined) =>
         setErrors(errors => errors[index] === message ? errors :
             order.map((_, i) => i === index ? message : errors[i]))));
+    /** A reader who chose a head should not have to wait for it. */
+    const wipeTime = next?.isChosen ? chosenWipeMilliseconds : wipeMilliseconds;
     const readyHeads = useRef(new Set<number>());
     /** When to show the next head. */
     const dueTime = useRef(0), isVisible = useIsVisible(slot), isDark = useColorMode().colorMode === 'dark';
@@ -97,33 +100,15 @@ export function HeadShow(): ReactNode {
                 readyHeads.current.delete(current);
                 setCurrent(next.index);
                 setNext(undefined);
-            }, isReducedMotion ? 0 : wipeMilliseconds);
+            }, isReducedMotion ? 0 : wipeTime);
             return () => clearTimeout(timer);
         }
-    }, [next, current, isReducedMotion]);
+    }, [next, current, isReducedMotion, wipeTime]);
 
     const shown = next ? [current, next.index] : [current];
     const error = errors[current] ?? (next && errors[next.index]);
     return (
         <div className={styles.show}>
-            <div ref={slot} className={styles.slot}>
-                <div className={styles.frame} style={size} onPointerDownCapture={waitForReader}
-                     onKeyDownCapture={waitForReader} onInputCapture={waitForReader} onWheelCapture={waitForReader}
-                     onFocusCapture={waitForReader}>
-                    {size && shown.map(index => (
-                        <div key={index} data-head={order[index]}
-                             className={`${styles.layer} ${index === current ? '' : next?.isWiping
-                                 ? `${styles.wiping} ${styles[wipes[index]]}` : styles.waiting}`}
-                             style={{ '--wipe-time': `${wipeMilliseconds}ms` } as CSSProperties}
-                             inert={index !== current || undefined}>
-                            <HeadDemo head={order[index]} code={getPanelCode(order[index])} name="Lair" size={size}
-                                      shared={shared} onError={reportErrors[index]}
-                                      onShown={() => readyHeads.current.add(index)}/>
-                        </div>
-                    ))}
-                </div>
-            </div>
-            {error && <p role="alert">{error}</p>}
             <div ref={picker} className={styles.picker} role="group" aria-label="The panel’s head">
                 {order.map((head, index) => (
                     <button key={head} type="button"
@@ -139,6 +124,24 @@ export function HeadShow(): ReactNode {
                     {isPaused ? '▶' : '❚❚'}
                 </button>
             </div>
+            <div ref={slot} className={styles.slot}>
+                <div className={styles.frame} style={size} onPointerDownCapture={waitForReader}
+                     onKeyDownCapture={waitForReader} onInputCapture={waitForReader} onWheelCapture={waitForReader}
+                     onFocusCapture={waitForReader}>
+                    {size && shown.map(index => (
+                        <div key={index} data-head={order[index]}
+                             className={`${styles.layer} ${index === current ? '' : next?.isWiping
+                                 ? `${styles.wiping} ${styles[wipes[index]]}` : styles.waiting}`}
+                             style={{ '--wipe-time': `${wipeTime}ms` } as CSSProperties}
+                             inert={index !== current || undefined}>
+                            <HeadDemo head={order[index]} code={getPanelCode(order[index])} name="Lair" size={size}
+                                      shared={shared} onError={reportErrors[index]}
+                                      onShown={() => readyHeads.current.add(index)}/>
+                        </div>
+                    ))}
+                </div>
+            </div>
+            {error && <p role="alert">{error}</p>}
         </div>
     );
 

@@ -88,6 +88,17 @@ test('Regression_2026_12_3: input during a wipe keeps the current head for ten s
     expect(view.queryByLabelText('html editor')).toBeNull();
 });
 
+test('a chosen head wipes in three times as fast', () => {
+    const view = showPanel();
+    fireEvent.click(view.getByText('Terminal'));
+    act(() => harness.heads.get('terminal')?.onShown?.());
+    advance(100);
+    advance(300);
+    expect(view.getByLabelText('html editor')).toBeTruthy();
+    advance(100);
+    expect(view.queryByLabelText('html editor')).toBeNull();
+});
+
 test('Regression_2026_12_4: reduced motion pauses autoplay and makes a chosen switch immediate', () => {
     harness.reducedMotion = true;
     const view = showPanel();

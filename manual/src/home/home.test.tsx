@@ -38,8 +38,12 @@ test.each(headNames)("the homepage's form follows and changes the shared state i
     if (head !== 'terminal') {
         const button = [...element.querySelectorAll<HTMLElement>('button, [role=button]')]
             .find(button => button.textContent === 'Cut off a head')!;
+        const counts: unknown[] = [];
+        const stop = subscribe(() => counts.push(state.get().heads));
         await act(async () => button.click());
-        expect(state.get().heads).toBe(6);
+        expect(counts).toEqual([4]);
+        await act(() => vi.waitFor(() => expect(counts).toEqual([4, 5, 6]), 3000));
+        stop();
     }
     // Separate React copies must not give labels and controls IDs used by another head.
     for (const control of element.querySelectorAll('input[id]')) {
@@ -69,6 +73,7 @@ test.each(headNames)('the lair panel shows the state that the heads share in the
     vi.resetModules();
     const { mountDemo } = await heads[`../../heads/${head}.tsx`]();
     lairState.set('part', 'fire');
+    hydraState.set('heads', 5);
     const element = document.body.appendChild(document.createElement('div')), onError = vi.fn();
     const demo = mountDemo(element, onError, panelState);
     const code = `import { holders } from './shared'; import { LairPanel } from './lair';
@@ -90,7 +95,6 @@ test.each(headNames)('the lair panel shows the state that the heads share in the
     await vi.waitFor(() => expect(element.textContent).toContain('Sixth head'));
     expect(lairState.get().part).toBe('heart');
     expect(element.textContent).toMatch(/Heart *\d+%/);
-    hydraState.set('heads', 5);
     expect(onError.mock.calls.flat().filter(Boolean)).toEqual([]);
     demo.unmount();
     element.remove();
@@ -136,4 +140,29 @@ test('Regression_2026_12_5: a head reports readiness only after committing a suc
     expect(onShown).toHaveBeenCalledTimes(1);
     demo.unmount();
     element.remove();
+});
+
+test('Regression_2026_12_11: rapid cuts at one head schedule only one pair of new heads', async () => {
+    vi.resetModules();
+    const { mountDemo } = await heads['../../heads/html.tsx']();
+    const state = makeSharedState({ name: 'Hydra', heads: 1, mood: 'Alert', fire: false });
+    const element = document.body.appendChild(document.createElement('div'));
+    const demo = mountDemo(element, vi.fn(), state), counts: unknown[] = [];
+    const stop = state.subscribe(() => counts.push(state.get().heads));
+    try {
+        await act(() => demo.show(formCode, 'HydraForm', { isDark: false }));
+        const button = [...element.querySelectorAll('button')]
+            .find(button => button.textContent === 'Cut off a head')!;
+        await act(async () => {
+            button.click();
+            button.click();
+        });
+        expect(counts).toEqual([0]);
+        await act(() => new Promise(resolve => setTimeout(resolve, 1700)));
+        expect(counts).toEqual([0, 1, 2]);
+    } finally {
+        stop();
+        demo.unmount();
+        element.remove();
+    }
 });

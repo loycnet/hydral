@@ -398,13 +398,21 @@
     }
 }
 
-/* The panel needs the room more than the explanation does */
-@media (max-width: 620px), (max-height: 620px) {
-    .intro p {
-        display: none;
+@media (max-width: 620px) {
+    .intro {
+        grid-template-columns: minmax(0, 1fr);
     }
+}
 
+@media (max-width: 620px), (max-height: 620px) {
     .actions a {
         padding: 0.35rem 0.8rem;
+    }
+}
+
+/* The panel needs the room more than the explanation does */
+@media (max-height: 620px) {
+    .intro p {
+        display: none;
     }
 }

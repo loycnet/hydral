@@ -14,7 +14,7 @@ export type Mood = 'Sleepy' | 'Alert' | 'Hungry';
 export const maxHeads = 9;
 
 /** The state of the homepage's hydra, which lasts until the reader leaves the site. */
-export const hydraState = makeSharedState<HydraState>({ name: 'Hydra', heads: 5, mood: 'Alert', fire: false });
+export const hydraState = makeSharedState<HydraState>({ name: 'Hydra', heads: 3, mood: 'Alert', fire: false });
 
 /** Makes state for examples in several heads to share, starting with `initial`. */
 export function makeSharedState<T extends object>(initial: T): Omit<SharedState, 'get'> & { get(): T } {

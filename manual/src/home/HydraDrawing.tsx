@@ -12,7 +12,7 @@ const bulbColors = ['#ffd34d', '#ff5d5d', '#5fd38a', '#62b6ff', '#ff9de2'];
  *  wear hats and lights. */
 export function HydraDrawing({ name, heads, mood, fire }: HydraState): ReactNode {
     const svg = useRef<SVGSVGElement>(null);
-    const count = Math.max(1, Math.min(maxHeads, Math.round(heads)));
+    const count = Math.max(0, Math.min(maxHeads, Math.round(heads)));
     useLookAtPointer(svg, mood !== 'Sleepy');
     const label = `${name || 'A hydra'} with ${count} head${count === 1 ? '' : 's'}, ${mood.toLowerCase()}`
         + (fire ? ' and breathing fire' : '');

@@ -49,11 +49,8 @@ function Lair(): ReactNode {
                 <div className={styles.page}>
                     <div ref={first} className={styles.content}>
                         <header className={styles.intro}>
-                            <h1>Write it once. Grow&nbsp;more&nbsp;heads.</h1>
-                            <p>
-                                Hydra is a React UI toolkit with interchangeable renderers, called heads. This panel is one
-                                component: watch it become HTML, a 3D stage, a text terminal, Material UI and React Native.
-                            </p>
+                            <h1>Hydra UI: Grow&nbsp;more&nbsp;heads</h1>
+                            <p>Hydra is a React UI toolkit with interchangeable renderers (“heads”):</p>
                             <div className={styles.actions}>
                                 <Link className={styles.primary} to="/getting-started">Get started</Link>
                                 <Link className={styles.secondary} to="/playground">Playground</Link>
