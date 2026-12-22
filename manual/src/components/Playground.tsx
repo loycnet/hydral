@@ -6,6 +6,7 @@ import type { Demo as MountedDemo } from '../../heads/demoHost';
 import { findComponentName } from '../exampleCode';
 import { headLabels, headNames, loadHead, type HeadName } from '../heads';
 import { CodeEditor } from './CodeEditor';
+import { useLabelPlacement } from './LabelPlacementPicker';
 import styles from './Playground.module.css';
 
 export interface PlaygroundProps {
@@ -116,7 +117,7 @@ interface DemoProps {
 function Demo({ head, code, name, height, onError }: DemoProps): ReactNode {
     const element = useRef<HTMLDivElement>(null);
     const [mounted, setMounted] = useState<MountedDemo>();
-    const isDark = useColorMode().colorMode === 'dark';
+    const isDark = useColorMode().colorMode === 'dark', labelPlacement = useLabelPlacement();
     const baseUrl = useBaseUrl('/');
 
     useEffect(() => {
@@ -148,15 +149,17 @@ function Demo({ head, code, name, height, onError }: DemoProps): ReactNode {
         }
     }, [head, baseUrl, onError]);
 
-    const hasShown = useRef(false);
+    const shownCode = useRef(code);
     useEffect(() => {
         if (mounted) {
-            // Wait for a pause in typing, but not to show the first result
-            const timer = setTimeout(() => void mounted.show(code, name, isDark), hasShown.current ? 300 : 0);
-            hasShown.current = true;
+            // Wait for a pause in typing
+            const timer = setTimeout(() => {
+                shownCode.current = code;
+                void mounted.show(code, name, { isDark, labelPlacement });
+            }, code === shownCode.current ? 0 : 300);
             return () => clearTimeout(timer);
         }
-    }, [mounted, code, name, isDark]);
+    }, [mounted, code, name, isDark, labelPlacement]);
 
     return <div ref={element} className={styles.demo}
                 style={{ minHeight: height, '--demo-height': height && `${height}px` } as CSSProperties}/>;

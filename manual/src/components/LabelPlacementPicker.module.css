@@ -1,0 +1,34 @@
+.picker {
+    position: sticky;
+    top: var(--ifm-navbar-height);
+    /* Above the labels that heads position on the borders of fields */
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0 0 var(--ifm-leading);
+    padding: 0.6rem 0.75rem;
+    border: none;
+    border-bottom: 1px solid var(--ifm-color-emphasis-300);
+    /* The page's own color is transparent in light mode */
+    background: var(--ifm-background-surface-color);
+}
+
+.picker legend {
+    /* Browsers put a legend in the row of labels only if it floats */
+    float: left;
+    padding: 0;
+    font-weight: 600;
+}
+
+.picker label {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    cursor: pointer;
+}
+
+/* A link to a heading must not scroll it under the picker */
+.picker ~ h2 {
+    scroll-margin-top: calc(var(--ifm-navbar-height) + 4rem);
+}

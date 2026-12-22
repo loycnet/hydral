@@ -798,6 +798,9 @@ The manual is generated from the doc comments, so that no documentation is writt
   the prop tables", and head-specific props "in a subsection whose parent row shows how to import to
   get those props". The groups shared by the fewest widgets come first; those shared by most widgets,
   and those of heads, start collapsed.
+- **Label placement.** "the editors page should offer a way to change the label placement prop
+  ('left'|'top'|'border'), can we have one picker for the whole Editors page?" The picker sets the
+  `LabelPlacementContext` of every example; "Default" leaves the choice to each head.
 - **Errors** in the code show at the bottom of the example, so that it does not jump while one types.
 - **Themes.** Each head exported its own `installTheme`, so code that installs a theme worked in one
   head only. "how about if `installTheme` were a pluggable function on `m`?" So `m.installTheme` is the

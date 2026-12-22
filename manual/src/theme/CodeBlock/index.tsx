@@ -2,6 +2,7 @@ import CodeBlock from '@theme-original/CodeBlock';
 import type { Props } from '@theme/CodeBlock';
 import type { ReactNode } from 'react';
 
+import { LabelPlacementPicker } from '../../components/LabelPlacementPicker';
 import { Playground } from '../../components/Playground';
 import { PropsTable } from '../../components/PropsTable';
 import { expandExample } from '../../exampleCode';
@@ -10,7 +11,9 @@ import { expandExample } from '../../exampleCode';
  *  follow `demo`: `height=300` for the least height of the result, in pixels, and `code-below` to
  *  show the code at first. */
 export default function DemoOrCodeBlock(p: Props): ReactNode {
-    // Written by scripts/generatePages.mts
+    // scripts/generatePages.mts writes these two
+    if (p.metastring === 'label-placement')
+        return <LabelPlacementPicker/>;
     if (typeof p.children === 'string' && p.metastring === 'props-table')
         return <PropsTable {...JSON.parse(p.children)}/>;
     if (typeof p.children !== 'string' || !/^demo\b/.test(p.metastring ?? ''))

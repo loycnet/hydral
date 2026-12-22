@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import type { MountDemo } from '../heads/demoHost';
 import { findAllExamples } from '../scripts/findAllExamples';
-import { findComponentName } from './exampleCode';
+import { expandExample, findComponentName } from './exampleCode';
 import { headNames } from './heads';
 
 // Node has import.meta.glob only through Vite, which also makes each head's module load on demand
@@ -37,7 +37,7 @@ test.each(headNames)('every example renders in the %s head', async head => {
     expect({ problems, missing: [...missing].sort() }).toEqual({ problems: [], missing: missingWidgets[head] ?? [] });
 }, 60_000);
 
-test('keeps the state of an example when only the colors change, and not when its code does', async () => {
+test('keeps the state of an example when only its look changes, and not when its code does', async () => {
     vi.resetModules();
     const { mountDemo } = await heads['../heads/native.tsx']();
     const code = `import { useState } from 'react';
@@ -45,10 +45,31 @@ test('keeps the state of an example when only the colors change, and not when it
         let mounts = 0;
         function A() { const [mount] = useState(() => ++mounts); return text + mount; }`.replace(/^ +/gm, '');
     const { element, demo } = await show(mountDemo, code, () => {});
-    await act(() => demo.show(code, 'A', true));
+    await act(() => demo.show(code, 'A', { isDark: true, labelPlacement: 'top' }));
     expect(element.textContent).toBe("require('missing')1");
-    await act(() => demo.show(code.replace('mounts = 0', 'mounts = 5'), 'A', true));
+    await act(() => demo.show(code.replace('mounts = 0', 'mounts = 5'), 'A', { isDark: true }));
     expect(element.textContent).toBe("require('missing')6");
+});
+
+test.each(['left', 'top', 'border'] as const)('puts the labels of an example at the %s', async labelPlacement => {
+    vi.resetModules();
+    const { mountDemo } = await heads['../heads/html.tsx']();
+    const code = expandExample('<e.TextBox label="Name" value={{ get: () => "Tank 7" }}/>');
+    const { element, demo } = await show(mountDemo, code, () => {});
+    await act(() => demo.show(code, findComponentName(code)!, { isDark: false, labelPlacement }));
+    expect(element.querySelector('.h-TextBox')!.getAttribute('data-state')).toContain(`label-${labelPlacement}`);
+});
+
+test('an example that stays while its new code does not compile still changes its look', async () => {
+    vi.resetModules();
+    const { mountDemo } = await heads['../heads/html.tsx']();
+    const code = expandExample('<e.TextBox label="Name" value={{ get: () => "Tank 7" }}/>'), onError = vi.fn();
+    const { element, demo } = await show(mountDemo, code, onError);
+    const name = findComponentName(code)!;
+    await act(() => demo.show(code + '<', name, { isDark: false }));
+    await act(() => demo.show(code + '<', name, { isDark: false, labelPlacement: 'top' }));
+    expect(element.querySelector('.h-TextBox')!.getAttribute('data-state')).toContain('label-top');
+    expect(onError).toHaveBeenLastCalledWith(expect.any(String));
 });
 
 test('reports code that does not compile, a renamed component, an unavailable import and errors in rendering', async () => {
@@ -63,12 +84,12 @@ test('reports code that does not compile, a renamed component, an unavailable im
         ["import { tuiHead } from '@loyc/hydra-tui'; function A() { return tuiHead.toString(); }",
          "This code imports '@loyc/hydra-tui', which is not available in this tab."],
     ] as const) {
-        await act(() => demo.show(code, 'A', false));
+        await act(() => demo.show(code, 'A', { isDark: false }));
         expect(onError).toHaveBeenLastCalledWith(typeof message === 'string' ? message : expect.stringMatching(message));
         expect(element.textContent).toBe('x1');
     }
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    await act(() => demo.show('function A() { throw new Error("Oops"); }', 'A', false));
+    await act(() => demo.show('function A() { throw new Error("Oops"); }', 'A', { isDark: false }));
     expect(onError).toHaveBeenLastCalledWith('Oops');
     vi.restoreAllMocks();
 });
@@ -76,6 +97,6 @@ test('reports code that does not compile, a renamed component, an unavailable im
 async function show(mountDemo: MountDemo, code: string, onError: (message?: string) => void) {
     const element = document.body.appendChild(document.createElement('div'));
     const demo = mountDemo(element, onError);
-    await act(() => demo.show(code, findComponentName(code)!, false));
+    await act(() => demo.show(code, findComponentName(code)!, { isDark: false }));
     return { element, demo };
 }

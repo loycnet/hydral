@@ -1,4 +1,6 @@
-import { initUi, MessageBoxProvider, simpleReactivityAdapter, type Head } from '@loyc/hydra/react';
+import {
+    initUi, LabelPlacementContext, MessageBoxProvider, simpleReactivityAdapter, type Head, type LabelPlacement,
+} from '@loyc/hydra/react';
 import { Component, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -14,8 +16,15 @@ export type MountDemo = (element: HTMLElement, onError: (message: string | undef
 export interface Demo {
     /** Compiles an example's module and shows its component `name`. If it does not compile, the
      *  previous one stays. */
-    show(code: string, name: string, isDark: boolean): Promise<void>;
+    show(code: string, name: string, look: DemoLook): Promise<void>;
     unmount(): void;
+}
+
+/** How an example looks. A change of it keeps the example's state. */
+export interface DemoLook {
+    isDark: boolean;
+    /** Where editors put their labels; undefined means the head's default. */
+    labelPlacement?: LabelPlacement;
 }
 
 /** Installs a head in this bundle's copy of @loyc/hydra. `wrap` surrounds each example with what
@@ -25,29 +34,34 @@ export function setUpHead(head: Head, wrap: (example: ReactNode, isDark: boolean
     initUi({ heads: head, reactivity: simpleReactivityAdapter });
     return (element, onError) => {
         const root = createRoot(element);
-        let runs = 0, shownKey: number | undefined;
+        let runs = 0, shown: { key: number; Example: ComponentType } | undefined;
         let latest: { code: string; key: number; example: Promise<ComponentType> } | undefined;
         return {
-            async show(code, name, isDark) {
+            async show(code, name, { isDark, labelPlacement }) {
                 const run = ++runs;
-                // The same code in other colors keeps its component, and so its state
+                // The same code with another look keeps its component, and so its state
                 if (latest?.code !== code)
                     latest = { code, key: run, example: compileExample(code, name, modules) };
                 const { key, example } = latest;
                 try {
                     const Example = await example;
                     if (run === runs) {
-                        if (key !== shownKey)
+                        if (key !== shown?.key)
                             onError(undefined);
-                        shownKey = key;
-                        root.render(wrap(
-                            <ErrorBoundary key={key} onError={onError}>
-                                <MessageBoxProvider><Example/></MessageBoxProvider>
-                            </ErrorBoundary>, isDark));
+                        shown = { key, Example };
                     }
                 } catch (error) {
                     if (run === runs)
                         onError(getMessage(error));
+                }
+                // After an error too, since the look may have changed
+                if (run === runs && shown) {
+                    root.render(wrap(
+                        <ErrorBoundary key={shown.key} onError={onError}>
+                            <LabelPlacementContext.Provider value={labelPlacement}>
+                                <MessageBoxProvider><shown.Example/></MessageBoxProvider>
+                            </LabelPlacementContext.Provider>
+                        </ErrorBoundary>, isDark));
                 }
             },
             unmount() {

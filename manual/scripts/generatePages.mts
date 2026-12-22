@@ -47,7 +47,9 @@ function writeComponents() {
         const write = (name: string, text: string) => writeFileSync(new URL(`${folder}/${name}.md`, root), text);
         for (const widget of members)
             write(widget.name, getWidgetPage(widget));
-        write('index', [`# ${title}`, about, ...members.flatMap(widget => [
+        // The theme's CodeBlock shows it as a picker for all the examples of the page
+        const picker = registry === 'e' ? ['```text label-placement\n```'] : [];
+        write('index', [`# ${title}`, about, ...picker, ...members.flatMap(widget => [
             `## [${widget.name}](${widget.name}.md)`, linkTypes(widget.description),
             ...widget.examples.slice(0, 1).map(toDemo),
         ])].join('\n\n') + '\n');
