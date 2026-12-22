@@ -20,6 +20,8 @@ const coreModules: ModuleLoaders = {
     '@loyc/hydra/mobx': () => import('@loyc/hydra/mobx'),
     mobx: () => import('mobx'),
     'datatable-tree': () => import('datatable-tree'),
+    // The homepage's panel
+    './lair': () => import('../src/home/lair/LairPanel.js'),
 };
 
 /** Turns what `import.meta.glob` returns, loaders by path, into loaders by module name. */

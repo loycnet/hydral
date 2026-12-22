@@ -188,16 +188,8 @@
     65%, 100% { opacity: 1; filter: drop-shadow(0 0 5px currentColor) brightness(1.15); }
 }
 
-.perched {
-    display: block;
-    width: 96px;
-    height: 70px;
-    overflow: visible;
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .drawing *,
-    .perched * {
+    .drawing * {
         animation: none !important;
         transition: none !important;
     }

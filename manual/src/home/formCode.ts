@@ -28,7 +28,7 @@ export const sharedCode = `import { simpleReactivityAdapter } from '@loyc/hydra/
 // The adapter that main.tsx installs, since this runs first
 const { box } = simpleReactivityAdapter;
 export const holders = {
-    name: box('Lerna'),
+    name: box('Hydra'),
     heads: box(5),
     mood: box('Alert'),
     fire: box(false),

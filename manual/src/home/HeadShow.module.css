@@ -1,0 +1,144 @@
+.show {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: 0;
+    min-height: 0;
+}
+
+.slot {
+    flex: 1;
+    min-height: 0;
+}
+
+.frame {
+    position: relative;
+    overflow: hidden;
+    box-sizing: content-box;
+    border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+    border-radius: 10px;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.55), 0 2px 0 rgb(255 255 255 / 0.08) inset;
+    background: #15181b;
+    /* What Hydra's HTML heads inherit from a page */
+    color: #1c1f22;
+    font-family: system-ui, sans-serif;
+    font-size: 16px;
+    line-height: normal;
+}
+
+:global([data-theme='dark']) .frame {
+    color: #e8eaed;
+}
+
+:global([data-theme='light']) .frame {
+    background: #f4f2ee;
+}
+
+.layer {
+    position: absolute;
+    inset: 0;
+    background: inherit;
+}
+
+/* The site's own style of tables */
+.layer :is(table, tr, th, td) {
+    border-width: 0;
+}
+
+.layer table {
+    display: table;
+    margin: 0;
+}
+
+.layer :is(thead, tr) {
+    background: none;
+}
+
+.layer :is(th, td) {
+    border-bottom: 1px solid var(--h-line);
+}
+
+.waiting {
+    visibility: hidden;
+}
+
+/* Wipes: a mask with a soft edge, which --wipe moves from 0 to 1 */
+
+@property --wipe {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+.wiping {
+    z-index: 1;
+    animation: wipe var(--wipe-time) cubic-bezier(0.45, 0.05, 0.55, 0.95) both;
+    will-change: mask-image;
+}
+
+@keyframes wipe {
+    from { --wipe: 0; }
+    to { --wipe: 1; }
+}
+
+.sweep {
+    mask-image: linear-gradient(90deg, #000 calc(var(--wipe) * 116% - 16%), transparent calc(var(--wipe) * 116%));
+}
+
+.diagonal {
+    mask-image: linear-gradient(118deg, #000 calc(var(--wipe) * 116% - 16%), transparent calc(var(--wipe) * 116%));
+}
+
+.iris {
+    mask-image: radial-gradient(circle, #000 calc(var(--wipe) * 114% - 14%), transparent calc(var(--wipe) * 114%));
+}
+
+.clock {
+    mask-image: conic-gradient(#000 calc(var(--wipe) * 1.06turn - 0.06turn), transparent calc(var(--wipe) * 1.06turn));
+}
+
+.doors {
+    mask-image: linear-gradient(90deg, transparent calc(50% - var(--wipe) * 62%), #000 calc(62% - var(--wipe) * 62%),
+                                #000 calc(38% + var(--wipe) * 62%), transparent calc(50% + var(--wipe) * 62%));
+}
+
+.picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem;
+}
+
+.picker button {
+    padding: 0.35rem 0.75rem;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-shadow: 0 0 8px var(--page);
+}
+
+.picker button:hover {
+    border-bottom-color: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.picker button[aria-pressed='true'] {
+    border-bottom-color: var(--accent);
+    color: var(--accent);
+}
+
+.picker .pause {
+    margin-left: auto;
+    font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wiping {
+        animation: none;
+        mask-image: none;
+    }
+}

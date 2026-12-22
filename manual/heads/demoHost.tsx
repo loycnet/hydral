@@ -3,7 +3,7 @@ import {
     box, initUi, LabelPlacementContext, MessageBoxProvider, runInAction, simpleReactivityAdapter, type Head,
     type LabelPlacement,
 } from '@loyc/hydra/react';
-import { Component, type ComponentType, type ReactNode } from 'react';
+import { Component, useEffect, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { compileExample, type ModuleLoaders } from './compile.js';
@@ -27,8 +27,8 @@ export interface SharedState {
 
 export interface Demo {
     /** Compiles an example's module and shows its component `name`. If it does not compile, the
-     *  previous one stays. */
-    show(code: string, name: string, look: DemoLook): Promise<void>;
+     *  previous one stays. Calls `onShown` after React commits a successful render. */
+    show(code: string, name: string, look: DemoLook, onShown?: () => void): Promise<void>;
     unmount(): void;
 }
 
@@ -37,11 +37,14 @@ export interface DemoLook {
     isDark: boolean;
     /** Where editors put their labels; undefined means the head's default. */
     labelPlacement?: LabelPlacement;
+    /** The size in pixels of an example that fills the area it is given, such as an app's page, without
+     *  the frame or padding that a head may put around examples. */
+    size?: { width: number; height: number };
 }
 
 /** Installs a head in this bundle's copy of @loyc/hydra. `wrap` surrounds each example with what
  *  the head's apps have at their root, such as a theme; examples can import `modules`. */
-export function setUpHead(head: Head, wrap: (example: ReactNode, isDark: boolean) => ReactNode,
+export function setUpHead(head: Head, wrap: (example: ReactNode, look: DemoLook) => ReactNode,
                           modules: ModuleLoaders): MountDemo {
     initUi({ heads: head, reactivity: simpleReactivityAdapter });
     return (element, onError, shared) => {
@@ -53,7 +56,7 @@ export function setUpHead(head: Head, wrap: (example: ReactNode, isDark: boolean
         let runs = 0, shown: { key: number; Example: ComponentType } | undefined;
         let latest: { code: string; key: number; example: Promise<ComponentType> } | undefined;
         return {
-            async show(code, name, { isDark, labelPlacement }) {
+            async show(code, name, look, onShown) {
                 const run = ++runs;
                 // The same code with another look keeps its component, and so its state
                 if (latest?.code !== code)
@@ -74,10 +77,12 @@ export function setUpHead(head: Head, wrap: (example: ReactNode, isDark: boolean
                 if (run === runs && shown) {
                     root.render(wrap(
                         <ErrorBoundary key={shown.key} onError={onError}>
-                            <LabelPlacementContext.Provider value={labelPlacement}>
-                                <MessageBoxProvider><shown.Example/></MessageBoxProvider>
-                            </LabelPlacementContext.Provider>
-                        </ErrorBoundary>, isDark));
+                            <ReportShown onShown={onShown}>
+                                <LabelPlacementContext.Provider value={look.labelPlacement}>
+                                    <MessageBoxProvider><shown.Example/></MessageBoxProvider>
+                                </LabelPlacementContext.Provider>
+                            </ReportShown>
+                        </ErrorBoundary>, look));
                 }
             },
             unmount() {
@@ -88,6 +93,12 @@ export function setUpHead(head: Head, wrap: (example: ReactNode, isDark: boolean
             },
         };
     };
+}
+
+/** Reports a committed example; a rejected or failed render never mounts this component. */
+function ReportShown({ onShown, children }: { onShown?: () => void; children: ReactNode }) {
+    useEffect(() => { onShown?.(); }, [onShown]);
+    return children;
 }
 
 /** Makes a holder for each property of the shared state. This copy of @loyc/hydra tracks the

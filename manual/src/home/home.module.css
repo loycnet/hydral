@@ -1,22 +1,35 @@
-/* The homepage looks like a Greek vase: black figures on terracotta, and in dark mode the reverse, as
-   on later vases. In the Christmas variant it is a sweater. */
+/* A terminal's font, with its line and block characters, for the panel in the terminal head */
+@font-face {
+    font-family: 'JetBrains Mono';
+    src: url('jetbrains-mono/fonts/webfonts/JetBrainsMonoNL-Regular.woff2');
+}
+
+@font-face {
+    font-family: 'JetBrains Mono';
+    font-weight: bold;
+    src: url('jetbrains-mono/fonts/webfonts/JetBrainsMonoNL-Bold.woff2');
+}
+
+/* The homepage is a hydra's lair: rock, moss, embers and fog. In the Christmas variant it is decorated. */
 :global(html.home-page) {
-    --page: #f6ecdd;
-    --ink: #1c1411;
-    --quiet: #5d4a40;
-    --ground: #d9824a;
-    --figure: #1a1210;
-    --second: #8c2b1c;
+    --page: #e6e7e3;
+    --ink: #1a1e1d;
+    --quiet: #4b5452;
+    --sky: #cfd3d0;
+    --sky-glow: #e4e6e2;
+    --ground: #cfd3d0;
+    --figure: #1a1e1d;
+    --second: #9c3a16;
     --flame: #ffd98a;
-    --band: #1a1210;
-    --band-ground: #d9824a;
-    --accent: #9a3b1b;
+    --band: #565f5a;
+    --band-ground: #c3c8c3;
+    --accent: #a5390f;
     --on-accent: #fff6ea;
-    --line: #d9c4a8;
-    --docusaurus-highlighted-code-line-bg: color-mix(in srgb, var(--accent) 22%, transparent);
+    --line: #b9c0bb;
     --display: 'Commissioner Variable', system-ui, sans-serif;
+    --docusaurus-highlighted-code-line-bg: color-mix(in srgb, var(--accent) 22%, transparent);
     --ifm-background-color: var(--page);
-    --ifm-navbar-background-color: var(--page);
+    --ifm-navbar-background-color: color-mix(in srgb, var(--page) 72%, transparent);
     --ifm-navbar-shadow: none;
     --ifm-color-primary: var(--accent);
     --ifm-font-color-base: var(--ink);
@@ -24,44 +37,34 @@
 }
 
 :global(html.home-page[data-theme='dark']) {
-    --page: #15100e;
-    --ink: #f4e4d0;
-    --quiet: #bfa792;
-    --ground: #100b09;
-    --figure: #d9824a;
-    --second: #f2d3a6;
-    --flame: #ffe9b8;
-    --band: #d9824a;
-    --band-ground: #100b09;
-    --accent: #e8935a;
-    --on-accent: #1a100b;
-    --line: #43332a;
+    --page: #0d1110;
+    --ink: #e9e6dc;
+    --quiet: #a7afa9;
+    --sky: #080b0c;
+    --sky-glow: #1b2526;
+    --ground: #0b0f0f;
+    --figure: #a9b3a4;
+    --second: #ff8a3d;
+    --band: #78837b;
+    --band-ground: #151b19;
+    --accent: #ff8a3d;
+    --on-accent: #1b0d04;
+    --line: #2c3532;
 }
 
 :global(html.home-page[data-season='christmas']) {
-    --page: #f7f5ee;
-    --ink: #14231d;
-    --quiet: #4a5b53;
-    --ground: #1d5241;
-    --figure: #f3e7cc;
-    --second: #e9b44c;
-    --flame: #ffd34d;
     --band: #fdf8ec;
-    --band-ground: #b3202c;
-    --accent: #b3202c;
-    --on-accent: #fffaf0;
-    --line: #d5d9cc;
+    --band-ground: #a3202b;
+    --accent: #a81f2a;
 }
 
 :global(html.home-page[data-season='christmas'][data-theme='dark']) {
-    --page: #0b1613;
-    --ink: #f1ecdd;
-    --quiet: #a9b9b0;
-    --ground: #0f2c24;
-    --band-ground: #8f1822;
-    --accent: #ff8a80;
-    --on-accent: #2a0709;
-    --line: #29423a;
+    --band-ground: #7c1620;
+    --accent: #ff7a5c;
+}
+
+:global(html.home-page .navbar) {
+    backdrop-filter: blur(10px);
 }
 
 .home {
@@ -81,32 +84,68 @@
     outline-offset: 3px;
 }
 
-/* Introduction */
+/* The first two pages. The hydra's scene stays in the window behind them, and under the navbar */
+
+.lair {
+    position: relative;
+    margin-top: calc(-1 * var(--ifm-navbar-height));
+}
+
+.pages {
+    margin-top: -100vh;
+    margin-top: -100lvh;
+}
+
+.page {
+    position: relative;
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    height: 100vh;
+    height: 100svh;
+    min-height: 460px;
+    padding: calc(var(--ifm-navbar-height) + 0.8rem) 2.2vw 1.4rem;
+}
+
+.content {
+    display: flex;
+    grid-column: 2;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    min-height: 0;
+}
 
 .intro {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 1.5rem 4rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem 1.5rem;
     align-items: end;
-    max-width: 1320px;
-    margin: 0 auto;
-    padding: 2.6rem 2rem 2.4rem;
 }
 
 .intro h1 {
+    grid-column: 1 / -1;
     margin: 0;
-    font-size: clamp(2.5rem, 5vw, 4.4rem);
+    font-size: clamp(1.75rem, min(3.7vw, 6.4vh), 3.6rem);
     font-weight: 800;
     letter-spacing: -0.025em;
-    line-height: 0.98;
+    line-height: 1;
 }
 
-.intro p {
-    margin: 0 0 1.2rem;
-    max-width: 34em;
-    color: var(--quiet);
-    font-size: 1.2rem;
-    line-height: 1.5;
+.intro p,
+.formsIntro p {
+    max-width: 44em;
+    margin: 0;
+    font-size: 1.02rem;
+    line-height: 1.4;
+    text-shadow: 0 0 12px var(--page);
+}
+
+.formsIntro h2 {
+    margin: 0;
+    font-size: clamp(1.6rem, min(3.2vw, 5.4vh), 2.8rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
 }
 
 .actions {
@@ -116,7 +155,7 @@
 }
 
 .actions a {
-    padding: 0.7rem 1.3rem;
+    padding: 0.55rem 1.1rem;
     border: 2px solid var(--accent);
     border-radius: 3px;
     font-weight: 650;
@@ -169,175 +208,6 @@
     mask-image: var(--knit);
 }
 
-/* The stage */
-
-.picture {
-    position: relative;
-    background: var(--ground);
-}
-
-.windows {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-areas: 'html hydra mui' 'terminal stage native';
-    gap: 4.6rem 2.2rem;
-    align-items: start;
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 4.4rem 2rem 4rem;
-}
-
-.hydra {
-    grid-area: hydra;
-    margin: -3rem -1.5rem 0;
-}
-
-.window[data-head='html'] { grid-area: html; align-self: center; }
-.window[data-head='mui'] { grid-area: mui; align-self: center; }
-.window[data-head='native'] { grid-area: native; }
-.window[data-head='terminal'] { grid-area: terminal; }
-.window[data-head='3d'] { grid-area: stage; }
-
-:global([data-season='christmas']) .windows {
-    padding-top: 6.4rem;
-}
-
-/* The name of a vase's figure is painted next to it */
-.inscription {
-    overflow: hidden;
-    margin: 0.4rem 0 0;
-    color: var(--figure);
-    font-size: 2rem;
-    font-variation-settings: 'FLAR' 100;
-    font-weight: 750;
-    letter-spacing: 0.22em;
-    line-height: 1.2;
-    text-align: center;
-    text-indent: 0.22em;
-    text-overflow: ellipsis;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.hint {
-    max-width: 27em;
-    margin: 0.5rem auto 0;
-    color: var(--figure);
-    line-height: 1.45;
-    text-align: center;
-}
-
-.window {
-    position: relative;
-    /* Keeps the perched head, which is behind the window, in front of the stage */
-    isolation: isolate;
-    min-width: 0;
-    border-radius: 7px;
-}
-
-.windowTitle {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    margin: 0;
-    padding: 0.5rem 0.9rem;
-    border-radius: 7px 7px 0 0;
-    background: var(--figure);
-    color: var(--ground);
-    font-size: 1rem;
-    font-weight: 700;
-}
-
-.windowTitle code {
-    padding: 0;
-    border: none;
-    background: none;
-    color: inherit;
-    font-size: 0.8rem;
-    font-weight: 400;
-}
-
-.screen {
-    --h-label-width: 6.5em;
-    padding: 1rem;
-    border: 2px solid var(--figure);
-    border-top: none;
-    border-radius: 0 0 7px 7px;
-    background: #ffffff;
-    color: #1c1411;
-    font-family: system-ui, sans-serif;
-    font-size: 1rem;
-    line-height: normal;
-}
-
-:global([data-theme='dark']) .screen {
-    background: #1b1b1d;
-    color: #e3e3e3;
-}
-
-.window[data-head='terminal'] .screen {
-    padding: 0.4rem;
-    background: #111111;
-    color: #d4d4d4;
-}
-
-.window[data-head='native'] .screen {
-    background: #ffffff;
-}
-
-.window[data-head='3d'] .screen {
-    overflow: hidden;
-    padding: 0;
-}
-
-.perch {
-    position: absolute;
-    right: 1.2rem;
-    bottom: 100%;
-    z-index: -1;
-    height: 54px;
-}
-
-.window:is([data-head='html'], [data-head='terminal']) .perch {
-    right: auto;
-    left: 1.2rem;
-}
-
-/* Snow on the windows */
-:global([data-season='christmas']) .window::before {
-    content: '';
-    position: absolute;
-    inset: -9px -3px auto;
-    z-index: 1;
-    height: 17px;
-    background: radial-gradient(circle at 50% 38%, #ffffff 58%, transparent 61%) 0 0 / 23px 17px repeat-x,
-                linear-gradient(#ffffff, #ffffff) 0 3px / 100% 7px no-repeat;
-    border-radius: 9px;
-    pointer-events: none;
-}
-
-.garland {
-    display: none;
-    position: absolute;
-    inset: 0 0 auto;
-    width: 100%;
-    height: 60px;
-}
-
-:global([data-season='christmas']) .garland {
-    display: block;
-}
-
-.snow {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-}
-
 /* The rest */
 
 .section {
@@ -357,9 +227,32 @@
 
 .lede {
     max-width: 40em;
-    margin-bottom: 2rem;
+    margin-bottom: 1rem;
     color: var(--quiet);
-    font-size: 1.15rem;
+    font-size: 1.3rem;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.6rem;
+    margin: 0 0 1.4rem;
+    font-size: 0.95rem;
+}
+
+.legend div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.legend dt,
+.legend dd {
+    margin: 0;
+}
+
+.legend dd {
+    color: var(--quiet);
 }
 
 .columns {
@@ -467,23 +360,30 @@
     background-position: 10px 0;
 }
 
-@media (max-width: 1150px) {
-    .intro {
+/* Where the window is not wider than tall, the hydra is above */
+@media (max-aspect-ratio: 1/1) {
+    .page {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 38% minmax(0, 1fr);
+        padding-inline: 1rem;
     }
 
-    .windows {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-areas: 'hydra hydra' 'html mui' 'terminal native' 'stage stage';
+    .content {
+        grid-column: 1;
+        grid-row: 2;
+        gap: 0.6rem;
+        position: relative;
+        isolation: isolate;
     }
 
-    .window[data-head] {
-        align-self: start;
-    }
-
-    .hydra {
-        width: min(100%, 620px);
-        margin: -2rem auto 0;
+    /* Keeps the text readable over the hydra's snow and rock */
+    .content::before {
+        content: '';
+        position: absolute;
+        inset: -2.5rem -1rem -1.4rem;
+        z-index: -1;
+        background: linear-gradient(transparent, color-mix(in srgb, var(--page) 80%, transparent) 5rem);
+        pointer-events: none;
     }
 }
 
@@ -493,24 +393,18 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .intro {
-        padding: 1.8rem 1.2rem;
-    }
-
     .section {
         padding: 3.5rem 1.2rem 0;
     }
-
-    .windows {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: 'hydra' 'html' 'mui' 'native' 'terminal' 'stage';
-        padding-inline: 1rem;
-    }
 }
 
-@media (max-width: 420px) {
-    .screen {
-        --h-label-width: 4.6em;
-        padding: 0.7rem;
+/* The panel needs the room more than the explanation does */
+@media (max-width: 620px), (max-height: 620px) {
+    .intro p {
+        display: none;
+    }
+
+    .actions a {
+        padding: 0.35rem 0.8rem;
     }
 }

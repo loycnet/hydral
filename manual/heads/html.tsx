@@ -8,6 +8,6 @@ const darkColors: Record<string, string> = {
     '--h-background': '#1b1b1d', '--h-btn-default': '#3a3d43', '--h-btn-default-text': '#e3e3e3',
 };
 
-export const mountDemo = setUpHead(htmlHead, (example, isDark) => (
+export const mountDemo = setUpHead(htmlHead, (example, { isDark }) => (
     <div style={{ colorScheme: isDark ? 'dark' : 'light', ...isDark ? darkColors : {} } as CSSProperties}>{example}</div>
 ), { '@loyc/hydra-html': () => import('@loyc/hydra-html') });

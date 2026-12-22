@@ -7,8 +7,9 @@ import { drawRibbon, getEdges, sampleBezier, sampleSpline, toPath, type Point } 
 const shoulder: Point = { x: 320, y: 425 };
 const bulbColors = ['#ffd34d', '#ff5d5d', '#5fd38a', '#62b6ff', '#ff9de2'];
 
-/** Draws the hydra of the homepage's form, as on a Greek vase: a figure in one color with incised
- *  lines. Its heads look at the pointer. In the Christmas variant they wear hats and lights. */
+/** A flat drawing of the hydra, for browsers that cannot show the 3D scene: a figure in one color with
+ *  incised lines, as on a Greek vase. Its heads look at the pointer. In the Christmas variant they
+ *  wear hats and lights. */
 export function HydraDrawing({ name, heads, mood, fire }: HydraState): ReactNode {
     const svg = useRef<SVGSVGElement>(null);
     const count = Math.max(1, Math.min(maxHeads, Math.round(heads)));
@@ -24,18 +25,6 @@ export function HydraDrawing({ name, heads, mood, fire }: HydraState): ReactNode
             <Tail/>
             {order.map(i => <Neck key={i} index={i} count={count} mood={mood}/>)}
             <Body/>
-        </svg>
-    );
-}
-
-/** One head, for the top edge of a window. */
-export function PerchedHead({ isMirrored }: { isMirrored?: boolean }): ReactNode {
-    const points = sampleBezier({ x: 26, y: 78 }, { x: 8, y: 52 }, { x: 44, y: 50 }, { x: 34, y: 30 }, 12);
-    return (
-        <svg className={styles.perched} viewBox="0 0 96 70" aria-hidden
-             style={isMirrored ? { transform: 'scaleX(-1)' } : undefined}>
-            <path className={styles.figure} d={drawRibbon(points, t => 13 - 3 * t)}/>
-            <g transform="translate(34 30)"><Head/></g>
         </svg>
     );
 }

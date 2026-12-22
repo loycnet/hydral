@@ -32,11 +32,13 @@
     "@mdx-js/react": "^3.1.1",
     "@mui/material": "^9.6.0",
     "datatable-tree": "^1.0.0",
+    "jetbrains-mono": "^1.0.6",
     "prism-react-renderer": "^2.4.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-simple-code-editor": "^0.14.1",
-    "sucrase": "^3.35.1"
+    "sucrase": "^3.35.1",
+    "three": "^0.174.0"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "^3.10.2",

@@ -1,0 +1,35 @@
+.scene {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100lvh;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 25% 40%, var(--sky-glow), var(--sky) 70%);
+}
+
+/* The scene fades in once it can be drawn */
+.scene > canvas {
+    opacity: 0;
+    transition: opacity 1.2s;
+}
+
+.scene[data-ready='true'] > canvas {
+    opacity: 1;
+}
+
+.flat {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+}
+
+.flat > svg {
+    max-height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scene > canvas {
+        transition: none;
+    }
+}
