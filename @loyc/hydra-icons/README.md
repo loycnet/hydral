@@ -1,59 +1,56 @@
 # @loyc/hydra-icons: Material icons as path data
 
-The 1000 most popular of Google's [Material Icons](https://github.com/google/material-design-icons)
+The 1,000 most popular of Google's [Material Icons](https://github.com/google/material-design-icons)
 (two-tone) and the [Material Symbols](https://fonts.google.com/icons) that Material Icons lacks
-(outlined), which get about 90% of the use, by Google's numbers, as plain SVG path data, with no
-SVG markup to parse at run time. The other 3233 icons are in
-[@loyc/hydra-icons-more](https://www.npmjs.com/package/@loyc/hydra-icons-more), whose modules are
-named the same way. Each icon is an ES module (and a CommonJS module), so an app bundles only the
-icons it imports, even with a bundler that does not tree-shake, such as React Native's Metro.
+(outlined) — covering about 90% of usage by Google's numbers — shipped as plain SVG path data with
+no runtime SVG parsing. The other 3,233 icons are in
+[@loyc/hydra-icons-more](https://www.npmjs.com/package/@loyc/hydra-icons-more) with the same module
+naming. Each icon is its own ES module (and CommonJS module), so apps bundle only the icons they
+import, even with bundlers that do not tree-shake (such as React Native's Metro).
+
+## Install
 
 ```sh
 npm install @loyc/hydra-icons
 ```
 
+## Minimal example
+
 ```tsx
 import CheckCircle from '@loyc/hydra-icons/CheckCircle';
 import { m } from '@loyc/hydra/react';
 
-<m.Icon icon={CheckCircle}/>              // hidden from screen readers
+<m.Icon icon={CheckCircle}/>                           // hidden from screen readers
 <m.Icon icon={CheckCircle} aria-label="Done" size={32}/>
 ```
 
 `m.Icon` from [@loyc/hydra](https://www.npmjs.com/package/@loyc/hydra) draws an icon in the color
-of the text around it, in any head: an SVG drawing in the HTML, MUI and React Native heads, and
-the icon's terminal text (or emoji) in the terminal head.
+of the surrounding text in any head: as an SVG drawing in the HTML, MUI, and React Native heads,
+and as the icon's `terminalText` (or `terminalEmoji`) in `@loyc/hydra-tui`.
 
-Each module's default export is an `IconData` (a type of `@loyc/hydra/react`, which the modules'
-declarations import, so install `@loyc/hydra` to type them):
+## Icon data and naming
 
-- `layers`: the paths to fill with the nonzero rule, bottom first. A layer without a `color` has
-  the color of the text; `color: 'faint'` marks the secondary layer of a two-tone icon, which
-  Google draws at 30% opacity (`m.Icon` takes the opacity from the style sheet's
-  `--h-icon-faint`).
-- `viewBox`: the coordinate space of the paths, `'0 0 24 24'` when omitted. Icons from Material
-  Symbols keep Google's coordinates, `'0 -960 960 960'`.
-- `terminalText`: text, at most two cells wide, that stands for the icon in a text terminal.
-- `terminalEmoji`: an emoji that stands for the icon in a terminal that shows emoji, for some
-  icons.
+Each module's default export is an `IconData` (imported from `@loyc/hydra/react` by the `.d.ts`
+declarations, so install `@loyc/hydra` to type them):
 
-Module names are the Material names in PascalCase: `check_circle` is `CheckCircle`. Names that
-would start with a digit get the prefix `Icon`: `3d_rotation` is `Icon3dRotation` and `10k` is
-`Icon10k`. Material Icons' `addchart` is left out, because its module name would differ from
-that of `add_chart` (`AddChart`) only in case.
-[names.txt](https://github.com/loycnet/hydra/blob/master/@loyc/hydra-icons/names.txt) in the
-repository lists the icons of this package.
+- `layers`: paths filled with the nonzero rule, bottom first. Omitted `color` uses `currentColor`;
+  `color: 'faint'` marks the secondary layer of a two-tone icon (`--h-icon-faint`, default `0.3`).
+- `viewBox`: coordinate space of the paths (`'0 0 24 24'` when omitted; Material Symbols use
+  `'0 -960 960 960'`).
+- `terminalText` and optional `terminalEmoji`: terminal representation (at most two cells wide).
 
-To regenerate the modules of both packages (in `src/icons`) from the SVG packages in
-`devDependencies`, with the terminal text of `terminal.json` (`{ "name": [text, stars, emoji?] }`,
-which must have every icon) and the popularity of `popularity.json`, run
-`npm run generate -w @loyc/hydra-icons` in the repository root. `scripts/generate.mjs` says how
-to refresh `popularity.json` from Google's metadata.
+Module names are the Material names in PascalCase (`check_circle` -> `CheckCircle`). Names that
+would start with a digit get the prefix `Icon` (`3d_rotation` -> `Icon3dRotation`, `10k` ->
+`Icon10k`). Material Icons' `addchart` is omitted because its PascalCase name would collide with
+`add_chart` (`AddChart`). See
+[names.txt](https://github.com/loycnet/hydra/blob/master/@loyc/hydra-icons/names.txt) for the full
+list, [CONTRIBUTING.md](https://github.com/loycnet/hydra/blob/master/CONTRIBUTING.md) to regenerate
+icons from source, and the [Hydra repository](https://github.com/loycnet/hydra#readme) for the full
+documentation.
 
 ## License
 
 The package's code is under the MIT License. The icon data comes from Google's Material Icons and
-Material Symbols, which Google publishes under the
-[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); `scripts/generate.mjs` derived
-each icon module from Google's SVG files by extracting and joining their path data. The
-[LICENSE](LICENSE) file holds both licenses' text.
+Material Symbols under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0);
+`scripts/generate.mjs` derived each icon module from Google's SVG files by extracting and joining
+their path data. The [LICENSE](LICENSE) file holds both licenses' text.

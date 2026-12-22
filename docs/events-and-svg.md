@@ -1,0 +1,155 @@
+# Events, SVG Drawings, and Icons
+
+## Head-neutral widget events
+
+Every widget accepts DOM-style input handlers on its root (`WidgetProps`), and SVG shapes inside
+`m.Svg` accept the pointer handlers. Their names and fields match a portable subset of DOM events:
+HTML heads pass browser events directly, while `@loyc/hydra-native` and `@loyc/hydra-tui` construct
+matching events from their platform input.
+
+Supported event groups:
+
+- **Pointer events (`WidgetPointerEvent`):** bubbling events (`onPointerDown`, `onPointerMove`,
+  `onPointerUp`, `onPointerCancel`, `onPointerOver`, `onPointerOut`) with capture-phase variants
+  (`onPointerDownCapture`, etc.), plus non-bubbling `onPointerEnter` and `onPointerLeave` (which
+  have no capture variants). Includes `pointerId`, `pointerType` (`'mouse' | 'pen' | 'touch'`),
+  `isPrimary`, `clientX`/`clientY`, `pageX`/`pageY`, `button`, `buttons`, and modifier keys
+  (`shiftKey`, `ctrlKey`, `altKey`, `metaKey`).
+- **Pointer capture:** `event.currentTarget` exposes `setPointerCapture(pointerId)`,
+  `releasePointerCapture(pointerId)`, and `hasPointerCapture(pointerId)` across every head, so drag
+  gestures keep receiving move and up events even after the pointer leaves the element.
+- **Click, context menu, and wheel:** `onClick`, `onContextMenu` (right-click on desktop, long
+  press on touch screens), and `onWheel` (`WidgetWheelEvent` with `deltaX`, `deltaY`, `deltaMode`).
+- **Keyboard and focus:** `onKeyDown`, `onKeyUp` (`WidgetKeyEvent` with `key`, `code`, `repeat`,
+  and modifiers), `onFocus`, and `onBlur`.
+- **Multi-touch (`WidgetTouchEvent`):** `onTouchStart`, `onTouchMove`, `onTouchEnd`,
+  `onTouchCancel` with `touches`, `targetTouches`, and `changedTouches` for multi-finger gestures
+  such as pinch-to-zoom.
+
+Every event provides `stopPropagation()`, `preventDefault()`, and `defaultPrevented`. Heads that
+cannot deliver a particular event (for example, `onTouchStart` in a terminal) simply never call its
+handler.
+
+```tsx
+import { c, type WidgetPointerEvent } from '@loyc/hydra/react';
+
+function DragSurface() {
+  const onDown = (ev: WidgetPointerEvent) => {
+    ev.currentTarget.setPointerCapture(ev.pointerId);
+  };
+  const onMove = (ev: WidgetPointerEvent) => {
+    if (ev.currentTarget.hasPointerCapture(ev.pointerId)) {
+      // Track ev.clientX, ev.clientY in layout pixels
+    }
+  };
+  return <c.Div onPointerDown={onDown} onPointerMove={onMove} style={{ height: 120 }}/>;
+}
+```
+
+## SVG drawings (`m.Svg` and the `s` registry)
+
+Use `<m.Svg>` as the drawing surface and elements from the `s` registry (`s.G`, `s.Path`,
+`s.Circle`, `s.Rect`, `s.Ellipse`, `s.Line`, `s.Polyline`, `s.Polygon`, `s.Text`, `s.TSpan`,
+`s.TextPath`, `s.Image`, `s.Defs`, `s.Symbol`, `s.Use`, `s.ClipPath`, `s.Mask`, `s.Pattern`,
+`s.LinearGradient`, `s.RadialGradient`, `s.Stop`) inside it. Using `s.*` instead of raw `<svg>` /
+`<path>` tags makes drawings portable across HTML, MUI, and React Native (`react-native-svg`). In
+`@loyc/hydra-tui`, `<m.Svg>` currently renders an empty placeholder box: shapes draw nothing,
+`hitTest()` / `hitTestAll()` return no hits, and `getScreenCTM()` returns `null` (for icons in a
+terminal, use `<m.Icon>`, which falls back to `terminalText` or `terminalEmoji`).
+
+### Styling SVG parts from the style sheet
+
+Give any `s.*` shape or group a `part` name (and optional `partStates` such as `['pressed']`) and
+paint it with `fill="currentColor"` or `stroke="currentColor"`. The active style sheet or the
+surface's `style` prop then supplies its color — including CSS custom properties like
+`var(--h-accent)`:
+
+```tsx
+import { m, s } from '@loyc/hydra/react';
+
+function StatusBadge({ active }: { active: boolean }) {
+  return (
+    <m.Svg viewBox="0 0 24 24" style={{
+      width: 24,
+      height: 24,
+      '& dot': { color: '#888' },
+      '& dot:active': { color: 'var(--h-accent)' },
+    }}>
+      <s.Circle cx={12} cy={12} r={8} part="dot" partStates={active ? ['active'] : undefined}
+                fill="currentColor"/>
+    </m.Svg>
+  );
+}
+```
+
+### Inline gradients
+
+Pass `linearGradient(...colors)` or `radialGradient(...colors)` directly to `fill` or `stroke`
+instead of manually managing `<s.Defs>` IDs. `m.Svg` automatically generates unique gradient IDs
+for shapes passed in its JSX; if a custom child component returns shapes using inline gradients,
+wrap its output in `<SvgGradients>`:
+
+```tsx
+import { linearGradient, m, s } from '@loyc/hydra/react';
+
+const tankFill = linearGradient('#38bdf8', '#0284c7');
+
+<m.Svg viewBox="0 0 100 40" style={{ width: 100, height: 40 }}>
+  <s.Rect x={2} y={2} width={96} height={36} rx={6} fill={tankFill}/>
+</m.Svg>
+```
+
+### ViewBox hit testing (`DrawingHandle`)
+
+Attach a `ref` (`Ref<DrawingHandle>`) to `<m.Svg>` to query shapes in `viewBox` coordinates
+independently of DOM hit testing:
+
+- `drawing.hitTest(x, y, options?)` returns the frontmost `DrawingHit` (`{ type, id? }`).
+- `drawing.hitTestAll(x, y, options?)` returns all hits from front to back.
+- `drawing.contains(id, x, y)` tests a named shape even when another shape covers it.
+- `drawing.getScreenCTM()` converts between `viewBox` and pointer client coordinates:
+  `drawing.getScreenCTM()?.inverse().transformPoint({ x: ev.clientX, y: ev.clientY })`.
+
+```tsx
+import { useRef } from 'react';
+import { m, s, type DrawingHandle, type WidgetPointerEvent } from '@loyc/hydra/react';
+
+function InteractiveDiagram() {
+  const drawing = useRef<DrawingHandle>(null);
+  const onPointerDown = (ev: WidgetPointerEvent) => {
+    const pt = drawing.current?.getScreenCTM()?.inverse().transformPoint({ x: ev.clientX, y: ev.clientY });
+    if (pt) {
+      const hit = drawing.current?.hitTest(pt.x, pt.y);
+      if (hit?.id)
+        console.log('Hit shape:', hit.id);
+    }
+  };
+  return (
+    <m.Svg ref={drawing} viewBox="0 0 100 100" onPointerDown={onPointerDown} style={{ width: 100, height: 100 }}>
+      <s.Circle id="valve" cx={50} cy={50} r={30} fill="#0a66c2"/>
+    </m.Svg>
+  );
+}
+```
+
+## Icons (`m.Icon` and `@loyc/hydra-icons`)
+
+`<m.Icon icon={...}/>` draws an `IconData` object in the color of surrounding text (`currentColor`)
+on HTML, MUI, and React Native, and renders its `terminalText` (or `terminalEmoji`) in `@loyc/hydra-tui`:
+
+```tsx
+import CheckCircle from '@loyc/hydra-icons/CheckCircle';
+import { m } from '@loyc/hydra/react';
+
+<m.Icon icon={CheckCircle}/>                           // hidden from screen readers
+<m.Icon icon={CheckCircle} aria-label="Done" size={24}/>
+```
+
+`@loyc/hydra-icons` holds the 1,000 most popular Material Icons and Material Symbols (one module
+per icon so bundlers such as Metro only include icons you import); `@loyc/hydra-icons-more` holds
+the remaining 3,233 icons with the same naming convention.
+
+## Further reading
+
+See [docs/design/widgets.md](design/widgets.md) for per-head event delivery details, SVG rendering
+notes, and icon styling rules.

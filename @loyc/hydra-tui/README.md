@@ -1,23 +1,40 @@
 # @loyc/hydra-tui: the terminal head of Hydra
 
-Renders Hydra's widgets in a text terminal from Node.js 22.12 or later, also over SSH, with the
-mouse, hover and joined box-drawing borders. Requires React 19.3 or later.
+Renders Hydra's widgets in a text terminal from Node.js 22.12 or later, including over SSH, with
+mouse support, hover emulation, and joined box-drawing borders, styled by Hydra's `StyleEngine`
+(`installTheme()`). Requires React 19.3 or later.
+
+## Install
 
 ```sh
 npm install @loyc/hydra @loyc/hydra-tui
 ```
 
+## Minimal example
+
 ```tsx
-import { initUi } from '@loyc/hydra/react';
+import { c, e, initUi, useHeldState } from '@loyc/hydra/react';
 import { renderTui, tuiHead } from '@loyc/hydra-tui';
 
 initUi({ heads: tuiHead });
+
+function TankForm() {
+  const name = useHeldState('Tank 7');
+  const volume = useHeldState(1.5);
+  return (
+    <c.FlexCol gap={10}>
+      <e.TextBox label="Name" value={name}/>
+      <e.NumberBox label="Volume" value={volume} min={0}/>
+    </c.FlexCol>
+  );
+}
+
 const app = await renderTui(<TankForm/>, { input: process.stdin, output: process.stdout });
-await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
+await app.exited; // resolves after app.exit(), or Ctrl+C when nothing handles it
 ```
 
-See [docs/design/tui-head.md](https://github.com/loycnet/hydra/blob/master/docs/design/tui-head.md) for the design.
-
-See the [Hydra repository](https://github.com/loycnet/hydra#readme) for the full guide.
+See [docs/design/tui-head.md](https://github.com/loycnet/hydra/blob/master/docs/design/tui-head.md)
+for the terminal head design, and the [Hydra repository](https://github.com/loycnet/hydra#readme)
+for the full documentation and guides.
 
 License: MIT

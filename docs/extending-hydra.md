@@ -1,0 +1,104 @@
+# Extending Hydra and Building Heads
+
+Hydra's registries (`e`, `c`, `m`, and `s`) are plain objects populated by `initUi()`. Because
+Hydra's own widgets call each other through those registries — for example, every editor renders
+`<m.Field>`, and searchable `e.Select` renders `<e.ListBox>` inside `<c.Popup>` — replacing one
+widget automatically updates every widget built on top of it.
+
+## Overriding individual widgets
+
+Pass an array of heads to `initUi({ heads: [...] })`. Entries are merged in order, so later heads
+override earlier ones:
+
+```tsx
+import { c, e, initUi, type TextBoxProps } from '@loyc/hydra/react';
+import { htmlHead, TextBox as HtmlTextBox } from '@loyc/hydra-html';
+
+function MonospaceTextBox<T = string>(props: TextBoxProps<T>) {
+  return <HtmlTextBox {...props} style={{ fontFamily: 'monospace', ...props.style }}/>;
+}
+
+initUi({ heads: [htmlHead, { e: { TextBox: MonospaceTextBox } }] });
+```
+
+Do not destructure a registry (`const { TextBox } = e`) before `initUi()` runs, or you will capture
+the uninitialized stubs that throw when rendered.
+
+## Extending an existing head
+
+You do not have to implement all 40+ widgets from scratch to build a customized web head. Hydra's
+own heads demonstrate two patterns:
+
+1. **Replace only the interactive controls (`htmlStructureHead`):** `@loyc/hydra-html` exports
+   `htmlStructureHead` (containers, `m.Span`, `m.Heading`, `c.Grid`, `c.Html`, `m.Svg`, and `s.*`)
+   separately from `htmlHead` so bundlers can drop the plain HTML controls you replace.
+   `@loyc/hydra-html-mui` builds `htmlMuiHead` by spreading `htmlStructureHead`, keeping a few
+   plain HTML helpers (`InfoTip`, `Separator`, `StepperButtons`), and supplying Material UI
+   implementations for editors, buttons, menus, dialogs, tabs, and lists.
+2. **Layer behavior onto `htmlHead`:** `@loyc/hydra-html-3d` *(experimental)* builds `html3dHead`
+   by spreading `htmlHead` and overriding only the containers (`Div`, `FlexRow`, `FlexCol`,
+   `GroupBox`, `Scroller`, `SplitPane`) and `ListBox` so they register 3D backdrops with an
+   enclosing `<Stage3d>`.
+
+```ts
+import type { Head } from '@loyc/hydra/react';
+import { htmlStructureHead } from '@loyc/hydra-html';
+
+export const myCustomHead: Head = {
+  ...htmlStructureHead,
+  e: {
+    ...htmlStructureHead.e,
+    // Supply custom editors here
+  },
+};
+```
+
+## Adding head-specific props (`*Extras`)
+
+Each widget prop contract in `@loyc/hydra/react` intersects an empty `...Extras` interface (such as
+`TextBoxExtras` or `ButtonExtras`). Heads augment those interfaces with a head-specific prefix via
+TypeScript module augmentation so head-specific props cannot collide across heads and other heads
+ignore them safely:
+
+```ts
+declare module '@loyc/hydra/react' {
+  interface TextBoxExtras {
+    myHeadSpellCheck?: boolean;
+  }
+}
+```
+
+## Building a brand-new head
+
+To target a new renderer (like `@loyc/hydra-native` or `@loyc/hydra-tui`), implement a `Head`
+object:
+
+```ts
+export interface Head {
+  e?: Partial<Editors>;
+  c?: Partial<Containers>;
+  m?: Partial<Misc>;
+  s?: Partial<SvgImplementations>;
+  rendersHtml?: boolean;
+  useClipboard?(): TextClipboard;
+}
+```
+
+Practical tips when implementing a new head:
+
+- **Reuse core's head-neutral hooks:** `@loyc/hydra/react` provides `useField`, `useTextBase`,
+  `useNumberEditing`, `useSelectSearch`, `useComboBox`, `useRowPlan`, `useMenuItems`, `useTabs`,
+  `useSplitPane`, `useDraggable`, `createSvgDrawing`, and `useSvgPaint` so you only write the
+  rendering layer.
+- **Wrap widgets in `reactive()`:** every widget should be wrapped in `reactive()` from
+  `@loyc/hydra/react` so it works with both `simpleReactivityAdapter` and `mobxReactivityAdapter`.
+- **Style with `@loyc/hydra/css`:** compile style sheets with `compileStyleSheets()` for CSS-based
+  heads, or evaluate them with `StyleEngine` for non-browser renderers.
+- **Plain widgets come for free:** `DateBox`, `TimeBox`, `DateTimeBox`, `PresetColors`,
+  `ColorWheel`, `ColorBar`, `ColorChoice`, and `ColorSelect` are composed purely from registry
+  widgets and work automatically once the core widgets exist.
+- **Verify with conformance tests:** run your head against `test-kit/headConformance.tsx` (and
+  `test-kit/svgConformance.tsx` for SVG) to check editing, validation, accessibility, lists,
+  overlays, and events.
+
+See [docs/design/widgets.md](design/widgets.md) for the complete head implementation contract.

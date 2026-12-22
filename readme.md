@@ -1,63 +1,52 @@
 # Hydra
 
 A multi-headed React UI toolkit: write components once against renderer-neutral widget contracts,
-and swap **heads** at startup to render them as HTML (`@loyc/hydra-html`), Material UI
-(`@loyc/hydra-html-mui`), React Native (`@loyc/hydra-native`), a text terminal (`@loyc/hydra-tui`), or
-another UI framework.
+and swap **heads** at startup to render them as plain HTML (`@loyc/hydra-html`), Material UI
+(`@loyc/hydra-html-mui`), React Native (`@loyc/hydra-native`), a text terminal (`@loyc/hydra-tui`),
+or an experimental 3D-backdrop web UI (`@loyc/hydra-html-3d`).
 
-> **Note:** `holders` 5.0.1 was the last release of the `holders` package (git tag `v5.0.1`). This
-> repository now holds its redesigned successors, the Hydra packages, which start at version 0.1.0.
+![Hydra HTML demo](@loyc/hydra-html/demo/demo.png)
 
-## What is in the box
+### Why Hydra?
 
-- **Multi-headed widget system (`@loyc/hydra/react`):** editors (`e`), containers (`c`),
-  miscellaneous widgets (`m`) and SVG elements (`s`) with shared prop contracts and hooks
-  for editing, navigation, layout and list virtualization. Both `@loyc/hydra-html` and
-  `@loyc/hydra-native` implement the full set.
-- **Holders (`@loyc/hydra`):** two-way getter/setter bundles (`Holder<T>`) that let you "speak
-  easy to your components" without threading `value` and `onChange` pairs through every layer.
-- **Cross-head styling (`@loyc/hydra/css`):** CSS-like camelCase style objects with nesting,
-  custom properties, `extends`, and cascade layers. `@loyc/hydra-html` compiles them to CSS `@layer`
-  rules; `@loyc/hydra-native` evaluates them with `StyleEngine`.
-- **Units, numbers, and validation (`@loyc/hydra`):** linear `Unit` conversions, locale-aware
-  number parsing and formatting, and structured validation (`Message`, `ValidationIssues`,
-  `IssuesContext`).
-- **Translation (`@loyc/hydra`):** the widgets' own phrases go through `t()`, which asks the
-  translators you install: any translation system, or Hydra's `TranslationMap`s, with
-  `widgetTranslations` in eight languages.
-- **Pluggable reactivity (`@loyc/hydra/mobx`):** an optional `mobxReactivityAdapter` so widgets
-  re-render automatically when MobX observables they read change.
+- **vs `react-native-web` and Tamagui:** those toolkits start from React Native layout primitives
+  (`View`, `Text`) and emulate them in the browser. Hydra starts from high-level, data-oriented
+  widgets — two-way `Holder<T>` bindings, locale-aware numeric editors with units, validation
+  contexts, searchable selects, virtualized lists, split panes, and SVG drawings — and renders
+  them natively as HTML, Material UI, React Native, or a text terminal.
+- **vs plain MUI (or web-only component libraries):** Material UI is web-only and uses separate
+  `value` + `onChange` props on every control. Hydra includes MUI as one swappable head
+  (`@loyc/hydra-html-mui`) so the same component code can also run as lightweight HTML, on mobile
+  with React Native, or over SSH in a terminal, while keeping form code terse with holders.
 
-## Packages
+## Install
 
-| Package | Role |
-|---|---|
-| `@loyc/hydra` | Zero-React core: `Holder<T>`, `hold*` helpers, `Unit`, number parsing/formatting, `Message` and `ValidationIssues`, and translation (`t`, `makeTranslator`, `widgetTranslations`). |
-| `@loyc/hydra/react` | Widget prop contracts, the `e`/`c`/`m`/`s` registries, `initUi()`, contexts, `useHeldState`, `reactive()`, `MessageBox`, and head-neutral behavior hooks. |
-| `@loyc/hydra/mobx` | `mobxReactivityAdapter` for MobX + `mobx-react-lite`. |
-| `@loyc/hydra/css` | Style language types, `compileStyleSheets()` / `compileNodeStyle()` for browser heads, and `StyleEngine` for non-browser heads. |
-| `@loyc/hydra-html` | HTML head (`htmlHead`), styled by compiling its `defaultSheet` and app themes to CSS. Requires React `>=18`. |
-| `@loyc/hydra-html-mui` | MUI head (`htmlMuiHead`): `htmlHead` with its editors, buttons, menus, dialogs, tabs and lists made of Material UI 9 components, themed by MUI's `ThemeProvider`. Requires `@mui/material` `^9.6` and Emotion. |
-| `@loyc/hydra-native` | React Native head (`nativeHead`), styled by `StyleEngine`. Requires React `>=19`, React Native `>=0.82` (New Architecture) and `react-native-svg` `^15.16.2`. |
-| `@loyc/hydra-tui` | Terminal head (`tuiHead`): `renderTui()` renders the widgets in a text terminal from Node.js `>=22.12`, also over SSH, with the mouse, hover and joined box-drawing borders; styled by `StyleEngine`. Requires React `>=19.3`. See [docs/design/tui-head.md](docs/design/tui-head.md). |
+Install the core package plus whichever head your app targets:
 
-Every package is written in TypeScript and built to both ES modules (`dist/esm`) and CommonJS
-(`dist/cjs`) targeting ES2020, with `.d.ts` files for each, so they can be used equally well from
-JavaScript and TypeScript projects.
+```sh
+npm install @loyc/hydra @loyc/hydra-html       # plain HTML (React >=18)
+npm install @loyc/hydra @loyc/hydra-html-mui @mui/material @emotion/react @emotion/styled
+npm install @loyc/hydra @loyc/hydra-native react-native-svg   # React Native >=0.82
+npm install @loyc/hydra @loyc/hydra-tui        # terminal / SSH (Node >=22.12, React >=19.3)
+```
 
-## Programming should always be this easy
+Optional add-ons: `@loyc/hydra-icons` (1,000 most popular Material icons), `@loyc/hydra-icons-more`
+(3,233 more icons), `@loyc/hydra-html-3d` *(experimental)*, and `mobx` + `mobx-react-lite` for
+`@loyc/hydra/mobx`. Every package ships both ES modules and CommonJS with TypeScript declarations.
 
-This library lets you describe most lines of a form with only 1 to 4 lines of code — and the same
-component renders on the web or on React Native depending on which head you install at startup:
+## Quick start
+
+Most fields take 1–4 lines of code. Changing `htmlHead` to `htmlMuiHead`, `nativeHead`, or
+`tuiHead` renders the exact same `TankForm` in another renderer:
 
 ```tsx
-import { makeAutoObservable } from 'mobx';
 import { holdProps, Unit } from '@loyc/hydra';
-import { mobxReactivityAdapter } from '@loyc/hydra/mobx';
-import { c, e, initUi, m, reactive } from '@loyc/hydra/react';
-import { htmlHead } from '@loyc/hydra-html'; // or: import { nativeHead } from '@loyc/hydra-native'
+import {
+  c, e, initUi, m, makeReactiveState, reactive, simpleReactivityAdapter,
+} from '@loyc/hydra/react';
+import { htmlHead } from '@loyc/hydra-html'; // or htmlMuiHead, nativeHead, tuiHead
 
-initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter });
+initUi({ heads: htmlHead, reactivity: simpleReactivityAdapter }); // or mobxReactivityAdapter
 
 const cubicMeters = new Unit('m³', 1, { decimals: 2 });
 const liters = new Unit('L', 1000, { decimals: 0 });
@@ -65,7 +54,7 @@ const celsius = new Unit('°C', 1, { offset: -273.15, decimals: 1 });
 
 class Tank {
   name = 'Tank 7';
-  volume = 1.5;        // stored in m³
+  volume = 1.5;         // stored in m³
   temperature = 293.15; // stored in K
   fillPercent = 40;
   shape: 'cylinder' | 'sphere' | 'box' = 'cylinder';
@@ -73,16 +62,21 @@ class Tank {
   units: Unit = liters;
 }
 
-const tank = makeAutoObservable(new Tank());
+const tank = makeReactiveState(new Tank());
 
-const TankForm = reactive(function TankForm() {
-  const t = holdProps(tank, ['name', 'volume', 'temperature', 'fillPercent', 'shape', 'alarms', 'units']);
+export const TankForm = reactive(function TankForm() {
+  const t = holdProps(tank, [
+    'name', 'volume', 'temperature', 'fillPercent', 'shape', 'alarms', 'units',
+  ]);
   return (
     <c.FlexCol gap={10}>
       <e.TextBox label="Name" value={t.name} tooltip="Shown on the site map"/>
-      <e.NumberBox label="Volume" value={t.volume} unit={t.units.get()} min={0}
-                   atEnd={<e.Select value={t.units} options={[liters, cubicMeters]}
-                                    optionLabel={u => u.suffix} labelPlacement="none" label="Volume unit"/>}/>
+      <e.NumberBox
+        label="Volume" value={t.volume} unit={t.units.get()} min={0}
+        atEnd={
+          <e.Select value={t.units} options={[liters, cubicMeters]}
+                    optionLabel={u => u.suffix} labelPlacement="none" label="Volume unit"/>
+        }/>
       <e.NumberBox label="Temperature" value={t.temperature} unit={celsius} step={0.5}/>
       <e.Slider label="Fill level" value={t.fillPercent} min={0} max={100} unit="%"/>
       <e.RadioGroup label="Shape" value={t.shape} options={['cylinder', 'sphere', 'box'] as const}/>
@@ -95,347 +89,187 @@ const TankForm = reactive(function TankForm() {
 });
 ```
 
-Head-neutral components use `<m.Span>` instead of HTML elements such as `<span>` or `<b>` for
-inline text, and `<m.Heading level={2}>` instead of `<h2>`, since non-HTML heads such as React
-Native cannot render HTML elements.
-Code written as HTML can instead opt in to HTML-like JSX with
-`"jsxImportSource": "@loyc/hydra/jsx"`, which turns `<b>`, `<div>`, `<p>`, `<h2>`, `<br/>` and
-a few other tags into those widgets (see docs/design/widgets.md).
+Render `<TankForm/>` in your app's usual entry point — `createRoot(el).render(<TankForm/>)` on the
+web, as your React Native root component, or `await renderTui(<TankForm/>, { input: process.stdin,
+output: process.stdout })` in a terminal.
 
-## The multi-headed architecture
+## Core concepts
 
-`@loyc/hydra/react` exports four registries.
+### 1. Heads and widget registries
 
-| Registry | Widgets |
-|---|---|
-| `e` (editors) | `TextBox`, `TextArea`, `NumberBox`, `Slider`, `CheckBox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Select`, `ListBox`, `ComboBox`, `ToggleButtons`, `CheckBoxGroup`, and the [plain widgets](docs/design/widgets.md#registries) `DateBox`, `TimeBox`, `DateTimeBox`, `PresetColors`, `ColorWheel`, `ColorBar`, `ColorChoice` and `ColorSelect` |
-| `c` (containers) | `FlexRow`, `FlexCol`, `Div`, `Popup`, `Modal`, `Tabs`, `TabPanels`, `ButtonBar`, `SplitPane`, `Scroller`, `GroupBox`, `Expander`, and `Html`, the [escape hatch to HTML](docs/design/widgets.md#html-outside-the-widgets-chtml) |
-| `m` (misc) | `Button`, `Field`, `InfoTip`, `Span`, `Heading`, `Svg`, `ProgressBar`, `Image`, `Link`, `Menu`, `MenuButton`, `ContextMenu`, `TabStrip`, `Draggable`, `Separator`, `HScrollBar`, `VScrollBar` |
-| `s` (SVG) | [Elements inside `m.Svg`](docs/design/widgets.md#svg-drawings), including `G`, `Path`, `Circle`, `Rect`, `Text`, gradients, clips and masks |
+`initUi({ heads })` populates four registries exported from `@loyc/hydra/react`:
 
-`@loyc/hydra/react` also provides the head-neutral `MessageBoxProvider` / `useMessageBox()` and
-`MessageBox` (plus `showQuestion`, `showYesNoQuestion`, `showYesNoCancelQuestion`, and
-`showOkCancelQuestion`), built on `c.Modal`.
+| Registry | Role | Examples |
+|---|---|---|
+| `e` (editors) | Value editors bound to `Holder<T>` | `TextBox`, `NumberBox`, `Slider`, `Select`, `ListBox`, `ComboBox`, plus plain date/color widgets (`@loyc/hydra/react/plain`) |
+| `c` (containers) | Layout, overlays, and HTML escape hatch | `FlexRow`, `FlexCol`, `Div`, `Grid`, `GridRow`, `SplitPane`, `Scroller`, `Tabs`, `Modal`, `Popup`, `Html` |
+| `m` (misc) | Buttons, text, menus, icons, and drawing surfaces | `Button`, `Field`, `Span`, `Heading`, `Icon`, `Svg`, `Menu`, `Link`, `Image`, `ProgressBar` |
+| `s` (SVG) | Portable vector elements inside `<m.Svg>` | `G`, `Path`, `Circle`, `Rect`, `Text`, `LinearGradient`, `ClipPath` |
 
-Key properties of the registry design:
+Widgets share data-oriented prop contracts (so editors for the same type, such as `e.NumberBox` and
+`e.Slider`, are interchangeable), non-colliding head-specific `*Extras` props (such as `htmlInput`
+or `nativeTextInput`), standard `role` / `aria-*` accessibility props, head-neutral dialogs
+(`useMessageBox()`), and subtree contexts (`LabelPlacementContext`, `TooltipModeContext`,
+`ReadOnlyContext`, `IssuesContext`). See [docs/design/widgets.md](docs/design/widgets.md) for the
+full catalog.
 
-- **Swappable and customizable:** `initUi({ heads: htmlHead })` populates `e`, `c`, `m` and `s`.
-  Passing additional partial heads overrides individual entries — for example,
-  `initUi({ heads: [htmlHead, { e: { TextBox: MyTextBox } }] })`. Because library widgets reach each other
-  through the registries (for instance, every editor renders `<m.Field>` and searchable selects
-  render `<e.ListBox>` inside `<c.Popup>`), replacing one entry updates every widget that uses it.
-- **Data-oriented contracts:** prop types follow the type of data being edited rather than how the
-  control looks, so widgets for the same type are interchangeable: `NumberBox` and `Slider` share
-  `NumberEditorProps`, `RadioGroup` / `SegmentedControl` / `Select` share `ChoiceEditorProps`, and
-  `ToggleButtons` / `CheckBoxGroup` / multi-select `ListBox` share `MultiChoiceEditorProps`.
-- **Head-specific props:** each widget's props type intersects an `...Extras` interface that heads
-  augment with prefixed props — such as `htmlInput={{ autoComplete: 'off' }}` in `@loyc/hydra-html` or
-  `nativeTextInput={{ ... }}` in `@loyc/hydra-native` — so head-specific attributes cannot collide and
-  other heads safely ignore them.
-- **Accessibility props:** every widget takes `role`, the `aria-*` props and `title` on its root;
-  the React Native head passes `role` and the `aria-*` props that React Native supports.
-- **Shared contexts:** `LabelPlacementContext` (`'left' | 'top' | 'border' | 'none'`),
-  `TooltipModeContext` (`'infotip' | 'title'`), `ReadOnlyContext`, and `IssuesContext` (with
-  `IssueScope`) configure whole subtrees across any head.
+### 2. Head-neutral UI, grids, and HTML-like JSX
 
-See [docs/design/widgets.md](docs/design/widgets.md) for the full contract, head behavior, and layout details.
+Non-HTML heads cannot render raw tags like `<span>`, `<div>`, or `<table>`. Head-neutral components
+use `<m.Span>` (e.g. `<m.Span class="b">`), `<m.Heading level={2}>`, `<c.Div>`, and `<c.Grid>` /
+`<c.GridRow>` for columnar layouts. If you prefer HTML tags, opt in to `"jsxImportSource":
+"@loyc/hydra/jsx"`, which compiles `<b>`, `<div>`, `<p>`, `<h1>`–`<h6>`, `<a>`, `<img>`,
+`<progress>`, and `<table>`/`<tr>`/`<td>`/`<th>` (including `colSpan`) directly into the
+corresponding Hydra widgets. When you genuinely need a browser-only feature such as CSS floats or
+an `<iframe>`, wrap it in `<c.Html fallback={...}>` and check `isHtmlHead()` when needed.
 
-## Holders: speak easy to your components
+See the [Head-neutral UI & Grids guide](docs/head-neutral.md).
 
-React tutorials for beginners teach you to separately send state to child components, and then
-receive new state back from those child components through an `onChange` handler. For instance, if
-you've written a `Slider` component to edit a numeric value, you might use it like this:
+### 3. Holders
+
+Instead of threading separate `value` and `onChange` callbacks through every component layer:
 
 ```tsx
-<Slider value={props.cacheSize}
-        onChange={value => props.onCacheSizeChanged(value)}
-        min={1} max={20} step={1} style={{ width: '12em' }}/>
+// Before: separate value + onChange
+<Slider value={props.cacheSize} onChange={v => props.onCacheSizeChanged(v)} min={1} max={20}/>
+
+// With Hydra holders: one two-way binding
+<e.Slider value={props.cacheSize} min={1} max={20}/>
 ```
 
-And then, whatever code creates *your* component has to do the same thing again, sending in its own
-value for `onCacheSizeChanged`.
+A `Holder<T>` is a `{ get(), set(v), $name? }` bundle (`HolderGet<T>` omits `set` to make an
+editor read-only automatically). Create holders with `useHeldState()` for React state,
+`holdProp()` / `holdProps()` / `holdAllProps()` for model objects, `holdTree()` for nested
+objects with automatic dotted `$name` paths, and `holdWithUnit()` for unit conversion.
 
-Holders remove both of these annoyances by bundling the getter (`props.cacheSize`) together with
-the setter (`value => props.onCacheSizeChanged(value)`), in order to simplify communication between
-components to this:
+See the [Holders guide](docs/holders.md).
+
+### 4. Cross-head styling
+
+Every head understands the same camelCase style language in `@loyc/hydra/css`, with widget/part/state
+selectors, `&` nesting, `extends`, CSS custom properties (`--h-*`), and cascade layers:
 
 ```tsx
-<e.Slider value={props.cacheSize}
-          min={1} max={20} step={1} style={{ width: '12em' }}/>
-```
-
-Plus, you don't have to write a `Slider` component — this library already includes it.
-
-The getter/setter bundle is called `Holder<T, TSet = T>` (with `HolderGet<T, TSet = T>` when `set`
-is optional; any editor given a holder without `set` automatically becomes read-only):
-
-```ts
-export type Holder<T, TSet = T> = {
-  get: () => T;
-  set(this: HolderGet<T, TSet>, newValue: TSet): void;
-  readonly $name?: string;
-};
-```
-
-If `cacheSize` is a `Holder<number>` object, `cacheSize.get()` returns the current value and
-`cacheSize.set(v)` updates `cacheSize` with a new value. The optional `$name` identifies the held
-property so widgets can look up validation messages in `IssuesContext`.
-
-`@loyc/hydra` does not use or need React or JSX, and includes helpers to create holders (and you
-can write your own custom holders as necessary):
-
-- `hold(value)` — trivial read-only holder.
-- `holdValue(initialValue, onChanging?, delayedWrite?, onChangingThis?)` — mutable standalone
-  holder.
-- `holdProp(model, attr, options?)`, `holdProps(model, propNames, options?)`,
-  `holdAllProps(model, options?)` — wrap properties of an object, setting each holder's `$name`
-  (with an optional `prefix`, plus `onChanging` and `delayedWrite` in `HoldOptions`).
-- `holdTree(model, options?)` — returns a Proxy over `model` where every property (and nested
-  object property) yields a cached `Holder` with a dotted `$name` such as `'hydraulics.pumpSize'`.
-  The root exposes only child holders. Nested nodes reserve `get`, `set`, and `$name` for the
-  holder API; read model properties with those names through the node's `get()` result.
-  Replacing a parent object preserves its child holders. Missing intermediate objects make
-  descendant reads return `undefined`; writes require the parent object to exist. Arrays and
-  built-in values such as `Date`, `Map`, and `Set` expose only the holder API in TypeScript.
-  `onChanging` receives the unprefixed dotted path; `prefix` affects only `$name`.
-- `holdStates(component, stateNames, ...)` — wrap React class component state.
-- `holdWithUnit(holder, unit)` — adapt a numeric holder between a base unit and a display `Unit`.
-- In `@loyc/hydra/react`: `useHeldState(initial)` (wraps React `useState(initial)` in a
-  `Holder<S>` whose `set()` updates `get()` immediately and safely stores function values),
-  `useHeldStateIfNotGivenBy`, and `useHeldStateIfNotHolder`.
-
-## Cross-head styling
-
-Widgets in every head are styled with the same CSS-like style language in `@loyc/hydra/css`:
-
-```tsx
-import { installTheme } from '@loyc/hydra-html'; // same API in @loyc/hydra-native
+import { installTheme } from '@loyc/hydra-html'; // same API in @loyc/hydra-native and @loyc/hydra-tui
 
 installTheme({
   '*': { '--h-accent': '#0a66c2', '--h-label-width': '11em' },
-  Button: {
-    borderRadius: 6,
-    '&:hover': { opacity: 0.9 },
-  },
-  TextBox: {
-    '&:invalid frame': { borderColor: 'var(--h-error)' },
-  },
+  Button: { borderRadius: 6, '&:hover': { opacity: 0.9 } },
+  TextBox: { '&:invalid frame': { borderColor: 'var(--h-error)' } },
 });
 ```
 
-- Properties use React's camelCase names (with TypeScript rejecting misspelled properties).
-- Selectors match widget types (`TextBox`), parts (`label`, `frame`, `input`), classes, and states
-  (`:hover`, `:focus`, `:invalid`, `:disabled`, `:read-only`), with Sass-like nesting (`&`),
-  `extends` (for sharing rules and mixins), custom properties (`var(--h-accent)`), shorthands, and
-  cascade layers (later themes beat earlier ones regardless of specificity, and a widget's own
-  `style` prop beats all themes).
-- `@loyc/hydra-html` compiles `defaultSheet` and themes into CSS `@layer` rules (so browser apps never
-  bundle `StyleEngine`). `@loyc/hydra-native` evaluates the exact same style language with
-  `StyleEngine` and converts the result to React Native `ViewStyle` and `TextStyle` objects.
+Browser heads compile themes to native CSS `@layer` rules (without bundling `StyleEngine`), while
+`@loyc/hydra-native` and `@loyc/hydra-tui` evaluate the same rules with `StyleEngine`.
 
-See [docs/design/css-engine.md](docs/design/css-engine.md) for the full style language reference.
+See the [Styling guide](docs/styling.md).
 
-## Units, validation, and reactivity
+### 5. Events, SVG drawings, icons, and lists
 
-### Units and numbers
+- **Head-neutral events:** every widget accepts DOM-style pointer, click, context-menu (including
+  touch long press), wheel, keyboard, focus, and multi-touch handlers with capture-phase variants
+  and `event.currentTarget.setPointerCapture()` across every head.
+- **SVG drawings and icons:** draw inside `<m.Svg>` using the `s` registry with inline gradients
+  (`linearGradient()`, `radialGradient()`), style-sheet-driven `part` / `partStates` colors via
+  `currentColor`, and viewBox hit testing (`ref` -> `DrawingHandle`). Render Material icons in any
+  head (including terminal text/emoji in TUI) with `<m.Icon>` and `@loyc/hydra-icons`.
+- **Lists, searchable selects, and combo boxes:** `e.ListBox` virtualizes lists over 100 items with
+  measured variable row heights and supports single or `multiple` selection; `e.Select` adds ranked
+  search automatically above 20 options (or with `searchable`); `e.ComboBox` pairs free-text entry
+  with filtered suggestions.
 
-`Unit` converts linearly between a base unit stored in your model and the unit shown to the user
-(`display = base * factor + offset`), with configurable `prefix`, `suffix`, `decimals`, and derived
-units via `unit.over(denominator)` and `unit.times(other)`. `NumberBox` and `Slider` accept a
-`unit` prop directly; `NumberBox` parses typed numbers in the user's locale (`parseTypedNumber`),
-groups digits when unfocused, and steps values with arrow keys or optional `step` buttons.
+See the [Events, SVG & Icons guide](docs/events-and-svg.md) and the [Lists guide](docs/lists.md).
 
-### Validation
+### 6. Validation, units, translation, and reactivity
 
-Editors display validation errors and warnings from four sources:
+- **Units:** `Unit` converts linearly between stored base units and display units
+  (`display = base * factor + offset`), derives ratio/product units (`over()`, `times()`), and
+  plugs straight into `e.NumberBox` (with locale-aware parsing) and `e.Slider`.
+- **Validation:** editors show errors and warnings from `parse`, `value.set`, a direct `messages`
+  prop, or `IssuesContext` (matched by `Holder.$name` and `<IssueScope prefix="...">`).
+- **Translation:** built-in widget phrases go through `t()`, which works with any third-party i18n
+  library (such as i18next) or Hydra's `TranslationMap`s, with `widgetTranslations` in 8 languages.
+- **Reactivity:** `dummyReactivityAdapter` is the default (standard React state / `useHeldState`).
+  Opt into `simpleReactivityAdapter` (zero-dependency `box()` / `makeReactiveState()` tracking) or
+  `mobxReactivityAdapter` (`@loyc/hydra/mobx`) via `initUi({ reactivity })`.
 
-1. The `parse` prop returning or throwing a `new Error`
-2. The `value.set` function throwing a `new Error`
-3. The `messages` prop (`readonly Message[]`) passed directly to an editor
-4. `IssuesContext`, which provides a `ValidationIssues` map (`ReadonlyMap<string, readonly Message[]>`)
-   matched against each holder's `$name` (prefixed by any enclosing `<IssueScope prefix="...">` or
-   `HoldOptions.prefix`)
+See the [Units, Validation & Reactivity guide](docs/validation-units-reactivity.md) and the
+[Translation guide](docs/translation.md).
 
-An editor displays its own parse/`set` error first, or else the most severe `Message` (`Error`,
-`Warning`, `Note`, `Info`, `Debug`), preferring `shortMessage` when present. In text editors,
-invalid text stays in the box with an error until blur (or stays after blur when `keepBadText` is
-true, with `showErrorEarly` controlling whether errors appear before blur); pressing Escape reverts
-unsaved text.
+### 7. Extending Hydra
 
-### Reactivity
+Override single widgets by passing a partial head to `initUi({ heads: [htmlHead, { e: { TextBox:
+MyTextBox } }] })`. Build a custom web head without bundling unused HTML controls by extending
+`htmlStructureHead` (as `htmlMuiHead` does) or `htmlHead` (as `html3dHead` does), or implement a
+new `Head` from scratch using core's behavior hooks and `test-kit/headConformance.tsx`.
 
-Heads wrap widgets in `reactive()` from `@loyc/hydra/react`. By default (`plainReactivityAdapter`),
-`reactive()` components re-render when a `box()` they read changes, so apps can keep state in boxes
-(or in objects made by `makeReactiveState`, whose fields are boxes) with zero extra dependencies;
-plain React state and `useHeldState` work too. `runInAction()` batches changes, and `Observer`
-tracks a render function inside a component that is not `reactive()`. Passing
-`mobxReactivityAdapter` (from `@loyc/hydra/mobx`) to `initUi({ reactivity: mobxReactivityAdapter })`
-or `installReactivityAdapter(mobxReactivityAdapter)` makes every widget observe MobX state
-automatically, makes `box()` return MobX boxes, and runs widget updates inside MobX actions.
+See the [Extending Hydra guide](docs/extending-hydra.md).
 
-## Translation
+## Packages
 
-The widgets show a few English phrases of their own, such as "Cancel" in a `MessageBox`, "(None)"
-in a Select, "Please enter a number" under a NumberBox, and screen-reader names such as "More
-information". Each goes through `t()` from `@loyc/hydra` when the widget renders. The API has
-three layers; see [docs/design/translation.md](docs/design/translation.md) for the details.
-
-**1. `t` and translators, for any translation system.** A `Translator` is a function
-`(untranslated, values, key) => string | undefined`. `t(untranslated, values?, key?)` asks the
-installed translators in order, skipping answers that are undefined or that merely repeat the
-untranslated text (with or without its `{name}` placeholders filled) or the key; with no answer
-left, it fills the placeholders of the untranslated text. So a third-party system that falls back
-to English fits unchanged, and `initUi()` takes translators in its `translators` setting:
-
-```ts
-initUi({ heads: htmlHead, language: 'de', translators: [makeTranslator(widgetTranslations), strataqT] });
-// i18next, adapted with a lambda:
-initUi({ heads: htmlHead, language: 'de', translators: [
-    makeTranslator(widgetTranslations),
-    (untranslated, values, key) => i18next.t(key ?? untranslated, { ...values, defaultValue: untranslated }),
-] });
-```
-
-Put Hydra's maps before a third-party translator that always answers, since `t` never asks the
-translators after one that gives a real answer.
-
-**2. Helpers, for any translation system.** `fillPlaceholders(text, values)` fills `{name}`
-placeholders; `choosePlural(language, count, forms)` picks a plural form by `Intl.PluralRules`;
-`chooseLanguage(navigator.languages, ['en', 'de'])` picks the user's best available language.
-
-**3. TranslationMaps, Hydra's own system.** A `TranslationMap` holds translations by phrase, then
-by language; a translation is text or a function of the values, so write translation files in
-TypeScript rather than JSON. `makeTranslator(map, language?)` makes a translator from one
-(`'de-AT'` falls back to `'de'`; without a `language`, it follows `setLanguage`), `mergeTranslationMaps([...])` merges maps, and
-`widgetTranslations` translates the widgets' phrases into de, es, fr, ja, ko, pt, ru and zh:
-
-```ts
-const appTranslations: TranslationMap = {
-    'Delete {n} file(s)?': {
-        en: ({ n }) => n === 1 ? 'Delete the file?' : 'Delete {n} files?',
-        de: ({ n }) => n === 1 ? 'Die Datei löschen?' : '{n} Dateien löschen?',
-    },
-};
-initUi({ heads: htmlHead, language,
-         translators: [makeTranslator(mergeTranslationMaps([widgetTranslations, appTranslations]))] });
-```
-
-Changing the language re-renders only widgets that notice: for example, `reactive()` widgets
-(with `mobxReactivityAdapter`) whose translator reads the language from a MobX observable.
-Otherwise, remount the app or reload the page.
+| Package / subpath | Role |
+|---|---|
+| `@loyc/hydra` | Zero-React core: `Holder<T>`, `hold*` helpers, `Unit`, number parsing/formatting, `Message` / `ValidationIssues`, and translation (`t`, `makeTranslator`, `widgetTranslations`). |
+| `@loyc/hydra/react` | Widget contracts, `e`/`c`/`m`/`s` registries, `initUi()`, contexts, `useHeldState`, `reactive()`, `dummyReactivityAdapter`, `simpleReactivityAdapter`, `MessageBox`, and head-neutral hooks. |
+| `@loyc/hydra/react/plain` | Registers all plain composite widgets (`DateBox`, `TimeBox`, `DateTimeBox`, color pickers) lazily; individual modules (`@loyc/hydra/react/dateBox`, etc.) are also importable directly. |
+| `@loyc/hydra/css` | Cross-head style language types, `compileStyleSheets()` / `compileNodeStyle()` for browser heads, and `StyleEngine` for non-browser heads. |
+| `@loyc/hydra/mobx` | `mobxReactivityAdapter` for MobX + `mobx-react-lite`. |
+| `@loyc/hydra/jsx` | Optional JSX runtime (`"jsxImportSource": "@loyc/hydra/jsx"`) turning HTML-like tags (`<b>`, `<div>`, `<table>`, etc.) into Hydra widgets. |
+| `@loyc/hydra-html` | HTML head (`htmlHead` and `htmlStructureHead`), compiled to CSS `@layer` rules. Requires React `>=18`. |
+| `@loyc/hydra-html-mui` | Material UI 9 head (`htmlMuiHead`), built on `htmlStructureHead` and themed by MUI `ThemeProvider`. Requires `@mui/material >=9.6` and Emotion. |
+| `@loyc/hydra-html-3d` | *Experimental* 3D-backdrop head (`html3dHead`, `<Stage3d>`): Three.js lit bump-mapped backdrops, bezel lights, parallax, and leaning split panes over `@loyc/hydra-html`. |
+| `@loyc/hydra-native` | React Native head (`nativeHead`), styled by `StyleEngine`. Requires React `>=19`, React Native `>=0.82` (New Architecture), and `react-native-svg`. |
+| `@loyc/hydra-tui` | Terminal head (`tuiHead`, `renderTui`) for Node.js `>=22.12` (including over SSH), with mouse, hover, and joined box-drawing borders. Requires React `>=19.3`. |
+| `@loyc/hydra-icons` | The 1,000 most popular Material Icons / Material Symbols as per-icon path modules (`IconData`) for `m.Icon`. |
+| `@loyc/hydra-icons-more` | The remaining 3,233 Material Icons / Material Symbols in the same per-icon format. |
 
 ## Pitfalls
 
-Most of these come from React Native, which has no browser underneath.
+Most pitfalls arise when targeting `@loyc/hydra-native`, which has no browser DOM underneath:
 
-- **HTML elements crash `@loyc/hydra-native`.** React Native renders only its own components, so a
-  `<span>`, `<div>` or `<b>` anywhere in the tree throws "View config getter callback for
-  component `span` must be a function". That includes elements rendered by third-party npm
-  packages. In head-neutral code, write `<m.Span>` (`<m.Span class="b">` looks like `<b>`, and the
-  HTML head renders it as `<b>`), `<m.Heading level={1}>` for `<h1>`, and containers such as
-  `c.FlexCol` in place of `<div>`, or opt in to HTML-like JSX (`@loyc/hydra/jsx`), which
-  converts the JSX of your own files, but not elements made by packages or `createElement`.
-  `initUi({ globallyReplaceElementCreation: true })` converts those too, with pitfalls listed
-  in `UiSettings`.
-- **Use `c.Html` with a `fallback` for HTML-only features.** For example, a floated note becomes
-  a right-aligned note under its paragraph: `<c.Html fallback={<c.FlexRow style={{ justifyContent:
-  'flex-end' }}>{note}</c.FlexRow>}><div style={{ float: 'right' }}>{note}</div></c.Html>`.
-  `isHtmlHead()` tells head-neutral code whether `c.Html` renders its children.
-- **A component that returns a bare string needs a text ancestor in `@loyc/hydra-native`.**
-  Containers wrap strings supplied directly as children, but cannot reach strings returned by
-  child components. Return `<m.Span>Hi</m.Span>`, or put the component inside `m.Span` (or a
-  text-valued prop such as `label`).
-- **Text among a container's children needs a block to flow as a paragraph.** In a `FlexRow` or
-  `FlexCol`, `a <m.Span>b</m.Span> c` is three flex items, in every head, as in CSS. Give the
-  container `display: 'block'` to make it one paragraph. The native head recognizes direct
-  `m.Span` and native `<Text>` children, including those in fragments and arrays; it cannot join
-  text across a custom component, even one that returns `m.Span`.
-- **Not supported in `@loyc/hydra-native`:** floats, margin collapsing, `display: inline` (`m.Span`
-  is the inline element), line clamping and `@media`. Native ellipses need both
-  `whiteSpace: 'nowrap'` and `textOverflow: 'ellipsis'` on the outermost text or the block
-  container that supplies its text style. A nested `m.Span` cannot truncate independently of its
-  paragraph.
-- **A changed `flexBasis` may not move anything in React Native:** in React Native 0.89 on
-  Android, a SplitPane pane kept its first width when its `flexBasis` changed (its style said 278,
-  its layout stayed at 200). To resize something after it appears, change its `width` or `height`
-  instead, as SplitPane now does.
-- **Hardware keys on Android:** Menu, Tabs and other widgets handle keys with `onKeyDown`, which
-  React Native sends on Android only if the app turns on its experimental feature flag
-  `enableKeyEvents`; a ComboBox gets only the soft keyboard's keys.
-- **React's version must match React Native's renderer exactly** (React 19.3.0 for React Native
-  0.89), or the app fails at startup.
+- **Raw HTML elements crash `@loyc/hydra-native`.** Any `<span>`, `<div>`, or `<b>` (including from
+  third-party packages) throws a missing view-config error. Use Hydra widgets (`m.Span`,
+  `m.Heading`, `c.Div`, `c.Grid`) or `@loyc/hydra/jsx`, and wrap DOM-only features in
+  `<c.Html fallback={...}>` (see [Head-neutral UI](docs/head-neutral.md)).
+- **A component returning a bare string needs a text ancestor in `@loyc/hydra-native`.** Containers
+  wrap direct string children, not strings returned by child components — return `<m.Span>Hi</m.Span>`
+  or render inside `m.Span`.
+- **Inline text in flex containers does not merge into one paragraph.** In `c.FlexRow` or
+  `c.FlexCol`, `a <m.Span>b</m.Span> c` produces three flex items in every head. Use `<c.Div>`
+  (or `display: 'block'`) for flowing text; native joins direct `m.Span` / `<Text>` children
+  (including fragments and arrays), not text hidden behind a custom wrapper component.
+- **Unsupported CSS in `@loyc/hydra-native`:** floats, margin collapsing, `display: 'inline'` (use
+  `m.Span`), line clamping, and `@media`. Ellipses require both `whiteSpace: 'nowrap'` and
+  `textOverflow: 'ellipsis'` on the outermost text or block container; nested `m.Span`s cannot
+  truncate independently.
+- **Changing `flexBasis` after mount may not resize on Android React Native** (observed in RN
+  0.89): animate or update `width` / `height` instead, as `c.SplitPane` does.
+- **Hardware keys on Android:** keyboard navigation (`onKeyDown` in `Menu`, `Tabs`, etc.) requires
+  React Native's experimental `enableKeyEvents` flag on Android; `e.ComboBox` otherwise receives
+  only soft-keyboard keys.
+- **React and React Native versions must match exactly** (e.g. React 19.3.0 for RN 0.89), or the
+  app fails at startup.
 
-## Running the demos and tests
+## Guides, contributing, and history
 
-In the repo root:
+- **Guides:** [Holders](docs/holders.md) · [Head-neutral UI & Grids](docs/head-neutral.md) ·
+  [Styling](docs/styling.md) · [Events, SVG & Icons](docs/events-and-svg.md) · [Lists](docs/lists.md) ·
+  [Units, Validation & Reactivity](docs/validation-units-reactivity.md) ·
+  [Translation](docs/translation.md) · [Extending Hydra](docs/extending-hydra.md)
+- **Running demos and tests:** see [CONTRIBUTING.md](CONTRIBUTING.md) for the HTML, MUI, 3D, TUI,
+  and Android / iOS demos, workspace builds, and icon regeneration.
+- **Architecture & design notes:** [widgets.md](docs/design/widgets.md) ·
+  [css-engine.md](docs/design/css-engine.md) · [translation.md](docs/design/translation.md) ·
+  [tui-head.md](docs/design/tui-head.md) · [decisions.md](docs/design/decisions.md)
+- **Migrating from `holders` 5.0.1:** `holders` 5.0.1 (preserved at git tag
+  [`v5.0.1`](https://github.com/qwertie/holders/tree/v5.0.1)) was split into the `@loyc/hydra*`
+  packages. `Holder<T>` and `hold*` moved to `@loyc/hydra`, `useHeldState` moved to
+  `@loyc/hydra/react`, and the components from `basic-forms.tsx` became the `e`/`c`/`m` registries
+  populated by `initUi({ heads: htmlHead })` from `@loyc/hydra-html`.
 
-```sh
-npm install
-npm run build
-npm run typecheck
-npm test
-npm run check-load
-```
+## License
 
-### HTML demo
-
-In the repo root:
-
-```sh
-npm run demo
-```
-
-You can also double-click `Run-demo.cmd` on Windows, or run `./Run-demo.sh` on macOS or Linux.
-The demo runs from the packages' sources, so it needs no `npm run build`.
-
-When it succeeds, visit the address that Vite prints (usually `http://localhost:5173`) in a
-browser.
-
-### React Native demo
-
-With Android Studio installed and an emulator created in its Device Manager, run this in the repo
-root, on Windows, macOS or Linux (Node 22.18 or later):
-
-```sh
-npm run android                  # debug app with Metro, which reloads it as you edit
-npm run android -- --release     # release APK, in @loyc/hydra-native/demo/hydra-demo.apk
-npm run android -- --avd Pixel_9 # start this emulator
-```
-
-Unless a device is already connected, it starts an emulator (if you have several and don't pass
-`--avd`, it asks which). Unless you pass `--release`, it then asks whether to build a release
-APK. With no answer in 10 seconds, it picks the first AVD and a debug build. It finds the SDK through
-`ANDROID_HOME` or Android Studio's default folder, and Java through `JAVA_HOME` or Android
-Studio's own Java. You can also double-click `Run-demo-Android.cmd` on Windows, or run
-`./Run-demo-Android.sh` on macOS or Linux. Metro stays in the same terminal; when another
-checkout's Metro holds port 8081, it uses the next free port. Like the HTML demo, the app runs from the packages' sources (see
-`@loyc/hydra-native/demo/scripts/android.mts`). For iOS, run `npx react-native run-ios` inside
-`@loyc/hydra-native/demo` on a Mac.
-
-The debug app runs React Native in development mode, which is much slower than the release APK;
-to judge speed, use `--release`, ideally on a phone. To install the APK on a phone, either
-
-- turn on USB debugging (tap Settings > About phone > Build number 7 times, then turn on
-  Settings > System > Developer options > USB debugging), connect the phone by USB, close the
-  emulator (or set `ANDROID_SERIAL` to the phone's serial from `adb devices`) and run
-  `npm run android -- --release`, which installs and launches it there; or
-- copy `hydra-demo.apk` to the phone and open it there, letting the app you open it with
-  install unknown apps.
-
-## Documentation and history
-
-- [docs/design/widgets.md](docs/design/widgets.md) — widget contracts, registries, HTML and React Native head
-  details, popups/menus/modals/tabs, layout widgets, and virtualized lists.
-- [docs/design/css-engine.md](docs/design/css-engine.md) — the cross-head style language and `StyleEngine`.
-- [docs/design/translation.md](docs/design/translation.md) — `t`, translators, translation helpers, and
-  TranslationMaps.
-- [docs/design/decisions.md](docs/design/decisions.md) — architecture and design decisions for the `@loyc/hydra*`
-  redesign.
-
-**History:** The original single-package `holders` library (last released as `5.0.1`) is preserved
-at git tag [`v5.0.1`](https://github.com/qwertie/holders/tree/v5.0.1), including its original
-[README](https://github.com/qwertie/holders/blob/v5.0.1/readme.md) and source files
-([`holders.ts`](https://github.com/qwertie/holders/blob/v5.0.1/holders.ts) and
-[`basic-forms.tsx`](https://github.com/qwertie/holders/blob/v5.0.1/basic-forms.tsx)). The
-[TypeScript-React Primer](http://typescript-react-primer.loyc.net/tutorial-5.html#example-5-simple-forms)
-documents that earlier `holders` library.
+Hydra's code is under the [MIT License](LICENSE). Material icon path data bundled in
+`@loyc/hydra` (`src/react/icons.ts`), `@loyc/hydra-icons`, and `@loyc/hydra-icons-more` is derived
+from Google's Material Icons and Material Symbols under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

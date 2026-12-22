@@ -1,24 +1,33 @@
-# @loyc/hydra: the core of Hydra, a multi-headed React UI toolkit
+# @loyc/hydra: core of the Hydra multi-headed React UI toolkit
 
-Hydra lets you write components once against renderer-neutral widgets, then render them
-with a **head** you choose at startup: HTML (`@loyc/hydra-html`), Material UI
-(`@loyc/hydra-html-mui`), React Native (`@loyc/hydra-native`) or a text terminal
-(`@loyc/hydra-tui`).
+Hydra lets you write components once against renderer-neutral widgets, then choose a **head** at
+startup: plain HTML (`@loyc/hydra-html`), Material UI (`@loyc/hydra-html-mui`), React Native
+(`@loyc/hydra-native`), a text terminal (`@loyc/hydra-tui`), or an experimental 3D-backdrop web UI
+(`@loyc/hydra-html-3d`).
 
-This package holds what every head shares:
+This package provides everything every head shares:
 
-- `@loyc/hydra` (no React needed): `Holder<T>`, a get/set wrapper around a value, and the
-  `hold*` functions that make holders; units, number parsing, validation messages and translation.
-- `@loyc/hydra/react`: the widget registries `e` (editors), `c` (containers), `m` (other widgets)
-  and `s` (SVG), `initUi()`, contexts and head-neutral behavior hooks.
-- `@loyc/hydra/css`: the style language that every head understands.
-- `@loyc/hydra/mobx`: an optional MobX reactivity adapter.
-- `@loyc/hydra/jsx`: an optional JSX runtime that turns HTML-like tags such as `<b>` and `<div>`
-  into widgets.
+- `@loyc/hydra` *(zero React dependency)*: `Holder<T>`, `hold*` helpers (`holdProps`, `holdTree`,
+  `holdWithUnit`, ...), `Unit`, number parsing/formatting, `Message` / `ValidationIssues`, and
+  translation (`t`, `makeTranslator`, `widgetTranslations`).
+- `@loyc/hydra/react`: the `e`, `c`, `m`, and `s` widget registries, `initUi()`, contexts,
+  `useHeldState`, `reactive()`, `dummyReactivityAdapter`, `simpleReactivityAdapter`, `MessageBox`,
+  and head-neutral behavior hooks.
+- `@loyc/hydra/react/plain`: registers plain composite widgets (`DateBox`, `TimeBox`,
+  `DateTimeBox`, color pickers) lazily; individual widget subpaths (`@loyc/hydra/react/dateBox`,
+  etc.) are also available.
+- `@loyc/hydra/css`: the cross-head style language, CSS compiler, and `StyleEngine`.
+- `@loyc/hydra/mobx`: `mobxReactivityAdapter` for MobX + `mobx-react-lite`.
+- `@loyc/hydra/jsx`: optional JSX runtime converting HTML-like tags (`<b>`, `<div>`, `<table>`,
+  ...) into Hydra widgets.
+
+## Install
 
 ```sh
 npm install @loyc/hydra @loyc/hydra-html   # or another head
 ```
+
+## Minimal example
 
 ```tsx
 import { c, e, initUi, useHeldState } from '@loyc/hydra/react';
@@ -27,7 +36,8 @@ import { htmlHead } from '@loyc/hydra-html';
 initUi({ heads: htmlHead });
 
 function TankForm() {
-  const name = useHeldState('Tank 7'), volume = useHeldState(1.5);
+  const name = useHeldState('Tank 7');
+  const volume = useHeldState(1.5);
   return (
     <c.FlexCol gap={10}>
       <e.TextBox label="Name" value={name}/>
@@ -37,6 +47,12 @@ function TankForm() {
 }
 ```
 
-See the [Hydra repository](https://github.com/loycnet/hydra#readme) for the full guide.
+Pair with [@loyc/hydra-icons](https://www.npmjs.com/package/@loyc/hydra-icons) for Material icons
+with `<m.Icon>`. See the [Hydra repository](https://github.com/loycnet/hydra#readme) for the full
+documentation and guides.
 
-License: MIT
+## License
+
+Code is under the MIT License; built-in Material icon path data in `src/react/icons.ts` is derived
+from Google's Material Icons and Material Symbols under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (see [LICENSE](LICENSE)).
