@@ -3,7 +3,7 @@ import type { Config } from '@docusaurus/types';
 import { themes } from 'prism-react-renderer';
 
 export default {
-    title: 'Hydra',
+    title: 'Hydra UI',
     tagline: 'A multi-headed React UI toolkit',
     favicon: 'favicon.svg',
     url: 'https://hydra.loyc.net',

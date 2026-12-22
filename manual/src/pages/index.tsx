@@ -23,8 +23,7 @@ export default function HomePage(): ReactNode {
     return (
         <HtmlClassNameProvider className="home-page">
             <Head><script>{chooseSeasonScript}</script></Head>
-            <Layout description="A React UI toolkit in which you write a component once and render it as HTML,
-                                 Material UI, React Native, a text terminal or a 3D stage">
+            <Layout description="Write Once, Run Anywhere">
                 <main className={styles.home}>
                     <Lair/>
                     <Band/>
