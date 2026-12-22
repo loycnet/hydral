@@ -10,40 +10,42 @@ import InputLabel from '@mui/material/InputLabel';
 import type { SxProps, Theme } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 
+import { useInputVariant } from './Input.js';
 import { useMuiStyle } from './styling.js';
 
-/** Editors whose control is a MUI `OutlinedInput`, which draws the frame (and, with the label on the
- *  border, the notch that the label floats in) and holds the adornments. */
-const outlinedTypes = new Set(['TextBox', 'TextArea', 'NumberBox', 'Select', 'ComboBox']);
+/** Editors whose control uses `Input`, which draws the frame (and, in the outlined variant,
+ *  the notch that a label on the border floats in) and holds the adornments. */
+const textEditorTypes = new Set(['TextBox', 'TextArea', 'NumberBox', 'Select', 'ComboBox']);
 
 /** The frame around an editor's control: a MUI `FormControl` (the root, with the classes
  *  `h-MuiField` and `h-Mui<editor type>`, and the state `label-<placement>` besides the editor's
  *  states) holding the label, a row (part `control`) of the control and the InfoTip, and the
  *  message (part `message`, a `FormHelperText`). The default placement is `border`: the control of
- *  a text editor is an `OutlinedInput` whose label is an `InputLabel` that floats in its outline, as
- *  in MUI's `TextField`, and other editors' labels go above them, as in MUI's forms. Other labels
- *  are `FormLabel`s: in a column on the left (`--h-label-width` wide, 9em by default), on top, or
- *  hidden. The adornments of text editors are in their `OutlinedInput`; others' surround the
- *  control. */
+ *  a text editor uses `Input` with a floating `InputLabel`, following the theme's TextField variant
+ *  (see `useInputVariant`). Other editors' labels go above them, as in MUI's forms. Other labels
+ *  are `FormLabel`s: in a
+ *  column on the left (`--h-label-width` wide, 9em by default), on top, or hidden. The adornments of
+ *  text editors are in their input; others' surround the control. */
 export const Field = reactive(function Field(p: FullFieldFrameProps) {
     const placement = getLabelPlacement(p);
-    const isOutlined = outlinedTypes.has(p.type);
+    const isTextEditor = textEditorTypes.has(p.type);
     const states = p.states ?? [];
     const root = useMuiStyle(['Field', p.type], p, [...states, 'label-' + placement]);
     const tooltipIsTitle = p.tooltipMode === 'title' && typeof p.tooltip === 'string';
     const labelProps = { htmlFor: p.controlId, id: p.controlId && p.controlId + '-label', className: 'h-label' };
     const isWarning = p.message !== undefined && p.message.severity !== 'Error';
     return (
-        <FormControl {...root} title={tooltipIsTitle ? String(p.tooltip) : undefined} size="small" variant="outlined"
+        <FormControl {...root} title={tooltipIsTitle ? String(p.tooltip) : undefined} size="small"
+                     variant={useInputVariant()} hiddenLabel={p.label === undefined || placement !== 'border'}
                      error={states.includes('invalid')} disabled={states.includes('disabled')}
                      sx={placement === 'left' ? labelLeftSx : notchSx}>
-            {p.label !== undefined && (isOutlined && placement === 'border'
+            {p.label !== undefined && (isTextEditor && placement === 'border'
                 ? <InputLabel {...labelProps} shrink={isLabelShrunk(p.type, p) || undefined}>{p.label}</InputLabel>
                 : <FormLabel {...labelProps} sx={labelSx[placement]}>{p.label}</FormLabel>)}
             <Box className="h-control" sx={controlSx}>
-                {!isOutlined && renderAdornment(p.atStart)}
+                {!isTextEditor && renderAdornment(p.atStart)}
                 {p.children}
-                {!isOutlined && renderAdornment(p.atEnd)}
+                {!isTextEditor && renderAdornment(p.atEnd)}
                 {p.tooltip !== undefined && !tooltipIsTitle && <m.InfoTip>{p.tooltip}</m.InfoTip>}
             </Box>
             {p.message &&
@@ -62,11 +64,11 @@ export function getLabelPlacement(p: { labelPlacement?: LabelPlacement }): Label
     return p.labelPlacement ?? 'border';
 }
 
-/** Gets props of the MUI `OutlinedInput` of a text editor (see `Field`) of the given type: the class
+/** Gets props for the `Input` of a text editor (see `Field`) of the given type: the class
  *  `h-frame` (which drop-down lists hang from), its label (for the notch in its outline, when the
  *  label is on the border), its adornments (`atStart`; then `end` and `atEnd`) and states. The
  *  editor adds the attributes of its control (`getControlAttributes`) to its `inputProps`. */
-export function getOutlinedInputProps(type: string, p: UntypedEditorProps, field: FieldState, end?: ReactNode) {
+export function getInputProps(type: string, p: UntypedEditorProps, field: FieldState, end?: ReactNode) {
     const hasNotch = getLabelPlacement(field) === 'border' && p.label !== undefined;
     return {
         className: 'h-frame',
@@ -83,7 +85,7 @@ export function getOutlinedInputProps(type: string, p: UntypedEditorProps, field
     };
 }
 
-/** Renders an adornment, such as a unit, inside an `OutlinedInput`; text is shown in the secondary
+/** Renders an adornment, such as a unit, inside an `Input`; text is shown in the secondary
  *  text color. */
 export function renderInputAdornment(position: 'start' | 'end', content: ReactNode) {
     return content !== undefined && content !== false && content !== null

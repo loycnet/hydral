@@ -13,7 +13,6 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
 import type { InputBaseComponentProps } from '@mui/material/InputBase';
 import MuiNativeSelect from '@mui/material/NativeSelect';
-import OutlinedInput from '@mui/material/OutlinedInput';
 import Radio from '@mui/material/Radio';
 import MuiRadioGroup from '@mui/material/RadioGroup';
 import { styled } from '@mui/material/styles';
@@ -25,7 +24,8 @@ import {
     forwardRef, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 
-import { getLabelPlacement, getOutlinedInputProps } from './Field.js';
+import { getLabelPlacement, getInputProps } from './Field.js';
+import { Input } from './Input.js';
 import { ArrowDropDownIcon } from './icons.js';
 
 /** A MUI `Checkbox`. With its label on the border (the default) or `labelAfter`, the label follows
@@ -175,7 +175,7 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
     return (p.htmlNative ?? !isSearchable(p)) ? <NativeSelect {...p}/> : <DropDownSelect {...p}/>;
 });
 
-/** A MUI `NativeSelect` in an `OutlinedInput`: a native `<select>`, whose options are the rows of
+/** A MUI `NativeSelect` in a themed `Input`: a native `<select>`, whose options are the rows of
  *  `getSelectRows`, so if the value is not among the options, it is shown as an extra option. */
 export const NativeSelect = reactive(function NativeSelect<T>(p: SelectProps<T>) {
     const editing = useEditorAction(p);
@@ -185,8 +185,8 @@ export const NativeSelect = reactive(function NativeSelect<T>(p: SelectProps<T>)
     const chosen = rows.findIndex(row => areOptionsEqual(p, row.value, value));
     return (
         <m.Field {...getFieldFrameProps('Select', p, field)}>
-            <MuiNativeSelect input={<OutlinedInput {...getOutlinedInputProps('Select', p, field)}
-                                                   disabled={!field.editable}/>}
+            <MuiNativeSelect input={<Input {...getInputProps('Select', p, field)}
+                                  disabled={!field.editable}/>}
                              value={chosen < 0 ? '' : String(chosen)}
                              onChange={e => editing.set(rows[Number(e.target.value)].value)}
                              inputProps={{ ...p.htmlSelect, ...getControlAttributes(p, field) }}>
@@ -201,7 +201,7 @@ export const NativeSelect = reactive(function NativeSelect<T>(p: SelectProps<T>)
 });
 
 /** A Select whose options appear in a drop-down list (see the HTML head's `DropDownSelect`), under
- *  an `OutlinedInput` whose input is a picker (role `combobox`) that shows the chosen option. The
+ *  a themed `Input` whose input is a picker (role `combobox`) that shows the chosen option. The
  *  list's `c.Popup` holds the HTML head's `SelectList`: an `e.TextBox` to search with and an
  *  `e.ListBox`. */
 export const DropDownSelect = reactive(function DropDownSelect<T>(p: SelectProps<T>) {
@@ -209,15 +209,15 @@ export const DropDownSelect = reactive(function DropDownSelect<T>(p: SelectProps
     const { ref, disabled: _, autoFocus, ...picker } = select.pickerProps;
     return (
         <m.Field {...select.frameProps}>
-            <OutlinedInput {...getOutlinedInputProps('Select', p, select.field,
-                                                     <ArrowDropDownIcon className="h-arrow" sx={arrowSx}/>)}
-                           disabled={!select.field.editable} value={select.chosen ? 'chosen' : ''}
-                           inputComponent={SelectPicker} inputRef={ref} autoFocus={autoFocus}
-                           inputProps={{
-                               ...picker, label: select.chosen && getSelectRowLabel(p, select.chosen),
-                               // A label's `for` cannot name a <div>
-                               'aria-labelledby': getGroupAttributes(p, select.field)['aria-labelledby'],
-                           }}/>
+            <Input {...getInputProps('Select', p, select.field,
+                                    <ArrowDropDownIcon className="h-arrow" sx={arrowSx}/>)}
+                   disabled={!select.field.editable} value={select.chosen ? 'chosen' : ''}
+                   inputComponent={SelectPicker} inputRef={ref} autoFocus={autoFocus}
+                   inputProps={{
+                       ...picker, label: select.chosen && getSelectRowLabel(p, select.chosen),
+                       // A label's `for` cannot name a <div>
+                       'aria-labelledby': getGroupAttributes(p, select.field)['aria-labelledby'],
+                   }}/>
             <c.Popup {...select.popupProps}>
                 <SelectList {...select.listProps}/>
             </c.Popup>
@@ -225,7 +225,7 @@ export const DropDownSelect = reactive(function DropDownSelect<T>(p: SelectProps
     );
 });
 
-/** The input of a DropDownSelect's `OutlinedInput`, which `InputBase` styles as its input: an
+/** The input of a DropDownSelect's `Input`, which `InputBase` styles as its input: an
  *  element (part `picker`) that shows the chosen option's `label`. It takes the focus. */
 const SelectPicker = forwardRef<HTMLDivElement, InputBaseComponentProps>(function SelectPicker(props, ref) {
     const {

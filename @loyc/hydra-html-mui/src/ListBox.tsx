@@ -5,11 +5,11 @@ import { getFieldFrameProps, useComboBox, useListBox } from '@loyc/hydra-html';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import ListItemButton from '@mui/material/ListItemButton';
-import OutlinedInput from '@mui/material/OutlinedInput';
 import Paper from '@mui/material/Paper';
 import type { MouseEvent } from 'react';
 
-import { getOutlinedInputProps } from './Field.js';
+import { getInputProps } from './Field.js';
+import { Input } from './Input.js';
 import { ArrowDropDownIcon } from './icons.js';
 
 /** The height assumed for rows that a virtualized list has not measured yet: a dense
@@ -57,7 +57,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     }
 });
 
-/** A text box whose options are suggestions (see the HTML head's `ComboBox`): a MUI `OutlinedInput`
+/** A text box whose options are suggestions (see the HTML head's `ComboBox`): a themed `Input`
  *  with an arrow button (part `arrow`) that lists every option, in an `e.ListBox` in a `c.Popup`
  *  with the class `h-DropDown`. */
 export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<T>) {
@@ -72,8 +72,8 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
         </InputAdornment>;
     return (
         <m.Field {...comboBox.frameProps}>
-            <OutlinedInput {...getOutlinedInputProps('ComboBox', p, comboBox.field, arrow)} value={value}
-                           placeholder={placeholder} inputRef={ref} inputProps={input} {...p.muiInput}/>
+            <Input {...getInputProps('ComboBox', p, comboBox.field, arrow)} value={value}
+                   placeholder={placeholder} inputRef={ref} inputProps={input} {...p.muiInput}/>
             <c.Popup {...comboBox.popupProps}>
                 <e.ListBox<T> {...comboBox.listProps}/>
             </c.Popup>

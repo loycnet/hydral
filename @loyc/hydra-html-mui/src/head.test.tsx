@@ -1,7 +1,7 @@
 import { holdProps, holdValue, Message } from '@loyc/hydra';
 import { c, e, initUi, IssuesContext, m, useHeldState } from '@loyc/hydra/react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { config as transitionConfig } from 'react-transition-group';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
@@ -32,6 +32,70 @@ describe('T60 MUI head', () => {
         expect(input.closest('.MuiOutlinedInput-root')!.querySelector('legend .h-notch')!.getAttribute('data-label'))
             .toBe('Name');
     });
+
+    test('text editors follow the variant that the MUI theme gives to text fields', () => {
+        const theme = createTheme({ components: { MuiTextField: { defaultProps: { variant: 'filled' } } } });
+        render(
+            <ThemeProvider theme={theme}>
+                <e.TextBox label="Name" value={holdValue('Ann')}/>
+                <e.Select label="Prey" value={holdValue('Goat')} options={['Goat', 'Knight']}/>
+                <e.NumberBox label="Age" labelPlacement="left" value={holdValue(900)}/>
+            </ThemeProvider>);
+        for (const name of ['Name', 'Prey', 'Age'])
+            expect(screen.getByLabelText(name).closest('.MuiFilledInput-root')).toBeTruthy();
+        expect(screen.getByText('Name', { selector: 'label' }).className).toContain('MuiInputLabel-filled');
+        expect(document.querySelector('.MuiOutlinedInput-root, .h-notch')).toBeNull();
+        // Without a label inside, the text is centered, by MUI's smaller padding
+        expect(getComputedStyle(screen.getByLabelText('Age')).paddingTop).toBe('8px');
+    });
+
+    test.each(['filled', 'standard'] as const)(
+        'Bug_2026_12_MuiInputVariant: %s preserves input classes and refs', variant => {
+            const theme = createTheme({ components: { MuiTextField: { defaultProps: { variant } } } });
+            const rootRef = createRef<HTMLDivElement>(), inputRef = createRef<HTMLInputElement>();
+            render(<ThemeProvider theme={theme}>
+                <e.TextBox label="Name" value={holdValue('Ann')} muiInput={{
+                    ref: rootRef, inputRef, classes: { root: 'custom-root', input: 'custom-input' },
+                }}/>
+            </ThemeProvider>);
+            const input = screen.getByLabelText('Name');
+            expect(inputRef.current).toBe(input);
+            expect(rootRef.current).toBe(input.closest('.MuiInputBase-root'));
+            expect(rootRef.current!.classList.contains('custom-root')).toBe(true);
+            expect(input.classList.contains('custom-input')).toBe(true);
+        });
+
+    test.each(['filled', 'standard'] as const)(
+        '%s supports selects, combo boxes, color selects and their labels', variant => {
+            const theme = createTheme({ components: { MuiTextField: { defaultProps: { variant } } } });
+            const native = holdValue('oil'), selected = holdValue('oil'), city = holdValue('Calgary');
+            render(<ThemeProvider theme={theme}>
+                <e.Select label="Native" value={native} options={['oil', 'water']}/>
+                <e.Select label="Picker" value={selected} htmlNative={false} options={['oil', 'water']}/>
+                <e.ComboBox label="City" value={city} options={['Calgary', 'Edmonton']}/>
+                <e.ColorSelect label="Fill" value={holdValue('#000000')}/>
+            </ThemeProvider>);
+            const rootClass = variant === 'filled' ? '.MuiFilledInput-root' : '.MuiInput-root';
+            for (const label of ['Native', 'Picker', 'City', 'Fill']) {
+                expect(screen.getByLabelText(label).closest(rootClass)).toBeTruthy();
+                expect(screen.getByText(label, { selector: 'label' }).className)
+                    .toContain('MuiInputLabel-' + variant);
+            }
+            fireEvent.change(screen.getByLabelText('Native'), { target: { value: '1' } });
+            expect(native.get()).toBe('water');
+            const picker = screen.getByRole('combobox', { name: 'Picker' });
+            picker.focus();
+            fireEvent.click(picker);
+            const list = within(screen.getByRole('listbox', { name: 'Picker' }));
+            fireEvent.click(list.getByRole('option', { name: 'water' }));
+            expect(selected.get()).toBe('water');
+            expect(document.activeElement).toBe(picker);
+            const combo = screen.getByRole('combobox', { name: 'City' });
+            fireEvent.change(combo, { target: { value: 'Ed' } });
+            fireEvent.keyDown(combo, { key: 'ArrowDown' });
+            fireEvent.keyDown(combo, { key: 'Enter' });
+            expect(city.get()).toBe('Edmonton');
+        });
 
     test('labels on the left or on top are MUI form labels, and leave the outline without a notch', () => {
         render(<>

@@ -4,16 +4,16 @@ import {
 } from '@loyc/hydra/react';
 import { getControlAttributes, getFieldFrameProps, getTextEvents, getTextInputAttributes } from '@loyc/hydra-html';
 import InputAdornment from '@mui/material/InputAdornment';
-import OutlinedInput from '@mui/material/OutlinedInput';
 import MuiSlider from '@mui/material/Slider';
 import Typography from '@mui/material/Typography';
 import { mergeSlotProps } from '@mui/material/utils';
 import { useRef, type KeyboardEvent } from 'react';
 
-import { getOutlinedInputProps, renderInputAdornment } from './Field.js';
+import { getInputProps, renderInputAdornment } from './Field.js';
+import { Input } from './Input.js';
 
 /** A one-line text box for a holder of any type; non-strings need `parse` (and maybe `stringify`):
- *  a MUI `OutlinedInput`, whose `unit` follows the text in an end adornment, and a password box's
+ *  a themed `Input`, whose `unit` follows the text in an end adornment, and a password box's
  *  button that shows its text follows `atEnd` (see `usePasswordReveal`). */
 export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>) {
     const editing = useTextEditing(p);
@@ -21,34 +21,34 @@ export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>)
     const reveal = usePasswordReveal(p);
     return (
         <m.Field {...getFieldFrameProps('TextBox', p, field)}>
-            <OutlinedInput {...getOutlinedInputProps('TextBox', { ...p, atEnd: reveal.atEnd }, field,
-                                                     renderInputAdornment('end', p.unit))}
-                           value={editing.text} placeholder={p.placeholder} sx={revealSx} {...p.muiInput}
-                           inputProps={{
-                               ...getTextInputAttributes(p, reveal), ...p.htmlInput, ...getControlAttributes(p, field),
-                               ...getTextEvents(editing, p.htmlInput),
-                           }}/>
+            <Input {...getInputProps('TextBox', { ...p, atEnd: reveal.atEnd }, field,
+                                    renderInputAdornment('end', p.unit))}
+                   value={editing.text} placeholder={p.placeholder} sx={revealSx} {...p.muiInput}
+                   inputProps={{
+                       ...getTextInputAttributes(p, reveal), ...p.htmlInput, ...getControlAttributes(p, field),
+                       ...getTextEvents(editing, p.htmlInput),
+                   }}/>
         </m.Field>
     );
 });
 
-/** A multi-line text box: a MUI `OutlinedInput` that grows with its text, from three lines. */
+/** A multi-line text box: a themed `Input` that grows with its text, from three lines. */
 export const TextArea = reactive(function TextArea<T = string>(p: TextAreaProps<T>) {
     const editing = useTextEditing(p, { multiline: true });
     const field = useField(p, editing.error);
     return (
         <m.Field {...getFieldFrameProps('TextArea', p, field)}>
-            <OutlinedInput {...getOutlinedInputProps('TextArea', p, field)} multiline minRows={3}
-                           value={editing.text} placeholder={p.placeholder} {...p.muiInput}
-                           inputProps={{
-                               ...p.htmlTextArea, ...getControlAttributes(p, field),
-                               ...getTextEvents(editing, p.htmlTextArea),
-                           }}/>
+            <Input {...getInputProps('TextArea', p, field)} multiline minRows={3}
+                   value={editing.text} placeholder={p.placeholder} {...p.muiInput}
+                   inputProps={{
+                       ...p.htmlTextArea, ...getControlAttributes(p, field),
+                       ...getTextEvents(editing, p.htmlTextArea),
+                   }}/>
         </m.Field>
     );
 });
 
-/** A text box for numbers: a MUI `OutlinedInput` whose end adornments are the unit and, when
+/** A text box for numbers: a themed `Input` whose end adornments are the unit and, when
  *  `step` or `displayRange.step` is given, an `m.StepperButtons`. Arrow keys step the value too. */
 export const NumberBox = reactive(function NumberBox<T extends number | undefined = number>(p: NumberBoxProps<T>) {
     const editing = useNumberEditing(p);
@@ -63,12 +63,12 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
     </>;
     return (
         <m.Field {...getFieldFrameProps('NumberBox', p, field)}>
-            <OutlinedInput {...getOutlinedInputProps('NumberBox', p, field, end)} value={editing.text}
-                           placeholder={p.placeholder} {...p.muiInput}
-                           inputProps={{
-                               inputMode: 'decimal', ...p.htmlInput, ...getControlAttributes(p, field),
-                               ...getTextEvents(editing, p.htmlInput),
-                           }}/>
+            <Input {...getInputProps('NumberBox', p, field, end)} value={editing.text}
+                   placeholder={p.placeholder} {...p.muiInput}
+                   inputProps={{
+                       inputMode: 'decimal', ...p.htmlInput, ...getControlAttributes(p, field),
+                       ...getTextEvents(editing, p.htmlInput),
+                   }}/>
         </m.Field>
     );
 });
