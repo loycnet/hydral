@@ -7,14 +7,15 @@ export const defaultImport = `import { c, e, m, useHeldState } from '@loyc/hydra
 
 /** Turns an example into a complete module: puts `defaultImport` before its own imports, and wraps
  *  its code in a component unless it has one already. The code is a JSX expression, or statements
- *  that end with `return`. */
+ *  that end with `return`. A complete module stays as it is. */
 export function expandExample(example: string): string {
     const [, imports, code] = /^((?:\s*import\b[^;]*;)*)\s*([\s\S]*?)\s*$/.exec(removeIndent(example))!;
     const isJsx = /^(\/\*[\s\S]*?\*\/\s*|\/\/.*\s*)*</.test(code);
     const body = isJsx ? wrapInReturn(code) : code;
     const component = findComponentName(code) ? code
         : `function ${chooseComponentName(code)}() {\n${indent(body, 4)}\n}`;
-    return `${[defaultImport, imports.trim()].filter(Boolean).join('\n')}\n\n${component}\n`;
+    const allImports = imports.includes(defaultImport) ? imports.trim() : `${defaultImport}\n${imports.trim()}`.trim();
+    return `${allImports}\n\n${component}\n`;
 }
 
 /** Gets the name of the component that a module shows: the last top-level function whose name

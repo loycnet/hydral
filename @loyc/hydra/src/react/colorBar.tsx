@@ -14,7 +14,14 @@ import type { DrawingHandle } from './svgHitTesting.js';
 declare module './registry.js' {
     interface Editors {
         /** A bar that edits one channel of a color, such as its lightness. Import
-         *  `@loyc/hydra/react/colorBar`, which provides `PlainColorBar`, to use it. */
+         *  `@loyc/hydra/react/colorBar`, which provides `PlainColorBar`, to use it.
+         *  @example
+         *  ```tsx demo
+         *  import '@loyc/hydra/react/colorBar';
+         *
+         *  const color = useHeldState('#4080c0');
+         *  return <e.ColorBar label="Lightness" value={color} channel="lightness"/>;
+         *  ``` */
         ColorBar<T extends HeldColor = string>(props: ColorBarProps<T>): ReactNode;
     }
 }

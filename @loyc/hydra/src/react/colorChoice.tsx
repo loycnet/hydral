@@ -25,7 +25,14 @@ import { getNodeText } from './text.js';
 declare module './registry.js' {
     interface Editors {
         /** A panel that edits a color with a wheel, bars, preset colors and a text box. Import
-         *  `@loyc/hydra/react/colorChoice`, which provides `PlainColorChoice`, to use it. */
+         *  `@loyc/hydra/react/colorChoice`, which provides `PlainColorChoice`, to use it.
+         *  @example
+         *  ```tsx demo
+         *  import '@loyc/hydra/react/colorChoice';
+         *
+         *  const color = useHeldState('#4080c0');
+         *  return <e.ColorChoice label="Color" value={color}/>;
+         *  ``` */
         ColorChoice<T extends HeldColor = string>(props: ColorChoiceProps<T>): ReactNode;
     }
 }

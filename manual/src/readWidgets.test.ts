@@ -1,0 +1,54 @@
+// @vitest-environment node
+import { expect, test } from 'vitest';
+
+import { readWidgets } from '../scripts/readWidgets.js';
+
+const { widgets } = readWidgets();
+
+test('every widget has a description and an example', () => {
+    expect(widgets.length).toBeGreaterThan(50);
+    const incomplete = widgets.filter(widget => !widget.description || !widget.examples.length);
+    expect(incomplete.map(widget => widget.name)).toEqual([]);
+});
+
+test('props are in groups: own ones, those of heads, then those of ever more common interfaces', () => {
+    const { own, groups, links } = getProps('Select');
+    expect(own.map(prop => prop.name)).toEqual(['searchable?']);
+    const names = groups.map(group => group.from ?? group.head!.packageName);
+    expect(names.slice(0, 4)).toEqual(['@loyc/hydra-html', '@loyc/hydra-tui', 'NoneOptionProps', 'ChoiceEditorProps']);
+    expect(names.slice(-3)).toEqual(['WidgetProps', 'WidgetAccessibilityProps', 'WidgetEvents']);
+    expect(groups.filter(group => group.head).every(group => group.isCollapsed)).toBe(true);
+    expect(groups.find(group => group.from === 'EditorProps')).toMatchObject({ isCollapsed: false });
+    expect(links.ChoiceEditorProps).toBe('/api/@loyc/hydra/react/interfaces/ChoiceEditorProps');
+});
+
+test('reads the type and description of a prop', () => {
+    expect(getProps('Slider').groups.flatMap(group => group.props).concat(getProps('Slider').own)
+        .find(prop => prop.name === 'value')).toEqual({
+        name: 'value', type: 'HolderGet<T>',
+        description: 'The value. The editor is read-only if the holder has no `set` function.',
+    });
+});
+
+test('shows types as they are for the widget, and what an overload changes', () => {
+    expect(getType('CheckBox', 'value')).toBe('HolderGet<boolean>');
+    expect(getType('ToggleButtons', 'preview?')).toMatch(/^\(value: readonly T\[\], .* => void$/);
+    expect(getType('Select', 'noneValue?')).toBe('NoInfer<T>');
+    expect(getType('ListBox', 'multiple?')).toBe('boolean');
+    expect(getType('ListBox', 'value')).toBe('HolderGet<T>, or HolderGet<readonly T[], T[]> if multiple');
+    expect(getType('ListBox', 'options')).toBe('readonly T[]');
+});
+
+test('does not link a type of a head to a type of the core with the same name', () => {
+    expect(getType('Button', 'muiButton?')).toContain('ButtonProps');
+    expect(getProps('Button').links.ButtonProps).toBeUndefined();
+});
+
+function getType(widget: string, prop: string) {
+    const { own, groups } = getProps(widget);
+    return [...own, ...groups.flatMap(group => group.props)].find(p => p.name === prop)?.type;
+}
+
+function getProps(name: string) {
+    return widgets.find(widget => widget.name === name)!.props;
+}

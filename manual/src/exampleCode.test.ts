@@ -26,6 +26,11 @@ describe('expandExample', () => {
         expect(expandExample('')).toContain('function Example()');
     });
 
+    test('leaves a complete module as it is', () => {
+        const code = expandExample(`import { Unit } from '@loyc/hydra';\nreturn <e.A/>;`);
+        expect(expandExample(code)).toBe(code);
+    });
+
     test('keeps a component, with the code around it', () => {
         const code = 'const x = 1;\n\nfunction Demo() {\n    return <m.Span>{x}</m.Span>;\n}';
         expect(expandExample(code)).toBe(`${defaultImport}\n\n${code}\n`);

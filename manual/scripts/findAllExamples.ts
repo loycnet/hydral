@@ -14,8 +14,9 @@ export function findAllExamples(): { code: string; source: string }[] {
     return [...packages.map(name => `@loyc/${name}/src/`), 'manual/docs/'].flatMap(folder =>
         readdirSync(root + folder, { recursive: true, encoding: 'utf8' })
             .map(path => path.replaceAll('\\', '/'))
-            // The pages in docs/api are generated from the doc comments
-            .filter(path => /\.(tsx?|mdx?)$/.test(path) && !/\.test\./.test(path) && !path.startsWith('api/'))
+            // Those folders of pages are generated from the doc comments, or copied
+            .filter(path => !/^(api|components|guides)\//.test(path))
+            .filter(path => /\.(tsx?|mdx?)$/.test(path) && !/\.test\./.test(path))
             .flatMap(path => findExamples(readFileSync(root + folder + path, 'utf8'))
                 .map(({ code, line }) => ({ code, source: `${folder}${path}:${line}` }))));
 }

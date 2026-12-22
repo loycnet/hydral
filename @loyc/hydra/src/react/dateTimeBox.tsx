@@ -17,7 +17,14 @@ import { TimePicker } from './timeBox.js';
 declare module './registry.js' {
     interface Editors {
         /** A text box for a date and time, with buttons that open a calendar and a list of times.
-         *  Import `@loyc/hydra/react/dateTimeBox`, which provides `PlainDateTimeBox`, to use it. */
+         *  Import `@loyc/hydra/react/dateTimeBox`, which provides `PlainDateTimeBox`, to use it.
+         *  @example
+         *  ```tsx demo
+         *  import '@loyc/hydra/react/dateTimeBox';
+         *
+         *  const start = useHeldState(new Date(2026, 11, 21, 9, 30));
+         *  return <e.DateTimeBox label="Start" value={start}/>;
+         *  ``` */
         DateTimeBox<T = Date>(props: DateTimeBoxProps<T>): ReactNode;
     }
 }

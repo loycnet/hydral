@@ -788,5 +788,16 @@ The manual is generated from the doc comments, so that no documentation is writt
   it up." So each example has its own checkbox, and checking one does not move the others.
 - **The playground** is the same component, for bigger examples: "the full-screen playground component
   is better as a side-by-side view for immediate feedback."
+- **Components** have a section of their own, above the API reference: "In the top-level Components tree
+  below Getting started put sections Editors (e), Containers (c) and Misc (m). Clicking one of those 3
+  shows a gallery, with subpages for each component." They come from the doc comments of `Editors`,
+  `Containers` and `Misc`, read with the TypeScript compiler (`manual/scripts/readWidgets.ts`), which
+  knows the interface and the head that each prop comes from; TypeDoc's pages do not say.
+- **Props tables.** "one props table, unique props first, but I'd like rows [...] for 'Inherited from
+  BaseInterface'", made with the `datatable-tree` package "so that we and users can collapse sections of
+  the prop tables", and head-specific props "in a subsection whose parent row shows how to import to
+  get those props". The groups shared by the fewest widgets come first; those shared by most widgets,
+  and those of heads, start collapsed.
+- **Errors** in the code show at the bottom of the example, so that it does not jump while one types.
 - **To do: themes.** Each head exports its own `installTheme`, so an example with a theme would work in
   one head only. "how about if `installTheme` were a pluggable function on `m`?" Yes.

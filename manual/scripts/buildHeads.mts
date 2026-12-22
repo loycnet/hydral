@@ -16,6 +16,12 @@ await Promise.all(headNames.map(name => build({
     base: './',
     publicDir: false,
     define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false', global: 'globalThis' },
+    plugins: [{
+        // Core's package.json lists only its built modules in sideEffects, so without this the bundler
+        // would drop `import './colorWheel.js'`, which registers a widget
+        name: 'keep-widget-registrations',
+        transform: code => code.includes('setRegistryDefaults({') ? { code, moduleSideEffects: true } : undefined,
+    }],
     resolve: {
         // As in vitest.config.ts, react-native-web stands in for React Native
         extensions: ['.web.js', '.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],

@@ -16,7 +16,15 @@ import { getNodeText } from './text.js';
 declare module './registry.js' {
     interface Editors {
         /** A grid of buttons, one per preset color, to choose one of. Import
-         *  `@loyc/hydra/react/presetColors`, which provides `PlainPresetColors`, to use it. */
+         *  `@loyc/hydra/react/presetColors`, which provides `PlainPresetColors`, to use it.
+         *  @example
+         *  ```tsx demo
+         *  import '@loyc/hydra/react/presetColors';
+         *
+         *  const color = useHeldState('#d62728');
+         *  const options = ['#1f77b4', '#d62728', '#2ca02c'];
+         *  return <e.PresetColors label="Color" value={color} options={options} columns={3}/>;
+         *  ``` */
         PresetColors<T extends HeldColor = string>(props: PresetColorsProps<T>): ReactNode;
     }
 }

@@ -1,5 +1,7 @@
-# Written by `npm run heads`, `npm run typecheck` and Docusaurus
+# Written by `npm run generate`, `npm run typecheck` and Docusaurus
 generated/
 docs/api/
+docs/components/
+docs/guides/
 build/
 .docusaurus/

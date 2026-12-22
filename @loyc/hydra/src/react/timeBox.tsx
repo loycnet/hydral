@@ -16,7 +16,14 @@ import { e, setRegistryDefaults } from './registry.js';
 declare module './registry.js' {
     interface Editors {
         /** A text box for a time of day, with a button that opens a list of times. Import
-         *  `@loyc/hydra/react/timeBox`, which provides `PlainTimeBox`, to use it. */
+         *  `@loyc/hydra/react/timeBox`, which provides `PlainTimeBox`, to use it.
+         *  @example
+         *  ```tsx demo
+         *  import '@loyc/hydra/react/timeBox';
+         *
+         *  const time = useHeldState(9.5 * 60 * 60 * 1000);
+         *  return <e.TimeBox label="Start" value={time}/>;
+         *  ``` */
         TimeBox<T = number>(props: TimeBoxProps<T>): ReactNode;
     }
 }

@@ -17,7 +17,14 @@ import type { DrawingHandle } from './svgHitTesting.js';
 declare module './registry.js' {
     interface Editors {
         /** A disc that edits a color's hue (around it) and saturation (from its center out). Import
-         *  `@loyc/hydra/react/colorWheel`, which provides `PlainColorWheel`, to use it. */
+         *  `@loyc/hydra/react/colorWheel`, which provides `PlainColorWheel`, to use it.
+         *  @example
+         *  ```tsx demo
+         *  import '@loyc/hydra/react/colorWheel';
+         *
+         *  const color = useHeldState('#4080c0');
+         *  return <e.ColorWheel label="Color" value={color}/>;
+         *  ``` */
         ColorWheel<T extends HeldColor = string>(props: ColorWheelProps<T>): ReactNode;
     }
 }

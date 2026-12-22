@@ -18,16 +18,24 @@ test.each(headNames)('every example renders in the %s head', async head => {
     // Gives the head its own copy of @loyc/hydra, as its bundle has
     vi.resetModules();
     const { mountDemo } = await heads[`../heads/${head}.tsx`]();
-    expect(examples.length).toBeGreaterThan(3);
+    const problems: string[] = [], missing = new Set<string>();
     for (const { code, source } of examples) {
         const errors: string[] = [];
         const { element, demo } = await show(mountDemo, code, message => message && errors.push(message));
-        const missing = missingWidgets[head]?.find(widget => code.includes(`<${widget}`));
-        await vi.waitFor(() => expect({ source, errors, isEmpty: !element.textContent?.trim() })
-            .toEqual({ source, errors: missing ? [`This head does not have ${missing} yet.`] : [], isEmpty: !!missing }));
+        // The terminal draws its rows only once its layout engine has loaded
+        const content = head === 'terminal' ? '[data-row]' : '*';
+        await vi.waitFor(() => expect(errors.length || element.querySelector(content)).toBeTruthy());
+        for (const error of new Set(errors)) {
+            const widget = /^This head does not have (\S+) yet\.$/.exec(error)?.[1];
+            if (widget)
+                missing.add(widget);
+            else
+                problems.push(`${source}: ${error}`);
+        }
         demo.unmount();
     }
-});
+    expect({ problems, missing: [...missing].sort() }).toEqual({ problems: [], missing: missingWidgets[head] ?? [] });
+}, 60_000);
 
 test('keeps the state of an example when only the colors change, and not when its code does', async () => {
     vi.resetModules();

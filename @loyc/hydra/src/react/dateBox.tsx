@@ -17,7 +17,14 @@ import { c, m, setRegistryDefaults } from './registry.js';
 declare module './registry.js' {
     interface Editors {
         /** A text box for a date, with a button that opens a calendar. Import
-         *  `@loyc/hydra/react/dateBox`, which provides `PlainDateBox`, to use it. */
+         *  `@loyc/hydra/react/dateBox`, which provides `PlainDateBox`, to use it.
+         *  @example
+         *  ```tsx demo
+         *  import '@loyc/hydra/react/dateBox';
+         *
+         *  const date = useHeldState(new Date('2026-12-21'));
+         *  return <e.DateBox label="Installed" value={date}/>;
+         *  ``` */
         DateBox<T = Date>(props: DateBoxProps<T>): ReactNode;
     }
 }

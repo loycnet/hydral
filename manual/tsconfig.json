@@ -1,7 +1,7 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["es2022", "dom", "dom.iterable"],
+    "lib": ["es2024", "dom", "dom.iterable"],
     "module": "esnext",
     "types": ["node", "vite/client", "@docusaurus/module-type-aliases", "@docusaurus/theme-classic"],
     // Typechecks against the packages' sources, as the heads' bundles are built from them

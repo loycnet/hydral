@@ -10,9 +10,22 @@ const coreModules: ModuleLoaders = {
     '@loyc/hydra/css': () => import('@loyc/hydra/css'),
     '@loyc/hydra/react': () => import('@loyc/hydra/react'),
     '@loyc/hydra/react/plain': () => import('@loyc/hydra/react/plain'),
+    ...makeLoaders('@loyc/hydra/react/', import.meta.glob([
+        '../../@loyc/hydra/src/react/{date,time,dateTime}Box.tsx',
+        '../../@loyc/hydra/src/react/{presetColors,colorWheel,colorBar,colorChoice,colorSelect}.tsx',
+    ])),
+    // A few icons, since each would be a file in each head's bundle
+    ...makeLoaders('@loyc/hydra-icons/', import.meta.glob(
+        '../../@loyc/hydra-icons/src/icons/{CheckCircle,Delete,Home,Save,Search,Settings,Warning}.js')),
     '@loyc/hydra/mobx': () => import('@loyc/hydra/mobx'),
     mobx: () => import('mobx'),
 };
+
+/** Turns what `import.meta.glob` returns, loaders by path, into loaders by module name. */
+function makeLoaders(prefix: string, loaders: Record<string, () => Promise<unknown>>): ModuleLoaders {
+    return Object.fromEntries(Object.entries(loaders).map(([path, load]) =>
+        [prefix + /([^/]+)\.\w+$/.exec(path)![1], load as () => Promise<object>]));
+}
 
 /** Compiles an example's module, ignoring its TypeScript annotations, and runs it; returns its
  *  component `name`. Throws an error to show the reader if it cannot. */

@@ -1,0 +1,54 @@
+.table {
+    --dtbl-row-bg: transparent;
+    --dtbl-row-border: 1px solid var(--ifm-color-emphasis-200);
+    --dtbl-header-bg: transparent;
+    --dtbl-hover-unselected-bg: transparent;
+    margin-bottom: var(--ifm-leading);
+    font-size: 0.9rem;
+}
+
+.table table {
+    display: table;
+    margin: 0;
+}
+
+.table :is(td, th) {
+    border-width: 0 0 1px;
+    vertical-align: top;
+}
+
+.table th {
+    font-weight: 600;
+}
+
+.table td code {
+    border: none;
+    background: none;
+    overflow-wrap: anywhere;
+}
+
+/* The row of a group of props, which a click collapses or expands */
+.group {
+    background-color: var(--ifm-color-emphasis-100);
+    cursor: pointer;
+}
+
+.expander {
+    width: 20px;
+}
+
+.indent,
+.nestedIndent {
+    display: inline-block;
+    width: 20px;
+}
+
+.nestedIndent {
+    width: 28px;
+}
+
+.count {
+    margin-left: 0.4rem;
+    color: var(--ifm-color-emphasis-600);
+    font-size: 0.8rem;
+}

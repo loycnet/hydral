@@ -21,7 +21,14 @@ declare module './registry.js' {
     interface Editors {
         /** A text box for a color's code, after a sample of the color, with a button that opens an
          *  `e.ColorChoice`. Import `@loyc/hydra/react/colorSelect`, which provides
-         *  `PlainColorSelect`, to use it. */
+         *  `PlainColorSelect`, to use it.
+         *  @example
+         *  ```tsx demo
+         *  import '@loyc/hydra/react/colorSelect';
+         *
+         *  const color = useHeldState('#4080c0');
+         *  return <e.ColorSelect label="Color" value={color}/>;
+         *  ``` */
         ColorSelect<T extends HeldColor = string>(props: ColorSelectProps<T>): ReactNode;
     }
 }

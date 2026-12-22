@@ -31,6 +31,7 @@ export function Playground(p: PlaygroundProps): ReactNode {
     const isCodeBelow = layout === 'tabs' && codeBelow;
     const isEditing = layout === 'tabs' && !isCodeBelow && isEditTab;
     const isSplit = layout === 'split' || isEditing;
+    const [error, setError] = useState<string>();
     const panelId = useId();
     const header = (
         <div className={styles.header}>
@@ -59,7 +60,7 @@ export function Playground(p: PlaygroundProps): ReactNode {
                     {layout === 'split' && header}
                     <div {...layout === 'split' && { id: panelId, role: 'tabpanel' }}>
                         <Demo key={head} head={head} code={code} name={findComponentName(initialCode) ?? ''}
-                              height={height}/>
+                              height={height} onError={setError}/>
                     </div>
                 </div>
                 {(isCodeBelow || isSplit) &&
@@ -74,6 +75,7 @@ export function Playground(p: PlaygroundProps): ReactNode {
                             </div>}
                     </div>}
             </div>
+            {error && <pre className={styles.error} role="alert">{error}</pre>}
         </div>
     );
 }
@@ -102,11 +104,18 @@ function Tab(p: { isSelected: boolean; panelId: string; onSelect(): void; childr
     );
 }
 
+interface DemoProps {
+    head: HeadName;
+    code: string;
+    name: string;
+    height?: number;
+    onError(message: string | undefined): void;
+}
+
 /** The result of the code in one head, whose bundle loads when the demo scrolls into view. */
-function Demo({ head, code, name, height }: { head: HeadName; code: string; name: string; height?: number }): ReactNode {
+function Demo({ head, code, name, height, onError }: DemoProps): ReactNode {
     const element = useRef<HTMLDivElement>(null);
     const [mounted, setMounted] = useState<MountedDemo>();
-    const [error, setError] = useState<string>();
     const isDark = useColorMode().colorMode === 'dark';
     const baseUrl = useBaseUrl('/');
 
@@ -118,9 +127,9 @@ function Demo({ head, code, name, height }: { head: HeadName; code: string; name
                 try {
                     const mountDemo = await loadHead(head, baseUrl);
                     if (!isUnmounted)
-                        setMounted(demo = mountDemo(element.current!, setError));
+                        setMounted(demo = mountDemo(element.current!, report));
                 } catch (e) {
-                    setError(`Could not load the ${headLabels[head]} head: ${e}`);
+                    report(`Could not load the ${headLabels[head]} head: ${e}`);
                 }
             }
         }, { rootMargin: '300px' });
@@ -129,8 +138,15 @@ function Demo({ head, code, name, height }: { head: HeadName; code: string; name
             isUnmounted = true;
             observer.disconnect();
             demo?.unmount();
+            onError(undefined);
         };
-    }, [head, baseUrl]);
+
+        // The error of a head that the reader has left would hide that of the current one
+        function report(message: string | undefined) {
+            if (!isUnmounted)
+                onError(message);
+        }
+    }, [head, baseUrl, onError]);
 
     const hasShown = useRef(false);
     useEffect(() => {
@@ -142,9 +158,6 @@ function Demo({ head, code, name, height }: { head: HeadName; code: string; name
         }
     }, [mounted, code, name, isDark]);
 
-    return <>
-        <div ref={element} className={styles.demo}
-             style={{ minHeight: height, '--demo-height': height && `${height}px` } as CSSProperties}/>
-        {error && <pre className={styles.error} role="alert">{error}</pre>}
-    </>;
+    return <div ref={element} className={styles.demo}
+                style={{ minHeight: height, '--demo-height': height && `${height}px` } as CSSProperties}/>;
 }
