@@ -237,6 +237,41 @@ export interface LinkProps extends WidgetProps {
     newTab?: boolean;
 }
 
+/** Props of `m.Icon`: a small picture drawn in the color of the text around it, such as one of
+ *  Google's Material icons from `@loyc/hydra-icons`. It is hidden from screen readers unless it
+ *  has an `aria-label`, which makes it an image of that name (see `getIconAccessibility`). */
+export interface IconProps extends WidgetProps {
+    icon: IconData;
+    /** The width and height, in layout pixels or as a CSS length such as `'2em'`; by default the
+     *  style sheet's (`iconSheet`), which is about a line of text. The terminal head ignores it. */
+    size?: number | string;
+}
+
+/** An icon as SVG path data, as in the modules of `@loyc/hydra-icons`, such as
+ *  `@loyc/hydra-icons/CheckCircle`. Renderers fill each layer's path with the nonzero rule. */
+export interface IconData {
+    /** Text, at most 2 terminal cells wide, that stands for the icon in a text terminal. */
+    terminalText: string;
+    /** An emoji that stands for the icon in a terminal that shows emoji. */
+    terminalEmoji?: string;
+    /** The paths to fill, bottom first (in SVG painting order). */
+    layers: readonly IconLayer[];
+    /** The SVG viewBox of the layers' paths: '0 0 24 24' when omitted. */
+    viewBox?: string;
+}
+
+/** A path of an icon (see `IconData`). */
+export interface IconLayer {
+    /** SVG path data. */
+    d: string;
+    /** The fill color: the color of the text (CSS `currentColor`) when omitted. */
+    color?: IconColor;
+}
+
+/** A color role or a CSS color. `'faint'` is the color of the text at reduced opacity, as in the
+ *  secondary layer of a two-tone icon. */
+export type IconColor = 'faint' | (string & {});
+
 /** Props of `c.Html`, the escape hatch to HTML: heads that render to the DOM (see `isHtmlHead`)
  *  render its `children`, which may hold HTML elements such as `<iframe>` or `<div style={{ float:
  *  'right' }}>`, and other heads render its `fallback`. */
@@ -282,6 +317,7 @@ export interface StepperButtonsExtras {}
 export interface ProgressBarExtras {}
 export interface ImageExtras {}
 export interface LinkExtras {}
+export interface IconExtras {}
 
 export type TextBoxProps<T = string> = StringEditorProps<T> & TextBoxOwnProps & TextBoxExtras;
 
@@ -320,6 +356,7 @@ export type FullStepperButtonsProps = StepperButtonsProps & StepperButtonsExtras
 export type FullProgressBarProps = ProgressBarProps & ProgressBarExtras;
 export type FullImageProps = ImageProps & ImageExtras;
 export type FullLinkProps = LinkProps & LinkExtras;
+export type FullIconProps = IconProps & IconExtras;
 
 /** Props of a Stepper besides those of every number editor. */
 export interface StepperOwnProps {

@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { msPerMinute } from '../dates.js';
 import { holdValue } from '../holders.js';
 import { getLanguage, setLanguage } from '../translation.js';
-import type { FullButtonProps, FullPopupProps, TextBoxProps } from './contracts.js';
+import type { FullButtonProps, FullIconProps, FullPopupProps, TextBoxProps } from './contracts.js';
 import { dateCodec, PlainDateBox } from './dateBox.js';
 import { stringifyValue } from './editing.js';
 import { e, initUi, setRegistryDefaults, type Editors, type Head } from './registry.js';
@@ -80,7 +80,10 @@ describe('T96 plain widgets', () => {
 /** A head whose TextBox shows its text and adornments, and whose Popup shows its children. */
 const fakeHead: Head = {
     e: { TextBox: FakeTextBox },
-    m: { Button: (p: FullButtonProps) => <button aria-label={p['aria-label']}>{p.children}</button> },
+    m: {
+        Button: (p: FullButtonProps) => <button aria-label={p['aria-label']}>{p.children}</button>,
+        Icon: (p: FullIconProps) => p.icon.terminalText,
+    },
     c: { Popup: (p: FullPopupProps) => p.open.get() && p.children },
 };
 

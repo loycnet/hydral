@@ -7,7 +7,7 @@ import { installReactivityAdapter, type AnyComponent, type ReactivityAdapter } f
 import type {
     CheckBoxProps, FullButtonBarProps, FullButtonProps, FullContextMenuProps, FullFieldFrameProps, FullFlexProps,
     FullDivProps, FullHeadingProps, FullHtmlProps, FullImageProps, FullInfoTipProps, FullLinkProps, FullMenuButtonProps,
-    FullSpanProps, FullMenuProps, FullModalProps, FullPopupProps, FullProgressBarProps,
+    FullIconProps, FullSpanProps, FullMenuProps, FullModalProps, FullPopupProps, FullProgressBarProps,
     FullStepperButtonsProps, FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps, StepperProps,
     RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
     CheckBoxGroupProps, ComboBoxProps, ListBoxProps, MultiListBoxProps, ToggleButtonsProps,
@@ -103,6 +103,8 @@ export interface Misc {
     Image(props: FullImageProps): ReactNode;
     /** Content that opens a URL when clicked, like HTML's `<a href>` (see `LinkProps`). */
     Link(props: FullLinkProps): ReactNode;
+    /** A small picture in the color of the text, such as a Material icon (see `IconProps`). */
+    Icon(props: FullIconProps): ReactNode;
 
     Menu(props: FullMenuProps): ReactNode;
     MenuButton(props: FullMenuButtonProps): ReactNode;
@@ -153,7 +155,7 @@ export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div', 'Gr
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander', 'Html']);
 export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span', 'Heading', 'Svg', 'StepperButtons',
-                                         'ProgressBar', 'Image', 'Link',
+                                         'ProgressBar', 'Image', 'Link', 'Icon',
                                          'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
                                          'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']);
 

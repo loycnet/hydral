@@ -2,7 +2,7 @@ import { Stepper, type Head, type TextClipboard } from '@loyc/hydra/react';
 
 import { useTuiSession } from '../host/session.js';
 
-import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js';
+import { Button, Div, FlexCol, FlexRow, Heading, Html, Icon, Span } from './Button.js';
 import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Switch, ToggleButtons } from './CheckBox.js';
 import { ColorBar, ColorWheel } from './Colors.js';
 import { Field } from './Field.js';
@@ -13,13 +13,13 @@ import { overlayWidgets } from './overlayWidgets.js';
 import { InfoTip, Popup } from './Popup.js';
 import { TextArea, TextBox } from './TextBox.js';
 
-/** The basic widgets: containers, text, buttons, editors, progress bars, images and links, and the
- *  parts of a color picker that the plain ones draw with `m.Svg`. */
+/** The basic widgets: containers, text, icons, buttons, editors, progress bars, images and links,
+ *  and the parts of a color picker that the plain ones draw with `m.Svg`. */
 const basicWidgets = {
     e: { TextBox, TextArea, NumberBox, Stepper, Slider, CheckBox, Switch, RadioGroup, SegmentedControl, ToggleButtons,
          CheckBoxGroup, ColorWheel, ColorBar },
     c: { FlexRow, FlexCol, Div, Popup, Html },
-    m: { Button, Field, InfoTip, Span, Heading, StepperButtons, ProgressBar, Image, Link },
+    m: { Button, Field, InfoTip, Span, Heading, Icon, StepperButtons, ProgressBar, Image, Link },
 } satisfies Head;
 
 /** The widgets of the terminal head, for `initUi({ heads: tuiHead })` from `@loyc/hydra/react`. */

@@ -3,10 +3,11 @@ import '@loyc/hydra/react/colorSelect';
 
 import { holdValue } from '@loyc/hydra';
 import { c, e, initUi } from '@loyc/hydra/react';
+import ArrowDropDown from '@loyc/hydra-icons/ArrowDropDown';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 
-import { renderForTest, type TestTerminal } from '../host/testing.js';
+import { alignEnd, renderForTest, type TestTerminal } from '../host/testing.js';
 import { tuiHead } from './head.js';
 
 // The plain ColorSelect and ColorChoice (imported above, as an app would) in the terminal head,
@@ -24,7 +25,8 @@ describe('T101 plain color editors in the terminal', () => {
         const color = holdValue('#ff0000');
         const t = await renderInColumn(<e.ColorSelect label="Color" value={color} noneLabel="Default" noneValue=""
                                                      allowTransparent/>);
-        expect(t.screen()).toBe('Color         #ff0000                 ▾');
+        // The picker button's icon ends the row
+        expect(t.screen()).toBe(alignEnd('Color         #ff0000', ArrowDropDown.terminalText, 39));
         await t.press('Tab', 'ArrowDown');
         // The bars of hue, saturation, lightness and opacity, then two rows of preset colors
         expect(t.lines().slice(1, 13)).toEqual([
@@ -43,7 +45,8 @@ describe('T101 plain color editors in the terminal', () => {
         ]);
         // The text box keeps the focus, and passes arrow keys to the presets
         await t.press('ArrowRight', 'ArrowRight');
-        expect([color.get(), t.lines()[0]]).toEqual(['#ffffff', 'Color         #ffffff                 ▾']);
+        expect([color.get(), t.lines()[0]])
+            .toEqual(['#ffffff', alignEnd('Color         #ffffff', ArrowDropDown.terminalText, 39)]);
         await t.press('Tab');
         expect(t.lines()[1]).toBe('');
     });

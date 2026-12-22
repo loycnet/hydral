@@ -1,4 +1,4 @@
-import { Stepper, type Head } from '@loyc/hydra/react';
+import { Icon, Stepper, type Head } from '@loyc/hydra/react';
 
 import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js';
 import { CheckBox, Switch } from './CheckBox.js';
@@ -36,7 +36,7 @@ export const nativeHead = {
          ButtonBar, GroupBox, Expander,
          Modal, TabPanels, Tabs,
          SplitPane, Scroller, Html },
-    m: { Button, Field, InfoTip, Span, Heading, Svg, StepperButtons,
+    m: { Button, Field, InfoTip, Span, Heading, Svg, Icon, StepperButtons,
          ProgressBar, Image, Link, Separator,
          Menu, MenuButton, ContextMenu, TabStrip,
          Draggable, HScrollBar, VScrollBar },

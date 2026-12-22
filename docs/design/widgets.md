@@ -461,9 +461,9 @@ accidental use of these props.
   that reformatting does not move the caret.
 - **Passwords:** a TextBox with `isPassword` hides its text (a dot per character), and with
   `isPassword={true}`, rather than `'alwaysHide'`, has an `m.Button` with the class `reveal` after
-  its `atEnd` adornments, which shows and hides the text. `usePasswordReveal(p, drawFace?)` keeps
-  that state and makes the button, whose face is an eye (`drawEye`, Material's "visibility" icons,
-  crossed out while the text shows) and whose name is "Show password" or "Hide password"; heads
+  its `atEnd` adornments, which shows and hides the text. `usePasswordReveal(p)` keeps that state
+  and makes the button, whose face is an `m.Icon` of an eye (Material's "visibility", and
+  "visibility_off" while the text shows) and whose name is "Show password" or "Hide password"; heads
   hide the text (HTML `type="password"`, React Native `secureTextEntry`) while its `isHidden` is
   true, and pass its `atEnd` to the Field. The HTML and MUI heads add
   `autoComplete="current-password"` (`htmlInput` can replace it, as with `new-password`) and turn
@@ -690,7 +690,7 @@ the repository root starts an emulator if needed and runs it there.
 (a `MenuList` of `MenuItem`s), `m.TabStrip` (MUI's `Tabs`), `c.GroupBox` (an outlined `Paper`
 fieldset), `c.Expander` (an `Accordion`), `m.ProgressBar` (a determinate `LinearProgress`, whose
 ARIA values are `value` and `max` rather than a percentage) and `m.Link` (MUI's `Link`). The rest
-come from the HTML head: containers, `m.Span`, `m.Svg`, `m.Image`, steppers, InfoTips, separators, SplitPane, Scroller, scroll bars, Draggable, and widgets
+come from the HTML head: containers, `m.Span`, `m.Svg`, `m.Icon`, `m.Image`, steppers, InfoTips, separators, SplitPane, Scroller, scroll bars, Draggable, and widgets
 that only arrange others through the registries, such as `c.Tabs`, `m.MenuButton` and `m.ContextMenu`.
 To keep the HTML head's replaced controls out of bundles, `htmlMuiHead` is built from
 `htmlStructureHead` (the HTML head's widgets that are not controls) and a few controls named one by
@@ -781,7 +781,7 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   as wide as the widest, as in the HTML head.
 - **Selectors:** as in the React Native head (an editor's root counts as both `Field` and its own
   type), with the states `focus`, `hover` and `pressed`, and `part-focus` on a Field while a
-  focusable part other than its control (a unit picker, a password's "Show") has the focus.
+  focusable part other than its control (a unit picker, a password's eye) has the focus.
 - **Keys:** Tab and Shift+Tab follow `tabIndex` order (a modal keeps the focus inside); F1, Ctrl+H
   or Alt+H toggle hover on the focused element, so a Field shows its tooltip or InfoTip; Shift+F10
   or the Menu key ask for its context menu; F12 turns mouse reporting off, so that the terminal can
@@ -831,13 +831,18 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   ColorBars of hue and saturation (see "Colors"). Escape cancels a drag only while the dragged widget has the focus.
 - **Passwords, progress bars, images and links:** a password box shows `•` for each character
   (`TextInput`'s `secureTextEntry`), which Ctrl+Left and Ctrl+Right treat as one word and Ctrl+C
-  does not copy, and its reveal button's face is the text "Show" or "Hide", since `m.Svg` draws
-  nothing. `m.ProgressBar` is a row of the part `fill`: full blocks, then one of `▏▎▍▌▋▊▉` for the
-  eighths of a cell left. `m.Image` shows `[alt]`, cut off at the size of its box. `m.Link` is
+  does not copy, and its reveal button's face is the terminal text of its icon (see "Icons").
+  `m.ProgressBar` is a row of the part `fill`: full blocks, then one of `▏▎▍▌▋▊▉` for the eighths of
+  a cell left. `m.Image` shows `[alt]`, cut off at the size of its box. `m.Link` is
   underlined text that takes the focus, and is a hyperlink (OSC 8, through the host prop `href` and
   `Cell.link`), which terminals that support it open on a click (Ctrl+click in some) while mouse
   reporting is off (F12); the head itself cannot open URLs, since it may run on another machine, so
   a click or Enter only runs `onClick`.
+- **Icons:** `m.Icon` is a Text of the icon's `terminalEmoji` where the terminal shows emoji, and of
+  its `terminalText` elsewhere. `TuiOptions.emoji` says whether it does; by default, it does in
+  terminals known by their environment variables to show emoji in color, two cells wide (Windows
+  Terminal's `WT_SESSION`; `TERM_PROGRAM` iTerm.app, vscode, WezTerm or ghostty; kitty's
+  `TERM=xterm-kitty`), and not with `onFrame`. `renderForTest` turns it off.
 - **Hosts without a terminal**, such as a web page: `onFrame` takes each frame as a `CellBuffer`
   (with the caret) instead of an output stream, `dispatchInput` takes keys and mouse events that
   the host decoded itself, and `onClipboard` takes copied text. Nothing then reads Node's
@@ -870,6 +875,42 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   a new tab with `newTab` where the head has tabs. Its content flows in a paragraph, as an
   `m.Span`'s does.
 
+## Icons
+
+`m.Icon` draws an `IconData` (`IconProps`: `icon`, and `size`, a number of layout pixels or a CSS
+length) in the color of the text around it. `@loyc/hydra-icons` has the 1000 most popular of
+Google's Material icons, one module per icon, and `@loyc/hydra-icons-more` the 3233 others, with
+the same module names; `@loyc/hydra` depends on neither.
+
+```tsx
+import CheckCircle from '@loyc/hydra-icons/CheckCircle';
+
+<m.Button aria-label="Done"><m.Icon icon={CheckCircle}/></m.Button>
+<m.Icon icon={CheckCircle} aria-label="Done" size={32}/>
+```
+
+- **IconData** (in `contracts.ts`, since `m.Icon` draws it; the icon packages' one declaration
+  file imports it): `layers`, paths filled with the nonzero rule, bottom first, each in the color
+  of the text unless its `color` (`IconColor`) is `'faint'`, the secondary layer of a two-tone
+  icon, or a CSS color; `viewBox` (`'0 0 24 24'` when omitted); `terminalText`, at most two cells
+  wide; and `terminalEmoji`, for some icons.
+- **Graphical heads** (HTML, MUI, React Native and HTML 3D) install core's `Icon`: an `m.Svg` with
+  the class `icon` and an `s.Path` per layer, `fill="currentColor"`; a faint layer is the part
+  `faint`. `iconSheet`, in those heads' default style sheets, makes an icon 1.25em square (about a
+  line of text; `size` overrides it, through the widget's `style`) and gives the part `faint` the
+  opacity `var(--h-icon-faint, 0.3)`, so a theme can set `--h-icon-faint` on any container
+  (`Svg.icon` in a theme restyles icons). The React Native head applies a part's `opacity` to its
+  shape for this.
+- **The terminal head** shows `terminalEmoji` where the terminal shows emoji (`TuiOptions.emoji`)
+  and `terminalText` otherwise, ignoring `size`.
+- **Accessibility:** an icon is hidden from screen readers (`aria-hidden`) unless it has an
+  `aria-label`, which makes it an image (role `img`, in heads that pass roles) of that name
+  (`getIconAccessibility`). Name the button around an icon, rather than the icon.
+- **Core's own icons:** the widgets of `@loyc/hydra` draw a few Material icons, whose data
+  `@loyc/hydra/src/react/icons.ts` copies (the icon packages' generator writes it): the eye of a
+  password box's reveal button (`visibility`, `visibility_off`), the picker buttons of DateBox
+  (`calendar_today`), TimeBox (`schedule`) and ColorSelect (`arrow_drop_down`).
+
 ## Dates and times
 
 | Props | Widgets (all in `e`) | Module |
@@ -897,18 +938,19 @@ These are plain widgets (see "Registries"): import their modules, or `@loyc/hydr
   locale's AM and PM ("午後2:30"); and in a DateTimeBox, a date and then a time after a space, a
   comma or a "T".
 - **Pickers:** after `atEnd`, buttons (`m.Button`s with the classes `reveal`, which gives them the
-  look of a password box's reveal button, and `picker`) open popups under them. The buttons are
-  not focusable: the text box keeps the focus and drives the popup (see "Drop-downs of fields").
-  A DateBox's ▦ (or ArrowDown) opens a calendar of a month: buttons for the previous and next
-  months around the month's name, the weekdays' initials from the locale's first day of the week
-  (`getFirstDayOfWeek`), and a button for each day, in rows of `c.FlexRow`s (the terminal head has
-  no `c.Grid`). Today is bold. The cursor, a `primary` day named by the text box's
-  `aria-activedescendant`, starts on the chosen day; arrow keys move it a day or a week, and
-  PageUp and PageDown a month; Enter or a click chooses a day. A TimeBox's ◷ opens an `e.ListBox`
-  of the times every `step` minutes (30 by default), starting at the time nearest the value. A
-  DateTimeBox has both buttons: its calendar keeps the time of day, and its list of times keeps
-  the date (today's, if the box is blank). ArrowDown opens its calendar, where Enter stores a day
-  and opens the list of times, so that the keyboard reaches both.
+  look of a password box's reveal button, and `picker`) open popups under them. The buttons are not
+  focusable: the text box keeps the focus and drives the popup (see "Drop-downs of fields"). A
+  DateBox's calendar button (Material's `calendar_today` icon, or ArrowDown) opens a calendar of a
+  month: buttons for the previous and next months around the month's name, the weekdays' initials
+  from the locale's first day of the week (`getFirstDayOfWeek`), and a button for each day, in rows
+  of `c.FlexRow`s (the terminal head has no `c.Grid`). Today is bold. The cursor, a `primary` day
+  named by the text box's `aria-activedescendant`, starts on the chosen day; arrow keys move it a
+  day or a week, and PageUp and PageDown a month; Enter or a click chooses a day. A TimeBox's clock
+  button (`schedule`) opens an `e.ListBox` of the times every `step` minutes (30 by default),
+  starting at the time nearest the value. A DateTimeBox has both buttons: its calendar keeps the
+  time of day, and its list of times keeps the date (today's, if the box is blank). ArrowDown opens
+  its calendar, where Enter stores a day and opens the list of times, so that the keyboard reaches
+  both.
 - **Previews:** with `preview`, moving the cursor of a calendar or a list of times calls
   `preview(value, false, p)`; choosing calls `preview(value, true, p)` and stores the value; and
   closing the popup without choosing (with Escape or a press outside it) previews the stored value.
@@ -959,7 +1001,7 @@ These are plain widgets (see "Registries"). T is `string`, `number`, null or und
   (by default one group, `colorBlindPresets`, colors that people with color blindness can tell
   apart), and a text box for the # code (`ColorTextBox`), which refuses transparent codes without
   `allowTransparent`. All of them edit the same holder.
-- **ColorSelect** is a `ColorTextBox` after a sample of the color, with a button (▾) that opens a
+- **ColorSelect** is a `ColorTextBox` after a sample of the color, with a button (`arrow_drop_down`) that opens a
   ColorChoice in a popup. The text box keeps the focus (see "Drop-downs of fields"): ArrowDown
   opens the popup, whose preset colors the arrow keys then choose among, a row at a time up and
   down, as they are shown (6 to a row, each group starting a row), and PageUp and PageDown choose

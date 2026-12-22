@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { getTextWidth } from '../cells/width.js';
 import { scheduleSoon } from './scheduling.js';
 import { renderTui, type TuiApp, type TuiOptions } from './session.js';
 
@@ -30,13 +31,15 @@ export interface TestTerminal {
 }
 
 /** Renders `element` in an in-memory terminal of `columns` by `rows` cells. Unlike `renderTui`, it
- *  leaves the focus where `autoFocus` puts it, unless `focusFirst` is true. */
+ *  leaves the focus where `autoFocus` puts it, unless `focusFirst` is true, and icons show their
+ *  text, unless `emoji` is true. */
 export async function renderForTest(element: ReactNode, options: TuiOptions & { columns?: number; rows?: number } = {})
     : Promise<TestTerminal> {
     let output = '';
     const listeners = new Set<(data: string | Uint8Array) => void>();
     const app = await renderTui(element, {
-        columns: 60, rows: 20, query: false, colors: 'truecolor', focusFirst: false, ...options,
+        columns: 60, rows: 20, query: false, colors: 'truecolor', focusFirst: false, emoji: false,
+        ...options,
         input: { on: (_, listener) => listeners.add(listener), removeListener: (_, listener) => listeners.delete(listener) },
         output: { write: data => output += data },
     });
@@ -92,6 +95,12 @@ const namedKeys: Record<string, string> = {
     ContextMenu: '\x1b[29~',
 };
 const csiFinals: Record<string, string> = { ArrowUp: 'A', ArrowDown: 'B', ArrowRight: 'C', ArrowLeft: 'D', Home: 'H', End: 'F' };
+
+/** Makes the text of a row `width` cells wide that starts with `start` and ends with `end`, for
+ *  tests whose rows end with text of any width, such as an icon's. */
+export function alignEnd(start: string, end: string, width: number): string {
+    return start.padEnd(width - getTextWidth(end)) + end;
+}
 
 /** Encodes a key as xterm sends it: 'Ctrl+A' is \x01, 'Shift+Tab' is CSI Z, 'Shift+F10' is CSI 21;2~. */
 export function encodeKey(name: string): string {

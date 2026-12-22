@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 // Used by testpack (npm run safePublish), which copies the tests into a folder where the packages
@@ -31,15 +32,17 @@ export default defineConfig({
 });
 
 /** Aliases each entry point in the "exports" of the installed @loyc packages, such as
- *  `@loyc/hydra/react`, to the file that `require` loads for it; likewise `three`, which also has
- *  both builds, so that a test's `instanceof` sees the class that the packages use. */
+ *  `@loyc/hydra/react`, to the file that `require` loads for it (and each pattern, such as the
+ *  icon packages' "./*", to the files that `require` loads for it); likewise `three`, which also
+ *  has both builds, so that a test's `instanceof` sees the class that the packages use. */
 function getCommonJsEntryPointAliases() {
-    const require = createRequire(import.meta.url);
     const folder = './node_modules/@loyc';
-    const entryPoints = readdirSync(folder).flatMap(name => {
-        const exports = JSON.parse(readFileSync(`${folder}/${name}/package.json`, 'utf8')).exports;
-        return Object.keys(exports).map(subpath => `@loyc/${name}${subpath.slice(1)}`);
-    });
-    return [...entryPoints, 'three'].map(entryPoint =>
-        ({ find: new RegExp(`^${entryPoint.replace(/[/.]/g, '\\$&')}$`), replacement: require.resolve(entryPoint) }));
+    return [...readdirSync(folder).flatMap(name => {
+        const { exports }: { exports: Record<string, { require: { default: string } }> }
+            = JSON.parse(readFileSync(`${folder}/${name}/package.json`, 'utf8'));
+        return Object.entries(exports).map(([subpath, conditions]) => ({
+            find: new RegExp(`^${`@loyc/${name}${subpath.slice(1)}`.replace(/[/.]/g, '\\$&').replace('*', '(.+)')}$`),
+            replacement: resolve(folder, name, conditions.require.default.replace('*', '$1')),
+        }));
+    }), { find: /^three$/, replacement: createRequire(import.meta.url).resolve('three') }];
 }

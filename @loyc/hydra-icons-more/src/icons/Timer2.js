@@ -1,0 +1,1 @@
+export default{terminalText:"◴2",layers:[{d:"M330-200v-230q0-36 27-63t63-27h170v-160H330v-80h250q36 0 63 27t27 63v140q0 36-27 63t-63 27H410v160h260v80H330Z"}],viewBox:"0 -960 960 960"}

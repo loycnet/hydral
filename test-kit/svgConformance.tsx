@@ -294,6 +294,26 @@ export function describeSvgConformance(head: Head) {
             fireEvent.click(container.querySelector('rect')!);
             expect(second).toHaveBeenCalledOnce();
         });
+
+        test('m.Icon fills its layers, bottom first, with the color of the text or their own', () => {
+            const { container } = render(<m.Icon icon={{ terminalText: '✓', viewBox: '0 -960 960 960', layers: [
+                { d: 'M0 0h9v9z', color: 'faint' }, { d: 'M1 1h2v2z' }, { d: 'M2 2h3v3z', color: 'red' },
+            ] }}/>);
+            const svg = container.querySelector('svg')!;
+            expect(svg.getAttribute('viewBox')).toBe('0 -960 960 960');
+            expect([...svg.querySelectorAll('path')].map(path => [path.getAttribute('d'), path.getAttribute('fill')]))
+                .toEqual([['M0 0h9v9z', 'currentColor'], ['M1 1h2v2z', 'currentColor'], ['M2 2h3v3z', 'red']]);
+        });
+
+        test('m.Icon is hidden from screen readers unless it has an aria-label; size sets its size', () => {
+            const icon = { terminalText: '✓', layers: [{ d: 'M1 1h2v2z' }] };
+            const { container } = render(<><m.Icon icon={icon}/><m.Icon icon={icon} aria-label="Done" size={32}/></>);
+            const [hidden, labeled] = container.querySelectorAll('svg');
+            expect(hidden.getAttribute('viewBox')).toBe('0 0 24 24');
+            expect([hidden.getAttribute('aria-hidden'), hidden.getAttribute('aria-label')]).toEqual(['true', null]);
+            expect([labeled.getAttribute('aria-hidden'), labeled.getAttribute('aria-label')]).toEqual([null, 'Done']);
+            expect([labeled.style.width, labeled.style.height]).toEqual(['32px', '32px']);
+        });
     });
 }
 

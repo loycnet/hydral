@@ -1,0 +1,64 @@
+{
+  "name": "@loyc/hydra-icons",
+  "version": "0.1.1",
+  "description": "Google's 1000 most popular Material icons as path data, one module per icon, so apps bundle only the icons they import",
+  "license": "(MIT AND Apache-2.0)",
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "David Piepgrass",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loycnet/hydra.git",
+    "directory": "@loyc/hydra-icons"
+  },
+  "bugs": "https://github.com/loycnet/hydra/issues",
+  "homepage": "https://github.com/loycnet/hydra#readme",
+  "keywords": [
+    "icons",
+    "material",
+    "material-icons",
+    "material-symbols",
+    "svg",
+    "path",
+    "react-native"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./*": {
+      "import": {
+        "types": "./icon.d.ts",
+        "default": "./src/icons/*.js"
+      },
+      "require": {
+        "types": "./icon.d.cts",
+        "default": "./dist/cjs/icons/*.js"
+      }
+    }
+  },
+  "files": [
+    "src/icons",
+    "dist",
+    "icon.d.ts",
+    "icon.d.cts"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "generate": "node scripts/generate.mjs",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@loyc/hydra": "^0.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@loyc/hydra": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@material-design-icons/svg": "^0.14.15",
+    "@material-symbols/svg-400": "^0.51.0"
+  }
+}

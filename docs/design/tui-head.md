@@ -461,7 +461,7 @@ colors.
   toward `--h-bright` while keeping its contrasting text color. A field's text is not underlined,
   and the terminal's own cursor sits in the focused text box (so input methods and screen
   magnifiers follow it). Items of lists, menus and tab strips, and the small buttons inside a field
-  (`Button.reveal`: a password's "Show", a date box's `▦`), are highlighted in `--h-accent` instead.
+  (`Button.reveal`: a password's eye, a date box's calendar), are highlighted in `--h-accent` instead.
   A Button is the exception: it has a thin frame, a `tight` outline, in every state, where it has
   room (S4.2). Unfocused, the frame is its face's color mixed halfway with what is behind it
   (`color-mix(in srgb, var(--h-btn-face), transparent 50%)`), dimmer than the face; focused, it is

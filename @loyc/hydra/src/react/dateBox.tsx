@@ -7,6 +7,7 @@ import { getLanguage, t } from '../translation.js';
 import type { Codec, DateBoxProps } from './contracts.js';
 import { PickerButton, renderDateEditor, usePickerPopup, usePicking, type Picking } from './dateEditing.js';
 import { usePopupContent, type FieldPopup } from './fieldPopups.js';
+import { CalendarToday } from './icons.js';
 import { reactive } from './reactivity.js';
 import { c, m, setRegistryDefaults } from './registry.js';
 
@@ -54,7 +55,7 @@ export interface DatePickerProps {
 /** A button that opens a `Calendar` in a popup, for a DateBox (and a DateTimeBox). */
 export function DatePicker(p: DatePickerProps) {
     return (
-        <PickerButton popup={p.popup} label={t('Choose a date')} face="▦">
+        <PickerButton popup={p.popup} label={t('Choose a date')} face={CalendarToday}>
             <Calendar {...p}/>
         </PickerButton>
     );

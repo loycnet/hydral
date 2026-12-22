@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react';
 
 import { getLanguage, t } from '../translation.js';
 import type { Message } from '../validation.js';
-import type { Codec, DateEditorProps, EditorProps, Measurable } from './contracts.js';
+import type { Codec, DateEditorProps, EditorProps, IconData, Measurable } from './contracts.js';
 import { useEditorAction } from './editing.js';
 import { mergeProps } from './events.js';
 import { useFieldPopup, type ControlAria, type FieldPopup } from './fieldPopups.js';
@@ -130,8 +130,8 @@ export interface PickerButtonProps {
     popup: FieldPopup;
     /** The button's name for screen readers. */
     label: string;
-    /** The text on the button. */
-    face: string;
+    /** The icon on the button. */
+    face: IconData;
     /** The picker. */
     children: ReactNode;
 }
@@ -147,7 +147,7 @@ export function PickerButton(p: PickerButtonProps) {
             <m.Button class="reveal picker" ref={anchor} focusable={false} aria-label={p.label}
                       aria-haspopup={p.popup.controlAria['aria-haspopup']} aria-expanded={isOpen}
                       disabled={!p.popup.editable} onClick={() => open.set(!isOpen)}>
-                {p.face}
+                <m.Icon icon={p.face}/>
             </m.Button>
             <c.Popup open={open} anchor={anchor} {...p.popup.popupEvents}>{p.children}</c.Popup>
         </>

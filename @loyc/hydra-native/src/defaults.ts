@@ -1,6 +1,6 @@
 import { getTriangleStyle, type StyleSheet } from '@loyc/hydra/css';
 import {
-    getButtonColorProperties, getRaisedStyle, blockTagSheet, headingSheet, spanTagSheet,
+    getButtonColorProperties, getRaisedStyle, blockTagSheet, headingSheet, iconSheet, spanTagSheet,
 } from '@loyc/hydra/react';
 import { Platform } from 'react-native';
 
@@ -44,6 +44,7 @@ export const defaultSheet: StyleSheet = {
     ...spanTagSheet,
     ...headingSheet,
     ...blockTagSheet,
+    ...iconSheet,
     // iOS has no font named `monospace`
     ...Platform.OS === 'ios' ? { 'Span.code': { fontFamily: 'Menlo' } } : {},
     'FlexRow, FlexCol': { gap: 8, color: text, fontSize: 16 },

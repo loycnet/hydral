@@ -74,8 +74,8 @@ interface DrawingEvents extends InnerEntries {
 
 const ShapeContext = createContext<{ drawing: DrawingEvents; parent?: ShapeNode } | undefined>(undefined);
 
-/** Adapts a react-native-svg shape to the shared paints, parts and event handlers. A part's
- *  color becomes the shape's `currentColor`, and a group provides its part to its children. */
+/** Adapts a react-native-svg shape to the shared paints, parts and event handlers. A part sets the
+ *  shape's `currentColor` and opacity; a group provides its part to its children. */
 function makeShape<P extends SvgShapeProps>(Shape: JSXElementConstructor<NativeShapeProps<P>>, type?: ShapeName) {
     return function SvgShape(p: P) {
         const context = useContext(ShapeContext);
@@ -94,6 +94,7 @@ function makeShape<P extends SvgShapeProps>(Shape: JSXElementConstructor<NativeS
         const handlers = !context ? getWebShapeHandlers(p) : self.hasHandlers ? { onStartShouldSetResponderCapture }
             : undefined;
         const shape = <Shape {...attrs} color={styled ? String(styled.font.color) : attrs.color}
+                             opacity={styled?.view.opacity === undefined ? attrs.opacity : Number(styled.view.opacity)}
                              fill={fill?.toString()} stroke={stroke?.toString()} {...handlers} ref={getRef}/>;
         const provided = children && 'children' in p
             ? <ShapeContext.Provider value={children}>{shape}</ShapeContext.Provider> : shape;

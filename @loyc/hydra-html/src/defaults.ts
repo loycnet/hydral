@@ -1,6 +1,6 @@
 import { getTriangleStyle, type StyleSheet } from '@loyc/hydra/css';
 import {
-    getButtonColorProperties, getRaisedStyle, blockTagSheet, headingSheet, spanTagSheet,
+    getButtonColorProperties, getRaisedStyle, blockTagSheet, headingSheet, iconSheet, spanTagSheet,
 } from '@loyc/hydra/react';
 
 // The look of the HTML head: plain and compact, with labels on the left, thin borders, little
@@ -40,6 +40,7 @@ export const defaultSheet: StyleSheet = {
     ...spanTagSheet,
     ...headingSheet,
     ...blockTagSheet,
+    ...iconSheet,
     'FlexRow, FlexCol': { extends: [box], gap: 8 },
     FlexRow: { flexDirection: 'row', alignItems: 'center' },
     FlexCol: { flexDirection: 'column' },

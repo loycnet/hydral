@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Tests of data: no DOM, no Node.js
+    "lib": ["es2022"],
+    "types": [],
+    // The tests import functions of scripts/generate.mjs
+    "allowJs": true,
+    // Typechecks against core's sources, so this works before @loyc/hydra is built.
+    "paths": {
+      "@loyc/hydra/react": ["../hydra/src/react/index.ts"]
+    }
+  },
+  "include": ["src", "../hydra/src/timers.d.ts"],
+  // The icon modules, whose types come from icon.d.ts through "exports" in package.json
+  "exclude": ["src/icons"]
+}

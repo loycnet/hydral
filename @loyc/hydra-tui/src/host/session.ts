@@ -106,6 +106,11 @@ export interface TuiOptions {
     /** Environment variables of the terminal's user, such as TERM and COLORTERM (default
      *  `process.env`); an SSH server gets them from the client. */
     env?: Record<string, string | undefined>;
+    /** Whether icons (`m.Icon`) use `IconData.terminalEmoji` when available. By default, `env`
+     *  enables emoji in terminals known to show them in color, two cells wide: Windows Terminal
+     *  (WT_SESSION), iTerm2, VS Code, WezTerm and Ghostty (TERM_PROGRAM), and kitty
+     *  (TERM=xterm-kitty). The default is false with `onFrame`. */
+    emoji?: boolean;
     /** How long to wait for the rest of an escape sequence before taking Escape as the key (ms). */
     escapeTimeout?: number;
     /** How long to wait for the terminal's answers (ms): at startup, and to a clipboard read. */
@@ -168,6 +173,8 @@ export interface TuiSessionInfo {
     readonly rows: number;
     /** Whether the terminal's background is dark. */
     readonly isDark: boolean;
+    /** Whether icons show their emoji (`TuiOptions.emoji`). */
+    readonly emoji: boolean;
 }
 
 export const TuiContext = createContext<TuiSessionInfo | undefined>(undefined);
@@ -204,6 +211,8 @@ export class TuiSession implements NodeOwner, TuiApp {
     /** The terminal's background as 0xRRGGBB (assumed if the terminal did not say). */
     background = 0x1e1e1e;
     focused: HostNode | undefined;
+    /** Whether icons show their emoji (`TuiOptions.emoji`). */
+    readonly emoji: boolean;
     private readonly input: TerminalReadable | undefined;
     /** The terminal's stream, or undefined when `onFrame` takes the frames. */
     private readonly output: TerminalWritable | undefined;
@@ -280,6 +289,8 @@ export class TuiSession implements NodeOwner, TuiApp {
         this.columns = options.columns ?? this.output?.columns ?? 80;
         this.rows = options.rows ?? this.output?.rows ?? 24;
         this.isMouseOn = options.mouse ?? true;
+        this.emoji = options.emoji
+            ?? (!!this.output && isEmojiTerminal(options.env ?? getNodeProcess()?.env ?? {}));
         this.root.owner = this;
         this.info = this.makeInfo();
         this.parser = new InputParser(input => this.dispatchInput(input));
@@ -682,7 +693,8 @@ export class TuiSession implements NodeOwner, TuiApp {
     };
 
     private makeInfo(): TuiSessionInfo {
-        return { session: this, columns: this.columns, rows: this.rows, isDark: isDark(this.background) };
+        return { session: this, columns: this.columns, rows: this.rows, isDark: isDark(this.background),
+                 emoji: this.emoji };
     }
 
     // ---- Input ---------------------------------------------------------------------------------
@@ -1227,6 +1239,12 @@ const buttonBits: Record<number, number> = { 0: 1, 1: 4, 2: 2 };
 
 function reportError(error: unknown): void {
     console.error(error);
+}
+
+/** Whether environment variables say that the terminal shows emoji well (`TuiOptions.emoji`). */
+function isEmojiTerminal(env: Record<string, string | undefined>): boolean {
+    return !!env.WT_SESSION || /^(iTerm\.app|vscode|WezTerm|ghostty)$/.test(env.TERM_PROGRAM ?? '')
+        || env.TERM === 'xterm-kitty';
 }
 
 /** Gets Node's `process`, or undefined in a browser. */

@@ -1,24 +1,50 @@
 // @vitest-environment node
 import { holdValue } from '@loyc/hydra';
 import { c, e, initUi, m } from '@loyc/hydra/react';
+import Visibility from '@loyc/hydra-icons/Visibility';
+import VisibilityOff from '@loyc/hydra-icons/VisibilityOff';
 import type { ReactNode } from 'react';
 import { beforeAll, describe, expect, test } from 'vitest';
 
-import { renderForTest } from '../host/testing.js';
+import type { TuiOptions } from '../host/session.js';
+import { alignEnd, renderForTest } from '../host/testing.js';
 import { tuiHead } from './head.js';
 
 beforeAll(() => initUi({ heads: tuiHead }));
 
 describe('T92 password boxes, progress bars, images and links', () => {
-    test('a password box shows a bullet per character and stores the real text; "Show" reveals it', async () => {
+    test('a password box shows a bullet per character and stores the real text; its eye reveals it', async () => {
+        // The text of the reveal button's icon ends the row
+        const endWith = (start: string, isHidden: boolean) =>
+            alignEnd(start, (isHidden ? Visibility : VisibilityOff).terminalText, 24);
         const password = holdValue('abc');
         const t = await renderInColumn(<e.TextBox label="Password" value={password} isPassword/>);
-        expect(t.screen()).toBe('Password    •••     Show');
+        expect(t.screen()).toBe(endWith('Password    •••', true));
         await t.press('Tab', 'End');
         await t.type('d');
-        expect([password.get(), t.screen()]).toEqual(['abcd', 'Password    ••••    Show']);
+        expect([password.get(), t.screen()]).toEqual(['abcd', endWith('Password    ••••', true)]);
         await t.press('Tab', 'Enter');
-        expect(t.screen()).toBe('Password    abcd    Hide');
+        expect(t.screen()).toBe(endWith('Password    abcd', false));
+    });
+
+    test('an Icon shows its terminal text, or its emoji in a terminal that shows emoji', async () => {
+        const clock = { terminalText: '◷', terminalEmoji: '⏰', layers: [{ d: 'M0 0h24v24z' }] };
+        const row = <c.FlexRow>
+            <m.Icon icon={clock}/>
+            <m.Icon icon={{ ...clock, terminalEmoji: undefined }}/>
+        </c.FlexRow>;
+        expect(await getScreen({})).toBe('◷ ◷');
+        expect(await getScreen({ emoji: true })).toBe('⏰ ◷');
+        // By default, from environment variables of terminals known to show emoji
+        expect(await getScreen({ emoji: undefined, env: { TERM_PROGRAM: 'WezTerm' } })).toBe('⏰ ◷');
+        expect(await getScreen({ emoji: undefined, env: { TERM: 'xterm-256color' } })).toBe('◷ ◷');
+
+        async function getScreen(options: TuiOptions) {
+            const t = await renderForTest(row, { columns: 10, rows: 1, ...options });
+            const screen = t.screen();
+            t.app.exit();
+            return screen;
+        }
     });
 
     test('a password box with isPassword="alwaysHide" has no button to reveal it', async () => {

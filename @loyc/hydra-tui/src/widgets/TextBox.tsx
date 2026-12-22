@@ -1,4 +1,3 @@
-import { t } from '@loyc/hydra';
 import {
     getFieldFrameProps, m, reactive, useField, usePasswordReveal, useTextEditing, type FieldState, type TextAreaProps,
     type TextBoxProps, type TextEditing, type UntypedEditorProps,
@@ -10,11 +9,10 @@ import { PartText, usePart } from './styling.js';
 
 /** A one-line text box for a holder of any type; non-strings need `parse` (and maybe `stringify`).
  *  Its TextInput is the part `input`, which shows a bullet for each character while a password's
- *  text is hidden. A terminal cannot draw the eye of the button that shows the text, so its face is
- *  "Show" or "Hide" (translated). */
+ *  text is hidden. */
 export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>) {
     const editing = useTextEditing(p);
-    const reveal = usePasswordReveal(p, isHidden => isHidden ? t('Show') : t('Hide'));
+    const reveal = usePasswordReveal(p);
     return renderTextField('TextBox', { ...p, atEnd: reveal.atEnd }, editing, useField(p, editing.error),
                            { secureTextEntry: reveal.isHidden, ...p.tuiInput }, {
         after: p.unit && <PartText part="unit">{p.unit}</PartText>,

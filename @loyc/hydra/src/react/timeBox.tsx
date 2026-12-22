@@ -5,6 +5,7 @@ import { getLanguage, t } from '../translation.js';
 import type { Codec, TimeBoxProps, TimeEditorOwnProps } from './contracts.js';
 import { PickerButton, renderDateEditor, usePickerPopup, usePicking, type Picking } from './dateEditing.js';
 import { getPopupListTarget, usePopupContent, type FieldPopup } from './fieldPopups.js';
+import { Schedule } from './icons.js';
 import { getListOptionId } from './lists.js';
 import { reactive } from './reactivity.js';
 import { e, setRegistryDefaults } from './registry.js';
@@ -53,7 +54,7 @@ export type TimePickerProps = TimeEditorOwnProps & {
  *  time, and Enter, which chooses it, as a click does. */
 export function TimePicker(p: TimePickerProps) {
     return (
-        <PickerButton popup={p.popup} label={t('Choose a time')} face="◷">
+        <PickerButton popup={p.popup} label={t('Choose a time')} face={Schedule}>
             <TimeList {...p}/>
         </PickerButton>
     );

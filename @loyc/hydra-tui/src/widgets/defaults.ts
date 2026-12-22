@@ -178,7 +178,7 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
         },
 
         // A button inside a field, such as the one of a password box that shows and hides its text
-        // (see `usePasswordReveal`) or a date box's ▦: text in the accent color, highlighted when
+        // (see `usePasswordReveal`) or a date box's calendar: text in the accent color, highlighted when
         // focused, since the field around it has the focus background
         'Button.reveal': {
             // (No outline: the rows around it belong to other fields)

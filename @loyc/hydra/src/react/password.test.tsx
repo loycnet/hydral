@@ -2,20 +2,25 @@ import { act, renderHook } from '@testing-library/react';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type { FullButtonProps } from './contracts.js';
+import type { FullButtonProps, IconProps } from './contracts.js';
+import { Visibility, VisibilityOff } from './icons.js';
 import { usePasswordReveal } from './password.js';
 
 describe('T91 usePasswordReveal', () => {
     test('hides the text of a password until its button reveals it; the button follows atEnd', () => {
-        const { result } = renderHook(() => usePasswordReveal({ isPassword: true, atEnd: 'kg' }, face));
+        const { result } = renderHook(() => usePasswordReveal({ isPassword: true, atEnd: 'kg' }));
         expect(result.current.isHidden).toBe(true);
-        expect(getButtonProps(result.current.atEnd)).toMatchObject({
-            class: 'reveal', 'aria-label': 'Show password', children: 'hidden',
-        });
+        expect(getButtonProps(result.current.atEnd)).toMatchObject({ class: 'reveal', 'aria-label': 'Show password' });
         act(() => (getButtonProps(result.current.atEnd).onClick as () => void)());
         expect(result.current.isHidden).toBe(false);
-        expect(getButtonProps(result.current.atEnd))
-            .toMatchObject({ 'aria-label': 'Hide password', children: 'shown' });
+        expect(getButtonProps(result.current.atEnd)).toMatchObject({ 'aria-label': 'Hide password' });
+    });
+
+    test('draws an eye on the button, crossed out while the text shows', () => {
+        const { result } = renderHook(() => usePasswordReveal({ isPassword: true, atEnd: undefined }));
+        expect(getFaceIcon(result.current.atEnd)).toBe(Visibility);
+        act(() => (getButtonProps(result.current.atEnd).onClick as () => void)());
+        expect(getFaceIcon(result.current.atEnd)).toBe(VisibilityOff);
     });
 
     test('alwaysHide hides the text without a button; without isPassword, atEnd stays as it was', () => {
@@ -26,10 +31,6 @@ describe('T91 usePasswordReveal', () => {
     });
 });
 
-function face(isHidden: boolean) {
-    return isHidden ? 'hidden' : 'shown';
-}
-
 /** Gets the props of the reveal button, the last child of the Fragment that `atEnd` is. */
 function getButtonProps(atEnd: ReactNode): FullButtonProps {
     const fragment = atEnd as ReactElement<{ children: ReactNode[] }>;
@@ -37,4 +38,9 @@ function getButtonProps(atEnd: ReactNode): FullButtonProps {
     if (!isValidElement<FullButtonProps>(button))
         throw new Error('atEnd has no button');
     return button.props;
+}
+
+/** Gets the icon of the `m.Icon` on the reveal button. */
+function getFaceIcon(atEnd: ReactNode) {
+    return (getButtonProps(atEnd).children as ReactElement<IconProps>).props.icon;
 }

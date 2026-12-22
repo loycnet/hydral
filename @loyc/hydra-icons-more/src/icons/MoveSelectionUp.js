@@ -1,0 +1,1 @@
+export default{terminalText:"↑▤",layers:[{d:"M240-400v-480h480v480H240Zm60-60h360v-360H300v360Zm360 220v-60h60v60h-60Zm-420 0v-60h60v60h-60ZM660-80v-60h60v60h-60Zm-210 0v-60h60v60h-60Zm-210 0v-60h60v60h-60Zm240-560Z"}],viewBox:"0 -960 960 960"}

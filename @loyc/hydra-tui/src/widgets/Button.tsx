@@ -1,12 +1,13 @@
 import {
-    addHeadingClass, getButtonStyle, mergeProps, mergeRefs, pickAccessibilityProps, reactive,
+    addHeadingClass, getButtonStyle, getIconAccessibility, mergeProps, mergeRefs, pickAccessibilityProps, reactive,
     type FullButtonProps, type FullDivProps, type FullFlexProps, type FullHeadingProps, type FullHtmlProps,
-    type FullSpanProps, type WidgetKeyEvent, type WidgetPointerEvent,
+    type FullIconProps, type FullSpanProps, type WidgetKeyEvent, type WidgetPointerEvent,
 } from '@loyc/hydra/react';
 import { useMemo, useRef, type Ref } from 'react';
 
 import { Box, Text } from '../host/components.js';
 import type { HostNode } from '../host/nodes.js';
+import { useTuiSession } from '../host/session.js';
 import { getStates, pickEvents, useFocused, useHovered, usePressed, useWidgetStyle } from './styling.js';
 
 /** A push button, colored by its `color` set (see `getButtonStyle`), with the states `pressed`,
@@ -72,12 +73,21 @@ export const Heading = reactive(function Heading(p: FullHeadingProps) {
     return renderText('Heading', addHeadingClass({ role: 'heading', 'aria-level': p.level, ...p }));
 });
 
+/** An icon, which a terminal cannot draw: a Text with its `terminalEmoji` where the terminal shows
+ *  emoji (`TuiOptions.emoji`), otherwise its `terminalText`. As in other heads, it is hidden from
+ *  screen readers unless it has an `aria-label`. It ignores `size`. */
+export function Icon({ icon, size: _, ...p }: FullIconProps) {
+    const { emoji } = useTuiSession();
+    const text = emoji && icon.terminalEmoji || icon.terminalText;
+    return renderText('Icon', { ...p, ...getIconAccessibility(p), children: text });
+}
+
 /** The escape hatch to HTML, which a terminal cannot render: renders the `fallback`. */
 export function Html(p: FullHtmlProps) {
     return p.fallback;
 }
 
-// Called unconditionally by Span and Heading, so it may use hooks
+// Called unconditionally by Span, Heading and Icon, so it may use hooks
 function renderText(type: string, p: FullSpanProps) {
     const root = useWidgetStyle(type, p);
     return <Text {...mergeProps(p.tuiText, { ...pickEvents(p) })} {...pickAccessibilityProps(p)} id={p.id}

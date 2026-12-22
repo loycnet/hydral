@@ -2,7 +2,7 @@
   "name": "@loyc/hydra",
   "version": "0.1.1",
   "description": "Holder<T>, a get/set wrapper around a value, and functions that create holders: the renderer-neutral core of the @loyc/hydra packages",
-  "license": "MIT",
+  "license": "(MIT AND Apache-2.0)",
   "publishConfig": {
     "access": "public"
   },

@@ -8,6 +8,7 @@ import type { Codec, ColorChoiceProps, ColorSelectProps, HeldColor, PresetColor 
 import { PickerButton, usePickerPopup, withPopups } from './dateEditing.js';
 import { useEditorAction } from './editing.js';
 import { usePopupContent, type FieldPopup } from './fieldPopups.js';
+import { ArrowDropDown } from './icons.js';
 import { getListOptionId } from './lists.js';
 import { defaultPresetColumns } from './presetColors.js';
 import { reactive } from './reactivity.js';
@@ -56,7 +57,7 @@ export const PlainColorSelect = reactive(function PlainColorSelect<T extends Hel
                       </>}
                       atEnd={<>
                           {p.atEnd}
-                          <PickerButton popup={popup} label={t('Choose a color')} face="▾">
+                          <PickerButton popup={popup} label={t('Choose a color')} face={ArrowDropDown}>
                               <ColorSelectChoice popup={popup} presets={presets.groups} choiceId={choiceId}
                                                  value={p.codec ? color : value}
                                                  choose={preset => editing.set(presets.convert(preset))}>

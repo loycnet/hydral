@@ -734,3 +734,30 @@ As a result:
   of `e.ColorChoice`, which combines `e.ColorWheel` (hue and saturation), `e.ColorBar` (lightness or
   opacity) and `e.PresetColors` (a choice editor whose option labels are tooltips), with
   `noneLabel`, `noneValue` and `noneColor` for a "default color".
+
+## 2026-12-22: icons (`@loyc/hydra-icons`, `-more`, `m.Icon`)
+
+No package exported Material icons, including two-tone ones, as plain path data under a clear
+license (`@mdi/js` is close but stale, with icons of unstated licenses), so hydra generates its own.
+
+> "I prefer path data over svgs though (smaller, don't need to parse them) so if Haiku can't find
+> anything I'd go back to making our own package"
+>
+> "could we make a package with all of the two-tone icons from Material Icons as paths, plus all
+> the new icons from Symbols as paths? Then pick terminalText for each icon ― with a number from 1
+> to 4 indicating how many "stars" the match is"
+>
+> On the data shape: "I was thinking of something that's primarily unicolor with some kind of
+> "accents" whose color can vary by theme" — layers, bottom first, with a `color` role; the
+> two-tone layer's role is `'faint'` ("D4 yes"). Outlined only: "outlined is best and we only
+> need that". No prop to reinterpret an icon (e.g. fill its interior): "Not sure yet that it's
+> worth having a special Icon prop to reinterpret the icon".
+>
+> Terminal text: mandatory ("I'd just make it mandatory"), 1-2 cells, possibly two 1-cell
+> characters; emoji only as an optional `terminalEmoji`, used by terminals known to draw them,
+> because a missing glyph can't be detected.
+>
+> Size: "I am a little concerned people might look at the total size of our libraries and go "no
+> I want something lightweight"" — so the 1000 most popular icons are in `@loyc/hydra-icons` and
+> the rest in `-more`, and core keeps copies of its few icons ("we just duplicate the icons we use
+> in core") instead of depending on either package.

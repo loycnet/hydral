@@ -83,6 +83,16 @@ describe('T22 the React Native head', () => {
         }
     });
 
+    test('m.Icon: its faint layer has the opacity --h-icon-faint, 0.3 by default', () => {
+        const icon = { terminalText: '✓', layers: [{ d: 'M0 0h9v9z', color: 'faint' }, { d: 'M1 1h2v2z' }] };
+        const { container } = render(<c.FlexCol>
+            <m.Icon icon={icon}/>
+            <c.FlexCol style={{ '--h-icon-faint': '0.5' }}><m.Icon icon={icon}/></c.FlexCol>
+        </c.FlexCol>);
+        expect([...container.querySelectorAll('path')].map(path => path.getAttribute('opacity')))
+            .toEqual(['0.3', null, '0.5', null]);
+    });
+
     function mockNativeDrawing(group?: Partial<G<unknown>>) {
         vi.spyOn(Svg.prototype, 'render').mockImplementation(function(this: Svg) {
             return <svg ref={root => { Object.assign(this, { root }); }}><g>{this.props.children}</g></svg>;

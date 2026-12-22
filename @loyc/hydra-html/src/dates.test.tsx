@@ -2,6 +2,8 @@ import '@loyc/hydra/react/dateTimeBox';
 
 import { getLanguage, holdValue, msPerMinute, setLanguage } from '@loyc/hydra';
 import { e, initUi } from '@loyc/hydra/react';
+import CalendarToday from '@loyc/hydra-icons/CalendarToday';
+import Schedule from '@loyc/hydra-icons/Schedule';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
@@ -96,6 +98,14 @@ describe('T97 HTML head: plain date and time boxes', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Choose a time' }));
         fireEvent.click(screen.getByRole('option', { name: /^6:00\sPM$/ }));
         expect(when.get()).toEqual(new Date(2026, 11, 22, 18));
+    });
+
+    test('the picker buttons draw the Material icons calendar_today and schedule', () => {
+        render(<e.DateTimeBox label="When" value={holdValue(new Date(2026, 11, 21, 14, 30))}/>);
+        const getPaths = (name: string) => [...screen.getByRole('button', { name }).querySelectorAll('path')]
+            .map(path => path.getAttribute('d'));
+        expect([getPaths('Choose a date'), getPaths('Choose a time')])
+            .toEqual([CalendarToday, Schedule].map(icon => icon.layers.map(layer => layer.d)));
     });
 });
 

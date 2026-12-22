@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { holdValue, Unit } from '@loyc/hydra';
 import { c, e, initUi, LabelPlacementContext, m, type LabelPlacement } from '@loyc/hydra/react';
+import Visibility from '@loyc/hydra-icons/Visibility';
 import { beforeAll, describe, expect, test } from 'vitest';
 
 import { logEdits } from '../../../../test-kit/editLog.js';
@@ -214,7 +215,7 @@ describe('T65 basic widgets', () => {
         }
     });
 
-    test.each(['#101010', '#ffffff'])('Bug_2026_12_26: a focused part of a field (a unit picker, a Show button) '
+    test.each(['#101010', '#ffffff'])('Bug_2026_12_26: a focused part of a field (a unit picker, a reveal button) '
                                       + 'looks unlike the focused text, on %s', async background => {
         let buffer: CellBuffer | undefined;
         const t = await renderForTest(<c.FlexCol>
@@ -229,9 +230,11 @@ describe('T65 basic widgets', () => {
             const focusedText = getBackground('1.5');
             expect(focusedText).not.toBe(unfocused[0]);
             // (A NumberBox's stepper is not in the Tab order: arrow keys step the value)
-            for (const part of ['gal', 'Show']) {
-                await t.press(...(part === 'Show' ? ['Tab', 'Tab'] : ['Tab'])); // past the password's text
-                const text = part === 'Show' ? '•••' : '1.5', partBackground = getBackground(part);
+            // The reveal button's face is the text of its icon
+            const reveal = Visibility.terminalText;
+            for (const part of ['gal', reveal]) {
+                await t.press(...(part === reveal ? ['Tab', 'Tab'] : ['Tab'])); // past the password's text
+                const text = part === reveal ? '•••' : '1.5', partBackground = getBackground(part);
                 expect.soft([part, getBackground(text), partBackground !== getBackground(text)])
                     .toEqual([part, unfocused[text === '1.5' ? 0 : 1], true]);
             }

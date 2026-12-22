@@ -89,6 +89,17 @@ describe('HTML head', () => {
         expect(screen.getByRole('tab', { name: 'Beta' }).getAttribute('aria-selected')).toBe('true');
     });
 
+    test('m.Icon: a labeled icon is an image; its faint layer has the opacity --h-icon-faint (0.3)', () => {
+        const { container } = render(<m.Icon aria-label="Done" icon={{ terminalText: '✓', layers: [
+            { d: 'M0 0h9v9z', color: 'faint' }, { d: 'M1 1h2v2z' },
+        ] }}/>);
+        const svg = container.querySelector('svg')!;
+        expect([svg.getAttribute('role'), svg.getAttribute('class')]).toEqual(['img', 'h-Svg icon']);
+        expect([...svg.querySelectorAll('path')].map(path => path.getAttribute('class'))).toEqual(['h-faint', null]);
+        expect(document.getElementById('hydra-sheets')!.textContent)
+            .toContain('.h-Svg.icon .h-faint {\n  opacity: var(--h-icon-faint, 0.3);');
+    });
+
     test('T16: replacing m.Field changes the frame of every editor', () => {
         const MyField = (p: FullFieldFrameProps) => <div data-testid="my-field">{p.children}</div>;
         initUi({ heads: [htmlHead, { m: { Field: MyField } }] });
