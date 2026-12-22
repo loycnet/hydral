@@ -102,10 +102,14 @@ export class HostNode implements Measurable, PointerCaptureTarget {
     /** The lines of an outermost text, as laid out for `lines.width` cells. */
     lines: { width: number; lines: TextLine[] } | undefined;
     hidden = false;
+    /** Whether this inline box was excluded by its paragraph's ellipsis during layout. */
+    isTextOverflowHidden = false;
     /** The area reported to `onLayout` last. */
     reportedArea: string | undefined;
 
-    constructor(readonly type: HostType, public props: HostProps, public text = '') {}
+    /** `isBareText` marks the text node that the reconciler puts around a string whose parent is a
+     *  box, and styles as the box's text. */
+    constructor(readonly type: HostType, public props: HostProps, public text = '', readonly isBareText = false) {}
 
     get style(): HostStyle {
         return this.props.style ?? emptyStyle;
@@ -114,6 +118,14 @@ export class HostNode implements Measurable, PointerCaptureTarget {
     /** Whether this text node is inside another text (a span of a paragraph). */
     get isNestedText(): boolean {
         return this.type === 'text' && this.parent?.type === 'text';
+    }
+
+    /** Whether the node hides what the boxes in it draw outside it: with `overflow`, or in a text
+     *  that ends lines in "…", which hides the boxes that do not fit. */
+    get isClipping(): boolean {
+        const { overflow, textOverflow } = this.style;
+        return (overflow !== undefined && overflow !== 'visible')
+            || (this.type === 'text' && textOverflow === 'ellipsis');
     }
 
     getOwner(): NodeOwner | undefined {
@@ -176,10 +188,10 @@ export class HostNode implements Measurable, PointerCaptureTarget {
         return this.getOwner()?.hasPointerCapture(this, pointerId) ?? false;
     }
 
-    /** Whether the node and its ancestors are shown (not `display: none`, not hidden by Suspense). */
+    /** Whether the node and its ancestors are shown: not hidden by display, Suspense or an ellipsis. */
     isShown(): boolean {
         for (let node: HostNode | undefined = this; node; node = node.parent) {
-            if (node.hidden || node.style.display === 'none')
+            if (node.hidden || node.isTextOverflowHidden || node.style.display === 'none')
                 return false;
         }
         return true;

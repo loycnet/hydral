@@ -410,6 +410,12 @@ A border spans its box, so a heading's line is as wide as its container unless t
   setups) will misalign. Nested `m.Span`s flatten into styled runs of one paragraph, as in a
   `display: block` container of the other heads. `whiteSpace: 'nowrap'` and
   `textOverflow: 'ellipsis'` work.
+- **Boxes in text** (D9): a `Box` inside a `Text`, such as an `m.InfoTip` or `m.Button` in an
+  `m.Span`, flows in the paragraph as `inline-block` does in CSS. It is laid out by itself (its own
+  Yoga root), as wide as its content but no wider than the line, and wraps as a word does. A box
+  taller than a row makes its line taller, and the line's text is beside the box's last row. In a
+  `c.Div`, the widgets that flow in text in HTML (`m.Span`, `m.Link`, `m.Icon`, `m.Image`,
+  `m.Button`, `m.InfoTip` and `m.Svg`) join the paragraph of the text around them.
 - **Scrolling:** `c.Scroller`'s viewport is a `Box` with `overflow: 'hidden'` whose `scrollTop`
   and `scrollLeft` offset its content by whole rows and columns (so its `scrollX` and `scrollY`
   holders get multiples of 10px and 20px). The wheel scrolls 3 rows a notch (Shift scrolls
@@ -636,7 +642,9 @@ Ctrl+A, Ctrl+C and Ctrl+X through OSC 52), mouse clicks and drags, and bracketed
 app sets the text (rather than the user typing it), and when the box first gets the focus, the caret
 is at the end of the text, so that typing adds to it (a ComboBox relies on
 this); a click puts the caret where it pressed. One line scrolls sideways to keep the caret in
-view; a TextArea wraps between characters at its width. The terminal's cursor sits at the caret.
+view, and shows its start again without the focus, as in browsers; a TextArea wraps between
+characters at its width, and shows its start until it first gets the focus. The terminal's cursor
+sits at the caret.
 The editors call the core's `useTextEditing` with it, as the other heads do with `<input>` and
 `TextInput`.
 
@@ -1014,3 +1022,19 @@ angles (U+1FB7C to U+1FB7F), by the same rule as U+1FB80; a ButtonBar colors the
 focused button like the frame. Spacing between buttons is the app's (the demo's rows of buttons
 have no blank rows between them, so their frames show only where rows above and below are blank);
 whether the head should add some is to be decided after looking at the demo.
+
+**D9. Boxes in text, and strings in boxes** (2026-12-22, decided without asking). Either one used to
+throw an error in the reconciler, which blanked the whole screen; porting agentic-react-chat ran
+into both. Now neither does:
+
+- A `Box` in a `Text` is an item of the paragraph (S4.6). Limiting it to one row would have saved
+  little code (`TextLine.height`, and `getPlacedLines`, by which layout, painting and hit testing
+  agree on where a line is) and would have cut off drawings and bordered boxes. What it cannot do: it
+  does not break across lines; there is no `vertical-align`; a `c.Div` in an `m.Span` flows as any
+  other box, although HTML would give it lines of its own; and the text inside a box in an `m.Link`
+  is not part of the terminal's hyperlink (OSC 8), although clicks on it reach the link.
+- A string whose parent is a `Box`, because a component such as `c.Html` returned it where the
+  container's `wrapBareText` could not see it, gets a `Text` of its own from the reconciler, with the
+  text style of the box, as `provideToBox` gives a string that it sees. This covers every component,
+  unlike wrapping the fallback in `c.Html`. The string does not join the text beside it in a `c.Div`:
+  each is a paragraph.

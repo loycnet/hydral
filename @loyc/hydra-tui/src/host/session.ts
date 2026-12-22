@@ -12,14 +12,13 @@ import { Attr, CellBuffer, isInside } from '../cells/buffer.js';
 import { CopyAid } from './copyAid.js';
 import { diffFrames } from '../cells/diff.js';
 import { dispatchEvent, getPath, hasHandler, makeEvent } from './dispatch.js';
-import { getTextLines, layOut, loadLayoutEngine } from './layout.js';
+import { getPlacedLines, layOut, loadLayoutEngine } from './layout.js';
 import { cellHeight, cellWidth, HostNode, type NodeOwner } from './nodes.js';
-import { paintTree, sortByZIndex } from './paint.js';
+import { getPaintedChildren, paintTree, sortByZIndex } from './paint.js';
 import { getCenter, PointerMode, type PointerHost, type PointerModeOptions } from './pointerMode.js';
 import { reconciler } from './reconciler.js';
 import { scheduleSoon } from './scheduling.js';
 import { canSelectFrom, ScreenSelection, type SelectionUnit } from './selection.js';
-import { getTextLineOffset } from './text.js';
 
 // A session shows one React root through terminal streams or a host's onFrame callback. Each
 // session has its own size, capabilities, focus, hover, overlays and frames, so one process can
@@ -671,8 +670,7 @@ export class TuiSession implements NodeOwner, TuiApp {
         if (!isInside(x, y, { x: 0, y: 0, width: this.columns, height }) || !isInside(x, y, box))
             return undefined;
         for (let parent = node.parent; parent; parent = parent.parent) {
-            if (parent.style.overflow && parent.style.overflow !== 'visible'
-                && !isInside(x, y, parent.getContentBox()))
+            if (parent.isClipping && !isInside(x, y, parent.getContentBox()))
                 return undefined;
             if (parent.props.layer)
                 break;
@@ -1135,30 +1133,30 @@ export class TuiSession implements NodeOwner, TuiApp {
 }
 
 function hitTestNode(node: HostNode, x: number, y: number): HostNode | undefined {
-    if (node.hidden || node.style.display === 'none' || node.style.pointerEvents === 'none' || node.type === 'raw')
+    if (node.hidden || node.isTextOverflowHidden || node.style.display === 'none'
+        || node.style.pointerEvents === 'none' || node.type === 'raw')
         return undefined;
     const inside = x >= node.x && y >= node.y && x < node.x + node.width && y < node.y + node.height;
-    const clips = node.style.overflow !== undefined && node.style.overflow !== 'visible';
-    if (node.type === 'text')
-        return inside ? hitTestText(node, x, y) : undefined;
-    if (clips && !inside)
-        return undefined;
-    const children = sortByZIndex(node.children.filter(c => !c.props.layer && c.type !== 'raw'));
-    for (let i = children.length - 1; i >= 0; i--) {
-        const hit = hitTestNode(children[i], x, y);
-        if (hit)
-            return hit;
+    if (!node.isClipping || isInside(x, y, node.getContentBox())) {
+        const children = getPaintedChildren(node);
+        for (let i = children.length - 1; i >= 0; i--) {
+            const hit = hitTestNode(children[i], x, y);
+            if (hit)
+                return hit;
+        }
     }
-    return inside && node.type !== 'root' ? node : undefined;
+    return !inside || node.type === 'root' ? undefined : node.type === 'text' ? hitTestText(node, x, y) : node;
 }
 
 /** Finds the span (nested text) at a cell of an outermost text. */
 function hitTestText(node: HostNode, x: number, y: number): HostNode {
-    const box = node.getContentBox();
-    const line = getTextLines(node, box.width)[y - box.y];
-    const column = x - box.x - (line ? getTextLineOffset(line, box.width, node.style.textAlign) : 0);
-    const part = line?.parts.find(p => column >= p.x && column < p.x + p.width);
-    return part?.piece.node ?? node;
+    for (const line of getPlacedLines(node)) {
+        if (line.y >= y) {
+            const part = line.y === y && line.parts.find(p => x >= line.x + p.x && x < line.x + p.x + p.width);
+            return part ? part.piece.node : node;
+        }
+    }
+    return node;
 }
 
 function collectLayers(node: HostNode, layers: HostNode[] = []): HostNode[] {
@@ -1180,7 +1178,7 @@ export function collectFocusable(node: HostNode): HostNode[] {
 
     function collect(parent: HostNode) {
         for (const child of parent.children) {
-            if (child.type === 'raw' || child.hidden || child.style.display === 'none')
+            if (child.type === 'raw' || child.hidden || child.isTextOverflowHidden || child.style.display === 'none')
                 continue;
             if (child.props.tabIndex !== undefined && child.props.tabIndex >= 0 && !child.props['aria-disabled'])
                 order.push(child);
@@ -1193,7 +1191,8 @@ export function collectFocusable(node: HostNode): HostNode[] {
 function findDefaultKeyTarget(node: HostNode): HostNode | undefined {
     const queue = [...node.children];
     for (const child of queue) {
-        if (child.type === 'raw' || child.hidden || child.style.display === 'none' || child.props.layer)
+        if (child.type === 'raw' || child.hidden || child.isTextOverflowHidden
+            || child.style.display === 'none' || child.props.layer)
             continue;
         if (child.props.defaultKeyTarget)
             return child;

@@ -392,7 +392,8 @@ export class PointerMode implements PointerControl {
 
         function collect(node: HostNode, outer: HostNode | undefined, canFocus: boolean) {
             for (const child of node.children) {
-                if (child.type === 'raw' || child.hidden || child.style.display === 'none')
+                if (child.type === 'raw' || child.hidden || child.isTextOverflowHidden
+                    || child.style.display === 'none')
                     continue;
                 const target = child.props.pointerTarget, isFocusable = canFocus && target !== false
                     && child.props.tabIndex !== undefined && !child.props['aria-disabled'];

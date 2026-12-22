@@ -4,11 +4,14 @@ import { DefaultEventPriority, NoEventPriority } from 'react-reconciler/constant
 
 import { freeYoga, markTextDirty, unlinkYoga } from './layout.js';
 import { HostNode, type HostProps } from './nodes.js';
+import { pickTextStyle } from './text.js';
 
 // The React renderer of the terminal head, in React's mutation mode: React creates, changes and
 // removes host nodes (`tui-box` and `tui-text` elements, made by `Box` and `Text`), and after each
 // commit the session lays the tree out (before layout effects, so that they can measure) and
-// schedules painting.
+// schedules painting. Every element can be anywhere, since an error would blank the whole screen: a
+// box can be in a text (see text.ts), and a string in a box, where `Box`'s widgets could not wrap it
+// because a component returned it, gets a text node of its own.
 
 interface HostContext {
     isInsideText: boolean;
@@ -36,15 +39,14 @@ export const reconciler = createReconciler<
         container.owner?.afterCommit();
     },
     shouldSetTextContent: () => false,
-    createInstance(type, props, _root, context) {
-        if (type === 'tui-box' && context.isInsideText)
-            throw new Error('@loyc/hydra-tui: a <Box> cannot be inside a <Text>');
-        return new HostNode(type === 'tui-text' ? 'text' : 'box', props);
-    },
+    createInstance: (type, props) => new HostNode(type === 'tui-text' ? 'text' : 'box', props),
     createTextInstance(text, _root, context) {
-        if (!context.isInsideText)
-            throw new Error(`@loyc/hydra-tui: the text "${text}" must be inside a <Text>`);
-        return new HostNode('raw', {}, text);
+        const raw = new HostNode('raw', {}, text);
+        if (context.isInsideText)
+            return raw;
+        const bareText = new HostNode('text', {}, '', true);
+        appendChild(bareText, raw);
+        return bareText;
     },
     appendInitialChild: appendChild,
     appendChild,
@@ -59,12 +61,14 @@ export const reconciler = createReconciler<
     },
     commitUpdate(node, _type, _oldProps, newProps) {
         node.props = newProps;
-        if (node.type === 'text')
-            markTextDirty(node);
+        markTextDirtyIfText(node);
+        for (const child of node.children)
+            styleIfBareText(child);
     },
     commitTextUpdate(node, _oldText, newText) {
-        node.text = newText;
-        markTextDirty(node);
+        const raw = node.isBareText ? node.children[0] : node;
+        raw.text = newText;
+        markTextDirty(raw);
     },
     resetTextContent() {},
     hideInstance(node) {
@@ -127,6 +131,7 @@ function appendChild(parent: HostNode, child: HostNode): void {
     detach(child);
     parent.children.push(child);
     child.parent = parent;
+    styleIfBareText(child);
     markTextDirtyIfText(parent);
 }
 
@@ -135,6 +140,7 @@ function insertBefore(parent: HostNode, child: HostNode, before: HostNode): void
     const index = parent.children.indexOf(before);
     parent.children.splice(index < 0 ? parent.children.length : index, 0, child);
     child.parent = parent;
+    styleIfBareText(child);
     markTextDirtyIfText(parent);
 }
 
@@ -156,7 +162,17 @@ function detach(child: HostNode): void {
     }
 }
 
-function markTextDirtyIfText(node: HostNode): void {
-    if (node.type === 'text' || node.type === 'raw')
+/** Gives bare text in a box the text style of the box, as `StyledPart.provideToBox` does. */
+function styleIfBareText(node: HostNode): void {
+    if (node.isBareText && node.parent) {
+        node.props = { style: pickTextStyle(node.parent.style) };
         markTextDirty(node);
+    }
+}
+
+/** Marks the paragraph that a node is part of, if any, stale: a text's, or that of a box in text. */
+function markTextDirtyIfText(node: HostNode): void {
+    const text = node.type === 'box' ? node.parent : node;
+    if (text?.type === 'text' || text?.type === 'raw')
+        markTextDirty(text);
 }

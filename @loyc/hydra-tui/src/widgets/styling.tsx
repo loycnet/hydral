@@ -1,4 +1,4 @@
-import { StyleEngine, type ComputedStyle, type StyleSheet } from '@loyc/hydra/css';
+import { StyleEngine, type StyleSheet } from '@loyc/hydra/css';
 import {
     m, makeEngineStyler, pickWidgetEvents, wrapBareText, type StyledPartBase, type WidgetEvents, type WidgetProps,
 } from '@loyc/hydra/react';
@@ -7,6 +7,7 @@ import { useState, type ReactElement, type ReactNode } from 'react';
 import { Box, Text } from '../host/components.js';
 import { cellHeight, cellWidth, type HostProps, type HostStyle } from '../host/nodes.js';
 import { useTuiSession, type TuiSessionInfo } from '../host/session.js';
+import { pickTextStyle } from '../host/text.js';
 import { getDefaultSheet } from './defaults.js';
 
 export { getPositionStates, getStyleExtending } from '@loyc/hydra/react';
@@ -150,20 +151,20 @@ export function useFocused() {
     return [focused, { onFocus: () => setFocused(true), onBlur: () => setFocused(false) }] as const;
 }
 
-const textProperties = ['color', 'fontWeight', 'fontStyle', 'textDecorationLine', 'textDecorationColor', 'textAlign',
-                        'whiteSpace', 'textOverflow'];
-
-/** Picks the text properties of a style, for bare text inside a node. */
-function pickTextStyle(style: ComputedStyle): HostStyle {
-    const picked: Record<string, ComputedStyle[string]> = {};
-    for (const name of textProperties) {
-        if (style[name] !== undefined)
-            picked[name] = style[name];
-    }
-    return picked;
-}
-
-/** Identifies elements that `provideToBox` can include in a block's paragraph. */
+/** Identifies elements that `provideToBox` can include in a block's paragraph: those that flow in
+ *  text in HTML. */
 function isInlineElement(element: ReactElement): boolean {
-    return element.type === m.Span || element.type === m.Link || element.type === Text;
+    switch (element.type) {
+        case Text:
+        case m.Span:
+        case m.Link:
+        case m.Icon:
+        case m.Image:
+        case m.Button:
+        case m.InfoTip:
+        case m.Svg:
+            return true;
+        default:
+            return false;
+    }
 }

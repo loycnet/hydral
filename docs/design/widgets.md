@@ -87,8 +87,8 @@ pickers, and so registers them too), and `presetColors`, `colorWheel`, `colorBar
 `c.Html` is the escape hatch for HTML features that the widgets lack, such as floats, iframes,
 terminals, raw `<svg>` markup and DOM refs. Heads that render to the DOM (the HTML head and
 `@loyc/hydra-html-3d`) render its `children`, which may hold HTML elements; other heads, such as React
-Native's, render its `fallback`, which must be head-neutral (a bare string in it needs a text
-ancestor, as for any component). It adds no element of its own.
+Native's, render its `fallback`, which must be head-neutral (in React Native, a bare string in it
+needs a text ancestor, as for any component). It adds no element of its own.
 
 ```tsx
 <c.Div>
@@ -403,8 +403,9 @@ accidental use of these props.
 - **Text:** head-neutral code puts text in `m.Span` (or in props such as `label`), never in HTML
   elements such as `<span>` or `<b>`, which heads such as React Native's cannot render. Bare
   strings may appear among a container's children: heads that cannot render them there wrap them
-  with `wrapBareText`. A component that renders a bare string needs a text ancestor such as
-  `m.Span`; containers cannot reach strings that child components render. HTML elements break
+  with `wrapBareText`. In React Native, a component that renders a bare string needs a text ancestor
+  such as `m.Span`; containers cannot reach strings that child components render (the terminal head
+  gives such a string a paragraph of its own). HTML elements break
   heads that cannot render HTML. `getNodeText` gets the text in a ReactNode, e.g.
   `FieldState.labelText`, which names the control where the head cannot refer to the label element
   (`aria-label`, `accessibilityLabel`).
@@ -727,7 +728,8 @@ initUi({ heads: htmlMuiHead });
   text is not on the page twice). Other editors' labels go above them, except that a CheckBox's or
   Switch's goes after it (in a `FormControlLabel`). `left` puts `FormLabel`s in a column, as wide as
   `--h-label-width` (9em by default), and `top` above.
-- **Text editors** (TextBox, TextArea, NumberBox, Select, ComboBox) are `OutlinedInput`s whose
+- **Text editors** (TextBox, TextArea, NumberBox, Select, ComboBox) are `OutlinedInput`s (or, if the MUI
+  theme's `components.MuiTextField.defaultProps.variant` is `filled` or `standard`, `FilledInput`s or `Input`s) whose
   adornments (`atStart`, `atEnd`, units, a NumberBox's stepper, a ComboBox's arrow) are
   `InputAdornment`s. MUI 9 has no `NumberField`, so NumberBox parses as the other heads do
   (`useNumberEditing`). A Select is a `NativeSelect` unless it is searchable or `htmlNative={false}`;

@@ -5,11 +5,14 @@ import {
 
 import { cellHeight, cellWidth, type HostNode } from './nodes.js';
 import { getDirection, quantize } from './quantize.js';
-import { collectTextPieces, getLinesWidth, layoutText } from './text.js';
+import {
+    collectTextPieces, getInlineBoxes, getLinesWidth, getTextLineOffset, layoutText, type InlineBox, type TextLine,
+} from './text.js';
 
 // Lays out a host tree with Yoga, in cells: `quantize` first turns the pixel lengths of edges into
 // cells, then each box and outermost text gets a Yoga node with those cells, outermost texts measure
-// their wrapped lines, and the result leaves every node's position on the screen in `x` and `y`.
+// their wrapped lines (laying out the boxes in them, each a Yoga tree of its own, as they do), and
+// the result leaves every node's position on the screen in `x` and `y`.
 // Yoga runs as WebAssembly, which loads asynchronously, once per process.
 
 let yoga: Yoga | undefined;
@@ -91,6 +94,15 @@ function syncYoga(node: HostNode): void {
             node.yoga.setMeasureFunc((width, widthMode) => measureText(node, width, widthMode));
     }
     applyStyle(node, node.yoga);
+    if (node.type === 'text') {
+        for (const box of getInlineBoxes(node)) {
+            quantize(box);
+            syncYoga(box);
+            // Yoga does not tell the paragraph, since the box is not its Yoga node's child
+            if (box.yoga!.isDirty())
+                markTextDirty(node);
+        }
+    }
     const children = getYogaChildren(node);
     for (const child of children)
         syncYoga(child);
@@ -106,7 +118,7 @@ function syncYoga(node: HostNode): void {
 function measureText(node: HostNode, width: number, widthMode: MeasureMode) {
     const max = widthMode === MeasureMode.Undefined || !Number.isFinite(width) ? Infinity : Math.floor(width);
     const lines = getTextLines(node, max);
-    return { width: getLinesWidth(lines), height: lines.length };
+    return { width: getLinesWidth(lines), height: lines.reduce((sum, line) => sum + line.height, 0) };
 }
 
 /** Gets the lines of an outermost text laid out `width` cells wide, from the cache if it can. */
@@ -114,9 +126,34 @@ export function getTextLines(node: HostNode, width: number) {
     if (node.lines?.width === width)
         return node.lines.lines;
     const noWrap = node.style.whiteSpace === 'nowrap' || node.style.whiteSpace === 'pre';
-    const lines = layoutText(collectTextPieces(node), width, noWrap, noWrap && node.style.textOverflow === 'ellipsis');
+    const lines = layoutText(collectTextPieces(node, box => layOutInlineBox(box, width)), width, noWrap,
+                             noWrap && node.style.textOverflow === 'ellipsis');
     node.lines = { width, lines };
     return lines;
+}
+
+/** Gets the lines of an outermost text with their places on the screen: `x` and `y` are where a
+ *  line starts, in its last row, which holds its text. */
+export function* getPlacedLines(node: HostNode): Generator<TextLine & { x: number; y: number }> {
+    const box = node.getContentBox();
+    let y = box.y - 1;
+    for (const line of getTextLines(node, box.width)) {
+        y += line.height;
+        yield { ...line, x: box.x + getTextLineOffset(line, box.width, node.style.textAlign), y };
+    }
+}
+
+/** Lays out a box that flows in text: as wide as its content, but no wider than a line of
+ *  `maxWidth` cells unless its style says so. */
+function layOutInlineBox(node: HostNode, maxWidth: number): InlineBox {
+    const y = node.yoga!;
+    const getSize = (size: number, start: Edge, end: Edge) =>
+        Math.max(0, Math.round(size + y.getComputedMargin(start) + y.getComputedMargin(end)));
+    const getWidth = () => getSize(y.getComputedWidth(), Edge.Left, Edge.Right);
+    y.calculateLayout(undefined, undefined);
+    if (Number.isFinite(maxWidth) && (isPercent(node.style.width) || getWidth() > maxWidth))
+        y.calculateLayout(maxWidth, undefined);
+    return { node, width: getWidth(), height: getSize(y.getComputedHeight(), Edge.Top, Edge.Bottom) };
 }
 
 /** Sets a Yoga node's style from the host node's style, with edges in the quantizer's cells. */
@@ -168,6 +205,7 @@ function applyStyle(node: HostNode, y: YogaNode): void {
 /** Sets every node's position on the screen from Yoga's layout, offset by scrolling, and lists the
  *  nodes with `onLayout` whose area changed. The root goes exactly at (x, y). */
 function place(node: HostNode, x: number, y: number, changed: HostNode[], isRoot = false): void {
+    node.isTextOverflowHidden = false;
     const layout = node.yoga!;
     node.x = x + (isRoot ? 0 : layout.getComputedLeft());
     node.y = y + (isRoot ? 0 : layout.getComputedTop());
@@ -184,6 +222,16 @@ function place(node: HostNode, x: number, y: number, changed: HostNode[], isRoot
     const scrollY = Math.round((node.props.scrollTop ?? 0) / cellHeight);
     for (const child of getYogaChildren(node))
         place(child, node.x - scrollX, node.y - scrollY, changed);
+    if (node.type === 'text' && getInlineBoxes(node).length) {
+        for (const line of getPlacedLines(node)) {
+            for (const { x: partX, piece: { box }, isTruncated } of line.parts) {
+                if (box) {
+                    place(box.node, line.x + partX, line.y + 1 - box.height, changed);
+                    box.node.isTextOverflowHidden = !!isTruncated;
+                }
+            }
+        }
+    }
 }
 
 type Length = number | 'auto' | `${number}%` | undefined;

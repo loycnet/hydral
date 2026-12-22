@@ -3,10 +3,10 @@ import type { Rgba } from '@loyc/hydra/css';
 import { blendOver, defaultColor, toRgba } from '../ansi/colors.js';
 import { down, left, packArms, right, up, Weight } from '../cells/boxDrawing.js';
 import { Attr, intersect, isInside, type CellBuffer, type Rect } from '../cells/buffer.js';
-import { getTextLines } from './layout.js';
+import { getPlacedLines } from './layout.js';
 import { cellHeight, cellWidth, type HostNode } from './nodes.js';
 import { getBorderPixels, getContentlessSize, hasBackground, isBorderVisible } from './quantize.js';
-import { getTextLineOffset } from './text.js';
+import { getInlineBoxes } from './text.js';
 
 // Draws a laid-out host tree into a cell buffer (docs/design/tui-head.md, S4.2): backgrounds,
 // padding that the quantizer gave a row or column (as a half block when the padding is thinner
@@ -84,7 +84,8 @@ interface Outline {
 }
 
 function paintNode(node: HostNode, p: Painter, clip: Rect, parentZ: number): void {
-    if (node.hidden || node.style.display === 'none' || node.type === 'raw' || node.isNestedText)
+    if (node.hidden || node.isTextOverflowHidden || node.style.display === 'none'
+        || node.type === 'raw' || node.isNestedText)
         return;
     const { buffer } = p;
     const box: Rect = { x: node.x, y: node.y, width: node.width, height: node.height };
@@ -98,13 +99,9 @@ function paintNode(node: HostNode, p: Painter, clip: Rect, parentZ: number): voi
     paintBorders(owner, box, p, clip);
     if (node.type === 'text')
         paintText(node, p, clip);
-    else {
-        const inner = node.style.overflow && node.style.overflow !== 'visible'
-            ? intersect(clip, insetBox(node, box, true)) : clip;
-        const children = node.children.filter(c => !c.props.layer);
-        for (const child of sortByZIndex(children))
-            paintNode(child, p, inner, owner.z);
-    }
+    const inner = node.isClipping ? intersect(clip, insetBox(node, box, true)) : clip;
+    for (const child of getPaintedChildren(node))
+        paintNode(child, p, inner, owner.z);
     queueOutline(owner, box, behind, p, clip);
 }
 
@@ -390,14 +387,11 @@ function isCorner(node: HostNode, other: string, side: string): boolean {
 function paintText(node: HostNode, p: Painter, clip: Rect): void {
     const { buffer, background } = p;
     const content = insetBox(node, { x: node.x, y: node.y, width: node.width, height: node.height }, true);
-    const lines = getTextLines(node, content.width);
     const textClip = intersect(clip, content);
-    lines.forEach((line, row) => {
-        const y = content.y + row;
-        const offset = getTextLineOffset(line, content.width, node.style.textAlign);
-        for (const part of line.parts) {
+    for (const { parts, x: lineX, y } of getPlacedLines(node)) {
+        for (const part of parts) {
             const style = part.piece.style;
-            const x = content.x + offset + part.x;
+            const x = lineX + part.x;
             if (style.background) {
                 const bg = style.background;
                 fillBlended(buffer, { x, y, width: part.width, height: 1 }, bg, textClip, background);
@@ -410,7 +404,7 @@ function paintText(node: HostNode, p: Painter, clip: Rect): void {
                 link: style.link,
             }, textClip, cx => setClaim(p, cx, y, textClaim));
         }
-    });
+    }
 }
 
 /** Makes the claim of something that `owner` draws on its side `side` (if any), `thickness` eighths
@@ -524,6 +518,13 @@ function forEachCell(rect: Rect, clip: Rect, buffer: CellBuffer, action: (x: num
         for (let x = r.x; x < r.x + r.width; x++)
             action(x, y);
     }
+}
+
+/** Gets the nodes that are painted inside a node, in paint order: a box's children, or the boxes in
+ *  an outermost text (but not layers). */
+export function getPaintedChildren(node: HostNode): HostNode[] {
+    return sortByZIndex(node.type === 'text' ? getInlineBoxes(node)
+        : node.children.filter(c => !c.props.layer && c.type !== 'raw'));
 }
 
 /** Orders children by `zIndex`, keeping tree order among equals. */

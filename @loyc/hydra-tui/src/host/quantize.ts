@@ -93,14 +93,13 @@ function walk(node: HostNode, axis: Axis, run: Run): Run {
         flush(run, axis);
         run = newRun(0);
     } else {
-        const isClipping = node.style.overflow !== undefined && node.style.overflow !== 'visible';
-        if (isClipping) {
+        if (node.isClipping) {
             // What scrolls inside is separate from what is outside
             flush(run, axis);
             run = newRun(0);
         }
         run = walkChildren(node, axis, run);
-        if (isClipping) {
+        if (node.isClipping) {
             flush(run, axis);
             run = newRun(0);
         }

@@ -9,8 +9,9 @@ import { useTuiSession } from './session.js';
 
 // A text field for the terminal, as React Native's TextInput is for phones: it keeps the caret and
 // a selection, handles the editing keys, the mouse, pasting and copying, and puts the terminal's
-// cursor at the caret while it has the focus. One line scrolls sideways to keep the caret in view;
-// several lines wrap at the field's width (between characters) and scroll up and down. With
+// cursor at the caret while it has the focus. One line then scrolls sideways to keep the caret in
+// view, and shows its start again without the focus, as in a browser; several lines wrap at the
+// field's width (between characters) and scroll up and down. With
 // `secureTextEntry`, it shows a bullet for each character, and does not copy the text.
 
 export interface TextInputProps extends Pick<HostProps, 'id' | 'role' | 'aria-label' | 'aria-labelledby'
@@ -52,6 +53,7 @@ export function TextInput(p: TextInputProps) {
     const [selection, setSelection] = useState<Selection>({ caret: 0, anchor: 0 });
     const [size, setSize] = useState({ width: 0, height: 1 });
     const scroll = useRef({ x: 0, y: 0 });
+    const [isFocused, setIsFocused] = useState(false);
     const dragging = useRef(false);
     const graphemes = splitGraphemes(p.value);
     // What the field shows, which positions and words come from: a bullet per character of a password
@@ -65,16 +67,22 @@ export function TextInput(p: TextInputProps) {
     const [start, end] = caret < anchor ? [caret, anchor] : [anchor, caret];
     const rows = getRows(shown, p.multiline ? Math.max(1, size.width) : Infinity);
     const caretAt = findRowAndColumn(rows, shown, caret);
-    // Keep the caret in view
     const s = scroll.current;
-    if (size.width > 0 && caretAt.column - s.x >= size.width)
-        s.x = caretAt.column - size.width + 1;
-    if (caretAt.column < s.x)
-        s.x = caretAt.column;
-    if (caretAt.row - s.y >= size.height)
-        s.y = caretAt.row - size.height + 1;
-    if (caretAt.row < s.y)
-        s.y = caretAt.row;
+    if (isFocused) {
+        // Keep the caret in view
+        if (size.width > 0 && caretAt.column - s.x >= size.width)
+            s.x = caretAt.column - size.width + 1;
+        if (caretAt.column < s.x)
+            s.x = caretAt.column;
+        if (caretAt.row - s.y >= size.height)
+            s.y = caretAt.row - size.height + 1;
+        if (caretAt.row < s.y)
+            s.y = caretAt.row;
+    } else {
+        // Several lines stay where they were scrolled to, as a <textarea>'s do, if there is text there
+        s.x = 0;
+        s.y = Math.min(s.y, Math.max(0, rows.length - size.height));
+    }
     if (p.multiline)
         s.x = 0;
     return (
@@ -89,7 +97,14 @@ export function TextInput(p: TextInputProps) {
                  if (box && (box.width !== size.width || box.height !== size.height))
                      setSize({ width: box.width, height: Math.max(1, box.height) });
              }}
-             onFocus={p.onFocus} onBlur={p.onBlur}
+             onFocus={e => {
+                 setIsFocused(true);
+                 p.onFocus?.(e);
+             }}
+             onBlur={e => {
+                 setIsFocused(false);
+                 p.onBlur?.(e);
+             }}
              onKeyDown={onKeyDown} onPaste={text => insert(p.multiline ? text : text.replace(/\r?\n/g, ' '))}
              onPointerDown={e => {
                  p.onPointerDown?.(e);

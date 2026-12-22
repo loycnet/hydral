@@ -7,7 +7,9 @@ import type { HostNode, HostStyle } from './nodes.js';
 
 // Text in the host tree: an outermost <Text> holds strings and nested <Text>s (spans), which flow
 // together as one paragraph. Newlines break lines; otherwise lines wrap between words, and a word
-// longer than a line breaks between characters. Spaces are kept as written.
+// longer than a line breaks between characters. Spaces are kept as written. A <Box> in a text is an
+// item of the paragraph that does not break, as `inline-block` is in CSS: it is laid out by itself
+// and wraps as a word does, and the text beside it is in the same row as its last row.
 
 /** How a run of text looks. */
 export interface TextRunStyle {
@@ -19,11 +21,20 @@ export interface TextRunStyle {
     link: string | undefined;
 }
 
-/** A string of a paragraph, with its style and the node it came from (for hit testing). */
+/** A string of a paragraph, or a box in it (whose `text` is ''), with its style and the text node
+ *  that it is in (for hit testing). */
 export interface TextPiece {
     text: string;
     node: HostNode;
     style: TextRunStyle;
+    box?: InlineBox;
+}
+
+/** A box in a paragraph, with its size in cells, including its margins. */
+export interface InlineBox {
+    node: HostNode;
+    width: number;
+    height: number;
 }
 
 /** A piece's text placed on a line, `x` cells from the line's start. */
@@ -32,16 +43,20 @@ export interface PlacedText {
     x: number;
     width: number;
     piece: TextPiece;
+    /** Whether an ellipsis excludes this box from the line. */
+    isTruncated?: boolean;
 }
 
 export interface TextLine {
     parts: PlacedText[];
     width: number;
+    /** The height in rows: 1, or that of its tallest box. */
+    height: number;
 }
 
-/** Gets the strings of a paragraph with their styles, in order. Nested text takes its parent's
- *  text style where its own does not say otherwise. */
-export function collectTextPieces(paragraph: HostNode): TextPiece[] {
+/** Gets the strings and boxes of a paragraph with their styles, in order, measuring the boxes with
+ *  `measureBox`. Nested text takes its parent's text style where its own does not say otherwise. */
+export function collectTextPieces(paragraph: HostNode, measureBox: (box: HostNode) => InlineBox): TextPiece[] {
     const pieces: TextPiece[] = [];
     collect(paragraph, getRunStyle(paragraph, undefined));
     return pieces;
@@ -53,10 +68,32 @@ export function collectTextPieces(paragraph: HostNode): TextPiece[] {
             if (child.type === 'raw') {
                 if (child.text)
                     pieces.push({ text: child.text, node, style });
-            } else if (child.type === 'text' && child.style.display !== 'none')
+            } else if (isInlineBox(child))
+                pieces.push({ text: '', node, style, box: measureBox(child) });
+            else if (child.type === 'text' && child.style.display !== 'none')
                 collect(child, getRunStyle(child, style));
         }
     }
+}
+
+/** Gets the boxes that flow in a paragraph, also those in its spans. */
+export function getInlineBoxes(text: HostNode): HostNode[] {
+    return text.children.flatMap(child => isInlineBox(child) ? [child]
+        : child.type === 'text' && !child.hidden && child.style.display !== 'none' ? getInlineBoxes(child) : []);
+}
+
+/** Whether a child of a text is a box that takes room in it (a layer does not). */
+function isInlineBox(child: HostNode): boolean {
+    return child.type === 'box' && !child.props.layer && !child.hidden && child.style.display !== 'none';
+}
+
+const textProperties = ['color', 'fontWeight', 'fontStyle', 'textDecorationLine', 'textDecorationColor', 'textAlign',
+                        'whiteSpace', 'textOverflow'];
+
+/** Picks the text properties of a box's style, for bare text inside the box. */
+export function pickTextStyle(style: HostStyle): HostStyle {
+    return Object.fromEntries(textProperties.filter(name => style[name] !== undefined)
+        .map(name => [name, style[name]]));
 }
 
 /** Gets the run style of a text node from its style and `href`; properties it leaves undefined come
@@ -93,8 +130,15 @@ export function layoutText(pieces: readonly TextPiece[], maxWidth: number, noWra
     const lines: TextLine[] = [];
     if (!pieces.length)
         return lines;
-    let line: TextLine = { parts: [], width: 0 }, softBreak = false;
+    let line = makeLine(), softBreak = false;
     for (const piece of pieces) {
+        if (piece.box) {
+            const { width, height } = piece.box;
+            if (!noWrap && line.width > 0 && line.width + width > maxWidth)
+                newLine(true);
+            add('', piece, width);
+            line.height = Math.max(line.height, height);
+        }
         for (const token of piece.text.match(/\n|[ \t]+|[^ \t\n]+/g) ?? []) {
             if (token === '\n') {
                 newLine(false);
@@ -121,10 +165,10 @@ export function layoutText(pieces: readonly TextPiece[], maxWidth: number, noWra
     lines.push(trimEnd(line));
     return ellipsis ? lines.map(l => truncate(l, maxWidth)) : lines;
 
-    function add(text: string, piece: TextPiece) {
-        if (!text)
+    function add(text: string, piece: TextPiece, width = getTextWidth(text)) {
+        if (!text && !piece.box)
             return;
-        const width = getTextWidth(text), last = line.parts[line.parts.length - 1];
+        const last = line.parts[line.parts.length - 1];
         if (last && last.piece === piece) {
             last.text += text;
             last.width += width;
@@ -134,9 +178,13 @@ export function layoutText(pieces: readonly TextPiece[], maxWidth: number, noWra
     }
     function newLine(soft: boolean) {
         lines.push(trimEnd(line));
-        line = { parts: [], width: 0 };
+        line = makeLine();
         softBreak = soft;
     }
+}
+
+function makeLine(): TextLine {
+    return { parts: [], width: 0, height: 1 };
 }
 
 /** Gets the width of the widest line. */
@@ -166,25 +214,27 @@ function trimEnd(line: TextLine): TextLine {
     return line;
 }
 
-/** Shortens a line to `maxWidth` cells, ending it with "…". */
+/** Shortens a line to `maxWidth` cells, ending it with "…", and marks excluded boxes. */
 function truncate(line: TextLine, maxWidth: number): TextLine {
     if (line.width <= maxWidth || maxWidth <= 0)
         return line;
     const parts: PlacedText[] = [];
     let width = 0;
-    for (const part of line.parts) {
+    for (const [i, part] of line.parts.entries()) {
         if (width + part.width <= maxWidth - 1) {
             parts.push(part);
             width += part.width;
         } else {
             const [head] = splitAtWidth(part.text, maxWidth - 1 - width, false);
             const headWidth = getTextWidth(head);
-            parts.push({ ...part, text: head + '…', width: headWidth + 1 });
+            parts.push({ ...part, text: head + '…', width: headWidth + 1, piece: { ...part.piece, box: undefined } });
             width += headWidth + 1;
+            parts.push(...line.parts.slice(i).filter(p => p.piece.box)
+                .map(p => ({ ...p, x: maxWidth, isTruncated: true })));
             break;
         }
     }
-    return { parts, width };
+    return { ...line, parts, width };
 }
 
 /** Splits text after as many graphemes as fit in `width` cells. Wrapping takes at least one
