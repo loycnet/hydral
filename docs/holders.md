@@ -20,8 +20,8 @@ export type Holder<T, TSet = T> = {
 
 ## Creating holders
 
-`@loyc/hydra` has no React dependency and provides the core holder constructors; `@loyc/hydra/react`
-adds hooks that wrap React state.
+Holders and their helper functions come from `@loyc/hydra` and do not depend on React, so models,
+tests and server code can use them too. `@loyc/hydra/react` adds hooks that wrap React state.
 
 ### React component state (`@loyc/hydra/react`)
 

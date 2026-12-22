@@ -7,7 +7,7 @@ startup: plain HTML (`@loyc/hydra-html`), Material UI (`@loyc/hydra-html-mui`), 
 
 This package provides everything every head shares:
 
-- `@loyc/hydra` *(zero React dependency)*: `Holder<T>`, `hold*` helpers (`holdProps`, `holdTree`,
+- `@loyc/hydra` *(works without React)*: `Holder<T>`, `hold*` helpers (`holdProps`, `holdTree`,
   `holdWithUnit`, ...), `Unit`, number parsing/formatting, `Message` / `ValidationIssues`, and
   translation (`t`, `makeTranslator`, `widgetTranslations`).
 - `@loyc/hydra/react`: the `e`, `c`, `m`, and `s` widget registries, `initUi()`, contexts,
@@ -16,7 +16,7 @@ This package provides everything every head shares:
 - `@loyc/hydra/react/plain`: registers plain composite widgets (`DateBox`, `TimeBox`,
   `DateTimeBox`, color pickers) lazily; individual widget subpaths (`@loyc/hydra/react/dateBox`,
   etc.) are also available.
-- `@loyc/hydra/css`: the cross-head style language, CSS compiler, and `StyleEngine`.
+- `@loyc/hydra/css` *(works without React)*: the cross-head style language, CSS compiler, and `StyleEngine`.
 - `@loyc/hydra/mobx`: `mobxReactivityAdapter` for MobX + `mobx-react-lite`.
 - `@loyc/hydra/jsx`: optional JSX runtime converting HTML-like tags (`<b>`, `<div>`, `<table>`,
   ...) into Hydra widgets.

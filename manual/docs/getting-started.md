@@ -37,3 +37,16 @@ return (
     </c.FlexCol>
 );
 ```
+
+## What needs React?
+
+Components do: every head and `@loyc/hydra/react`. Two modules load without React installed, so that
+models, tests and server code can use them:
+
+- **`@loyc/hydra`**: holders and the `hold*` helpers, units, parsing and formatting of numbers and
+  dates, validation messages, color conversions, and translation.
+- **`@loyc/hydra/css`**: the style language, `StyleEngine`, and the compiler to CSS.
+
+Preact is not supported. With `preact/compat` in place of React, most of the HTML head works, but
+`onContextMenu` handlers fail, as do some details of InfoTips and of focus in dialogs. The native and
+terminal heads need React itself.

@@ -809,3 +809,17 @@ The manual is generated from the doc comments, so that no documentation is writt
 - **`atStart` and `atEnd` of `TabStrip` and `Tabs`** came from the check box beside an example's tabs:
   Hydra's Tabs should have a prop for filling the leftover space. They have the names that `FieldProps`
   uses. Since a `tablist` may hold tabs only, they are outside it, in the strip's root.
+
+## 2026-12-22: Preact
+
+"while components require React (actually, would it be compatible with Preact et al?)" Not fully, so
+the docs say that Preact is not supported. With React aliased to `preact/compat` (10.29 and 11.3), about
+97% of the 683 tests of the core and the HTML head pass. What stands in the way:
+
+- `addPointerFields` (`hydra-html/src/styling.ts`) assigns `pointerId` to the event, which in Preact
+  is the browser's own event, whose `pointerId` is read-only, so `onContextMenu` handlers throw.
+- Two tests of InfoTips whose bubbles hold other widgets fail, and three of the focus in dialogs.
+- Preact 10 does not pass `ref` to function components as a prop (nor does React 18).
+- The tests with MobX fail; whether the test setup is at fault was not determined.
+- The MUI and 3D heads were not tried. The native head needs React Native, and the terminal head
+  `react-reconciler`, which work with React only.

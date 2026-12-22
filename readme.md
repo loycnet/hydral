@@ -34,6 +34,19 @@ Optional add-ons: `@loyc/hydra-icons` (1,000 most popular Material icons), `@loy
 (3,233 more icons), `@loyc/hydra-html-3d` *(experimental)*, and `mobx` + `mobx-react-lite` for
 `@loyc/hydra/mobx`. Every package ships both ES modules and CommonJS with TypeScript declarations.
 
+### What needs React?
+
+Components do: every head, `@loyc/hydra/react`, `/jsx` and `/mobx`. Two modules load without React
+installed, so that models, tests and server code can use them:
+
+- **`@loyc/hydra`**: holders and the `hold*` helpers, units, parsing and formatting of numbers and
+  dates, validation messages, color conversions, and translation.
+- **`@loyc/hydra/css`**: the style language, `StyleEngine`, and the compiler to CSS.
+
+Preact is not supported. With `preact/compat` in place of React, most of the HTML head works, but
+`onContextMenu` handlers fail, as do some details of InfoTips and of focus in dialogs. The native and
+terminal heads need React itself.
+
 ## Quick start
 
 Most fields take 1–4 lines of code. Changing `htmlHead` to `htmlMuiHead`, `nativeHead`, or
@@ -209,10 +222,10 @@ See the [Extending Hydra guide](docs/extending-hydra.md).
 
 | Package / subpath | Role |
 |---|---|
-| `@loyc/hydra` | Zero-React core: `Holder<T>`, `hold*` helpers, `Unit`, number parsing/formatting, `Message` / `ValidationIssues`, and translation (`t`, `makeTranslator`, `widgetTranslations`). |
+| `@loyc/hydra` | Works without React: `Holder<T>`, `hold*` helpers, `Unit`, number parsing/formatting, `Message` / `ValidationIssues`, and translation (`t`, `makeTranslator`, `widgetTranslations`). |
 | `@loyc/hydra/react` | Widget contracts, `e`/`c`/`m`/`s` registries, `initUi()`, contexts, `useHeldState`, `reactive()`, `dummyReactivityAdapter`, `simpleReactivityAdapter`, `MessageBox`, and head-neutral hooks. |
 | `@loyc/hydra/react/plain` | Registers all plain composite widgets (`DateBox`, `TimeBox`, `DateTimeBox`, color pickers) lazily; individual modules (`@loyc/hydra/react/dateBox`, etc.) are also importable directly. |
-| `@loyc/hydra/css` | Cross-head style language types, `compileStyleSheets()` / `compileNodeStyle()` for browser heads, and `StyleEngine` for non-browser heads. |
+| `@loyc/hydra/css` | Works without React: cross-head style language types, `compileStyleSheets()` / `compileNodeStyle()` for browser heads, and `StyleEngine` for non-browser heads. |
 | `@loyc/hydra/mobx` | `mobxReactivityAdapter` for MobX + `mobx-react-lite`. |
 | `@loyc/hydra/jsx` | Optional JSX runtime (`"jsxImportSource": "@loyc/hydra/jsx"`) turning HTML-like tags (`<b>`, `<div>`, `<table>`, etc.) into Hydra widgets. |
 | `@loyc/hydra-html` | HTML head (`htmlHead` and `htmlStructureHead`), compiled to CSS `@layer` rules. Requires React `>=18`. |

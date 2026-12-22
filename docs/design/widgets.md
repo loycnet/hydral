@@ -18,7 +18,7 @@ const t = holdProps(tank, ['name', 'volume']);
 
 ## What goes where
 
-- **`@loyc/hydra`** (no React): `Holder` and the `hold*` functions, `Message` and
+- **`@loyc/hydra`** (does not import React): `Holder` and the `hold*` functions, `Message` and
   `ValidationIssues`, `Unit`, number parsing (`parseTypedNumber`, `formatNumber`), dates and
   times as text (`parseTypedDate`, `formatTime`, `combineDateAndTime`...; see "Dates and times"),
   colors as numbers and # codes (`parseColorCode`, `convertHslaToColor`...; see "Colors"), and
@@ -26,10 +26,10 @@ const t = holdProps(tank, ['name', 'volume']);
 - **`@loyc/hydra/react`**: the widget contracts (props types), the registries, the contexts,
   hooks such as `useHeldState`, the reactivity adapter, and the head-neutral behavior of editors
   (`useTextEditing`, `useNumberEditing`, `useField`, `usePasswordReveal`, `getChoice`). React is an
-  optional peer dependency of `@loyc/hydra`, needed only by this subpath.
+  optional peer dependency of `@loyc/hydra`: this subpath, `/jsx`, `/mobx` and all heads need it.
 - **`@loyc/hydra/mobx`**: `mobxReactivityAdapter`.
-- **`@loyc/hydra/css`**: the style language, `StyleEngine` for heads that do not render with a
-  browser, and `compileStyleSheets` for heads that do (see css-engine.md).
+- **`@loyc/hydra/css`** (does not import React): the style language, `StyleEngine` for heads that
+  do not render with a browser, and `compileStyleSheets` for heads that do (see css-engine.md).
 - **A head** renders: it calls the core's hooks, forwards platform events to them, measures, and
   styles. Behavior that every head needs belongs in the core.
 
@@ -438,7 +438,7 @@ accidental use of these props.
   can apply to another runtime, such as Emotion's, in a folder of its own that it names in
   `jsxImportSource` (see the function's comment). `@loyc/hydra/jsx` also exports
   `createElement`, which compiled JSX calls when a `key` follows a spread (`<b {...p} key="k"/>`),
-  so it must be the import source rather than `@loyc/hydra`, which does not depend on React.
+  so it must be the import source rather than `@loyc/hydra`, which does not import React.
   In heads that do not render HTML, `initUi({ globallyReplaceElementCreation: true })` goes
   further: it replaces React's `createElement`, `jsx`, `jsxs` and `jsxDEV` for the whole app, so
   that the same tags become widgets even where libraries create them (without checking props).
