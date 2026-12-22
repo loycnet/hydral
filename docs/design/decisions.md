@@ -310,9 +310,10 @@ So every widget's root takes them, and there is no `Box`.
 >
 > "is there a DOM API we could polyfill?"
 
-So `DrawingHandle.getScreenCTM()` returns a `DOMMatrix`-like `DrawingMatrix` (the browser's own in
-the HTML head; `getViewBoxMatrix` computes it elsewhere), whose `inverse().transformPoint()`
-converts a pointer's client coordinates into the viewBox.
+So `DrawingHandle.getScreenCTM()` returns a `DOMMatrix`-like `DrawingMatrix` (made from the
+browser's own in the HTML head, because Chrome's is an `SVGMatrix`, which has no `transformPoint()`;
+`getViewBoxMatrix` computes it elsewhere), whose `inverse().transformPoint()` converts a pointer's
+client coordinates into the viewBox.
 
 > Also: "some way to translate long presses into right click events, and hover events if no right
 > click handler takes it."

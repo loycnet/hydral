@@ -133,7 +133,8 @@ interface Element {
 /** The SVG root can look up a clip without searching other drawings on the page. */
 export interface SvgHitSurface extends Element {
     getElementById(id: string): Element | null;
-    getScreenCTM?(): DrawingMatrix | null;
+    /** Browsers may return the older SVGMatrix, which has no `transformPoint()`. */
+    getScreenCTM?(): Omit<DrawingMatrix, 'inverse' | 'transformPoint'> | null;
 }
 
 const tags: Record<string, SvgHitNode<Element>['type'] | undefined> = {
@@ -146,7 +147,10 @@ export function createWebSvgDrawing(getRoot: () => SvgHitSurface | null): Drawin
     return createSvgDrawing(() => {
         const root = getRoot();
         return root ? read(root) : undefined;
-    }, read, () => getRoot()?.getScreenCTM?.() ?? null);
+    }, read, () => {
+        const m = getRoot()?.getScreenCTM?.();
+        return m ? makeMatrix(m.a, m.b, m.c, m.d, m.e, m.f) : null;
+    });
 
     function read(element: Element): SvgHitNode<Element> | undefined {
         const type = tags[element.localName];

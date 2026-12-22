@@ -1,7 +1,7 @@
 import '@loyc/hydra/react/colorSelect';
 
 import { convertHslaToColor, formatColorCode, holdValue, type Holder } from '@loyc/hydra';
-import { colorCodec, e, initUi, type DrawingMatrix } from '@loyc/hydra/react';
+import { colorCodec, e, initUi } from '@loyc/hydra/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
@@ -178,9 +178,9 @@ describe('T100 HTML head: plain color editors', () => {
     });
 });
 
-const identity: DrawingMatrix = {
-    a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, inverse: () => identity, transformPoint: point => point,
-};
+/** Like the SVGMatrix that browsers return, it has no `transformPoint` (Bug_2026_12_A: without it,
+ *  pressing a ColorBar or ColorWheel threw an error in browsers). */
+const identity = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, inverse: () => identity };
 
 /** Gets the # code of an opaque color in HSL. */
 function hsl(h: number, s: number, l: number): string {
