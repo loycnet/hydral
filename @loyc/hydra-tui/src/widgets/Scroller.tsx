@@ -1,9 +1,10 @@
 import { t } from '@loyc/hydra';
 import {
-    computeScrollThumb, getScrollerAdornments, getScrollerStates, isOnTopOrBottom, layoutAdornments, m, mergeProps,
-    pickAccessibilityProps, reactive, ScrollerContext, storeScrollPosition, useRepeatWhileHeld,
+    computeScrollThumb, getRevealDelta, getScrollerAdornments, getScrollerStates, isOnTopOrBottom, layoutAdornments,
+    m, mergeProps, pickAccessibilityProps, reactive, ScrollerContext, storeScrollPosition, useRepeatWhileHeld,
     useScrollBar, type AdornmentPlace, type AdornmentPosition, type FullScrollBarProps, type FullScrollerProps,
-    type HeldRepeater, type ScrollerInfo, type WidgetKeyEvent, type WidgetPointerEvent, type WidgetWheelEvent,
+    type HeldRepeater, type Insets, type ScrollerInfo, type WidgetKeyEvent, type WidgetPointerEvent,
+    type WidgetWheelEvent,
 } from '@loyc/hydra/react';
 import { useId, useRef, useState } from 'react';
 
@@ -26,8 +27,9 @@ type Axis = 'x' | 'y';
  *  the content overflows that way. The wheel scrolls 60px (3 rows) per notch, sideways with Shift;
  *  keys that the focused widget inside does not use scroll as in a browser (arrows 40px, PageUp and
  *  PageDown by 90% of the view, Home and End to the top and bottom), as they do the outermost
- *  Scroller when nothing has the focus; and when the focus moves to
- *  a node inside, the Scroller scrolls to show it. The root has the state `fill` or `fit`,
+ *  Scroller when nothing has the focus. When the focus moves to a node inside, the Scroller shows
+ *  it clear of the adornments, with extra room set by the root style's `scrollPadding`.
+ *  The root has the state `fill` or `fit`,
  *  `vertical` or `horizontal` when `direction` says so, and `hidden-scrollbars` when `scrollBars`
  *  is `'none'` or `'stumpy'`. */
 export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
@@ -54,6 +56,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     const bars = { x: isPlatform && scrolls.x && ranges.x > 0, y: isPlatform && scrolls.y && ranges.y > 0 };
     const root = useWidgetStyle('Scroller', p, getScrollerStates(p));
     const viewport = root.part('viewport'), contentPart = viewport.part('content'), adornment = root.part('adornment');
+    const room = getScrollRoom(root.style, insets, view);
     const info: ScrollerInfo = {
         x: { get position() { return latest.current.x; }, contentSize: content.width, viewSize: view.width },
         y: { get position() { return latest.current.y; }, contentSize: content.height, viewSize: view.height },
@@ -66,7 +69,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
                  {...mergeProps(undefined, { ...pickEvents(p) }, { onWheel, onKeyDown, onFocusCapture: reveal })}>
                 <Box style={besideBarStyle}>
                     <Box ref={viewRef} id={viewId} style={viewport.style} scrollLeft={position.x} scrollTop={position.y}
-                         defaultKeyTarget onLayout={onLayoutOf(0)}>
+                         scrollPadding={room} defaultKeyTarget onLayout={onLayoutOf(0)}>
                         <Box style={{ ...contentPart.style, paddingTop: insets.top, paddingRight: insets.right,
                                       paddingBottom: insets.bottom, paddingLeft: insets.left }}
                              onLayout={onLayoutOf(1)}>
@@ -124,25 +127,40 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
             && scrollBy(...step))
             e.preventDefault();
     }
-    // Scrolls the node that is getting the focus into view, clear of the adornments
+    // Scrolls the node that is getting the focus into view, leaving the reserved edge room clear
     function reveal() {
         const node = getFocusedInView(), v = viewRef.current?.getBoundingClientRect();
         if (node && v) {
             const area = node.getBoundingClientRect();
-            revealAlong('y', area.top, area.bottom, v.top + insets.top, v.bottom - insets.bottom);
-            revealAlong('x', area.left, area.right, v.left + insets.left, v.right - insets.right);
+            scrollBy('y', getRevealDelta(area.top, area.bottom, v.top + room.top, v.bottom - room.bottom));
+            scrollBy('x', getRevealDelta(area.left, area.right, v.left + room.left, v.right - room.right));
         }
-    }
-    function revealAlong(axis: Axis, start: number, end: number, viewStart: number, viewEnd: number) {
-        const delta = start < viewStart ? start - viewStart : Math.max(0, Math.min(end - viewEnd, start - viewStart));
-        if (delta)
-            scrollTo(axis, latest.current[axis] + delta);
     }
     function getFocusedInView(): HostNode | undefined {
         const node = session.focused, viewNode = viewRef.current;
         return node && viewNode && node !== viewNode && viewNode.contains(node) ? node : undefined;
     }
 });
+
+/** Gets the edge room reserved by Scroller's focus scrolling and pointer mode: adornment `insets`
+ *  plus the style's `scrollPadding`, in whole cells. Percentages use the corresponding viewport
+ *  dimension, and `auto` is 0. Each side's padding takes at most half of what the insets and one
+ *  row (or column) leave, so that something always shows. */
+function getScrollRoom(style: HostStyle, insets: Insets, view: Size): Insets {
+    const room = { ...insets };
+    const axes = [[cellHeight, view.height, 'top', 'bottom'], [cellWidth, view.width, 'left', 'right']] as const;
+    for (const [unit, size, ...sides] of axes) {
+        const maxPadding = Math.max(0,
+            Math.floor((size - insets[sides[0]] - insets[sides[1]] - unit) / 2 / unit) * unit);
+        for (const side of sides) {
+            const value = style['scrollPadding' + side[0].toUpperCase() + side.slice(1)];
+            const pixels = typeof value === 'number' ? value
+                : typeof value === 'string' && value.endsWith('%') ? parseFloat(value) / 100 * size : 0;
+            room[side] += Math.min(maxPadding, Math.round(pixels / unit) * unit);
+        }
+    }
+    return room;
+}
 
 /** The row that holds the viewport and the platform's vertical scroll bar. */
 const besideBarStyle: HostStyle = { flexDirection: 'row', flexGrow: 1, flexShrink: 1 };

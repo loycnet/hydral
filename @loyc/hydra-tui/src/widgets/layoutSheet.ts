@@ -24,8 +24,9 @@ export function makeLayoutSheet(c: Record<keyof Palette, string>, looks: SharedL
 
         // The viewport clips the content, which is at least as big as the viewport: as wide as
         // its widest child, so that text wraps at the viewport's width but wide widgets scroll
+        // Scrolling something into view shows 2 rows (and 2 columns) beyond it
         Scroller: {
-            overflow: 'hidden', color: c.text,
+            overflow: 'hidden', color: c.text, scrollPadding: '40px 20px',
             '&:fill': { flex: '1 1 0' },
             '&:fit': { flex: '0 1 auto' },
             '& > viewport': { flex: '1 1 auto', overflow: 'hidden', alignItems: 'flex-start' },

@@ -670,7 +670,8 @@ the repository root starts an emulator if needed and runs it there.
   off the horizontal ScrollView's scrolling. It hides the ScrollViews' scroll indicators when
   `scrollBars` is `'none'` or `'stumpy'`. While an `m.HScrollBar` or `m.VScrollBar` is present,
   scrolling renders the Scroller and its scroll bars again, but never its children.
-  `nativeScrollView` passes props to the vertical ScrollView. An adornment's content runs along its
+  `nativeScrollView` passes props to the vertical ScrollView. It ignores `scrollPadding`, having
+  no code that scrolls a node into view. An adornment's content runs along its
   edge (a row on the top or bottom edge), so that a scroll bar (`flexShrink: 1`) shrinks to the
   room left there. Scroll bars are 20px thick. Their tracks and
   thumbs respond only to touches on themselves, so that they never take touches meant for the
@@ -1156,7 +1157,10 @@ geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
   the content as wide (or tall) as the visible area, so that text wraps at its width in every head;
   the root then has the state `vertical` (or `horizontal`). `adornments` are widgets drawn over
   the edges of the visible area, such as a title bar or a stumpy `m.HScrollBar`; each edge gets
-  extra scroll room as thick as its thickest adornment, so that a 25px title bar lets the user scroll 25px further up. The scroll
+  extra scroll room as thick as its thickest adornment, so that a 25px title bar lets the user scroll 25px further up.
+  The Scroller's style may set `scrollPadding` (CSS's `scroll-padding`, a property of the scroll
+  container): the room that scrolling something into view keeps between it and the edges of the
+  visible area (in the terminal head, beyond the adornments'; see "Scroll padding" below). The scroll
   bars show the enclosing Scroller's position (through `ScrollerContext`) unless given a `value`.
   The platform's scroll bars stay unless `scrollBars` is `'none'`, or `'stumpy'`, which is short
   for `'none'` plus an `m.VScrollBar` at `right-bottom` and then an `m.HScrollBar` at
@@ -1182,13 +1186,27 @@ and `right-bottom`) would overlap, so the one listed first keeps the corner and 
 `gap` pixels past its thickness. Stacks at different ends of an edge may overlap if they are too
 long. Adornments shrink to fit a small Scroller, and they cannot opt out of reserving scroll room.
 
+**Scroll padding.** The user asked:
+
+> I think there should be a setting for how many additional lines to bring on the screen when
+> scrolling to focus something, or bringing into view more broadly
+
+The setting is CSS's own `scrollPadding` (and `scrollPaddingTop`... `scrollPaddingLeft`) in the
+Scroller's style, as on a browser's scroll container; it is `auto` (0) by default, and apps set it
+per Scroller or in their own sheet. In the HTML and MUI heads the viewport, which the browser
+scrolls, inherits it from the root (`scrollPadding: 'inherit'`), so the browser keeps it when the
+focus or `scrollIntoView` scrolls. The terminal head keeps it wherever it scrolls something into
+view (S4.6 of tui-head.md), and its sheet sets `'40px 20px'` (2 rows above and below, 2 columns at
+the sides). The React Native head ignores it: it has no code that scrolls a node into view.
+
 **In the HTML head**, the panes of a SplitPane have the parts `pane` and `left`/`right`/`top`/
 `bottom`. They also have the class `h-split-pane`, which supplies their layout styles even with
 `noContainer`. The root has the states `horizontal` or `vertical`, and `overlapping`. Its separator
 has the classes `h-Draggable h-separator` and the states of a Draggable (`horizontal` or
 `vertical`, and `dragging`), so it is styled even with `noContainer`. A Scroller's root holds the
-parts `viewport` (which scrolls; `htmlViewport` gives it attributes and a `ref`) and `adornment`;
-the viewport holds `content`, whose padding is the scroll room. The Scroller measures with
+parts `viewport` (which scrolls, with the root's `scrollPadding`; `htmlViewport` gives it
+attributes and a `ref`) and `adornment`; the viewport holds `content`, whose padding is the scroll
+room. The Scroller measures with
 `ResizeObserver` where it exists and after every render, and forwards the mouse wheel from its
 adornments to the viewport. Its root has the state `hidden-scrollbars` while it hides the
 browser's scroll bars (on both axes, since CSS cannot hide one). Scroll bars are 20px thick; their

@@ -60,6 +60,9 @@ export const longhands = {
     aspectRatio: { kind: 'ratio', initial: 'auto' },
     ...makePropertyEntries('margin', sides, '', { kind: 'length|auto', initial: '0' }),
     ...makePropertyEntries('padding', sides, '', { kind: 'length', initial: '0', nonNegative: true }),
+    /** The room that scrolling something into view keeps between it and the scroll container's edges.
+     *  A Scroller takes it from its own style (the root's), and `auto` means 0. */
+    ...makePropertyEntries('scrollPadding', sides, '', { kind: 'length|auto', initial: 'auto', nonNegative: true }),
     ...makePropertyEntries('border', sides, 'Width', { kind: 'borderWidth', initial: 'medium', nonNegative: true }),
     ...makePropertyEntries('border', sides, 'Style', { kind: borderStyles, initial: 'none' }),
     ...makePropertyEntries('border', sides, 'Color', { kind: 'color', initial: 'currentcolor' }),
@@ -116,6 +119,7 @@ const makeSideShorthand = (prefix: string, suffix: string) => makeBoxShorthand(g
 export const shorthands = {
     margin: makeSideShorthand('margin', ''),
     padding: makeSideShorthand('padding', ''),
+    scrollPadding: makeSideShorthand('scrollPadding', ''),
     inset: makeBoxShorthand(['top', 'right', 'bottom', 'left']),
     borderWidth: makeSideShorthand('border', 'Width'),
     borderStyle: makeSideShorthand('border', 'Style'),

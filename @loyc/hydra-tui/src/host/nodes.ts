@@ -1,5 +1,7 @@
 import type { ComputedValue } from '@loyc/hydra/css';
-import type { Measurable, PointerCaptureTarget, WidgetAccessibilityProps, WidgetEvents, WindowArea } from '@loyc/hydra/react';
+import type {
+    Insets, Measurable, PointerCaptureTarget, WidgetAccessibilityProps, WidgetEvents, WindowArea,
+} from '@loyc/hydra/react';
 import type { ReactNode, Ref } from 'react';
 import type { Node as YogaNode } from 'yoga-layout/load';
 
@@ -42,6 +44,10 @@ export interface HostProps extends WidgetEvents, WidgetAccessibilityProps {
      *  `overflow: 'hidden'` hiding what goes outside the box. */
     scrollTop?: number;
     scrollLeft?: number;
+    /** The room, in layout pixels (whole cells), that pointer mode reserves at each edge when an
+     *  arrow scrolls a stop into view. Scroller sets this on its viewport to its CSS scroll padding
+     *  plus the room occupied by adornments. */
+    scrollPadding?: Insets;
     /** Called with text pasted while this node or a descendant has the focus. */
     onPaste?(text: string): void;
     /** Makes a Text (and the text nested in it) a hyperlink to this URL (OSC 8), which terminals

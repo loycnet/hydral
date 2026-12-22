@@ -415,7 +415,16 @@ A border spans its box, so a heading's line is as wide as its container unless t
   holders get multiples of 10px and 20px). The wheel scrolls 3 rows a notch (Shift scrolls
   sideways); keys that the focused widget does not use (arrows, PageUp, PageDown, Home, End) scroll
   the Scroller, as in a browser (with nothing focused, they scroll the outermost Scroller, S6.1);
-  focus moving inside scrolls the focused node into view. A terminal
+  focus moving inside scrolls the focused node into view. Scrolling into view (that, and pointer
+  mode's arrows, S6.4) keeps the Scroller's `scrollPadding` clear between the node and the
+  viewport's edges, beyond the adornments' room; the style sheet's default is `'40px 20px'`, 2 rows
+  above and below and 2 columns at the sides, rounded to whole cells as other lengths are (Q6), and
+  a percentage is of the viewport's size. A node too big for the room inside the padding shows its
+  start; the padding never scrolls past the content's ends; and on a small viewport each side's
+  padding shrinks to at most half of what one row (or column) leaves, so that the node still shows.
+  The viewport passes this room (padding plus adornments) to pointer mode as the host prop
+  `scrollPadding`. A ListBox and a multi-line TextBox scroll themselves, not as Scrollers, keeping
+  just their cursor's row or caret in view. A terminal
   has no scroll bars of its own, so `scrollBars="platform"` (the default) draws `m.VScrollBar` and
   `m.HScrollBar` beside the viewport while the content overflows. Scroll bars are one cell thick:
   `▲`/`▼` (`◀`/`▶`) arrows that repeat while held, a `│` (`─`) track that pages when pressed, and a
@@ -543,7 +552,8 @@ up or down half of a stepper). Everything else is meant to be guessable, or show
   exact pixels; across it, it keeps its column (or row) if that crosses the stop, so that it goes
   straight down a column of fields, and else goes to the stop's center. A stop out of view beyond
   the end of a Scroller counts too (unless something such as a modal covers that end): the
-  Scroller scrolls it into view and the pointer lands on it. If the cone holds no stop, the
+  Scroller scrolls it into view, clear of its scroll padding (S4.6), and the pointer lands on it
+  (on its first row or column if its middle is still out of view). If the cone holds no stop, the
   Scroller under the pointer (not the widget under it, such as a NumberBox that the wheel would
   change) scrolls one row that way.
 - **Shift+arrows** move the pointer one cell.

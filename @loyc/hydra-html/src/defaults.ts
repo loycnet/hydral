@@ -292,9 +292,10 @@ export const defaultSheet: StyleSheet = {
         extends: [box], flexDirection: 'column', overflow: 'hidden',
         '&:fill': { flex: '1 1 0' },
         '&:fit': { flex: '0 1 auto' },
+        // The viewport is the browser's scroll container, so it takes the Scroller's scrollPadding
         '& > viewport': {
             extends: [box], flexDirection: 'column', flex: '1 1 auto', overflow: 'auto',
-            overscrollBehavior: 'contain', scrollbarGutter: 'stable',
+            overscrollBehavior: 'contain', scrollbarGutter: 'stable', scrollPadding: 'inherit',
         },
         '&:hidden-scrollbars > viewport': { scrollbarWidth: 'none' },
         '&:vertical > viewport': { overflowX: 'hidden' },

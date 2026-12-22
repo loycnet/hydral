@@ -121,6 +121,37 @@ describe('T103 pointer mode with widgets', () => {
         expect(seen).toEqual(['Button 2', 'Button 3', 'Button 4', 'Button 3', 'Button 2']);
     });
 
+    test("an arrow that scrolls a stop into view keeps the Scroller's scrollPadding clear", async () => {
+        const t = await renderForTest(
+            <c.Scroller style={{ height: 100 }}>
+                {Array.from({ length: 6 }, (_, i) =>
+                    <m.Button key={i} style={{ marginBottom: 40 }}>{`Button ${i + 1}`}</m.Button>)}
+            </c.Scroller>,
+            { columns: 20, rows: 5 });
+        await t.press('F8', 'ArrowDown', 'ArrowDown'); // Button 3 starts in row 6, beyond the last row
+        expect(t.pointerCell()[1]).toBe(2);
+        expect(t.lines()[2]).toContain('Button 3');
+    });
+
+    test('an arrow shows the start of a stop too big for the room inside the scrollPadding, and lands on it',
+         async () => {
+        const land = async (height: number) => {
+            const y = holdValue(0);
+            const t = await renderForTest(
+                <c.Scroller style={{ height: 100 }} scrollY={y}>
+                    <m.Button>First</m.Button>
+                    <m.Button style={{ marginTop: 200, height }}>Tall</m.Button>
+                    <m.Span style={{ height: 200 }}>End</m.Span>
+                </c.Scroller>, { columns: 20, rows: 5 });
+            await t.press('F8', 'ArrowDown');
+            return [y.get() / 20, t.pointerCell()[1], t.lines()[2].includes('Tall')];
+        };
+        // Tall starts in row 11, 3 rows tall (then 8, taller than the viewport), and ends up starting
+        // in row 2; the pointer lands in its middle row, or in its first if the middle is out of view
+        expect(await land(60)).toEqual([9, 3, true]);
+        expect(await land(160)).toEqual([9, 2, true]);
+    });
+
     test('Regression_2026_12_pointer_mode_keeps_a_scroll_landing_when_the_arrow_release_arrives_together',
          async () => {
         const t = await renderForTest(

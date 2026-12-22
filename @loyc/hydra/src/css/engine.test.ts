@@ -274,6 +274,8 @@ describe('T9 shorthands', () => {
         [{ padding: '1px 2px 3px 4px' }, { paddingTop: 1, paddingRight: 2, paddingBottom: 3, paddingLeft: 4 }],
         [{ padding: '1px 2px 3px' }, { paddingTop: 1, paddingRight: 2, paddingBottom: 3, paddingLeft: 2 }],
         [{ inset: 0 }, { top: 0, right: 0, bottom: 0, left: 0 }],
+        [{ scrollPadding: '40px 10%' }, { scrollPaddingTop: 40, scrollPaddingRight: '10%', scrollPaddingLeft: '10%' }],
+        [{}, { scrollPaddingTop: 'auto', scrollPaddingLeft: 'auto' }],
         [{ gap: '4px 8px' }, { rowGap: 4, columnGap: 8 }],
         [{ gap: 4 }, { rowGap: 4, columnGap: 4 }],
         [{ flex: 1 }, { flexGrow: 1, flexShrink: 1, flexBasis: '0%' }],

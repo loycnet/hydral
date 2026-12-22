@@ -1,4 +1,4 @@
-import type { WidgetKeyEvent } from '@loyc/hydra/react';
+import { getRevealDelta, type WidgetKeyEvent } from '@loyc/hydra/react';
 import type { ReactNode } from 'react';
 
 import { defaultColor } from '../ansi/colors.js';
@@ -452,11 +452,12 @@ export class PointerMode implements PointerControl {
     private jump(direction: PointerDirection): void {
         const stop = this.findStop(direction), [dx, dy] = vectors[direction];
         if (stop?.scroller) {
-            // By as many rows or columns as the landing point lies beyond the Scroller's end
-            const box = stop.scroller.getContentBox();
-            const cells = dx ? Math.floor(stop.x / cellWidth) - (dx > 0 ? box.x + box.width - 1 : box.x)
-                : Math.floor(stop.y / cellHeight) - (dy > 0 ? box.y + box.height - 1 : box.y);
-            if (this.host.sendWheel(this.x, this.y, dx && cells * cellWidth, dy && cells * cellHeight, stop.scroller))
+            // As far as shows the stop clear of the Scroller's scroll padding, as focus does
+            const view = stop.scroller.getBoundingClientRect(), area = stop.node.getBoundingClientRect();
+            const room = stop.scroller.props.scrollPadding ?? { top: 0, right: 0, bottom: 0, left: 0 };
+            const delta = dx ? getRevealDelta(area.left, area.right, view.left + room.left, view.right - room.right)
+                : getRevealDelta(area.top, area.bottom, view.top + room.top, view.bottom - room.bottom);
+            if (this.host.sendWheel(this.x, this.y, dx && delta, dy && delta, stop.scroller))
                 this.scrollingTo = { node: stop.node, direction };
         } else if (stop)
             this.moveTo(stop.x, stop.y);
@@ -470,12 +471,16 @@ export class PointerMode implements PointerControl {
 
     /** Lists where the pointer may land on a stop that it jumps to in `direction`, best first: its
      *  middle along `direction`, across it in the pointer's column (or row) if that crosses the
-     *  stop, and its center. */
+     *  stop, and its center; then its start (its first row or column), which is what shows of a
+     *  stop too big for its Scroller. */
     private getLandings(node: HostNode, direction: PointerDirection): [number, number][] {
         const area = node.getBoundingClientRect(), [x, y] = getCenter(node);
-        if (vectors[direction][0] === 0)
-            return this.x >= area.x && this.x < area.x + area.width ? [[this.x, y], [x, y]] : [[x, y]];
-        return this.y >= area.y && this.y < area.y + area.height ? [[x, this.y], [x, y]] : [[x, y]];
+        if (vectors[direction][0] === 0) {
+            const across = this.x >= area.x && this.x < area.x + area.width ? [this.x, x] : [x];
+            return [...across.map(ax => [ax, y] as [number, number]), [across[0], area.y + cellHeight / 2]];
+        }
+        const across = this.y >= area.y && this.y < area.y + area.height ? [this.y, y] : [y];
+        return [...across.map(ay => [x, ay] as [number, number]), [area.x + cellWidth / 2, across[0]]];
     }
 
     /** Ends hover if the pointer moved off the node that hovers, and hovers the node under it once it

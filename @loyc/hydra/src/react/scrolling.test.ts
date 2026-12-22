@@ -4,9 +4,19 @@ import { describe, expect, test } from 'vitest';
 import { holdValue } from '../holders.js';
 import type { AdornmentPlace } from './layoutContracts.js';
 import {
-    arePlatformScrollBarsHidden, computeScrollBarLength, computeScrollThumb, getScrollerAdornments, layoutAdornments,
-    useScrollBar, type AdornmentPosition,
+    arePlatformScrollBarsHidden, computeScrollBarLength, computeScrollThumb, getRevealDelta, getScrollerAdornments,
+    layoutAdornments, useScrollBar, type AdornmentPosition,
 } from './scrolling.js';
+
+describe('getRevealDelta', () => {
+    test('scrolls as little as shows the span, or its start if it is too long', () => {
+        expect(getRevealDelta(20, 40, 0, 100)).toBe(0);
+        expect(getRevealDelta(120, 140, 0, 100)).toBe(40);
+        expect(getRevealDelta(-30, -10, 0, 100)).toBe(-30);
+        expect(getRevealDelta(120, 300, 0, 100)).toBe(120);
+        expect(getRevealDelta(50, 300, 0, 100)).toBe(50);
+    });
+});
 
 describe('T41 layoutAdornments', () => {
     test('adornments in the same place stack along their edge with a gap', () => {

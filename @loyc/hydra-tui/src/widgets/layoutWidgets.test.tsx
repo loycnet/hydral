@@ -172,6 +172,43 @@ describe('T70 Scroller and scroll bars', () => {
         expect(y.get()).toBe(0);
     });
 
+    test('scrolling the focus into view keeps clear the scrollPadding (2 rows, 2 columns by default), but never '
+         + 'scrolls past the content\'s ends', async () => {
+        // Rows: Top 0, lines 1-10, Middle 11, lines 12-21, End 22, in a viewport 5 rows tall
+        const page = <>{makeLines(10)}<m.Button>Middle</m.Button>{makeLines(10)}<m.Button>End</m.Button></>;
+        const visitWith = async (style: Parameters<typeof c.Scroller>[0]['style']) => {
+            const y = holdValue(0), seen: number[] = [];
+            const t = await renderScroller(0, { scrollY: y, style }, <m.Button>Top</m.Button>, page);
+            for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab']) {
+                await t.press(key);
+                seen.push(y.get() / 20);
+            }
+            return seen;
+        };
+        // Middle ends 2 rows from the bottom, then 2 rows from the top; End stops at the last row
+        expect(await visitWith(undefined)).toEqual([0, 9, 18, 9]);
+        expect(await visitWith({ scrollPadding: 0 })).toEqual([0, 7, 18, 11]);
+        expect(await visitWith({ scrollPadding: 'auto' })).toEqual([0, 7, 18, 11]);
+        expect(await visitWith({ scrollPaddingTop: 0, scrollPaddingBottom: 40 })).toEqual([0, 9, 18, 11]);
+        expect(await visitWith({ scrollPadding: '20%' })).toEqual([0, 8, 18, 10]); // of 100px: 1 row
+    });
+
+    test('a focused node too big for the room inside the scrollPadding shows its start; a small viewport '
+         + 'keeps a row clear of the padding', async () => {
+        const reveal = async (height: number, node: ReactNode) => {
+            const y = holdValue(0);
+            const t = await renderForTest(
+                <c.FlexCol style={{ height }}>
+                    <c.Scroller scrollY={y}>{makeLines(10)}{node}{makeLines(10)}</c.Scroller>
+                </c.FlexCol>, { columns: 20, rows: 6 });
+            await t.press('Tab');
+            return y.get() / 20;
+        };
+        expect(await reveal(100, <m.Button style={{ height: 120 }}>Tall</m.Button>)).toBe(8);
+        // 3 rows: each side's padding shrinks to 1 row
+        expect(await reveal(60, <m.Button>Button</m.Button>)).toBe(9);
+    });
+
     test('follows its scrollY holder; direction="vertical" wraps text at the viewport\'s width', async () => {
         const y = holdValue(40);
         const t = await renderScroller(10, { scrollY: y });

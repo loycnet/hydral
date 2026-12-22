@@ -190,6 +190,13 @@ export interface AdornmentPosition {
     fromY: 'top' | 'center' | 'bottom';
 }
 
+/** Gets how far to scroll so that a span from `start` to `end` shows between `viewStart` and
+ *  `viewEnd` (a viewport's edges less its scroll padding), scrolling as little as it can: 0 if it
+ *  shows already, and if it is too long to show whole, as far as brings its start to `viewStart`. */
+export function getRevealDelta(start: number, end: number, viewStart: number, viewEnd: number): number {
+    return start < viewStart ? start - viewStart : Math.max(0, Math.min(end - viewEnd, start - viewStart));
+}
+
 /** Space in pixels at each edge of an area. */
 export interface Insets {
     top: number;

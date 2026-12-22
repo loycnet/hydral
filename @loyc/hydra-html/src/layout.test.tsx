@@ -54,6 +54,13 @@ describe('T44 HTML layout widgets', () => {
         expect(getComputedStyle(root.querySelector('.h-content')!).width).toBe('100%');
     });
 
+    test("Scroller: the viewport, which the browser scrolls, takes the Scroller's scrollPadding", () => {
+        const { container } = render(<c.Scroller style={{ scrollPadding: '40px 20px' }}>Content</c.Scroller>);
+        const viewport = getComputedStyle(container.querySelector('.h-viewport')!);
+        expect([viewport.getPropertyValue('scroll-padding-top'), viewport.getPropertyValue('scroll-padding-left')])
+            .toEqual(['40px', '20px']);
+    });
+
     test('Regression_2026_12_ScrollBarStyle: themes and nested styles can set a bar length', () => {
         const remove = installTheme({ HScrollBar: { width: 123 } });
         try {
