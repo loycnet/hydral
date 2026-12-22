@@ -224,6 +224,17 @@ export interface Containers {
      *          { id: 'alarms', label: 'Alarms', content: <m.Span>No alarms</m.Span> },
      *      ]}/>
      *  );
+     *  ```
+     *  @example `atEnd` puts widgets in the room beside the tabs
+     *  ```tsx demo
+     *  const selected = useHeldState('level');
+     *  const showAlarms = () => selected.set('alarms');
+     *  return (
+     *      <c.Tabs selected={selected} tabs={[
+     *          { id: 'level', label: 'Level', content: <m.Span>1500 L</m.Span> },
+     *          { id: 'alarms', label: 'Alarms', content: <m.Span>No alarms</m.Span> },
+     *      ]} atEnd={<m.Button onClick={showAlarms}>Show alarms</m.Button>}/>
+     *  );
      *  ``` */
     Tabs(props: FullTabsProps): ReactNode;
     /** The panels of tabs, which show the selected tab's `content`. `c.Tabs` has them; use them

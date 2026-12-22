@@ -273,8 +273,11 @@ export const defaultSheet: StyleSheet = {
 
     Tabs: { '&:vertical': { flexDirection: 'row' } },
     TabStrip: {
-        borderBottom: `1px solid ${line}`,
-        '&:vertical': { borderBottomWidth: 0, borderRight: `1px solid ${line}` },
+        flexDirection: 'row', borderBottom: `1px solid ${line}`,
+        '&:vertical': { flexDirection: 'column', borderBottomWidth: 0, borderRight: `1px solid ${line}` },
+        '& > adornment': { flexDirection: 'row', alignItems: 'center', columnGap: 8, padding: '0 8px' },
+        '& > adornment:end': { flex: '1 0 auto', justifyContent: 'flex-end' },
+        '&:vertical > adornment': { flexDirection: 'column', alignItems: 'stretch', rowGap: 8, padding: '8px 16px' },
         '& tab': {
             flexDirection: 'row', alignItems: 'center', columnGap: 6, minHeight: touchSize, padding: '0 16px',
             borderBottom: '2px solid transparent', color: muted,

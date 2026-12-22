@@ -227,7 +227,12 @@ export const defaultSheet: StyleSheet = {
     Tabs: { extends: [box], flexDirection: 'column', '&:vertical': { flexDirection: 'row' } },
     TabStrip: {
         display: 'flex', borderBottom: `1px solid ${line}`,
-        '&:vertical': { flexDirection: 'column', borderBottom: 'none', borderRight: `1px solid ${line}` },
+        '&:vertical, &:vertical > tabs': { flexDirection: 'column' },
+        '&:vertical': { borderBottom: 'none', borderRight: `1px solid ${line}` },
+        '& > tabs': { display: 'flex' },
+        '& > adornment': { display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px' },
+        '& > adornment:end': { flex: '1 1 auto', justifyContent: 'flex-end' },
+        '&:vertical > adornment': { flexDirection: 'column', alignItems: 'stretch', padding: '8px 12px' },
         '& tab': {
             extends: [focusRing], display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 12px',
             marginBottom: -1, border: 'none', borderBottom: '2px solid transparent', background: 'transparent',

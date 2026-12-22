@@ -18,6 +18,15 @@ export function pickAccessibilityProps(p: object): WidgetAccessibilityProps {
     return picked;
 }
 
+/** Separates a widget's accessibility props from its other props, for a widget whose root holds the
+ *  element that they describe, as a TabStrip holds its `tablist`. */
+export function splitAccessibilityProps<P extends object>(p: P): [WidgetAccessibilityProps, P] {
+    const picked = pickAccessibilityProps(p), rest = { ...p };
+    for (const name of Object.keys(picked))
+        Reflect.deleteProperty(rest, name);
+    return [picked, rest];
+}
+
 const bold = { fontWeight: 'bold' } as const, italic = { fontStyle: 'italic' } as const;
 /** How the HTML text elements that an `m.Span` can stand for look in a browser, by tag. */
 const spanTagStyles = {

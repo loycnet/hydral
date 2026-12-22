@@ -668,6 +668,24 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByLabelText<HTMLInputElement>('Note').value).toBe('kept');
         });
 
+        test('atStart and atEnd of Tabs appear beside the tabs, outside the tablist', () => {
+            render(<c.Tabs tabs={tabs} selected={holdValue('a')} atStart="Tank 7"
+                           atEnd={<e.CheckBox label="Live" value={holdValue(true)}/>}/>);
+            const list = screen.getByRole('tablist');
+            const start = screen.getByText('Tank 7'), end = screen.getByLabelText('Live');
+            expect([list.contains(start), list.contains(end)]).toEqual([false, false]);
+            const { DOCUMENT_POSITION_PRECEDING: before, DOCUMENT_POSITION_FOLLOWING: after } = Node;
+            expect([list.compareDocumentPosition(start), list.compareDocumentPosition(end)]).toEqual([before, after]);
+        });
+
+        test('the accessibility props of a TabStrip go on its tablist', () => {
+            const { container } = render(<m.TabStrip tabs={tabs} selected={holdValue('a')} role="tablist"
+                                                      aria-label="Views" aria-busy/>);
+            // getByRole throws if there are two
+            expect(screen.getByRole('tablist', { name: 'Views' }).getAttribute('aria-busy')).toBe('true');
+            expect(container.querySelectorAll('[aria-label="Views"], [aria-busy]')).toHaveLength(1);
+        });
+
         test('a tab\'s panelId names its panel', () => {
             const named = tabs.map(tab => ({ ...tab, panelId: 'panel-' + tab.id }));
             render(<c.TabPanels tabs={named} selected={holdValue('b')}/>);

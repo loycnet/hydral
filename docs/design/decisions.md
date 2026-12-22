@@ -803,3 +803,6 @@ The manual is generated from the doc comments, so that no documentation is writt
   head only. "how about if `installTheme` were a pluggable function on `m`?" So `m.installTheme` is the
   one entry of the registries that is not a widget; the heads' exports remain, for themes that suit
   one head.
+- **`atStart` and `atEnd` of `TabStrip` and `Tabs`** came from the check box beside an example's tabs:
+  Hydra's Tabs should have a prop for filling the leftover space. They have the names that `FieldProps`
+  uses. Since a `tablist` may hold tabs only, they are outside it, in the strip's root.

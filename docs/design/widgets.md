@@ -1063,7 +1063,8 @@ These are plain widgets (see "Registries"). T is `string`, `number`, null or und
   `showYesNoCancelQuestion` and `showOkCancelQuestion` call it and return `'yes'`, `'no'`, `'ok'` or `'cancel'`;
   all accept either a `MessageBoxFn` or a `MessageBoxRef`, and return undefined when the user
   closes the box with Escape.
-- **Tabs** is a `TabStrip` and the `TabPanels` of the same `tabs` (`{ id, label, icon, content,
+- **Tabs** (whose `atStart` and `atEnd` go beside the tabs, outside the `tablist`) is a `TabStrip` and
+  the `TabPanels` of the same `tabs` (`{ id, label, icon, content,
   closable, panelId }`) and `selected` id. Use the two apart to put the strip elsewhere, giving
   both the same `idPrefix`, or give each tab the `panelId` of a panel that the app shows itself.
   `keepMounted` keeps unselected panels mounted (but hidden), for content such as terminals and

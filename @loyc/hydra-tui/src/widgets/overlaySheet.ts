@@ -43,7 +43,12 @@ export function makeOverlaySheet(c: Record<keyof Palette, string>, looks: Shared
         Tabs: { flex: '1 1 auto', '&:vertical': { flexDirection: 'row' } },
         TabStrip: {
             flexDirection: 'row', borderBottom: `1px solid ${c.line}`, color: c.muted,
-            '&:vertical': { flexDirection: 'column', borderBottom: 'none', borderRight: `1px solid ${c.line}` },
+            '&:vertical, &:vertical > tabs': { flexDirection: 'column' },
+            '&:vertical': { borderBottom: 'none', borderRight: `1px solid ${c.line}` },
+            '& > tabs': { flexDirection: 'row' },
+            '& > adornment': { flexDirection: 'row', columnGap: 10, padding: '0 10px' },
+            '& > adornment:end': { flex: '1 0 auto', justifyContent: 'flex-end' },
+            '&:vertical > adornment': { flexDirection: 'column' },
             '& tab': { flexDirection: 'row', columnGap: 10, padding: '0 10px', whiteSpace: 'nowrap' },
             '& tab:hover': { color: c.text },
             '& tab:selected': { color: c.bright, textDecorationLine: 'underline' },
@@ -51,7 +56,7 @@ export function makeOverlaySheet(c: Record<keyof Palette, string>, looks: Shared
             '& divider': { color: c.line },
             '& close:hover': { color: c.bright },
         },
-        TabPanels: { flex: '1 1 auto', '& panel': { flex: '1 1 auto', padding: '0 10px' } },
+        TabPanels: { flex: '1 1 auto', color: c.text, '& panel': { flex: '1 1 auto', padding: '0 10px' } },
 
         // Buttons in a row, joined by lines: ` Save │ Open `. Between two buttons, 10px of padding,
         // 5px of margin, a 1px line and 10px of padding round to three columns. The line before a

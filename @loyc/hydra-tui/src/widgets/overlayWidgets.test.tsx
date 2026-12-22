@@ -306,6 +306,27 @@ describe('T5 Tabs', () => {
         expect(t.screen()).toContain('Panel A');
     });
 
+    test('atStart goes before the tabs, and atEnd at the far end of the strip', async () => {
+        const tabs = [{ id: 'a', label: 'A', content: 'Panel A' }, { id: 'b', label: 'B' }];
+        const t = await renderForTest(
+            <c.Tabs tabs={tabs} selected={holdValue('a')} atStart="Tank" atEnd={<m.Span>Live</m.Span>}/>,
+            { columns: 30, rows: 6 });
+        expect(t.screen()).toBe([
+            ' Tank  A │ B             Live',
+            '──────────────────────────────',
+            ' Panel A',
+        ].join('\n'));
+    });
+
+    test('Regression_2026_12_22: the text of a panel is not black on a dark terminal', async () => {
+        let buffer: CellBuffer | undefined;
+        const tabs = [{ id: 'a', label: 'A', content: <m.Span>Panel A</m.Span> }];
+        await renderForTest(<c.Tabs tabs={tabs} selected={holdValue('a')}/>,
+                            { columns: 30, rows: 6, onFrame: frame => { buffer = frame.buffer; } });
+        expect(buffer!.get(1, 2)!.ch).toBe('P');
+        expect(buffer!.get(1, 2)!.fg).not.toBe(0);
+    });
+
     test('Delete or a click on × closes a closable tab; a click on a tab selects it', async () => {
         const t = await renderForTest(<TabsDemo/>, { columns: 30, rows: 6 });
         await t.click(9, 0);

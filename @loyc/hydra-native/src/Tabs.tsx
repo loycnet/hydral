@@ -1,14 +1,14 @@
 import { t } from '@loyc/hydra';
 import {
-    c, getListAxis, getNodeText, getTabId, getTabKeyAction, m, reactive, type FullTabPanelsProps, type FullTabsProps,
-    type FullTabStripProps, type TabInfo,
+    c, getListAxis, getNodeText, getTabId, getTabKeyAction, m, reactive, splitAccessibilityProps,
+    type FullTabPanelsProps, type FullTabsProps, type FullTabStripProps, type TabInfo,
 } from '@loyc/hydra/react';
-import { useId, useRef } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { I18nManager, Pressable, ScrollView, Text, View, type HostInstance, type KeyDownEvent } from 'react-native';
 
 import { getStates, useFocused, usePressed } from './Button.js';
 import { PartText, PartView, usePart, useWidgetStyle } from './styling.js';
-import { claimTap, mergeProps, useWidgetEvents } from './events.js';
+import { claimTap, mergeProps, toNativeAccessibilityProps, useWidgetEvents } from './events.js';
 
 /** An `m.TabStrip` followed by the `c.TabPanels` of its tabs, in a View with the type `Tabs` and,
  *  if `vertical`, the state `vertical` (which puts the strip on the left). */
@@ -20,35 +20,49 @@ export const Tabs = reactive(function Tabs(p: FullTabsProps) {
         <View {...mergeProps(p.nativeView, events)} nativeID={p.id} style={root.view}>
             {root.provideToView(<>
                 <m.TabStrip tabs={p.tabs} selected={p.selected} vertical={p.vertical} onClose={p.onClose}
-                            idPrefix={idPrefix}/>
+                            atStart={p.atStart} atEnd={p.atEnd} idPrefix={idPrefix}/>
                 <c.TabPanels tabs={p.tabs} selected={p.selected} keepMounted={p.keepMounted} idPrefix={idPrefix}/>
             </>)}
         </View>
     );
 });
 
-/** A row of tabs that scrolls sideways (a column that scrolls down, if `vertical`): Pressables
+/** A row of tabs that scrolls sideways (a column that scrolls down, if `vertical`), the part `tabs`,
+ *  between parts `adornment` with the state `start` or `end` for `atStart` and `atEnd`: Pressables
  *  with the role `tab` and the part `tab`, with the states `selected`, `pressed` and `focus`.
  *  Inside a tab are the parts `icon`, `text` and, if it is closable, `close`, a button that calls
  *  `onClose`; screen readers offer it as the tab's action "Close" instead. With a hardware
  *  keyboard, the keys work as in the HTML head. */
 export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
-    const root = useWidgetStyle('TabStrip', p, p.vertical ? ['vertical'] : undefined);
+    const [accessibility, rest] = splitAccessibilityProps(p);
+    const root = useWidgetStyle('TabStrip', rest, p.vertical ? ['vertical'] : undefined);
+    const tabsPart = root.part('tabs');
     const tabElements = useRef<Array<HostInstance | null>>([]);
     const selected = p.selected.get();
-    const events = useWidgetEvents(p);
+    const events = useWidgetEvents(rest);
     return (
-        <View {...events} nativeID={p.id} role="tablist" style={root.view}>
-            <ScrollView horizontal={!p.vertical} showsHorizontalScrollIndicator={false}
-                        keyboardShouldPersistTaps="handled">
-                {root.provideToView(p.tabs.map((tab, i) =>
-                    <Tab key={tab.id} elementRef={element => { tabElements.current[i] = element; }} tab={tab}
-                         isSelected={tab.id === selected} nativeID={getTabId(p.idPrefix, 'tab', i)}
-                         onPress={() => p.selected.set(tab.id)} onClose={() => p.onClose?.(tab.id)}
-                         onKeyDown={e => onKeyDown(e, i)}/>))}
-            </ScrollView>
+        <View {...events} nativeID={p.id} style={root.view}>
+            {root.provideToView(<>
+                {renderAdornment(p.atStart, 'start')}
+                {/* A ScrollView grows by default, which would take room from the adornment at the end */}
+                <ScrollView {...toNativeAccessibilityProps(accessibility)} role="tablist" horizontal={!p.vertical}
+                            showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+                            style={{ flexGrow: 0, ...tabsPart.view }}>
+                    {tabsPart.provideToView(p.tabs.map((tab, i) =>
+                        <Tab key={tab.id} elementRef={element => { tabElements.current[i] = element; }} tab={tab}
+                             isSelected={tab.id === selected} nativeID={getTabId(p.idPrefix, 'tab', i)}
+                             onPress={() => p.selected.set(tab.id)} onClose={() => p.onClose?.(tab.id)}
+                             onKeyDown={e => onKeyDown(e, i)}/>))}
+                </ScrollView>
+                {renderAdornment(p.atEnd, 'end')}
+            </>)}
         </View>
     );
+
+    function renderAdornment(content: ReactNode, state: string) {
+        const adornment = root.part('adornment', [state]);
+        return content !== undefined && <View style={adornment.view}>{adornment.provideToView(content)}</View>;
+    }
 
     function onKeyDown(e: KeyDownEvent, index: number) {
         const action = getTabKeyAction(p.tabs, index, e.nativeEvent.key, getListAxis(!!p.vertical, I18nManager.isRTL));

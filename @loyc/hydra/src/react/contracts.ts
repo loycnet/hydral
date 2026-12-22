@@ -531,12 +531,18 @@ export interface TabInfo {
     panelId?: string;
 }
 
-/** Props of a row (or column) of tabs. Arrow keys, Home and End select other tabs. */
+/** Props of a row (or column) of tabs. Arrow keys, Home and End select other tabs. The accessibility
+ *  props, such as `aria-label`, go on the element with the role `tablist`, which holds the tabs only. */
 export interface TabStripProps extends WidgetProps {
     tabs: readonly TabInfo[];
     /** The `id` of the selected tab. */
     selected: Holder<string>;
     vertical?: boolean;
+    /** Shown before the tabs, on the same line. */
+    atStart?: ReactNode;
+    /** Shown after the tabs, in an area that fills the rest of the strip, against its far end. Content
+     *  that grows (`style={{ flexGrow: 1 }}`) fills the area. */
+    atEnd?: ReactNode;
     /** Called when the user closes a closable tab. The app should remove it from `tabs`, and if
      *  it was selected, select another. */
     onClose?(id: string): void;

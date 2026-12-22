@@ -1,9 +1,9 @@
 import { t } from '@loyc/hydra';
 import {
-    c, getListAxis, getTabId, getTabKeyAction, m, reactive, type FullTabPanelsProps, type FullTabsProps,
-    type FullTabStripProps,
+    c, getListAxis, getTabId, getTabKeyAction, m, reactive, splitAccessibilityProps, type FullTabPanelsProps,
+    type FullTabsProps, type FullTabStripProps,
 } from '@loyc/hydra/react';
-import { useId, useRef, type KeyboardEvent } from 'react';
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 import { isRtl } from './measuring.js';
 import { partClass, mergeProps, useWidgetStyle } from './styling.js';
@@ -16,44 +16,55 @@ export const Tabs = reactive(function Tabs(p: FullTabsProps) {
     return (
         <div {...mergeProps(p.htmlDiv, root)} id={p.id}>
             <m.TabStrip tabs={p.tabs} selected={p.selected} vertical={p.vertical} onClose={p.onClose}
-                        idPrefix={idPrefix}/>
+                        atStart={p.atStart} atEnd={p.atEnd} idPrefix={idPrefix}/>
             <c.TabPanels tabs={p.tabs} selected={p.selected} keepMounted={p.keepMounted} idPrefix={idPrefix}/>
         </div>
     );
 });
 
-/** A row of tabs (a column, if `vertical`): `<button>`s with the part `tab` and, on the selected
+/** A row of tabs (a column, if `vertical`): the part `tabs`, between parts `adornment` with the state
+ *  `start` or `end` for `atStart` and `atEnd`, holds `<button>`s with the part `tab` and, on the selected
  *  one, the state `selected`. Inside a tab are the parts `icon`, `text` and, if it is closable,
  *  `close`. Selection follows the focus, and only the selected tab is in the tab order. */
 export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
-    const root = useWidgetStyle('TabStrip', p, p.vertical ? ['vertical'] : undefined);
+    const [accessibility, rest] = splitAccessibilityProps(p);
+    const root = useWidgetStyle('TabStrip', rest, p.vertical ? ['vertical'] : undefined);
     const tabElements = useRef<Array<HTMLButtonElement | null>>([]);
     const selected = p.selected.get();
     const focusable = Math.max(0, p.tabs.findIndex(tab => tab.id === selected));
     return (
-        <div {...root} id={p.id} role="tablist" aria-orientation={p.vertical ? 'vertical' : 'horizontal'}>
-            {p.tabs.map((tab, i) =>
-                <button key={tab.id} type="button" role="tab" ref={element => { tabElements.current[i] = element; }}
-                        id={getTabId(p.idPrefix, 'tab', i)}
-                        aria-controls={tab.panelId ?? getTabId(p.idPrefix, 'panel', i)}
-                        aria-selected={tab.id === selected} tabIndex={i === focusable ? 0 : -1}
-                        className={partClass('tab')} data-state={tab.id === selected ? 'selected' : undefined}
-                        aria-keyshortcuts={tab.closable ? 'Delete' : undefined}
-                        onClick={() => p.selected.set(tab.id)} onKeyDown={e => onKeyDown(e, i)}>
-                    {tab.icon !== undefined && <span className={partClass('icon')}>{tab.icon}</span>}
-                    <span className={partClass('text')}>{tab.label}</span>
-                    {tab.closable &&
-                        // Keyboard users close tabs with Delete, so this is not a button of its own
-                        <span className={partClass('close')} aria-hidden="true" title={t('Close')}
-                              onClick={e => {
-                                  e.stopPropagation(); // does not select the tab
-                                  p.onClose?.(tab.id);
-                              }}>
-                            ×
-                        </span>}
-                </button>)}
+        <div {...root} id={p.id}>
+            {renderAdornment(p.atStart, 'start')}
+            <div {...accessibility} role="tablist" aria-orientation={p.vertical ? 'vertical' : 'horizontal'}
+                 className={partClass('tabs')}>
+                {p.tabs.map((tab, i) =>
+                    <button key={tab.id} type="button" role="tab" id={getTabId(p.idPrefix, 'tab', i)}
+                            ref={element => { tabElements.current[i] = element; }}
+                            aria-controls={tab.panelId ?? getTabId(p.idPrefix, 'panel', i)}
+                            aria-selected={tab.id === selected} tabIndex={i === focusable ? 0 : -1}
+                            className={partClass('tab')} data-state={tab.id === selected ? 'selected' : undefined}
+                            aria-keyshortcuts={tab.closable ? 'Delete' : undefined}
+                            onClick={() => p.selected.set(tab.id)} onKeyDown={e => onKeyDown(e, i)}>
+                        {tab.icon !== undefined && <span className={partClass('icon')}>{tab.icon}</span>}
+                        <span className={partClass('text')}>{tab.label}</span>
+                        {tab.closable &&
+                            // Keyboard users close tabs with Delete, so this is not a button of its own
+                            <span className={partClass('close')} aria-hidden="true" title={t('Close')}
+                                  onClick={e => {
+                                      e.stopPropagation(); // does not select the tab
+                                      p.onClose?.(tab.id);
+                                  }}>
+                                ×
+                            </span>}
+                    </button>)}
+            </div>
+            {renderAdornment(p.atEnd, 'end')}
         </div>
     );
+
+    function renderAdornment(content: ReactNode, state: string) {
+        return content !== undefined && <div className={partClass('adornment')} data-state={state}>{content}</div>;
+    }
 
     function onKeyDown(e: KeyboardEvent, index: number) {
         const action = getTabKeyAction(p.tabs, index, e.key, getListAxis(!!p.vertical, isRtl(e.currentTarget)));

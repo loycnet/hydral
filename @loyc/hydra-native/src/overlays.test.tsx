@@ -163,6 +163,14 @@ describe('T35 native menus, modals and tabs', () => {
         expect(screen.getByRole('tabpanel', { name: 'Gamma' })).toBeTruthy();
     });
 
+    test('atEnd gets the room beside the tabs, and the strip does not style adornments inside it', () => {
+        render(<m.TabStrip tabs={tabs} selected={holdValue('a')} vertical
+                           atEnd={<e.TextBox label="Find" value={holdValue('')} atStart="?"/>}/>);
+        // A ScrollView would grow by default
+        expect(getComputedStyle(screen.getByRole('tablist')).flexGrow).toBe('0');
+        expect(getComputedStyle(screen.getByText('?').parentElement!).paddingTop).not.toBe('8px');
+    });
+
     test('with keepMounted, unselected panels stay mounted but hidden; TabStrip and TabPanels work apart', () => {
         render(<WithHeld initial="b" render={selected => <>
             <m.TabStrip tabs={tabs} selected={selected} idPrefix="t"/>

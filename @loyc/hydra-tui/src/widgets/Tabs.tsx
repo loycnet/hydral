@@ -3,7 +3,7 @@ import {
     c, getListAxis, getTabId, getTabKeyAction, m, mergeProps, pickAccessibilityProps, reactive,
     type FullTabPanelsProps, type FullTabsProps, type FullTabStripProps, type TabInfo, type WidgetKeyEvent,
 } from '@loyc/hydra/react';
-import { Fragment, useId, useRef } from 'react';
+import { Fragment, useId, useRef, type ReactNode } from 'react';
 
 import { Box } from '../host/components.js';
 import type { HostNode } from '../host/nodes.js';
@@ -18,38 +18,51 @@ export const Tabs = reactive(function Tabs(p: FullTabsProps) {
         <Box {...pickAccessibilityProps(p)} id={p.id} style={root.style} {...pickEvents(p)}>
             {root.provideToBox(<>
                 <m.TabStrip tabs={p.tabs} selected={p.selected} vertical={p.vertical} onClose={p.onClose}
-                            idPrefix={idPrefix}/>
+                            atStart={p.atStart} atEnd={p.atEnd} idPrefix={idPrefix}/>
                 <c.TabPanels tabs={p.tabs} selected={p.selected} keepMounted={p.keepMounted} idPrefix={idPrefix}/>
             </>)}
         </Box>
     );
 });
 
-/** A row of tabs (a column, if `vertical`) over a line (the strip's border): `Name │ Other`. Each
- *  tab is a focusable part `tab`, with the states `selected`, `focus` and `hover`, holding the
+/** A row of tabs (a column, if `vertical`) over a line (the strip's border): `Name │ Other`. The part
+ *  `tabs` holds them, between parts `adornment` with the state `start` or `end` for `atStart` and
+ *  `atEnd`. Each tab is a focusable part `tab`, with the states `selected`, `focus` and `hover`, holding the
  *  parts `icon`, `text` and, if it is closable, `close` (×, which closes it when clicked); parts
  *  `divider` (│) separate the tabs of a row. Selection follows the focus, and only the selected
  *  tab is in the Tab order. The keys are the core's (`getTabKeyAction`): arrow keys, Home and End
  *  select another tab, and Delete closes a closable one. */
 export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
     const root = useWidgetStyle('TabStrip', p, p.vertical ? ['vertical'] : undefined);
+    const tabsPart = root.part('tabs');
     const tabNodes = useRef<Array<HostNode | null>>([]);
     const selected = p.selected.get();
     const focusable = Math.max(0, p.tabs.findIndex(tab => tab.id === selected));
     return (
-        <Box {...pickAccessibilityProps(p)} id={p.id} role="tablist"
-             aria-orientation={p.vertical ? 'vertical' : 'horizontal'} style={root.style} {...pickEvents(p)}>
-            {root.provideToBox(p.tabs.map((tab, i) =>
-                <Fragment key={tab.id}>
-                    {i > 0 && !p.vertical && <PartText part="divider" aria-hidden>│</PartText>}
-                    <Tab tab={tab} isSelected={tab.id === selected} nodeRef={node => tabNodes.current[i] = node}
-                         id={getTabId(p.idPrefix, 'tab', i)}
-                         aria-controls={tab.panelId ?? getTabId(p.idPrefix, 'panel', i)}
-                         tabIndex={i === focusable ? 0 : -1} onClick={() => p.selected.set(tab.id)}
-                         onClose={() => p.onClose?.(tab.id)} onKeyDown={e => onKeyDown(e, i)}/>
-                </Fragment>))}
+        <Box id={p.id} style={root.style} {...pickEvents(p)}>
+            {root.provideToBox(<>
+                {renderAdornment(p.atStart, 'start')}
+                <Box {...pickAccessibilityProps(p)} role="tablist"
+                     aria-orientation={p.vertical ? 'vertical' : 'horizontal'} style={tabsPart.style}>
+                    {tabsPart.provideToBox(p.tabs.map((tab, i) =>
+                        <Fragment key={tab.id}>
+                            {i > 0 && !p.vertical && <PartText part="divider" aria-hidden>│</PartText>}
+                            <Tab tab={tab} isSelected={tab.id === selected}
+                                 nodeRef={node => tabNodes.current[i] = node} id={getTabId(p.idPrefix, 'tab', i)}
+                                 aria-controls={tab.panelId ?? getTabId(p.idPrefix, 'panel', i)}
+                                 tabIndex={i === focusable ? 0 : -1} onClick={() => p.selected.set(tab.id)}
+                                 onClose={() => p.onClose?.(tab.id)} onKeyDown={e => onKeyDown(e, i)}/>
+                        </Fragment>))}
+                </Box>
+                {renderAdornment(p.atEnd, 'end')}
+            </>)}
         </Box>
     );
+
+    function renderAdornment(content: ReactNode, state: string) {
+        const adornment = root.part('adornment', [state]);
+        return content !== undefined && <Box style={adornment.style}>{adornment.provideToBox(content)}</Box>;
+    }
 
     function onKeyDown(e: WidgetKeyEvent, index: number) {
         const action = getTabKeyAction(p.tabs, index, e.key, getListAxis(!!p.vertical, false));
