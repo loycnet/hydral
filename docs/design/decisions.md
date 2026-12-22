@@ -823,3 +823,24 @@ the docs say that Preact is not supported. With React aliased to `preact/compat`
 - The tests with MobX fail; whether the test setup is at fault was not determined.
 - The MUI and 3D heads were not tried. The native head needs React Native, and the terminal head
   `react-reconciler`, which work with React only.
+
+## 2026-12-22: third-party components
+
+"It should be possible to use datatable-tree in hydra with no changes. [...] ensure there is a prominent
+page in the manual about the possibility of 3rd-party react components, using datatable-tree running on
+that page on all heads". It works through `@loyc/hydra/jsx/jsx-runtime`, which a bundler gives the package
+in place of `react/jsx-runtime`. What that needed:
+
+- **`GridProps.rowsOnly`**, which `<table>` sets. Table libraries render rows in components, which a
+  Grid otherwise takes for cells. Counting the columns of such rows would need another pass, so the
+  grid needs `columns`.
+- **A terminal `c.Grid`.** The column sizing of the native head's Grid became the core's `useGridLayout`,
+  which rounds to whole characters for the terminal.
+- **Earlier cells are drawn over later ones** outside HTML, for pinned columns: a cell that a component
+  renders cannot tell the box that its row puts it in its `zIndex`. `position: sticky` remains
+  HTML-only; elsewhere the page's example moves the pinned cells by the Scroller's `scrollX`.
+- **`SvgProps.fallback`**, which the terminal head shows even once it can draw, as a drawing the size of
+  a sparkline has too few cells: "I will be adding SVG support to terminal (it's no good for sparklines
+  since it'll need lots of cells)".
+- The manual's tests share one Vite server, so there `jsxRuntimeForTests.ts` chooses datatable-tree's
+  runtime by head at run time; the heads' bundles use the plugin that the page shows.

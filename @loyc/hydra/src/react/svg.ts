@@ -47,6 +47,9 @@ export interface SvgProps extends WidgetProps, Children, ViewBox, Size, Paint {
     /** 0 puts the surface in the tab order, so that it gets the focus and key events, as an
      *  interactive drawing such as a color wheel needs; -1 lets code focus it. */
     tabIndex?: 0 | -1;
+    /** Shown instead of the drawing by the terminal head, in which a drawing needs many characters to
+     *  be readable: e.g. `▁▃▅▇` for a sparkline. */
+    fallback?: ReactNode;
 }
 
 /** Attributes shared by drawable elements and groups. Use `url(#id)` for clips and masks. */

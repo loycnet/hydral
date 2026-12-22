@@ -8,6 +8,7 @@ export default {
     manual: [
         'index',
         'getting-started',
+        'third-party-components',
         { type: 'category', label: 'Components', collapsed: false, items: components },
         { type: 'category', label: 'Guides', items: guides },
         { type: 'category', label: 'Functions', items: functions },

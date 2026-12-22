@@ -158,6 +158,10 @@ export interface GridProps extends WidgetProps {
     children?: ReactNode;
     /** The columns, such as `'120px 1fr auto'`: a shorthand for `style.gridTemplateColumns`. */
     columns?: string;
+    /** Whether all of the children are rows, even components, which then render `c.GridRow`s; without
+     *  it, a component other than `c.GridRow` is a cell. `<table>` sets it (see `@loyc/hydra/jsx`).
+     *  Rows that components render don't count toward the number of columns, so specify `columns`. */
+    rowsOnly?: boolean;
 }
 
 /** Props of `c.GridRow`, a row of a `c.Grid` whose children are its cells, in the grid's columns.

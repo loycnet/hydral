@@ -217,6 +217,13 @@ describe('T53 React Native layout widgets and Slider', () => {
         expect([getParent(vBar).style.right, getParent(vBar).style.bottom]).toEqual(['0px', '20px']);
     });
 
+    test('Bug_2026_12_FitScrollerCollapses: with sizing="fit", the viewport\'s height does not set its content\'s', () => {
+        render(<>{(['fit', 'fill'] as const).map(sizing =>
+            <c.Scroller key={sizing} sizing={sizing} direction="horizontal"><m.Span>{sizing}</m.Span></c.Scroller>)}</>);
+        const getHeight = (text: string) => screen.getByText(text).parentElement!.style.height;
+        expect([getHeight('fit'), getHeight('fill')]).toEqual(['', '0px']);
+    });
+
     test('T72 Scroller with direction="vertical" makes its content as wide as the viewport, so text wraps', () => {
         render(<c.Scroller direction="vertical" nativeScrollView={{ testID: 'viewport' }}>
             <m.Span>Content</m.Span>

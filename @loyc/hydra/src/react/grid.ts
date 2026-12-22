@@ -13,7 +13,8 @@ export interface GridCell {
     readonly node: ReactNode;
     /** The first column that the cell occupies, from 0. */
     readonly column: number;
-    /** The number of columns that the cell spans, from its own style's `gridColumn`. */
+    /** The number of columns that the cell spans, from its own style's `gridColumn` or its prop
+     *  `colSpan`. */
     readonly span: number;
 }
 
@@ -95,6 +96,10 @@ function isGridRow(node: ReactNode): node is ReactElement<GridRowProps> {
     return isValidElement(node) && node.type === c.GridRow;
 }
 
+/** Gets a cell's span. Table libraries give `colSpan` to the components that render their `<td>`s. */
 function getSpanOf(node: ReactNode): number {
-    return isValidElement<{ style?: { gridColumn?: unknown } }>(node) ? getGridSpan(node.props.style?.gridColumn) : 1;
+    if (!isValidElement<{ style?: { gridColumn?: unknown }; colSpan?: unknown }>(node))
+        return 1;
+    const { style, colSpan } = node.props;
+    return getGridSpan(style?.gridColumn ?? `span ${String(colSpan)}`);
 }

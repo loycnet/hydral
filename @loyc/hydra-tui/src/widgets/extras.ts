@@ -31,6 +31,8 @@ declare module '@loyc/hydra/react' {
 // Props of the layout widgets (milestone M3)
 declare module '@loyc/hydra/react' {
     interface DraggableExtras { tuiBox?: HostProps }
+    interface GridExtras { tuiBox?: HostProps }
+    interface GridRowExtras { tuiBox?: HostProps }
 }
 
 // Props of the overlay widgets and lists (milestone M2)

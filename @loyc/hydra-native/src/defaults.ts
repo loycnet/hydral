@@ -82,7 +82,8 @@ export const defaultSheet: StyleSheet = {
         '&:read-only frame, &:disabled frame': { backgroundColor: 'transparent' },
         ...labelOnBorder,
         '&:read-only:label-border label, &:disabled:label-border label': { backgroundColor: background },
-        '& input': { flex: '1 1 0', padding: '8px 10px', color: text, fontSize: 16 },
+        // On the web, an <input> without a minimum width does not shrink to fit a narrow field
+        '& input': { flex: '1 1 0', minWidth: 1, padding: '8px 10px', color: text, fontSize: 16 },
         '& placeholder': { color: muted },
     },
     NumberBox: {

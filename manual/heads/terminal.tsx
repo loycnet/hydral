@@ -1,5 +1,6 @@
 import { tuiHead } from '@loyc/hydra-tui';
 import { TuiBrowserHost } from '@loyc/hydra-tui/browser';
+import { c } from '@loyc/hydra/react';
 
 import { setUpHead } from './demoHost.js';
 
@@ -8,7 +9,7 @@ export const mountDemo = setUpHead(tuiHead, (example, isDark) => {
     return (
         <div style={{ padding: 12, borderRadius: 6, background }}>
             <TuiBrowserHost inline rows={30} background={background} color={isDark ? '#d4d4d4' : '#1f2328'}>
-                {example}
+                <c.Div style={{ '--h-background': background }}>{example}</c.Div>
             </TuiBrowserHost>
         </div>
     );

@@ -245,7 +245,9 @@ Most pitfalls arise when targeting `@loyc/hydra-native`, which has no browser DO
 - **Raw HTML elements crash `@loyc/hydra-native`.** Any `<span>`, `<div>`, or `<b>` (including from
   third-party packages) throws a missing view-config error. Use Hydra widgets (`m.Span`,
   `m.Heading`, `c.Div`, `c.Grid`) or `@loyc/hydra/jsx`, and wrap DOM-only features in
-  `<c.Html fallback={...}>` (see [Head-neutral UI](docs/head-neutral.md)).
+  `<c.Html fallback={...}>` (see [Head-neutral UI](docs/head-neutral.md)). Some third-party
+  components can be translated without changing them: see
+  [Third-party components](https://hydra.loyc.net/third-party-components).
 - **A component returning a bare string needs a text ancestor in `@loyc/hydra-native`.** Containers
   wrap direct string children, not strings returned by child components — return `<m.Span>Hi</m.Span>`
   or render inside `m.Span`.

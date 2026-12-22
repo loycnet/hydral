@@ -4,6 +4,7 @@ import {
 } from 'react';
 import type { JSXSource } from 'react/jsx-dev-runtime';
 
+import type { StyleProperties } from '../css/types.js';
 import type {
     DivProps, HeadingLevel, HeadingProps, ImageProps, LinkProps, ProgressBarProps, SpanProps,
 } from '../react/contracts.js';
@@ -156,7 +157,8 @@ export namespace JSX {
      *  that render HTML). A `<table>` becomes a `c.Grid` (whose columns are `auto` unless it has
      *  `columns`), `<tr>` a `c.GridRow`, and `<td>` and `<th>` `c.Div`s, with the class `th` for
      *  `<th>` and `gridColumn: 'span N'` for `colSpan={N}`; `<thead>`, `<tbody>` and `<tfoot>`
-     *  only group rows. `<a>` becomes an `m.Link`, `<img>` an `m.Image` and `<progress>` an
+     *  only group rows. A `c.Div` whose style has `display: 'flex'` is a row, as in CSS, unless
+     *  the style says otherwise. `<a>` becomes an `m.Link`, `<img>` an `m.Image` and `<progress>` an
      *  `m.ProgressBar`, taking their widgets' props. */
     export interface IntrinsicElements
         extends Record<SpanTag | 'span', KeyedProps<SpanProps>>,
@@ -208,10 +210,10 @@ export const createElement: CreateElementFunction = convertCreateElementTags(cre
 function makeConversions(fragment: JsxType): ReadonlyMap<string, Conversion> {
     const conversions = new Map<string, Conversion>([
         ['span', () => m.Span],
-        ['div', () => c.Div],
+        ['div', convertBlock],
         ['p', props => {
             addClass(props, 'p');
-            return c.Div;
+            return convertBlock(props);
         }],
         ['br', props => {
             if (isHtmlHead())
@@ -219,7 +221,10 @@ function makeConversions(fragment: JsxType): ReadonlyMap<string, Conversion> {
             props.children = '\n';
             return fragment;
         }],
-        ['table', () => c.Grid],
+        ['table', props => {
+            props.rowsOnly = true;
+            return c.Grid;
+        }],
         ['tr', () => c.GridRow],
         ['a', () => m.Link],
         ['img', () => m.Image],
@@ -251,6 +256,13 @@ function makeConversions(fragment: JsxType): ReadonlyMap<string, Conversion> {
             props.style = { ...(props.style as object | undefined), gridColumn: 'span ' + String(props.colSpan) };
             delete props.colSpan;
         }
+        return convertBlock(props);
+    }
+    // In CSS, `display: flex` makes a row, but in the style language, boxes are columns by default
+    function convertBlock(props: JsxProps) {
+        const style = props.style as StyleProperties | undefined;
+        if (style?.display === 'flex' && !style.flexDirection && !style.flexFlow)
+            props.style = { ...style, flexDirection: 'row' };
         return c.Div;
     }
     function addClass(props: JsxProps, tag: string) {

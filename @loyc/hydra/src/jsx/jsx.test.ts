@@ -51,7 +51,8 @@ describe('T72 convertJsxTagsToWidgets', () => {
     });
 
     test('makes a c.Grid of <table>, c.GridRows of <tr>, and c.Divs of <td> and <th>', () => {
-        expect(getTypeAndProps(jsx('table', { columns: 'auto 1fr' }))).toEqual([c.Grid, { columns: 'auto 1fr' }]);
+        expect(getTypeAndProps(jsx('table', { columns: 'auto 1fr' })))
+            .toEqual([c.Grid, { columns: 'auto 1fr', rowsOnly: true }]);
         expect(jsx('tr', {}).type).toBe(c.GridRow);
         expect(getTypeAndProps(jsx('td', { colSpan: 2, style: { color: 'red' } })))
             .toEqual([Div, { style: { color: 'red', gridColumn: 'span 2' } }]);
@@ -60,6 +61,15 @@ describe('T72 convertJsxTagsToWidgets', () => {
         expect(() => jsxDEV('td', { colSpan: 2, columns: '1fr' }, undefined, false))
             .toThrow("<td> has no prop 'columns'");
         expect(() => jsxDEV('tbody', { id: 'x' }, undefined, false)).toThrow("<tbody> has no prop 'id'");
+    });
+
+    test('a <div> or <td> with `display: flex` is a row, as in CSS, unless its style gives a direction', () => {
+        const getStyle = (tag: string, style: object) => getTypeAndProps(jsx(tag, { style }))[1];
+        expect(getStyle('div', { display: 'flex' })).toEqual({ style: { display: 'flex', flexDirection: 'row' } });
+        expect(getStyle('td', { display: 'flex', gap: 2 }))
+            .toEqual({ style: { display: 'flex', gap: 2, flexDirection: 'row' } });
+        for (const style of [{ display: 'flex', flexDirection: 'column' }, { display: 'flex', flexFlow: 'column' }, {}])
+            expect(getStyle('div', style)).toEqual({ style });
     });
 
     test('makes an m.Link of <a>, an m.Image of <img> and an m.ProgressBar of <progress>', () => {

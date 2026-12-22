@@ -21,7 +21,7 @@ export const Svg = reactive(function Svg(p: SvgProps) {
     const drawingEvents = useRef<DrawingEvents>(undefined);
     drawingEvents.current ??= makeDrawingEvents();
     const events = useWidgetEvents(p, web ? ['onClick'] : undefined, web ? undefined : drawingEvents.current);
-    const { class: _, className, style, ref, id, ...attrs } = omitRootProps(p);
+    const { class: _, fallback: _f, className, style, ref, id, ...attrs } = omitRootProps(p);
     const label = p['aria-label'], hidden = p['aria-hidden'];
     // Svg renders a native component directly, bypassing the translation that View does for us.
     const accessibility: ViewProps = web ? { id, 'aria-label': label, 'aria-hidden': hidden } : {

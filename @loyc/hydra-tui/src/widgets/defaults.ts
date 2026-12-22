@@ -1,5 +1,5 @@
 import type { StyleProperties, StyleSheet } from '@loyc/hydra/css';
-import { getButtonColorProperties, headingSheet, spanTagSheet } from '@loyc/hydra/react';
+import { blockTagSheet, getButtonColorProperties, headingSheet, spanTagSheet } from '@loyc/hydra/react';
 
 import { makeLayoutSheet } from './layoutSheet.js';
 import { makeOverlaySheet } from './overlaySheet.js';
@@ -98,6 +98,7 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
     return {
         ...spanTagSheet,
         ...headingSheet,
+        ...blockTagSheet,
         'Span.b, Span.strong': { color: c.bright },
         'Span.i, Span.em': { color: c.italic },
         'Span.code': { backgroundColor: c.code, color: c.codeText },
@@ -114,6 +115,7 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
 
         'FlexRow, FlexCol': { gap: 8, color: text },
         Div: { display: 'block', color: text },
+        Grid: { display: 'grid', color: text },
         FlexRow: { flexDirection: 'row', alignItems: 'center' },
 
         Field: {

@@ -28,6 +28,8 @@ Replace raw HTML layout and text elements with Hydra widgets:
   widest `c.GridRow`.
 - Direct children are placed sequentially across columns; set `style={{ gridColumn: 'span 2' }}`
   on a cell to span multiple columns.
+- If a component renders the rows, give the grid `rowsOnly` and `columns`: by default, a component
+  other than `c.GridRow` is a cell, and the grid cannot count the columns of rows that it cannot see.
 - Wrap a row's cells in `<c.GridRow>` when you want row-level styling (background, borders,
   padding, or click handlers) or explicit row boundaries.
 
@@ -86,7 +88,10 @@ What `@loyc/hydra/jsx` converts:
 - `<h1>` … `<h6>` become `<m.Heading level={1..6}>`.
 - `<table>` becomes `c.Grid`, `<tr>` becomes `c.GridRow`, `<td>` and `<th>` become `c.Div` (with
   class `th` on `<th>` and `style={{ gridColumn: 'span N' }}` for `colSpan={N}`), and `<thead>`,
-  `<tbody>`, `<tfoot>` group their rows transparently.
+  `<tbody>`, `<tfoot>` group their rows transparently. The rows can come from components if the table
+  has `columns`.
+- `display: 'flex'` in the style of a `<div>`, `<p>`, `<td>` or `<th>` makes a row, as in CSS. In the
+  style of a `c.Div`, it makes a column, except in HTML heads.
 - `<a>` becomes `m.Link`, `<img>` becomes `m.Image`, and `<progress>` becomes `m.ProgressBar`.
 
 TypeScript restricts lowercase tags in those files to the supported subset and checks their props
@@ -97,7 +102,10 @@ builds). If your app uses another JSX runtime such as Emotion, `@loyc/hydra/jsx`
 ### Converting third-party elements (`globallyReplaceElementCreation`)
 
 `@loyc/hydra/jsx` only transforms JSX in files compiled with it; it does not affect elements created
-by third-party libraries or `React.createElement`. On non-HTML heads, passing
+by third-party libraries or `React.createElement`. To convert those of a library, have your bundler
+give it `@loyc/hydra/jsx/jsx-runtime` in place of `react/jsx-runtime`; see
+[Third-party components](https://hydra.loyc.net/third-party-components), which also says which
+components that works for. Failing that, on non-HTML heads, passing
 `initUi({ heads: nativeHead, globallyReplaceElementCreation: true })` patches React's element
 creation functions globally to convert the same tag subset.
 

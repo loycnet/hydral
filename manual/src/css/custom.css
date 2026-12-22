@@ -17,3 +17,10 @@
     --ifm-color-primary-lighter: #95d4e6;
     --ifm-color-primary-lightest: #bde4f0;
 }
+
+/* Infima styles every table in a page's text. The tables of live examples have their own styles. */
+@layer docusaurus.infima {
+    [role='tabpanel'] :is(table, tr, th, td) {
+        all: revert;
+    }
+}

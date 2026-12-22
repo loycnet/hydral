@@ -9,13 +9,18 @@ import { pickEvents, useWidgetStyle } from './styling.js';
 
 /** An SVG surface, which the terminal cannot draw yet (a later milestone will draw shapes with
  *  blocks or braille dots): an empty Box, styled as `Svg`, as wide and tall as the drawing's
- *  `width` and `height` in layout pixels, unless its style says otherwise. Its ref's queries find
- *  nothing. */
+ *  `width` and `height` in layout pixels, unless its style says otherwise. If the drawing has a
+ *  `fallback`, the Box holds that instead, and gets its size from it. Its ref's queries find nothing. */
 export function Svg(p: SvgProps) {
     const root = useWidgetStyle('Svg', p);
     useImperativeHandle(p.ref, () => emptyDrawing, []);
-    return <Box {...pickAccessibilityProps(p)} id={p.id} style={replaceAutoSizes(root.style, p)}
-                {...pickEvents(p)}/>;
+    const hasFallback = p.fallback !== undefined;
+    return (
+        <Box {...pickAccessibilityProps(p)} id={p.id} style={hasFallback ? root.style : replaceAutoSizes(root.style, p)}
+             {...pickEvents(p)}>
+            {hasFallback && root.provideToBox(p.fallback)}
+        </Box>
+    );
 }
 
 const emptyDrawing: DrawingHandle = {

@@ -3,6 +3,7 @@
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
+import { convertJsx } from '../../scripts/convertJsx.js';
 import { workspaceSourceAliases } from '../../scripts/workspaceSourceAliases.js';
 import { headNames } from '../src/heads.js';
 
@@ -21,7 +22,7 @@ await Promise.all(headNames.map(name => build({
         // would drop `import './colorWheel.js'`, which registers a widget
         name: 'keep-widget-registrations',
         transform: code => code.includes('setRegistryDefaults({') ? { code, moduleSideEffects: true } : undefined,
-    }],
+    }, name === 'native' || name === 'terminal' ? convertJsx('datatable-tree') : undefined],
     resolve: {
         // As in vitest.config.ts, react-native-web stands in for React Native
         extensions: ['.web.js', '.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],

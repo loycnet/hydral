@@ -30,6 +30,7 @@ export * from './search.js';
 export * from './text.js';
 export * from './placing.js';
 export * from './grid.js';
+export * from './gridLayout.js';
 export * from './refs.js';
 export * from './styling.js';
 export * from './engineStyling.js';

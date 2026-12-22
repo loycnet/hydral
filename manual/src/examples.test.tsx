@@ -10,7 +10,7 @@ import { headNames } from './heads';
 const heads = import.meta.glob<{ mountDemo: MountDemo }>('../heads/*.tsx');
 const examples = findAllExamples();
 /** Widgets in the examples that a head does not have yet, by head. */
-const missingWidgets: Record<string, string[]> = { terminal: ['c.Grid'] };
+const missingWidgets: Record<string, string[]> = {};
 
 afterEach(() => document.body.replaceChildren());
 
@@ -36,6 +36,16 @@ test.each(headNames)('every example renders in the %s head', async head => {
     }
     expect({ problems, missing: [...missing].sort() }).toEqual({ problems: [], missing: missingWidgets[head] ?? [] });
 }, 60_000);
+
+test.each(headNames)('a third-party table is made of widgets in the %s head if it does not render HTML', async head => {
+    vi.resetModules();
+    const { mountDemo } = await heads[`../heads/${head}.tsx`]();
+    const { element, demo } = await show(mountDemo, `import { DataTable } from 'datatable-tree';
+function A() { return <DataTable list={[{ name: 'Tank 7' }]} columns={[{ name: 'name' }]}/>; }`, () => {});
+    await vi.waitFor(() => expect(element.textContent).toContain('Tank 7'));
+    expect(!!element.querySelector('table')).toBe(head !== 'native' && head !== 'terminal');
+    demo.unmount();
+});
 
 test('keeps the state of an example when only its look changes, and not when its code does', async () => {
     vi.resetModules();

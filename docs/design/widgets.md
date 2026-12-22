@@ -425,7 +425,9 @@ accidental use of these props.
   (`blockTagSheet` gives it HTML's margins); `<h1>`...`<h6>` an `m.Heading`; `<br/>` a
   `"\n"` (a `<br>` in heads that render HTML); and `<table>` a `c.Grid` (taking `columns`),
   `<tr>` a `c.GridRow`, `<td>` and `<th>` `c.Div`s (`th` is bold; `colSpan={2}` becomes
-  `gridColumn: 'span 2'`), while `<thead>`, `<tbody>` and `<tfoot>` only group rows; `<a>` an
+  `gridColumn: 'span 2'`), while `<thead>`, `<tbody>` and `<tfoot>` only group rows. `<table>` sets
+  `rowsOnly`, since its rows may come from components, and a `c.Div` made of a tag whose style has
+  `display: 'flex'` gets `flexDirection: 'row'`, CSS's default. `<a>` becomes an
   `m.Link`, `<img>` an `m.Image` and `<progress>` an `m.ProgressBar`, taking their widgets' props
   (`href`, `newTab`; `src`, `alt`, `fit`; `value`, `max`). Besides these props, converted tags take
   only `WidgetProps` (`class`,
@@ -943,7 +945,7 @@ These are plain widgets (see "Registries"): import their modules, or `@loyc/hydr
   DateBox's calendar button (Material's `calendar_today` icon, or ArrowDown) opens a calendar of a
   month: buttons for the previous and next months around the month's name, the weekdays' initials
   from the locale's first day of the week (`getFirstDayOfWeek`), and a button for each day, in rows
-  of `c.FlexRow`s (the terminal head has no `c.Grid`). Today is bold. The cursor, a `primary` day
+  of `c.FlexRow`s. Today is bold. The cursor, a `primary` day
   named by the text box's `aria-activedescendant`, starts on the chosen day; arrow keys move it a
   day or a week, and PageUp and PageDown a month; Enter or a click chooses a day. A TimeBox's clock
   button (`schedule`) opens an `e.ListBox` of the times every `step` minutes (30 by default),
@@ -1166,20 +1168,25 @@ geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
   fills the gaps between cells, unlike a CSS grid's cells), borders, `alignItems`, events. Its
   padding and borders inset its first and last cells. Style the cells with a nested rule such as
   `'& > *': { padding: 4 }`. Without columns, a grid has as many `auto` columns as its widest
-  GridRow occupies (counting spans), or one column if it has no GridRows. Unlike in CSS, `1fr`
+  GridRow occupies (counting spans), or one column if it has no GridRows. A child that is a
+  component other than `c.GridRow` is a cell, unless `rowsOnly` says that components render
+  GridRows, which cannot be counted, so that the grid needs `columns`. Unlike in CSS, `1fr`
   means `minmax(0, 1fr)`, so that one long word cannot make the grid wider than its container.
   Columns are sized as in a browser (see `computeGridColumns`): `auto` columns fit their content
   when there is room, narrow ones keep their content's width when there is not, and they share
   any leftover after sizing `fr` columns.
-  In React Native, an `auto` minimum is 0; in HTML it can be the content's minimum width, so an
+  Outside HTML, an `auto` minimum is 0; in HTML it can be the content's minimum width, so an
   unbreakable word can make an `auto` column overflow instead of shrink.
   The HTML head renders a CSS grid, whose GridRows are subgrids spanning it (`display: grid;
-  grid-column: 1 / -1; grid-template-columns: subgrid`). The React Native head lays out each
+  grid-column: 1 / -1; grid-template-columns: subgrid`). The React Native and terminal heads, which
+  share the core's `useGridLayout`, lay out each
   row as a flex row of cells as wide as their columns. To size `auto` columns, it renders their cells without a
   width, reads their widths in a layout effect, and renders again, before the frame is painted;
   it does that whenever the Grid renders, but not when a cell renders by itself, after which its
-  column keeps its width. It reads a cell's span from the cell's own `style` prop only, and
-  narrows a span wider than the grid to the grid's width (HTML adds columns). Values set
+  column keeps its width. They read a cell's span from the cell's own `style` prop (or `colSpan`, which
+  table libraries give their cell components), draw each cell over those after it, so that a pinned
+  column can cover the others, and
+  narrow a span wider than the grid to the grid's width (HTML adds columns). Values set
   through variables are not rewritten for HTML, so write `minmax(0, 1fr)` in a variable.
 - **Draggable** changes `xValue`/`yValue` by the distance dragged times `xPerPixel`/`yPerPixel`.
   `hasMovedEnough` delays the drag (releasing before then calls `onClick`), Escape cancels a drag

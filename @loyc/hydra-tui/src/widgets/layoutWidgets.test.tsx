@@ -342,6 +342,12 @@ describe('T72 GroupBox, Expander, Separator and Svg', () => {
         expect(t.screen()).toBe('above\n────────\na │b');
     });
 
+    test('m.Svg shows its fallback instead, in as much room as that needs', async () => {
+        const t = await renderForTest(
+            <c.FlexRow><m.Svg width={100} height={60} fallback={<m.Span>▁▃▅▇</m.Span>}/><m.Span>trend</m.Span></c.FlexRow>);
+        expect(t.screen()).toBe('▁▃▅▇ trend');
+    });
+
     test('m.Svg takes its size but draws nothing yet, and its ref finds nothing', async () => {
         const drawing = createRef<DrawingHandle>();
         const t = await renderForTest(

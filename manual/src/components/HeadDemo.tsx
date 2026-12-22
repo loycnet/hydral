@@ -1,3 +1,6 @@
+// For the examples that use datatable-tree, whose bundles cannot load a style sheet
+import 'datatable-tree/datatable.css';
+
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import { useColorMode } from '@docusaurus/theme-common';
 import type { LabelPlacement } from '@loyc/hydra/react';

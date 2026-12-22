@@ -103,6 +103,17 @@ describe('T81 React Native head: c.Grid and c.GridRow', () => {
         expect(getCellWidth('abc')).toBe(30);
         expect(getCellWidth('rest')).toBe(263);
     });
+
+    test('with rowsOnly, a component\'s GridRows are rows of the Grid, whose earlier cells cover later ones', () => {
+        const Rows = () => <><c.GridRow><m.Span>a</m.Span><m.Span>b</m.Span></c.GridRow></>;
+        render(<c.Grid id="grid" columns="100px 1fr" rowsOnly><Rows/></c.Grid>);
+        expect(['a', 'b'].map(getCellWidth)).toEqual([100, 200]);
+        // The row is not in a cell itself: it stretches across the Grid
+        const cell = screen.getByText('a').parentElement!, row = cell.parentElement!.parentElement!;
+        expect(row.parentElement!.parentElement!.id).toBe('grid');
+        const [a, b] = ['a', 'b'].map(text => getComputedStyle(screen.getByText(text).parentElement!).zIndex);
+        expect(Number(a)).toBeGreaterThan(Number(b));
+    });
 });
 
 function getCellWidth(text: string): number {

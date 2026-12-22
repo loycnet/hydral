@@ -704,7 +704,7 @@ First guesses at looks, to settle while building:
 | InfoTip | `ⓘ`, with a bubble in a popup layer on hover, focus or F1 |
 | SplitPane, Draggable | a one-cell `│` or `─` separator that drags by whole cells; arrow keys move it 10px |
 | Separator | a `─` row in a column, a `│` column in a row |
-| m.Svg | an empty box of the drawing's size for now; later (M4), shapes drawn with half blocks (two pixels per cell, each in its own color) or braille dots (2×4 per cell, one color) |
+| m.Svg | its `fallback`, if it has one (such as `▁▃▅▇` for a sparkline, since a drawing needs many cells); otherwise an empty box of the drawing's size for now; later (M4), shapes drawn with half blocks (two pixels per cell, each in its own color) or braille dots (2×4 per cell, one color) |
 
 ## S8. Demo
 

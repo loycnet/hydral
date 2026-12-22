@@ -52,6 +52,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     }, [wanted.x, wanted.y, content.width, content.height, view.width, view.height]);
     const hidesIndicators = arePlatformScrollBarsHidden(p);
     const root = useWidgetStyle('Scroller', p, getScrollerStates(p));
+    const fills = p.sizing !== 'fit';
     const [scrollsX, scrollsY] = [p.direction !== 'vertical', p.direction !== 'horizontal'];
     const viewport = root.part('viewport'), contentPart = viewport.part('content'), adornment = root.part('adornment');
     const info: ScrollerInfo = {
@@ -86,10 +87,11 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
                     {/* A horizontal ScrollView's content container is a row by default, and the
                         part's style omits `flexDirection: 'column'`, the default elsewhere */}
                     <ScrollView ref={viewRefs.x} horizontal scrollEnabled={scrollsX}
-                                style={{ [scrollsY ? 'minHeight' : 'height']: view.height }}
+                                // With `fit`, the viewport is as tall as this, so its height must not set it
+                                style={fills && { [scrollsY ? 'minHeight' : 'height']: view.height }}
                                 contentContainerStyle={[{ flexDirection: 'column' }, contentPart.view, {
                                     [scrollsX ? 'minWidth' : 'width']: view.width,
-                                    ...!scrollsY && { height: view.height }, paddingTop: insets.top,
+                                    ...!scrollsY && fills && { height: view.height }, paddingTop: insets.top,
                                     paddingRight: insets.right,
                                     paddingBottom: insets.bottom, paddingLeft: insets.left,
                                 }]}
