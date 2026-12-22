@@ -761,3 +761,32 @@ license (`@mdi/js` is close but stale, with icons of unstated licenses), so hydr
 > I want something lightweight"" — so the 1000 most popular icons are in `@loyc/hydra-icons` and
 > the rest in `-more`, and core keeps copies of its few icons ("we just duplicate the icons we use
 > in core") instead of depending on either package.
+
+## 2026-12-22: the reference manual (`manual/`)
+
+The manual is generated from the doc comments, so that no documentation is written twice:
+
+> "could we generate a reference manual from the source code that includes example code as running
+> demos? We'd have to design it with care so that the example code snippets are quite compact while
+> still being runnable"
+
+- **Several heads on one page.** The registries (`e`, `c`, `m`) are global, and widgets reach each
+  other through them, so passing an example other registries would not be enough. A context that
+  chooses the head would slow every widget down, in every app. Iframes would isolate everything but
+  clip popups. So each head is bundled with its own copy of the core. The one conflict was the
+  names of the classes that `getNodeClasses` generates; each copy now has its own prefix: "I'd take
+  that then. I expect no one to call installTheme. if they do and it changes the whole page, that's
+  hardly the end of the world."
+- **What readers see.** "I'm thinking we have six tabs per example: five heads plus "Edit code", first
+  and default tab: HTML." The code is a whole module without `initUi`, and what runs is what it
+  shows: "it's mostly better to show less code. I think it best if we can use only a single import
+  statement by default [...] Simpler to always import c, e, m rather than detect what's needed."
+  TypeScript annotations are allowed, and ignored. Later: "Add a checkbox on right side of the tabs
+  [...] for 'Code below'. Could we then make the code below editable and remove the 'Edit code' tab
+  when this is checked?" And: "I'd make that checkbox _unchecked_ by default except for that intro
+  example; I'd like the manual to have gallery pages with lots of widgets without code cluttering
+  it up." So each example has its own checkbox, and checking one does not move the others.
+- **The playground** is the same component, for bigger examples: "the full-screen playground component
+  is better as a side-by-side view for immediate feedback."
+- **To do: themes.** Each head exports its own `installTheme`, so an example with a theme would work in
+  one head only. "how about if `installTheme` were a pluggable function on `m`?" Yes.

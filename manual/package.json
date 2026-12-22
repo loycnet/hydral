@@ -1,0 +1,46 @@
+{
+  "name": "hydra-manual",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The reference manual of the @loyc/hydra* packages: a Docusaurus site with live examples from their doc comments",
+  "scripts": {
+    "heads": "tsx scripts/buildHeads.mts",
+    "start": "npm run heads && docusaurus start",
+    "build:site": "npm run heads && docusaurus build",
+    "serve": "docusaurus serve",
+    "typecheck": "tsx scripts/extractExamples.mts && tsc --noEmit"
+  },
+  "browserslist": [
+    "chrome >= 114",
+    "firefox >= 125",
+    "safari >= 17"
+  ],
+  "dependencies": {
+    "@docusaurus/core": "^3.10.2",
+    "@docusaurus/faster": "^3.10.2",
+    "@docusaurus/preset-classic": "^3.10.2",
+    "@docusaurus/theme-common": "^3.10.2",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@loyc/hydra": "^0.1.0",
+    "@loyc/hydra-html": "^0.1.0",
+    "@loyc/hydra-html-3d": "^0.1.0",
+    "@loyc/hydra-html-mui": "^0.1.0",
+    "@loyc/hydra-native": "^0.1.0",
+    "@loyc/hydra-tui": "^0.1.0",
+    "@mdx-js/react": "^3.1.1",
+    "@mui/material": "^9.6.0",
+    "prism-react-renderer": "^2.4.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-simple-code-editor": "^0.14.1",
+    "sucrase": "^3.35.1"
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "^3.10.2",
+    "@docusaurus/types": "^3.10.2",
+    "docusaurus-plugin-typedoc": "^1.4.3",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1"
+  }
+}

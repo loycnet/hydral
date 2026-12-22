@@ -147,6 +147,22 @@ describe('HTML head', () => {
             .toContain(`.${generated}:hover {\n  color: blue;\n}`);
     });
 
+    test('two copies of the head on a page (in separate bundles) generate different classes', async () => {
+        const getClass = async (color: string) => {
+            vi.resetModules();
+            const { useWidgetStyle } = await import('./styling.js');
+            let className = '';
+            function Probe() {
+                className = useWidgetStyle('Probe', { style: { '&:hover': { color } } }).className;
+                return null;
+            }
+            render(<Probe/>);
+            return className;
+        };
+        // (testpack's CommonJS variant loads one copy, whose two styles get different classes anyway)
+        expect(await getClass('red')).not.toBe(await getClass('blue'));
+    });
+
     test('non-conflicting flat properties go inline so dynamic values share one compiled class', () => {
         const { container } = render(<>
             <m.Button style={{ width: 100, '--chip': 'red', '&:hover': { color: 'var(--chip)' } }}>One</m.Button>

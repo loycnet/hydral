@@ -18,7 +18,9 @@ export const workspaceSourceAliases = [
     { find: /^@loyc\/hydra\/jsx\/jsx-runtime$/, replacement: getPackageSourcePath('hydra/src/jsx/jsx-runtime.ts') },
     { find: /^@loyc\/hydra\/jsx\/jsx-dev-runtime$/,
       replacement: getPackageSourcePath('hydra/src/jsx/jsx-dev-runtime.ts') },
-    { find: /^@loyc\/hydra-html$/, replacement: getPackageSourcePath('hydra-html/src/index.ts') },
+    { find: /^@loyc\/hydra-tui\/browser$/, replacement: getPackageSourcePath('hydra-tui/src/browser/index.ts') },
+    // The heads, such as @loyc/hydra-html and @loyc/hydra-html-mui
+    { find: /^@loyc\/(hydra-(?:html(?:-\w+)?|native|tui))$/, replacement: getPackageSourcePath('') + '/$1/src/index.ts' },
     // The icon modules, such as @loyc/hydra-icons/CheckCircle and @loyc/hydra-icons-more/Icon3dRotation
     { find: /^@loyc\/(hydra-icons(?:-more)?)\/(\w+)$/, replacement: getPackageSourcePath('') + '/$1/src/icons/$2.js' },
 ];

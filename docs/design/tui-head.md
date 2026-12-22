@@ -731,8 +731,9 @@ Later (M4), `npm run demo:tui -- --ssh 2222` would serve it over SSH with the `s
   does, for CLI wizards) instead of the alternate screen; the app grows with its content, scrolling
   the screen up, but no taller than the screen (the root gets a `maxHeight`), so that a
   `c.Scroller` with `sizing="fit"` scrolls the rest.
-- **M6. Seams for a browser host.** The reference manual will show this head's live demos in a
-  browser without a terminal emulator: a browser host renders each frame's `CellBuffer` as a
+- **M6. Seams for a browser host.** The reference manual shows this head's live demos in a
+  browser without a terminal emulator: a browser host (`TuiBrowserHost`, in
+  `@loyc/hydra-tui/browser`) renders each frame's `CellBuffer` as a
   `<pre>` of styled spans, and turns DOM `KeyboardEvent`s and `PointerEvent`s into `KeyInput`s and
   `MouseInput`s itself. For that:
   - **Frames without a stream:** given `TuiOptions.onFrame(frame: TuiFrame)`, the session passes

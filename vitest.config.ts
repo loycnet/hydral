@@ -17,6 +17,6 @@ export default defineConfig({
         // Vite must resolve react-native-svg's own imports with the aliases and extensions above.
         server: { deps: { inline: ['react-native-svg'] } },
         environment: 'jsdom',
-        include: ['@loyc/hydra*/src/**/*.test.{ts,tsx}'],
+        include: ['@loyc/hydra*/src/**/*.test.{ts,tsx}', 'manual/src/**/*.test.{ts,tsx}'],
     },
 });

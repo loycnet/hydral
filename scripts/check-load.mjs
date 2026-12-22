@@ -54,6 +54,7 @@ const expectedExports = {
         'ComboBox', 'DropDownSelect', 'GroupBox', 'Expander',
     ],
     '@loyc/hydra-tui': ['tuiHead', 'renderTui', 'renderForTest', 'TuiSession', 'Box', 'Text', 'TextInput', 'TextBox'],
+    '@loyc/hydra-tui/browser': ['TuiBrowserHost'],
     // One module per icon, through the "./*" pattern in "exports"
     '@loyc/hydra-icons/CheckCircle': ['default'],
     '@loyc/hydra-icons-more/Icon3dRotation': ['default'],

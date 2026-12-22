@@ -29,6 +29,9 @@ const themes: LayeredStyleSheet[] = [];
 const nodeClasses = new Map<string, { className: string; extraClasses: string }>();
 let nextThemeId = 0, nextNodeClassId = 0;
 let sheetElement: HTMLStyleElement | undefined, nodeStyleElement: HTMLStyleElement | undefined;
+/** The start of the names of `getNodeClasses`, which differs in each copy of this module on a page
+ *  (but not on a server, so pages that render several copies there can get mismatched classes). */
+let nodeClassPrefix = 'h_';
 
 /** Adds a theme: a style sheet whose rules beat the head's defaults (and earlier themes)
  *  regardless of specificity. Returns a function that removes the theme. */
@@ -188,7 +191,12 @@ function getNodeClasses(style: StyleProperties): { className: string; extraClass
     const key = JSON.stringify(style);
     let classes = nodeClasses.get(key);
     if (!classes) {
-        const provisional = 'h_' + (nextNodeClassId + 1).toString(36);
+        if (!nodeStyleElement && typeof document !== 'undefined') {
+            const copies = document.querySelectorAll('style#hydra-node-styles').length;
+            nodeClassPrefix = `h${copies || ''}_`;
+            nodeStyleElement = createStyleElement('hydra-node-styles');
+        }
+        const provisional = nodeClassPrefix + (nextNodeClassId + 1).toString(36);
         const compiled = compileNodeStyle(style, provisional, { onWarning: warn });
         let className = '';
         if (compiled.css) {
@@ -197,10 +205,8 @@ function getNodeClasses(style: StyleProperties): { className: string; extraClass
         }
         classes = { className, extraClasses: compiled.classNames.join(' ') };
         nodeClasses.set(key, classes);
-        if (compiled.css && typeof document !== 'undefined') {
-            nodeStyleElement ??= createStyleElement('hydra-node-styles');
-            nodeStyleElement.appendChild(document.createTextNode(compiled.css));
-        }
+        if (compiled.css)
+            nodeStyleElement?.appendChild(document.createTextNode(compiled.css));
     }
     return classes;
 }

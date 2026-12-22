@@ -7,7 +7,20 @@ import type { Holder } from '../holders.js';
  *
  *  In addition, if the state type S is a function type and you call `s.set(f)`, the state is
  *  set using `setState(() => f)` instead of `setState(f)` (as required by React, which would
- *  call the function it is given), and `s.get() === f` as usual. */
+ *  call the function it is given), and `s.get() === f` as usual.
+ *
+ *  @example
+ *  ```tsx demo
+ *  function UseHeldStateExample() {
+ *      const count = useHeldState(0);
+ *      return (
+ *          <c.FlexRow>
+ *              <m.Button onClick={() => count.set(count.get() + 1)}>Add one</m.Button>
+ *              <m.Span>{`Count: ${count.get()}`}</m.Span>
+ *          </c.FlexRow>
+ *      );
+ *  }
+ *  ``` */
 export function useHeldState<S>(initialState: S | (() => S)): Holder<S>;
 export function useHeldState<S>(): Holder<S | undefined>;
 export function useHeldState<S>(initialState?: S | (() => S)): Holder<S | undefined> {

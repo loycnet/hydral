@@ -1,0 +1,17 @@
+import CodeBlock from '@theme-original/CodeBlock';
+import type { Props } from '@theme/CodeBlock';
+import type { ReactNode } from 'react';
+
+import { Playground } from '../../components/Playground';
+import { expandExample } from '../../exampleCode';
+
+/** Shows a code block marked `tsx demo` as a live example, and others as usual. Two options can
+ *  follow `demo`: `height=300` for the least height of the result, in pixels, and `code-below` to
+ *  show the code at first. */
+export default function DemoOrCodeBlock(p: Props): ReactNode {
+    if (typeof p.children !== 'string' || !/^demo\b/.test(p.metastring ?? ''))
+        return <CodeBlock {...p}/>;
+    const height = /\bheight=(\d+)/.exec(p.metastring!)?.[1];
+    return <Playground code={expandExample(p.children)} height={height ? Number(height) : undefined}
+                       codeBelow={/\bcode-below\b/.test(p.metastring!)}/>;
+}

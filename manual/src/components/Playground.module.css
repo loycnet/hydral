@@ -1,0 +1,118 @@
+.playground {
+    margin-bottom: var(--ifm-leading);
+    border: 1px solid var(--ifm-color-emphasis-300);
+    border-radius: var(--ifm-global-radius);
+}
+
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--ifm-color-emphasis-300);
+}
+
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 0.9rem;
+    color: var(--ifm-color-emphasis-700);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.tab {
+    padding: 0.5rem 0.9rem;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--ifm-color-emphasis-700);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.tab:hover {
+    background: var(--ifm-hover-overlay);
+}
+
+.selected {
+    border-bottom-color: var(--ifm-color-primary);
+    color: var(--ifm-color-primary);
+    font-weight: 600;
+}
+
+.result,
+.code {
+    min-width: 0;
+}
+
+.demo {
+    padding: 1rem;
+    line-height: normal;
+}
+
+.error {
+    margin: 0;
+    border-radius: 0;
+    background: var(--ifm-color-danger-contrast-background);
+    color: var(--ifm-color-danger-contrast-foreground);
+    font-size: 0.85rem;
+    white-space: pre-wrap;
+}
+
+.code {
+    border-top: 1px solid var(--ifm-color-emphasis-300);
+}
+
+.editor {
+    border-radius: 0 0 var(--ifm-global-radius) var(--ifm-global-radius);
+    flex: 1;
+    font-family: var(--ifm-font-family-monospace);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.note {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    border-top: 1px solid var(--ifm-color-emphasis-300);
+    font-size: 0.85rem;
+}
+
+/* Side by side, with the editor first, where there is room */
+@media (min-width: 997px) {
+    .split .panes {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .split .code {
+        display: flex;
+        flex-direction: column;
+        order: -1;
+        border-top: none;
+        border-right: 1px solid var(--ifm-color-emphasis-300);
+    }
+
+    .full {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        border-width: 1px 0;
+        border-radius: 0;
+    }
+
+    .full .panes {
+        flex: 1;
+    }
+}

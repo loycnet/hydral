@@ -12,7 +12,8 @@
     "@loyc/hydra-html-mui",
     "@loyc/hydra-icons",
     "@loyc/hydra-icons-more",
-    "@loyc/hydra-tui"
+    "@loyc/hydra-tui",
+    "manual"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
@@ -25,6 +26,8 @@
     "android": "npm run android -w @loyc/hydra-native-demo --",
     "demo:mui": "npm run demo -w @loyc/hydra-html-mui --",
     "demo:tui": "npm run demo -w @loyc/hydra-tui --",
+    "manual": "npm start -w hydra-manual --",
+    "manual:build": "npm run build:site -w hydra-manual",
     "safePublish": "npm whoami && npm run build && npm run typecheck && npm test -- --maxWorkers=6 && npm run check-load && testpack && npm publish -w @loyc/hydra -w @loyc/hydra-html -w @loyc/hydra-html-mui -w @loyc/hydra-html-3d -w @loyc/hydra-native -w @loyc/hydra-tui -w @loyc/hydra-icons -w @loyc/hydra-icons-more"
   },
   "devDependencies": {

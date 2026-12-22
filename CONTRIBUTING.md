@@ -22,6 +22,32 @@ npm run check-load
 - `npm run check-load` verifies that every built package loads cleanly under both `import` and
   `require`.
 
+## The manual
+
+```sh
+npm run manual        # serves it at http://localhost:3000
+npm run manual:build  # builds it into manual/build
+```
+
+`manual/` holds the reference manual. Its API pages come from the doc comments in the packages'
+sources, and so do its live examples. To add an example, put a block marked `tsx demo` in a doc
+comment:
+
+```ts
+/** A drop-down list of options to choose one of.
+ *  @example
+ *  ```tsx demo
+ *  const shape = useHeldState('sphere');
+ *  return <e.Select label="Shape" value={shape} options={['cylinder', 'sphere', 'box']}/>;
+ *  ``` */
+```
+
+The manual wraps it in a component and imports `c`, `e`, `m` and `useHeldState`; write the other
+imports in the example. Two options can follow `demo`: `code-below` shows the code at first, and
+`height=300` gives the result a least height in pixels. `npm run typecheck` checks the examples, and
+`npm test` renders them in every head. After you change a package's source, including its doc
+comments, restart `npm run manual`.
+
 ## Running the demos
 
 Every demo runs directly from the packages' TypeScript sources, so no `npm run build` is needed

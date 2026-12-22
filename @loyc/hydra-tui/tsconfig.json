@@ -14,5 +14,7 @@
       "@loyc/hydra/mobx": ["../hydra/src/mobx.ts"]
     }
   },
-  "include": ["src", "../hydra/src/timers.d.ts"]
+  "include": ["src", "../hydra/src/timers.d.ts"],
+  // Has DOM types, and so a tsconfig.json of its own
+  "exclude": ["src/browser"]
 }

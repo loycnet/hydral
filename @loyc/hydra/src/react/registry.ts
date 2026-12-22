@@ -30,6 +30,15 @@ import type { SvgElements, SvgImplementations, SvgProps } from './svg.js';
 export interface Editors {
     TextBox<T = string>(props: TextBoxProps<T>): ReactNode;
     TextArea<T = string>(props: TextAreaProps<T>): ReactNode;
+    /** A text box for a number, with an optional unit. `value` stays in the base unit (cubic meters
+     *  below) whatever unit the user sees and types.
+     *  @example
+     *  ```tsx demo
+     *  import { Unit } from '@loyc/hydra';
+     *
+     *  const volume = useHeldState(1.5);
+     *  return <e.NumberBox label="Volume" value={volume} unit={new Unit('L', 1000)} min={0} step={0.1}/>;
+     *  ``` */
     NumberBox<T extends number | undefined = number>(props: NumberBoxProps<T>): ReactNode;
     Slider<T extends number | undefined = number>(props: SliderProps<T>): ReactNode;
     /** The value of a number holder, after buttons that step it (see `Stepper` in this package,
@@ -39,6 +48,12 @@ export interface Editors {
     Switch(props: SwitchProps): ReactNode;
     RadioGroup<T>(props: RadioGroupProps<T>): ReactNode;
     SegmentedControl<T>(props: SegmentedControlProps<T>): ReactNode;
+    /** A drop-down list of options to choose one of.
+     *  @example
+     *  ```tsx demo
+     *  const shape = useHeldState('sphere');
+     *  return <e.Select label="Shape" value={shape} options={['cylinder', 'sphere', 'box']}/>;
+     *  ``` */
     Select<T>(props: SelectProps<T>): ReactNode;
 
     /** A list of options to choose one of or, if `multiple`, any number of. */
@@ -58,7 +73,14 @@ export interface Containers {
     /** A container with `display: block`: inline children (text, `m.Span`s) flow in paragraphs
      *  and block children stack, as in an HTML `<div>`. */
     Div(props: FullDivProps): ReactNode;
-    /** Cells in columns, as in a CSS grid, standing in for HTML's `<table>` (see `GridProps`). */
+    /** Cells in columns, as in a CSS grid, standing in for HTML's `<table>` (see `GridProps`).
+     *  @example
+     *  ```tsx demo
+     *  <c.Grid columns="auto 1fr" style={{ gap: 10 }}>
+     *      <m.Span>Tank 7</m.Span> <m.Span>1500 L</m.Span>
+     *      <m.Span>Tank 8</m.Span> <m.Span>320 L</m.Span>
+     *  </c.Grid>
+     *  ``` */
     Grid(props: FullGridProps): ReactNode;
     /** A row of a Grid, whose children are its cells. */
     GridRow(props: FullGridRowProps): ReactNode;
