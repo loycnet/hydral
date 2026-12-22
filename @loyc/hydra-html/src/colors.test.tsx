@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { logEdits } from '../../../test-kit/editLog.js';
+import { focusSettles } from '../../../test-kit/headConformance.js';
 import { htmlHead } from './head.js';
 
 // The plain color editors (imported above, as an app would) in the HTML head. The drawings' screen
@@ -49,7 +50,7 @@ describe('T100 HTML head: plain color editors', () => {
         expect(blank.get()).toBeUndefined();
     });
 
-    test('a preset button stores its color as the holder\'s type; arrow keys choose others', () => {
+    test('a preset button stores its color as the holder\'s type; arrow keys choose others', async () => {
         const { log, ...edits } = logEdits(0x969696);
         render(<e.ColorChoice label="Color" {...edits}/>);
         const chosen = screen.getByRole('radio', { checked: true });
@@ -57,6 +58,7 @@ describe('T100 HTML head: plain color editors', () => {
         fireEvent.click(screen.getByRole('radio', { name: '#ffff00' }));
         fireEvent.keyDown(screen.getByRole('radio', { name: '#ffff00' }), { key: 'ArrowDown' });
         expect(log).toEqual([[0xffff00, true], ['set', 0xffff00], [0x00ff80, true], ['set', 0x00ff80]]);
+        await focusSettles;
         expect(document.activeElement?.getAttribute('aria-label')).toBe('#00ff80');
     });
 

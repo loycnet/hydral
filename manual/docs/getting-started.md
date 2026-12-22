@@ -47,6 +47,5 @@ models, tests and server code can use them:
   dates, validation messages, color conversions, and translation.
 - **`@loyc/hydra/css`**: the style language, `StyleEngine`, and the compiler to CSS.
 
-Preact is not supported. With `preact/compat` in place of React, most of the HTML head works, but
-`onContextMenu` handlers fail, as do some details of InfoTips and of focus in dialogs. The native and
-terminal heads need React itself.
+The HTML head and the experimental 3D head also work with Preact 10 and 11, if your bundler replaces
+`react` and `react-dom` with `preact/compat`. The other heads need React itself.

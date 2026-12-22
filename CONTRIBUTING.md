@@ -19,6 +19,8 @@ npm run check-load
 - `npm run typecheck` runs `tsc --noEmit` across every workspace.
 - `npm test` runs the Vitest suite (including jsdom tests for the HTML, MUI, 3D, and React Native
   heads, and in-memory terminal tests for the TUI head).
+- `npm run test:compat` runs the tests of the core and the browser heads with React 18 and with
+  Preact 10 and 11, which it installs in `.compat`.
 - `npm run check-load` verifies that every built package loads cleanly under both `import` and
   `require`.
 

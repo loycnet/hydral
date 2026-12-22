@@ -1,23 +1,17 @@
 import {
-    createWebSvgDrawing, reactive, useSvgPaint, type DrawingHandle, type SvgImplementations,
-    type SvgProps, type SvgShapeProps,
+    createWebSvgDrawing, reactiveWithRef, useSvgPaint, type SvgImplementations, type SvgProps, type SvgShapeProps,
 } from '@loyc/hydra/react';
-import { createElement, forwardRef, useImperativeHandle, useRef, type JSXElementConstructor } from 'react';
+import { createElement, useImperativeHandle, useRef, type JSXElementConstructor } from 'react';
 
 import { addPointerFields, partClass, useWidgetStyle } from './styling.js';
 
 /** Only the surface needs widget styling. Shapes are ordinary SVG elements, even in large drawings;
  *  a shape that names a part gets the part's class (`h-<part>`) and `data-state`, so that the
  *  style sheet colors it. */
-export const Svg = forwardRef<DrawingHandle, SvgProps>(function Svg(props, ref) {
-    return <Surface {...props} drawingRef={ref}/>;
-});
-
-// Forward the ref through reactive() on React 18, where ref is not an ordinary prop.
-const Surface = reactive(function Surface(p: SvgProps & { drawingRef: SvgProps['ref'] }) {
-    const { class: _, fallback: _f, drawingRef, ...attrs } = p;
+export const Svg = reactiveWithRef(function Svg(p: SvgProps & { forwardedRef?: SvgProps['ref'] }) {
+    const { class: _, fallback: _f, forwardedRef, ...attrs } = p;
     const root = useRef<SVGSVGElement>(null);
-    useImperativeHandle(drawingRef, () => createWebSvgDrawing(() => root.current), []);
+    useImperativeHandle(forwardedRef, () => createWebSvgDrawing(() => root.current), []);
     return <svg {...addPointerFields(attrs)} ref={root} {...useSvgPaint(p)} {...useWidgetStyle('Svg', p)}/>;
 });
 

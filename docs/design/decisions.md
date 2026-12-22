@@ -811,19 +811,22 @@ The manual is generated from the doc comments, so that no documentation is writt
   Hydra's Tabs should have a prop for filling the leftover space. They have the names that `FieldProps`
   uses. Since a `tablist` may hold tabs only, they are outside it, in the strip's root.
 
-## 2026-12-22: Preact
+## 2026-12-22: Preact and React 18
 
-"while components require React (actually, would it be compatible with Preact et al?)" Not fully, so
-the docs say that Preact is not supported. With React aliased to `preact/compat` (10.29 and 11.3), about
-97% of the 683 tests of the core and the HTML head pass. What stands in the way:
+"while components require React (actually, would it be compatible with Preact et al?)", then "please
+make it work with preact/compat and check on that possible React 18 bug". `npm run test:compat` runs
+the tests of the core and the HTML, 3D and MUI heads with React 18, and all but MUI's with Preact 10
+and 11. What it took:
 
-- `addPointerFields` (`hydra-html/src/styling.ts`) assigns `pointerId` to the event, which in Preact
-  is the browser's own event, whose `pointerId` is read-only, so `onContextMenu` handlers throw.
-- Two tests of InfoTips whose bubbles hold other widgets fail, and three of the focus in dialogs.
-- Preact 10 does not pass `ref` to function components as a prop (nor does React 18).
-- The tests with MobX fail; whether the test setup is at fault was not determined.
-- The MUI and 3D heads were not tried. The native head needs React Native, and the terminal head
-  `react-reconciler`, which work with React only.
+- **`ref`:** React 18 and Preact 10 pass it only through `forwardRef`, so `m.Button` ignored its `ref`
+  there. `reactiveWithRef` makes such widgets; `m.Svg` uses it too.
+- **`autoFocus`:** Preact only sets the attribute, so in Preact the HTML head watches for controls
+  that are added with it, and focuses them (`hydra-html/src/autoFocus.ts`), a moment later than React.
+- **Events are the browser's own** in Preact: their fields are read-only (`addPointerFields`), and they
+  do not pass from a portal to the component that rendered it (`InfoTip`).
+- **MUI's head** fails about 100 tests with Preact; whether MUI, Emotion or the test setup is at fault
+  was not determined. `globallyReplaceElementCreation` is for native and terminal apps, which need
+  React anyway.
 
 ## 2026-12-22: third-party components
 

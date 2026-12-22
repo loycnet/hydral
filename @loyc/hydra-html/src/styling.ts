@@ -7,6 +7,7 @@ import {
 } from '@loyc/hydra/react';
 import type { CSSProperties, MouseEventHandler } from 'react';
 
+import { focusAddedControlsInPreactOnce } from './autoFocus.js';
 import { defaultSheet } from './defaults.js';
 import { handleLongPressesOnce } from './longPress.js';
 
@@ -56,6 +57,7 @@ export function useWidgetStyle(types: string | readonly string[], p: WidgetProps
     ownEvents?: readonly (keyof WidgetEvents)[]): RootProps {
     installSheetsOnce();
     handleLongPressesOnce();
+    focusAddedControlsInPreactOnce();
     const typeClasses = typeof types === 'string' ? 'h-' + types : types.map(type => 'h-' + type).join(' ');
     let style: CSSProperties | undefined, styleClasses = '';
     if (p.style) {
@@ -92,12 +94,21 @@ export function addPointerFields<T extends Pick<WidgetEvents, ContextMenuName>>(
     function wrap(handler: NonNullable<WidgetEvents['onContextMenu']>): MouseEventHandler {
         return e => {
             const native: Partial<PointerEvent> = e.nativeEvent;
-            handler(Object.assign(e, {
+            handler(defineFields(e, {
                 pointerId: native.pointerId ?? 1, pointerType: native.pointerType || 'mouse',
                 isPrimary: native.isPrimary ?? true,
             }));
         };
     }
+}
+
+/** Sets fields of an event. In Preact, it is the browser's own, whose fields cannot be assigned. */
+function defineFields<E extends object, F extends object>(event: E, fields: F): E & F {
+    for (const [name, value] of Object.entries(fields)) {
+        if (Reflect.get(event, name) !== value)
+            Object.defineProperty(event, name, { value, configurable: true, enumerable: true });
+    }
+    return event as E & F;
 }
 
 /** Joins class names, skipping empty ones. */

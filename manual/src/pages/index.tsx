@@ -62,7 +62,7 @@ function Lair(): ReactNode {
                     <div ref={second} className={styles.content}>
                         <header className={styles.formsIntro}>
                             <h2>Five heads, one brain</h2>
-                            <p>The same form in every head, sharing one state. Cut off a head and see what happens.</p>
+                            <p>All sharing the same state. And try cutting off a head.</p>
                         </header>
                         <FormStack/>
                     </div>

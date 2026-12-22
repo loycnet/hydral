@@ -1,6 +1,6 @@
 import { t } from '@loyc/hydra';
 import { reactive, type FullInfoTipProps } from '@loyc/hydra/react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 
 import { hasPopoverApi, hidePopover, placePopover, showPopover } from './placePopover.js';
@@ -65,14 +65,20 @@ export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
         ...(inheritedFont ? { fontFamily: inheritedFont } : undefined),
         display: 'contents',
     };
+    const activity = {
+        onMouseEnter: () => setActive('hovered', true),
+        onMouseLeave: (e: MouseEvent) => setActive('hovered', isInside(e.relatedTarget)),
+        onFocus: () => setActive('focused', true),
+        onBlur: (e: FocusEvent) => setActive('focused', isInside(e.relatedTarget)),
+    };
     const renderedBubble = bubble && !usePopover && typeof document !== 'undefined'
-        ? createPortal(<span className={root.className} style={portalStyle}>{bubble}</span>, document.body)
+        // React's events pass from the portal to the root, but Preact's do not
+        ? createPortal(
+            <span className={root.className} style={portalStyle} {...activity}>{bubble}</span>, document.body)
         : bubble;
 
     return (
-        <span ref={rootRef} {...root} id={p.id} onMouseEnter={() => setActive('hovered', true)}
-              onMouseLeave={() => setActive('hovered', false)} onFocus={() => setActive('focused', true)}
-              onBlur={(e: FocusEvent) => setActive('focused', isInside(e.relatedTarget))}>
+        <span ref={rootRef} {...root} id={p.id} {...activity}>
             <span ref={iconRef} className={partClass('icon')} role="img" tabIndex={0}
                   aria-label={p.iconLabel ?? t('More information')} aria-describedby={open ? bubbleId : undefined}
                   onKeyDown={e => {
@@ -101,7 +107,7 @@ export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
                 setOpen(false);
         }
     }
-    // Whether the focus moved to the icon or the bubble, which may be portaled outside the root
+    // Whether the pointer or the focus moved to the icon or the bubble, which may be portaled outside the root
     function isInside(target: EventTarget | null) {
         return target instanceof Node && !!(rootRef.current?.contains(target) || bubbleRef.current?.contains(target));
     }

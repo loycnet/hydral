@@ -1,7 +1,7 @@
 import {
-    m, mergeProps, reactive, TooltipModeContext, type FullButtonBarProps, type FullButtonProps,
+    m, mergeProps, reactive, reactiveWithRef, TooltipModeContext, type FullButtonBarProps, type FullButtonProps,
 } from '@loyc/hydra/react';
-import { unfocusable } from '@loyc/hydra-html';
+import { unfocusable, type ButtonPropsWithRef } from '@loyc/hydra-html';
 import MuiButton, { type ButtonProps as MuiButtonProps } from '@mui/material/Button';
 import ButtonGroup from '@mui/material/ButtonGroup';
 import { alpha, useTheme, type Theme } from '@mui/material/styles';
@@ -12,7 +12,7 @@ import { useMuiStyle } from './styling.js';
 /** A MUI `Button`: contained if `primary`, otherwise outlined, in its `color` set. Color sets are
  *  the palette colors of the MUI theme, including any the theme adds; `default` and unknown sets
  *  are `inherit`. Its tooltip is an InfoTip after the button, or its `title`. */
-export const Button = reactive(function Button(p: FullButtonProps) {
+export const Button = reactiveWithRef(function Button(p: ButtonPropsWithRef) {
     const theme = useTheme();
     const tooltipModeContext = useContext(TooltipModeContext);
     const tooltipMode = p.tooltipMode ?? tooltipModeContext;
@@ -23,7 +23,7 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     const button =
         // React only stores the element in its ref, which may be a ref to a supertype (Measurable)
         <MuiButton {...mergeProps(p.htmlButton, root, p.focusable === false ? unfocusable : undefined)}
-                   ref={(p.ref ?? p.htmlButton?.ref) as Ref<HTMLButtonElement>}
+                   ref={(p.forwardedRef ?? p.htmlButton?.ref) as Ref<HTMLButtonElement>}
                    variant={p.primary ? 'contained' : 'outlined'} size="small"
                    color={color} sx={color === 'inherit' && !p.primary ? neutralOutlineSx : undefined}
                    {...p.muiButton} id={p.id} disabled={p.disabled}

@@ -1,6 +1,7 @@
 import {
-    addHeadingClass, getButtonStyle, getSpanTag, m, reactive, TooltipModeContext, type FullButtonProps,
-    type FullDivProps, type FullFlexProps, type FullHeadingProps, type FullHtmlProps, type FullSpanProps,
+    addHeadingClass, getButtonStyle, getSpanTag, m, reactive, reactiveWithRef, TooltipModeContext,
+    type FullButtonProps, type FullDivProps, type FullFlexProps, type FullHeadingProps, type FullHtmlProps,
+    type FullSpanProps,
 } from '@loyc/hydra/react';
 import { useContext, type MouseEvent, type Ref } from 'react';
 
@@ -8,7 +9,7 @@ import { mergeProps, useWidgetStyle } from './styling.js';
 
 /** A push button, colored by its `color` set (see `getButtonStyle`). A `primary` button has the
  *  state `primary`. Its tooltip is an InfoTip after the button, or its `title`. */
-export const Button = reactive(function Button(p: FullButtonProps) {
+export const Button = reactiveWithRef(function Button(p: ButtonPropsWithRef) {
     const tooltipModeContext = useContext(TooltipModeContext);
     const tooltipMode = p.tooltipMode ?? tooltipModeContext;
     const states = [...p.primary ? ['primary'] : [], ...p.disabled ? ['disabled'] : []];
@@ -17,13 +18,16 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     const tooltipIsTitle = tooltipMode === 'title' && typeof p.tooltip === 'string';
     const button =
         // React only stores the element in its ref, which may be a ref to a supertype (Measurable)
-        <button type="button" {...root} ref={(p.ref ?? root.ref) as Ref<HTMLButtonElement>} id={p.id}
+        <button type="button" {...root} ref={(p.forwardedRef ?? root.ref) as Ref<HTMLButtonElement>} id={p.id}
                 disabled={p.disabled} autoFocus={p.autoFocus}
                 title={tooltipIsTitle ? String(p.tooltip) : root.title}>
             {p.children}
         </button>;
     return p.tooltip === undefined || tooltipIsTitle ? button : <>{button}<m.InfoTip>{p.tooltip}</m.InfoTip></>;
 });
+
+/** The props of a Button in a head, which gets its ref from `reactiveWithRef`. */
+export type ButtonPropsWithRef = FullButtonProps & { forwardedRef?: FullButtonProps['ref'] };
 
 /** The attributes of a button that is not focusable (see `ButtonProps.focusable`). */
 export const unfocusable = { tabIndex: -1, onMouseDown: (e: MouseEvent) => e.preventDefault() };

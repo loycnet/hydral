@@ -17,6 +17,9 @@ import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { logEdits } from './editLog.js';
 
+/** In Preact, `autoFocus` moves the focus in a microtask, which awaiting this lets run. */
+export const focusSettles = Promise.resolve();
+
 /** T20: behavior that every head must have, whatever it looks like. A head's tests call this. */
 export function describeHeadConformance(headName: string, head: Head): void {
     describe(`T20 ${headName} conformance`, () => {
@@ -513,13 +516,15 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.queryByRole('menu')).toBeNull();
         });
 
-        test('Modal shows its title, content and buttons; a button closes it unless its onClick returns false', () => {
+        test('Modal shows its title, content and buttons; a button closes it unless its onClick returns false',
+             async () => {
             let saves = 0;
             render(<WithHeld initial={true} render={open =>
                 <c.Modal open={open} title="Rename" buttons={[
                     { label: 'Save', primary: true, onClick: () => ++saves > 1 }, { label: 'Cancel', autoFocus: true },
                 ]}>New name?</c.Modal>}/>);
             expect(screen.getByRole('dialog', { name: 'Rename' }).textContent).toContain('New name?');
+            await focusSettles;
             expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
             fireEvent.click(screen.getByRole('button', { name: 'Save' }));
             expect(screen.getByRole('dialog')).toBeTruthy();
@@ -545,6 +550,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
             act(() => { answer = showYesNoQuestion(show, 'Delete the tank?', 'This cannot be undone.', 'no'); });
             expect(screen.getByRole('dialog', { name: 'Delete the tank?' }).textContent)
                 .toContain('This cannot be undone.');
+            await focusSettles;
             expect(document.activeElement).toBe(screen.getByRole('button', { name: 'No' }));
             fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
             expect(await answer).toBe('yes');
@@ -576,9 +582,11 @@ export function describeHeadConformance(headName: string, head: Head): void {
             render(<MessageBox show={show}/>);
             let first = Promise.resolve<string | undefined>(undefined);
             act(() => { first = showYesNoQuestion(show, 'First?', '', 'no'); });
+            await focusSettles;
             expect(document.activeElement).toBe(screen.getByRole('button', { name: 'No' }));
             act(() => { void showYesNoQuestion(show, 'Second?', '', 'yes'); });
             expect(await first).toBeUndefined();
+            await focusSettles;
             expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Yes' }));
         });
 

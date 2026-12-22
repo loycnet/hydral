@@ -48,8 +48,9 @@ export function wrapBareText(children: ReactNode, wrap: (run: ReactNode) => Reac
             nodes.push(null);
     }
     function visit(node: ReactNode) {
+        // Without a key, `key` is null in React and undefined in Preact
         if (!isInline && isValidElement<{ children?: ReactNode }>(node) && node.type === Fragment &&
-            node.key === null && hasOnlyText(node.props.children)) {
+            node.key == null && hasOnlyText(node.props.children)) {
             forEachNode(node.props.children, visit);
         } else if (typeof node === 'string' || typeof node === 'number' || typeof node === 'bigint') {
             addToRun(String(node));
@@ -121,7 +122,7 @@ function hasOnlyText(node: ReactNode, isInline?: (element: ReactElement) => bool
         return node.every(child => hasOnlyText(child, isInline));
     if (isValidElement<{ children?: ReactNode }>(node))
         return node.type === Fragment
-            ? (node.key === null || isInline !== undefined) && hasOnlyText(node.props.children, isInline)
+            ? (node.key == null || isInline !== undefined) && hasOnlyText(node.props.children, isInline)
             : isInline?.(node) ?? false;
     return node === null || typeof node !== 'object';
 }
