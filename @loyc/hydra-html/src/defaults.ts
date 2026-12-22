@@ -41,6 +41,8 @@ export const defaultSheet: StyleSheet = {
     ...headingSheet,
     ...blockTagSheet,
     ...iconSheet,
+    // Centered on the text beside it
+    'Svg.icon': { ...iconSheet['Svg.icon'], verticalAlign: '-0.3em' },
     'FlexRow, FlexCol': { extends: [box], gap: 8 },
     FlexRow: { flexDirection: 'row', alignItems: 'center' },
     FlexCol: { flexDirection: 'column' },

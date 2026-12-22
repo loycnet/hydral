@@ -260,8 +260,12 @@ export class StageEngine {
             this.rafId = undefined;
         }
         this.detachContextListeners();
-        this.backRenderer?.dispose();
-        this.frontRenderer?.dispose();
+        for (const renderer of [this.backRenderer, this.frontRenderer]) {
+            if (renderer) {
+                renderer.dispose();
+                releaseContextIfRemoved(renderer);
+            }
+        }
         this.backRenderer = undefined;
         this.frontRenderer = undefined;
         this.backCanvas = undefined;
@@ -1095,6 +1099,18 @@ function tryCreateRenderer(canvas: HTMLCanvasElement, alpha: boolean): THREE.Web
     } catch {
         return undefined;
     }
+}
+
+/** Frees a disposed renderer's WebGL context if its canvas leaves the page now. Browsers allow about
+ *  16 contexts and take the oldest one away when a page makes another; without this, a removed
+ *  canvas counts until its garbage collection. A canvas that stays must keep its context, since the
+ *  engine may mount on it again (React StrictMode) and it can't get another. */
+export function releaseContextIfRemoved(renderer: Pick<THREE.WebGLRenderer, 'domElement' | 'forceContextLoss'>) {
+    // React removes the canvas right after it calls the cleanup functions of effects
+    queueMicrotask(() => {
+        if (!renderer.domElement.isConnected)
+            renderer.forceContextLoss();
+    });
 }
 
 function resizeRenderer(renderer: THREE.WebGLRenderer | undefined, width: number, height: number,
