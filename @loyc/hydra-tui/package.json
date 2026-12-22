@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydra-tui",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "The terminal head of @loyc/hydra: widgets bound to holders (TextBox, NumberBox, Select...), rendered in a text terminal by Node.js, also over SSH",
   "license": "MIT",
   "publishConfig": {

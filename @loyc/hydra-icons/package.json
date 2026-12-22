@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydra-icons",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Google's 1000 most popular Material icons as path data, one module per icon, so apps bundle only the icons they import",
   "license": "(MIT AND Apache-2.0)",
   "publishConfig": {
