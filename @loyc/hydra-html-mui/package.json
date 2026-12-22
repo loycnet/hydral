@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydra-html-mui",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "The MUI head of @loyc/hydra: widgets bound to holders (TextBox, NumberBox, Select...), rendered with Material UI",
   "license": "MIT",
   "publishConfig": {
@@ -48,8 +48,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@loyc/hydra": "^0.5.0",
-    "@loyc/hydra-html": "^0.5.0"
+    "@loyc/hydra": "^0.5.1",
+    "@loyc/hydra-html": "^0.5.1"
   },
   "peerDependencies": {
     "@emotion/react": "^11.5.0",

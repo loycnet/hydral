@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydra-icons-more",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Google's Material icons beyond the 1000 most popular (which are in @loyc/hydra-icons) as path data, one module per icon, so apps bundle only the icons they import",
   "license": "(MIT AND Apache-2.0)",
   "publishConfig": {
@@ -48,7 +48,7 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "@loyc/hydra": "^0.5.0"
+    "@loyc/hydra": "^0.5.1"
   },
   "peerDependenciesMeta": {
     "@loyc/hydra": {

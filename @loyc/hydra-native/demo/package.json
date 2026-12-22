@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p scripts"
   },
   "dependencies": {
-    "@loyc/hydra": "^0.5.0",
-    "@loyc/hydra-native": "^0.5.0",
+    "@loyc/hydra": "^0.5.1",
+    "@loyc/hydra-native": "^0.5.1",
     "react": "19.3.0",
     "react-native": "0.89.1",
     "react-native-svg": "^15.16.2"
