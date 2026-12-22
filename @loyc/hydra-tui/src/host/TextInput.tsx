@@ -112,8 +112,10 @@ export function TextInput(p: TextInputProps) {
              }}>
             {!graphemes.length && p.placeholder
                 ? <Text style={{ ...p.placeholderStyle, whiteSpace: 'nowrap' }}>{p.placeholder}</Text>
+                // (An empty row is a row tall, as a browser's empty input is, although React gives
+                // its Text no text)
                 : rows.slice(s.y, s.y + size.height).map((row, i) =>
-                    <Text key={s.y + i} style={{ whiteSpace: 'nowrap' }}>
+                    <Text key={s.y + i} style={{ whiteSpace: 'nowrap', minHeight: cellHeight }}>
                         {renderRow(row.start, row.end)}
                     </Text>)}
         </Box>

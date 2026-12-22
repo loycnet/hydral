@@ -140,6 +140,31 @@ describe('T65 basic widgets', () => {
                                                                        '(•) box']);
     });
 
+    test('Bug_2026_12_27: an empty text field is a row tall, like a browser\'s input', async () => {
+        let buffer: CellBuffer | undefined;
+        const t = await renderForTest(<c.FlexCol>
+            {(['top', 'left', 'border'] as const).map(placement =>
+                <e.TextBox key={placement} label={placement} labelPlacement={placement} value={holdValue('')}/>)}
+            <e.NumberBox label="number" value={holdValue<number | undefined>(undefined)}/>
+            end
+        </c.FlexCol>, { columns: 30, rows: 10, onFrame: frame => buffer = frame.buffer });
+        expect(t.screen()).toBe([
+            'top',
+            '',
+            '',
+            'left',
+            '┌─border─────────────────────┐',
+            '│                            │',
+            '└────────────────────────────┘',
+            'number',
+            'end',
+        ].join('\n'));
+        // Each field's row is in the field color, unlike the page behind it
+        const page = buffer!.get(28, 0)!.bg;
+        expect([1, 3, 5, 7].map(y => buffer!.get(28, y)!.bg !== page)).toEqual([true, true, true, true]);
+        t.app.exit();
+    });
+
     test.each(['#101010', '#ffffff'])('Bug_2026_12_24: focused choice labels on %s', async background => {
         let buffer: CellBuffer | undefined;
         const t = await renderForTest(<c.FlexCol>
