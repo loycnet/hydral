@@ -749,7 +749,9 @@ Later (M4), `npm run demo:tui -- --ssh 2222` would serve it over SSH with the `s
     asks nothing at startup (the host gives `background`, `columns` and `rows`).
     `TuiOptions.onClipboard(text)` takes copied text instead of OSC 52.
   - **Decoded input:** `TuiApp.dispatchInput(input: TerminalInput)` skips the parser of escape
-    sequences; `input` is optional with `onFrame`. `TuiApp.resize(columns, rows)` sets the size.
+    sequences; `input` is optional with `onFrame`. It ignores modifier and lock keys pressed alone,
+    matching the terminal input parser, so that holding Alt or pressing Ctrl (for Ctrl+C) does not
+    end the selection. `TuiApp.resize(columns, rows)` sets the size.
   - **Nothing Node-only unless asked for:** the session reads `process.stdin` and
     `process.stdout` only for missing streams without `onFrame`, `process.env` only to choose a
     color depth for an output stream, and adds its `exit` listener only where `process` exists.

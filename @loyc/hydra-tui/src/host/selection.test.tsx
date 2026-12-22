@@ -2,6 +2,7 @@
 import { initUi, useClipboard, type TextClipboard } from '@loyc/hydra/react';
 import { describe, expect, test } from 'vitest';
 
+import type { Modifiers } from '../ansi/input.js';
 import { Attr } from '../cells/buffer.js';
 import { tuiHead } from '../widgets/head.js';
 import { Box, Text } from './components.js';
@@ -56,6 +57,24 @@ describe('T104 selecting the screen\'s text and copying it', () => {
         await drag(t, [3, 2], [1, 0], true);
         await t.press('Ctrl+C');
         expect(getCopied(t)).toEqual(['lph\namm\npsi']);
+    });
+
+    test('Regression_2026_12_22: modifier keys alone, which DOM hosts pass on (repeating while held), do not end '
+         + 'the selection', async () => {
+        const copied: string[] = [];
+        const { t } = await renderText({ onClipboard: text => copied.push(text) });
+        const press = (key: string, modifiers: Partial<Modifiers>, event: 'press' | 'repeat' = 'press') =>
+            t.app.dispatchInput({ type: 'key', key, code: '', event, ...noModifiers, ...modifiers });
+        const move = (x: number, y: number) => t.app.feed(`\x1b[<40;${x + 1};${y + 1}M`);
+        await t.mouse('down', 3, 2);
+        press('Alt', { altKey: true });
+        move(2, 1);
+        press('Alt', { altKey: true }, 'repeat');
+        move(1, 0);
+        await t.mouse('up', 1, 0);
+        press('Control', { ctrlKey: true });
+        press('c', { ctrlKey: true });
+        expect(copied).toEqual(['lph\namm\npsi']);
     });
 
     test('a double click selects a word, and a triple click a row', async () => {

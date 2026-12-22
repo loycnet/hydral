@@ -138,7 +138,8 @@ export interface TuiApp {
     /** Handles input as if the terminal had sent it. */
     feed(data: string): void;
     /** Handles input that the host has decoded itself (from DOM events, say), skipping the parser
-     *  of escape sequences. */
+     *  of escape sequences. Ignores modifier and lock keys on their own, matching the terminal
+     *  input parser. */
     dispatchInput(input: TerminalInput): void;
     /** The screen's text, one string per row, without trailing spaces. */
     getLines(): string[];
@@ -710,7 +711,7 @@ export class TuiSession implements NodeOwner, TuiApp {
             return;
         switch (input.type) {
             case 'key':
-                return this.batch(() => this.handleKey(input));
+                return modifierKeys.has(input.key) ? undefined : this.batch(() => this.handleKey(input));
             case 'mouse':
                 // The copy aid turns mouse reports off; the terminal may still send a few
                 return this.copyAid ? undefined : this.batch(() => this.handleMouse(input));
@@ -1231,6 +1232,8 @@ function isOsc52IgnoredBy(parameters: number[]): boolean {
     // xterm set up as a VT525 answers 65 ; version ; 0
     return (parameters[0] === 65 && parameters[2] === 1) || parameters.join(';') === '0;136;0';
 }
+/** Modifier and lock keys to discard from hosts' decoded input, as the terminal parser does. */
+const modifierKeys = new Set(['Alt', 'AltGraph', 'Control', 'Shift', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock']);
 const noModifiers: Modifiers = { shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
 
 /** The DOM's `buttons` bit of each button number. */
