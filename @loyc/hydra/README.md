@@ -1,5 +1,7 @@
 # @loyc/hydra: core of the Hydra multi-headed React UI toolkit
 
+[Homepage, with live demos](https://hydra.loyc.net) · [Manual](https://hydra.loyc.net/introduction)
+
 Hydra lets you write components once against renderer-neutral widgets, then choose a **head** at
 startup: plain HTML (`@loyc/hydra-html`), Material UI (`@loyc/hydra-html-mui`), React Native
 (`@loyc/hydra-native`), a text terminal (`@loyc/hydra-tui`), or an experimental 3D-backdrop web UI

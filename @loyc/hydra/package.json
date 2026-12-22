@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydra",
-  "version": "0.1.1",
+  "version": "0.5.0",
   "description": "Holder<T>, a get/set wrapper around a value, and functions that create holders: the renderer-neutral core of the @loyc/hydra packages",
   "license": "(MIT AND Apache-2.0)",
   "publishConfig": {
@@ -13,7 +13,7 @@
     "directory": "@loyc/hydra"
   },
   "bugs": "https://github.com/loycnet/hydra/issues",
-  "homepage": "https://github.com/loycnet/hydra#readme",
+  "homepage": "https://hydra.loyc.net",
   "keywords": [
     "react",
     "reactive",

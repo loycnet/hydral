@@ -1,5 +1,7 @@
 # Hydra
 
+[Homepage, with live demos](https://hydra.loyc.net) · [Manual](https://hydra.loyc.net/introduction)
+
 A multi-headed React UI toolkit: write components once against renderer-neutral widget contracts,
 and swap **heads** at startup to render them as plain HTML (`@loyc/hydra-html`), Material UI
 (`@loyc/hydra-html-mui`), React Native (`@loyc/hydra-native`), a text terminal (`@loyc/hydra-tui`),

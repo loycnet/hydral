@@ -1,5 +1,7 @@
 # @loyc/hydra-icons: Material icons as path data
 
+[Homepage, with live demos](https://hydra.loyc.net) · [Manual](https://hydra.loyc.net/introduction)
+
 The 1,000 most popular of Google's [Material Icons](https://github.com/google/material-design-icons)
 (two-tone) and the [Material Symbols](https://fonts.google.com/icons) that Material Icons lacks
 (outlined) — covering about 90% of usage by Google's numbers — shipped as plain SVG path data with

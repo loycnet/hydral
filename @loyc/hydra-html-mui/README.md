@@ -1,5 +1,7 @@
 # @loyc/hydra-html-mui: the Material UI head of Hydra
 
+[Homepage, with live demos](https://hydra.loyc.net) · [Manual](https://hydra.loyc.net/introduction)
+
 `htmlMuiHead` builds on `@loyc/hydra-html`'s `htmlStructureHead` and replaces its editors, buttons,
 menus, dialogs, tabs, and lists with Material UI 9 components themed by MUI's `ThemeProvider`.
 Requires React 18 or later, `@mui/material` 9.6 or later, and Emotion.

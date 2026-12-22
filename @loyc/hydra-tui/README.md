@@ -1,5 +1,7 @@
 # @loyc/hydra-tui: the terminal head of Hydra
 
+[Homepage, with live demos](https://hydra.loyc.net) · [Manual](https://hydra.loyc.net/introduction)
+
 Renders Hydra's widgets in a text terminal from Node.js 22.12 or later, including over SSH, with
 mouse support, hover emulation, and joined box-drawing borders, styled by Hydra's `StyleEngine`
 (`m.installTheme()`). Requires React 19.3 or later.

@@ -1,5 +1,7 @@
 # @loyc/hydra-native: the React Native head of Hydra
 
+[Homepage, with live demos](https://hydra.loyc.net) · [Manual](https://hydra.loyc.net/introduction)
+
 Renders Hydra's widgets with React Native components, styled by Hydra's `StyleEngine`
 (`m.installTheme()`). Requires React 19, React Native 0.82 or later (New Architecture), and
 `react-native-svg`.

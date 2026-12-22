@@ -1,5 +1,7 @@
 # @loyc/hydra-html-3d: experimental 3D-backdrop head of Hydra
 
+[Homepage, with live demos](https://hydra.loyc.net) · [Manual](https://hydra.loyc.net/introduction)
+
 `html3dHead` extends `@loyc/hydra-html` with Three.js backdrops behind real HTML widgets: lit,
 bump-mapped surfaces, bezel lights, camera parallax, and leaning overlapping `SplitPane`s inside a
 `<Stage3d>`. **This head is experimental.** Requires React 18 or later.

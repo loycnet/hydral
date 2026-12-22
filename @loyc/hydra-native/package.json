@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydra-native",
-  "version": "0.1.1",
+  "version": "0.5.0",
   "description": "The React Native head of @loyc/hydra: widgets bound to holders (TextBox, NumberBox, Select...), rendered with React Native",
   "license": "MIT",
   "publishConfig": {
@@ -13,7 +13,7 @@
     "directory": "@loyc/hydra-native"
   },
   "bugs": "https://github.com/loycnet/hydra/issues",
-  "homepage": "https://github.com/loycnet/hydra#readme",
+  "homepage": "https://hydra.loyc.net",
   "keywords": [
     "react-native",
     "reactive",
@@ -45,7 +45,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@loyc/hydra": "^0.1.0"
+    "@loyc/hydra": "^0.5.0"
   },
   "peerDependencies": {
     "react": ">=19",

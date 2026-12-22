@@ -1,5 +1,7 @@
 # @loyc/hydra-html: the HTML head of Hydra
 
+[Homepage, with live demos](https://hydra.loyc.net) · [Manual](https://hydra.loyc.net/introduction)
+
 Renders Hydra's widgets as lightweight HTML elements, compiling Hydra's style language and themes
 (`m.installTheme()`) into native CSS `@layer` rules. Also exports `htmlStructureHead` for building
 custom web heads that replace only the interactive controls. Requires React 18 or later.
