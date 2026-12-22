@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { holdValue } from '@loyc/hydra';
 import {
-    box, c, e, initUi, m, MessageBox, showYesNoQuestion, useHeldState, type MenuItem, type MessageBoxFn,
-    type ModalButton,
+    box, c, dummyReactivityAdapter, e, initUi, m, MessageBox, showYesNoQuestion, simpleReactivityAdapter,
+    useHeldState, type MenuItem, type MessageBoxFn, type ModalButton,
 } from '@loyc/hydra/react';
 import { useState, type ReactNode } from 'react';
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { Box, Text } from '../host/components.js';
 import type { CellBuffer } from '../cells/buffer.js';
@@ -18,7 +18,11 @@ import { tuiHead } from './head.js';
 // MenuButton, ContextMenu, Tabs and ButtonBar, and the host layer's fixes that they needed.
 
 beforeAll(() => {
-    initUi({ heads: tuiHead });
+    initUi({ heads: tuiHead, reactivity: simpleReactivityAdapter });
+});
+
+afterAll(() => {
+    initUi({ reactivity: dummyReactivityAdapter });
 });
 
 const terminals: TestTerminal[] = [];

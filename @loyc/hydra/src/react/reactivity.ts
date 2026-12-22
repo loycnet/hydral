@@ -1,16 +1,16 @@
-import { createElement, Fragment, useMemo, useState, useSyncExternalStore, type FunctionComponent, type ReactNode }
-    from 'react';
+import { createElement, Fragment, useMemo, type FunctionComponent, type ReactNode } from 'react';
 
-import type { Holder } from '../holders.js';
+import { holdValue, type Holder } from '../holders.js';
 
 /** Any function component, generic or not. */
 export type AnyComponent = (props: never) => ReactNode;
 
 /** Connects widgets to a reactivity library such as MobX, so that a widget re-renders when an
  *  observable value it read changes, even if its parent does not re-render. Install one once at
- *  startup with `installReactivityAdapter()` (or with the `reactivity` setting of `initUi()`);
- *  `@loyc/hydra/mobx` provides one for MobX. Without one, `plainReactivityAdapter` tracks the
- *  boxes (`box()`) that components read. */
+ *  startup with `installReactivityAdapter()` (or with the `reactivity` setting of `initUi()`):
+ *  `@loyc/hydra/mobx` provides `mobxReactivityAdapter`, and `@loyc/hydra/react` provides
+ *  `simpleReactivityAdapter` for zero-dependency box tracking. Until one is installed,
+ *  `dummyReactivityAdapter` is in effect. */
 export interface ReactivityAdapter {
     /** Makes a function component re-render when observable values it read change. */
     observer<F extends AnyComponent>(component: F): F;
@@ -20,25 +20,15 @@ export interface ReactivityAdapter {
     box<T>(value: T): Holder<T>;
 }
 
-/** The adapter in effect until another is installed. It needs no library: `reactive()`
- *  components re-render when a `box` they read while rendering changes. */
-export const plainReactivityAdapter: ReactivityAdapter = {
-    observer: <F extends AnyComponent>(component: F) => observeRenders(component),
-    runInAction: fn => {
-        batchDepth += 1;
-        try {
-            fn();
-        } finally {
-            batchDepth -= 1;
-            if (batchDepth === 0)
-                flushInvalidations();
-        }
-    },
+/** The adapter in effect until another is installed: no reactivity beyond React's own. */
+export const dummyReactivityAdapter: ReactivityAdapter = {
+    observer: component => component,
+    runInAction: fn => fn(),
     computed: fn => ({ get: fn }),
-    box: value => new Cell(value),
+    box: value => holdValue(value),
 };
 
-let adapter = plainReactivityAdapter;
+let adapter = dummyReactivityAdapter;
 
 /** Installs the reactivity adapter used by `reactive()`, `runInAction()`, `box()` and
  *  `useComputed()`. Call once at startup, before rendering or making state with `box()`: state
@@ -87,9 +77,10 @@ export function box<T>(value: T): Holder<T> {
 
 /** Makes an object with the fields of `initial`, each backed by its own `box`, so that reading a
  *  field in a `reactive()` component subscribes it to that field and assigning one re-renders its
- *  readers. Only the fields present in `initial` are reactive, so give optional ones explicitly
- *  (e.g. `{ activeId: undefined as string | undefined }`). Values are compared by identity, so
- *  replace arrays and objects rather than changing them in place. */
+ *  readers (when a tracking adapter such as `simpleReactivityAdapter` or `mobxReactivityAdapter`
+ *  is installed). Only the fields present in `initial` are reactive, so give optional ones
+ *  explicitly (e.g. `{ activeId: undefined as string | undefined }`). Values are compared by
+ *  identity, so replace arrays and objects rather than changing them in place. */
 export function makeReactiveState<T extends object>(initial: T): T {
     const state = {} as T;
     for (const key of Object.keys(initial) as (keyof T)[]) {
@@ -106,108 +97,4 @@ export function makeReactiveState<T extends object>(initial: T): T {
 /** Memoizes a computed value through the reactivity adapter. */
 export function useComputed<T>(computation: () => T, deps: readonly unknown[] = []): { get(): T } {
     return useMemo(() => adapter.computed(computation), deps);
-}
-
-/** The render being tracked, which records the cells it reads. */
-let currentTracker: RenderTracker | undefined;
-let batchDepth = 0;
-const pendingInvalidations = new Set<RenderTracker>();
-
-/** The plain adapter's observable cell. */
-class Cell<T> implements Holder<T> {
-    private readonly observers = new Set<RenderTracker>();
-
-    constructor(private value: T) {}
-
-    get(): T {
-        if (currentTracker) {
-            this.observers.add(currentTracker);
-            currentTracker.dependencies.add(this);
-        }
-        return this.value;
-    }
-
-    set(value: T): void {
-        if (!Object.is(value, this.value)) {
-            this.value = value;
-            for (const observer of [...this.observers]) {
-                if (batchDepth > 0)
-                    pendingInvalidations.add(observer);
-                else
-                    observer.invalidate();
-            }
-        }
-    }
-
-    removeObserver(observer: RenderTracker): void {
-        this.observers.delete(observer);
-    }
-}
-
-/** Records the cells that one component reads while it renders, and tells React to render it
- *  again when one of them changes. */
-class RenderTracker {
-    readonly dependencies = new Set<Cell<unknown>>();
-    private version = 0;
-    private onChange: (() => void) | undefined;
-
-    readonly subscribe = (onChange: () => void) => {
-        this.onChange = onChange;
-        return () => {
-            // Dependencies stay until a microtask finds it unsubscribed, as StrictMode subscribes
-            // again without rendering again; once unmounted, its cells stop referring to it
-            this.onChange = undefined;
-            void Promise.resolve().then(() => {
-                if (!this.onChange)
-                    this.detach();
-            });
-        };
-    };
-
-    readonly getVersion = () => this.version;
-
-    track<T>(render: () => T): T {
-        this.detach();
-        const previous = currentTracker;
-        currentTracker = this;
-        try {
-            return render();
-        } finally {
-            currentTracker = previous;
-        }
-    }
-
-    invalidate(): void {
-        this.version += 1;
-        if (this.onChange)
-            this.onChange();
-        else // Unmounted, or not mounted yet: the new version makes React render it again on mount
-            this.detach();
-    }
-
-    private detach(): void {
-        for (const cell of this.dependencies)
-            cell.removeObserver(this);
-        this.dependencies.clear();
-    }
-}
-
-function flushInvalidations(): void {
-    const trackers = [...pendingInvalidations];
-    pendingInvalidations.clear();
-    for (const tracker of trackers)
-        tracker.invalidate();
-}
-
-/** The plain adapter's `observer`: renders `component` while tracking the cells it reads. */
-function observeRenders<F extends AnyComponent>(component: F): F {
-    const render: (props: never) => ReactNode = component;
-    const Observed = (props: never) => {
-        const [tracker] = useState(() => new RenderTracker());
-        useSyncExternalStore(tracker.subscribe, tracker.getVersion, tracker.getVersion);
-        return tracker.track(() => render(props));
-    };
-    Observed.displayName = (component as { displayName?: string }).displayName ?? component.name;
-    // TypeScript cannot see that a component taking F's props is an F
-    return Observed as unknown as F;
 }

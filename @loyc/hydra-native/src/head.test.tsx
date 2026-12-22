@@ -2,7 +2,7 @@
 import { holdValue, makeTranslator, setTranslators, Unit, widgetTranslations } from '@loyc/hydra';
 import { mobxReactivityAdapter } from '@loyc/hydra/mobx';
 import {
-    c, e, initUi, installReactivityAdapter, isHtmlHead, m, plainReactivityAdapter, s, useClipboard, type DrawingHandle,
+    c, e, initUi, installReactivityAdapter, isHtmlHead, m, dummyReactivityAdapter, s, useClipboard, type DrawingHandle,
 } from '@loyc/hydra/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
@@ -217,7 +217,7 @@ describe('T22 the React Native head', () => {
         } finally {
             cleanup();
             setTranslators();
-            installReactivityAdapter(plainReactivityAdapter);
+            installReactivityAdapter(dummyReactivityAdapter);
         }
     });
 

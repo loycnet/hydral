@@ -4,6 +4,7 @@ export * from './editing.js';
 export * from './events.js';
 export * from './hooks.js';
 export * from './reactivity.js';
+export * from './simpleReactivity.js';
 export * from './registry.js';
 export type * from './svg.js';
 export * from './svgGradients.js';

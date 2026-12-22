@@ -1,6 +1,6 @@
 import { holdValue } from '@loyc/hydra';
 import { mobxReactivityAdapter } from '@loyc/hydra/mobx';
-import { e, initUi, plainReactivityAdapter, installReactivityAdapter } from '@loyc/hydra/react';
+import { e, initUi, dummyReactivityAdapter, installReactivityAdapter } from '@loyc/hydra/react';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
@@ -13,7 +13,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     afterEach(() => {
         cleanup();
         vi.unstubAllGlobals();
-        installReactivityAdapter(plainReactivityAdapter);
+        installReactivityAdapter(dummyReactivityAdapter);
     });
 
     const items = Array.from({ length: 1000 }, (_, i) => `Item ${i}`);

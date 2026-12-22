@@ -1,5 +1,5 @@
 import { mobxReactivityAdapter } from '@loyc/hydra/mobx';
-import { initUi, installReactivityAdapter, plainReactivityAdapter } from '@loyc/hydra/react';
+import { initUi, installReactivityAdapter, dummyReactivityAdapter } from '@loyc/hydra/react';
 import { act, cleanup, render } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
 import { afterEach, expect, test } from 'vitest';
@@ -9,7 +9,7 @@ import { htmlHead } from './head.js';
 
 afterEach(() => {
     cleanup();
-    installReactivityAdapter(plainReactivityAdapter);
+    installReactivityAdapter(dummyReactivityAdapter);
 });
 
 test('Regression_2026_12_20: the shared demo model display follows observable changes', () => {
