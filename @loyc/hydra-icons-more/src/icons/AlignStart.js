@@ -1,1 +1,0 @@
-export default{terminalText:"St",layers:[{d:"M80-820v-60h800v60H80Zm210 250v-100h380v100H290Zm0 240v-100h380v100H290Z"}],viewBox:"0 -960 960 960"}

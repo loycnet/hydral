@@ -1,1 +1,0 @@
-export default{terminalText:"⤓",layers:[{d:"M160-80v-60h640v60H160Zm319-160L199-600h160v-280h240v280h161L479-240Zm0-98 144-185h-84v-297H419v297h-84l144 185Zm0-185Z"}],viewBox:"0 -960 960 960"}
