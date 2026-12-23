@@ -104,7 +104,7 @@ builds). If your app uses another JSX runtime such as Emotion, `@loyc/hydra/jsx`
 `@loyc/hydra/jsx` only transforms JSX in files compiled with it; it does not affect elements created
 by third-party libraries or `React.createElement`. To convert those of a library, have your bundler
 give it `@loyc/hydra/jsx/jsx-runtime` in place of `react/jsx-runtime`; see
-[Third-party components](https://hydra.loyc.net/third-party-components), which also says which
+[Third-party components](../third-party-components.md), which also says which
 components that works for. Failing that, on non-HTML heads, `initUi` can patch React's element
 creation functions globally to convert the same tag subset:
 

@@ -88,4 +88,4 @@ To switch languages live without remounting, install a reactive adapter (`simple
 or `mobxReactivityAdapter`), keep the active language in a `box()` or MobX observable, and have
 your translator read that observable so `reactive()` widgets re-render when it changes.
 
-See [docs/design/translation.md](design/translation.md) for design details and edge cases.
+See [docs/design/translation.md](https://github.com/loycnet/hydra/blob/master/docs/design/translation.md) for design details and edge cases.

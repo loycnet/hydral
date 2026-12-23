@@ -2,8 +2,9 @@
 
 [Homepage, with live demos](https://hydra.loyc.net) · [Manual](https://hydra.loyc.net/introduction)
 
-Renders Hydra's widgets as lightweight HTML elements, compiling Hydra's style language and themes
-(`m.installTheme()`) into native CSS `@layer` rules. Also exports `htmlStructureHead` for building
+Renders Hydra's widgets as lightweight HTML elements, styled by CSS `@layer` rules that your own CSS and
+themes (`m.installTheme()`) override. A small form, with this head and the core, takes less than 10 KiB
+minified and gzipped, not counting React (see [Bundle size](https://hydra.loyc.net/bundle-size)). Also exports `htmlStructureHead` for building
 custom web heads that replace only the interactive controls. Requires React 18 or later.
 
 ## Install
@@ -33,7 +34,7 @@ function TankForm() {
 }
 ```
 
-See the [Hydra repository](https://github.com/loycnet/hydra#readme) for the full documentation and
-guides.
+See [the manual](https://hydra.loyc.net/introduction) for the full
+documentation.
 
 License: MIT

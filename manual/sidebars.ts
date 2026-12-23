@@ -10,6 +10,8 @@ export default {
         'getting-started',
         'third-party-components',
         'bundle-size',
+        'packages',
+        'pitfalls',
         { type: 'category', label: 'Components', collapsed: false, items: components },
         { type: 'category', label: 'Guides', items: guides },
         { type: 'category', label: 'Functions', items: functions },

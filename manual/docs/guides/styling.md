@@ -51,7 +51,7 @@ their specificity. The class of a widget is its name after `h-`, and so is that 
 ```
 
 An app that styles its widgets only so, and with flat `style` props, can leave the style compiler
-out of its bundle: see [Bundle size](https://hydra.loyc.net/bundle-size#leaving-out-the-style-compiler).
+out of its bundle: see [Bundle size](../bundle-size.mdx#leaving-out-the-style-compiler).
 
 ## Style language highlights
 
@@ -90,5 +90,5 @@ class. On native and TUI heads, `StyleEngine` resolves both against the widget's
 
 ## Further reading
 
-See [docs/design/css-engine.md](design/css-engine.md) for the full selector syntax, supported CSS
+See [docs/design/css-engine.md](https://github.com/loycnet/hydra/blob/master/docs/design/css-engine.md) for the full selector syntax, supported CSS
 properties, shorthands, and `StyleEngine` architecture.

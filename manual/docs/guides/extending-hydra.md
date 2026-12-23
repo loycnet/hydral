@@ -101,4 +101,4 @@ Practical tips when implementing a new head:
   `test-kit/svgConformance.tsx` for SVG) to check editing, validation, accessibility, lists,
   overlays, and events.
 
-See [docs/design/widgets.md](design/widgets.md) for the complete head implementation contract.
+See [docs/design/widgets.md](https://github.com/loycnet/hydra/blob/master/docs/design/widgets.md) for the complete head implementation contract.

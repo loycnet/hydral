@@ -31,7 +31,8 @@ npm run manual        # serves it at http://localhost:3000
 npm run manual:build  # builds it into manual/build
 ```
 
-`manual/` holds the reference manual. Its API pages come from the doc comments in the packages'
+`manual/` holds the reference manual, the home of all documentation for users (AGENTS.md says what goes
+where). Its guides are in `manual/docs`, and its API pages come from the doc comments in the packages'
 sources, and so do its live examples. To add an example, put a block marked `tsx demo` in a doc
 comment:
 

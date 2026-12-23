@@ -36,7 +36,7 @@ await app.exited; // resolves after app.exit(), or Ctrl+C when nothing handles i
 ```
 
 See [docs/design/tui-head.md](https://github.com/loycnet/hydra/blob/master/docs/design/tui-head.md)
-for the terminal head design, and the [Hydra repository](https://github.com/loycnet/hydra#readme)
-for the full documentation and guides.
+for the terminal head design, and [the manual](https://hydra.loyc.net/introduction) for the full
+documentation.
 
 License: MIT

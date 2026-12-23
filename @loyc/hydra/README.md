@@ -50,8 +50,8 @@ function TankForm() {
 ```
 
 Pair with [@loyc/hydra-icons](https://www.npmjs.com/package/@loyc/hydra-icons) for Material icons
-with `<m.Icon>`. See the [Hydra repository](https://github.com/loycnet/hydra#readme) for the full
-documentation and guides.
+with `<m.Icon>`. See [the manual](https://hydra.loyc.net/introduction) for the full
+documentation.
 
 ## License
 

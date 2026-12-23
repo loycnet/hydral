@@ -32,7 +32,7 @@ function TankForm() {
 }
 ```
 
-See the [Hydra repository](https://github.com/loycnet/hydra#readme) for the full documentation and
-guides.
+See [the manual](https://hydra.loyc.net/introduction) for the full
+documentation.
 
 License: MIT

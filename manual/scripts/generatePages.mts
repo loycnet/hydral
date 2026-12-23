@@ -1,13 +1,12 @@
 // Writes the pages and the sidebar sections that are not written by hand:
 // - docs/components: a gallery of each registry's widgets, and a page for each widget, with its live
 //   examples and a table of its props, from the doc comments in the packages' sources
-// - docs/guides: copies of the guides in the repository's docs folder
 // - generated/sidebar.json: the sidebar's items for those, and for functions by topic (see sidebars.ts)
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 
 import { readWidgets, type ApiSymbol, type WidgetInfo } from './readWidgets.js';
 
-const manual = new URL('..', import.meta.url), repository = new URL('../../', import.meta.url);
+const manual = new URL('..', import.meta.url);
 const registries = {
     e: { folder: 'editors', title: 'Editors (e)', about: 'Widgets that edit a value in a [holder](/guides/holders).' },
     c: { folder: 'containers', title: 'Containers (c)', about: 'Widgets that contain and arrange other widgets.' },
@@ -35,7 +34,7 @@ const pages = new Map(api.map(symbol => [symbol.name, symbol.page]));
 
 mkdirSync(new URL('generated/', manual), { recursive: true });
 writeFileSync(new URL('generated/sidebar.json', manual), JSON.stringify({
-    components: writeComponents(), guides: copyGuides(), functions: listFunctions(api),
+    components: writeComponents(), guides: listGuides(), functions: listFunctions(api),
 }, undefined, 2));
 console.log(`Wrote the pages of ${widgets.length} widgets`);
 
@@ -78,19 +77,11 @@ function linkTypes(text: string): string {
     return text.replace(/`([A-Z]\w+)`/g, (match, name) => pages.has(name) ? `[${match}](/${pages.get(name)})` : match);
 }
 
-function copyGuides() {
-    const target = emptyFolder('docs/guides', manual), source = new URL('docs/', repository);
-    const names = readdirSync(source).filter(name => name.endsWith('.md'));
-    for (const name of names) {
-        const text = readFileSync(new URL(name, source), 'utf8');
-        // The design notes are not part of the manual
-        writeFileSync(new URL(name, target),
-                      text.replace(/\]\(design\//g, '](https://github.com/loycnet/hydra/blob/master/docs/design/'));
-    }
+function listGuides() {
     const order = ['holders', 'head-neutral', 'styling'];
     const getRank = (id: string) => (order.indexOf(id) + order.length + 1) % (order.length + 1);
-    return names.map(name => name.slice(0, -3)).sort((a, b) => getRank(a) - getRank(b) || a.localeCompare(b))
-        .map(id => `guides/${id}`);
+    return readdirSync(new URL('docs/guides/', manual)).map(name => name.replace(/\.mdx?$/, ''))
+        .sort((a, b) => getRank(a) - getRank(b) || a.localeCompare(b)).map(id => `guides/${id}`);
 }
 
 /** Lists the pages of functions and classes in the API reference by topic. */

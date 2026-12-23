@@ -1,7 +1,7 @@
 {
   "name": "@loyc/hydra",
   "version": "0.5.2",
-  "description": "Holder<T>, a get/set wrapper around a value, and functions that create holders: the renderer-neutral core of the @loyc/hydra packages",
+  "description": "The core of Hydra, a slim React UI toolkit whose components render as HTML, Material UI, React Native or a text terminal. Apps bundle only what they import",
   "license": "(MIT AND Apache-2.0)",
   "publishConfig": {
     "access": "public"

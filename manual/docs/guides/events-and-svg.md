@@ -151,5 +151,5 @@ the remaining 3,233 icons with the same naming convention.
 
 ## Further reading
 
-See [docs/design/widgets.md](design/widgets.md) for per-head event delivery details, SVG rendering
+See [docs/design/widgets.md](https://github.com/loycnet/hydra/blob/master/docs/design/widgets.md) for per-head event delivery details, SVG rendering
 notes, and icon styling rules.

@@ -8,7 +8,7 @@ Renders Hydra's widgets with React Native components, styled by Hydra's `StyleEn
 
 Head-neutral components must not render raw HTML elements such as `<span>` or `<div>`: use
 `m.Span`, `c.Div`, `c.FlexCol`, `c.Grid`, and the other widgets, or opt in to `@loyc/hydra/jsx`
-(see the [Head-neutral UI guide](https://github.com/loycnet/hydra/blob/master/docs/head-neutral.md)).
+(see the [Head-neutral UI guide](https://hydra.loyc.net/guides/head-neutral)).
 
 ## Install
 
@@ -36,7 +36,8 @@ function TankForm() {
 }
 ```
 
-See the [Hydra repository](https://github.com/loycnet/hydra#readme) for the full documentation,
+See [the manual](https://hydra.loyc.net/introduction) for the full
+documentation,
 guides, and React Native pitfalls.
 
 License: MIT

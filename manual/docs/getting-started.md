@@ -38,6 +38,73 @@ return (
 );
 ```
 
+A form for a model object, with units, takes a line or a few for each field:
+
+```tsx
+import { holdProps, Unit } from '@loyc/hydra';
+import { c, e, m, makeReactiveState, reactive } from '@loyc/hydra/react';
+
+const cubicMeters = new Unit('m³', 1, { decimals: 2 });
+const liters = new Unit('L', 1000, { decimals: 0 });
+const celsius = new Unit('°C', 1, { offset: -273.15, decimals: 1 });
+
+class Tank {
+  name = 'Tank 7';
+  volume = 1.5;         // stored in m³
+  temperature = 293.15; // stored in K
+  fillPercent = 40;
+  shape: 'cylinder' | 'sphere' | 'box' = 'cylinder';
+  alarms = true;
+  units: Unit = liters;
+}
+
+const tank = makeReactiveState(new Tank());
+
+export const TankForm = reactive(function TankForm() {
+  const t = holdProps(tank, [
+    'name', 'volume', 'temperature', 'fillPercent', 'shape', 'alarms', 'units',
+  ]);
+  return (
+    <c.FlexCol gap={10}>
+      <e.TextBox label="Name" value={t.name} tooltip="Shown on the site map"/>
+      <e.NumberBox
+        label="Volume" value={t.volume} unit={t.units.get()} min={0}
+        atEnd={
+          <e.Select value={t.units} options={[liters, cubicMeters]}
+                    optionLabel={u => u.suffix} labelPlacement="none" label="Volume unit"/>
+        }/>
+      <e.NumberBox label="Temperature" value={t.temperature} unit={celsius} step={0.5}/>
+      <e.Slider label="Fill level" value={t.fillPercent} min={0} max={100} unit="%"/>
+      <e.RadioGroup label="Shape" value={t.shape} options={['cylinder', 'sphere', 'box'] as const}/>
+      <e.Switch label="Alarms" value={t.alarms}/>
+      <c.FlexRow>
+        <m.Button primary onClick={() => console.log(tank)}>Save</m.Button>
+      </c.FlexRow>
+    </c.FlexCol>
+  );
+});
+```
+
+This one needs a reactivity adapter, so that the form renders again when the model changes:
+`initUi({ heads: htmlHead, reactivity: simpleReactivityAdapter })`, or `mobxReactivityAdapter` (see
+[Reactivity](guides/validation-units-reactivity.md#reactivity)).
+
+## The other heads
+
+```sh
+npm install @loyc/hydra @loyc/hydra-html-mui @mui/material @emotion/react @emotion/styled
+npm install @loyc/hydra @loyc/hydra-html-3d    # experimental
+npm install @loyc/hydra @loyc/hydra-native react-native-svg   # React Native >= 0.82
+npm install @loyc/hydra @loyc/hydra-tui        # terminal, also over SSH (Node.js >= 22.12, React >= 19.3)
+```
+
+Give `initUi` the head `htmlMuiHead`, `html3dHead`, `nativeHead` or `tuiHead`. Then render your component as usual:
+with `createRoot` in a browser, as the root component in React Native, or in a terminal with
+`await renderTui(<TankForm/>, { input: process.stdin, output: process.stdout })`.
+
+Optional packages: `@loyc/hydra-icons` (the 1,000 most popular Material icons), `@loyc/hydra-icons-more` (3,233
+more), and `mobx` with `mobx-react-lite` for `@loyc/hydra/mobx`. [Packages](packages.md) lists every module.
+
 ## What needs React?
 
 Components do: every head and `@loyc/hydra/react`. Two modules load without React installed, so that
