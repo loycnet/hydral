@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
 import { convertJsx } from '../../scripts/convertJsx.js';
+import { keepWidgetRegistrations } from '../../scripts/keepWidgetRegistrations.js';
 import { workspaceSourceAliases } from '../../scripts/workspaceSourceAliases.js';
 import { headNames } from '../src/heads.js';
 
@@ -17,12 +18,8 @@ await Promise.all(headNames.map(name => build({
     base: './',
     publicDir: false,
     define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false', global: 'globalThis' },
-    plugins: [{
-        // Core's package.json lists only its built modules in sideEffects, so without this the bundler
-        // would drop `import './colorWheel.js'`, which registers a widget
-        name: 'keep-widget-registrations',
-        transform: code => code.includes('setRegistryDefaults({') ? { code, moduleSideEffects: true } : undefined,
-    }, name === 'native' || name === 'terminal' ? convertJsx('datatable-tree') : undefined],
+    plugins: [keepWidgetRegistrations(),
+              name === 'native' || name === 'terminal' ? convertJsx('datatable-tree') : undefined],
     resolve: {
         // As in vitest.config.ts, react-native-web stands in for React Native
         extensions: ['.web.js', '.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],

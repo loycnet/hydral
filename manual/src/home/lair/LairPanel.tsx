@@ -208,7 +208,7 @@ const textButton = {
     variant: 'text', sx: { p: 0, minWidth: 0, textTransform: 'none', color: 'inherit', font: 'inherit' },
 } as const;
 
-/** What the table needs of datatable.css, for heads that cannot read it. */
+/** Gets styles for DataTable for use in non-HTML heads that don't support CSS */
 function getStyleWithoutCss(head: HeadName) {
     return {
         '& GridRow': { height: 40, borderBottom: 'var(--dtbl-row-border)' },

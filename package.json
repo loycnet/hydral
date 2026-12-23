@@ -76,6 +76,7 @@
     "nontest": [
       "@loyc/hydral-html/src/compileDefaults.test.ts",
       "@loyc/hydral-html/src/demo.test.tsx",
+      "@loyc/hydral-html/src/demoBuild.test.ts",
       "@loyc/hydral-html/src/lazyHeadFailure.test.tsx",
       "@loyc/hydral-native/demo/**",
       "@loyc/hydral/src/widgetTranslations.test.ts"
