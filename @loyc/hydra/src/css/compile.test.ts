@@ -98,6 +98,10 @@ describe('toCssDeclaration', () => {
         ['columnWidth', 100, 'column-width: 100px'],
         ['WebkitLineClamp', 2, '-webkit-line-clamp: 2'],
         ['--accent', 3, '--accent: 3'],
+        ['--accent-color', 3, '--accent-color: 3'],
+        ['color', 0, 'color: #000000'],
+        ['borderColor', 0xff0000, 'border-color: #ff0000'],
+        ['backgroundColor', 0x80ff0000, 'background-color: #ff00007f'],
         ['outline', '1px tight red', 'outline: 1px solid red'],
         ['borderTopStyle', 'tight', 'border-top-style: solid'],
     ])('%s: %s', (property, value, expected) => {

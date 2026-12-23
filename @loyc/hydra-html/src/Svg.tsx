@@ -11,7 +11,7 @@ import { addPointerFields, installCss, partClass, useWidgetStyle } from './styli
  *  style sheet colors it. */
 export const Svg = reactiveWithRef(function Svg(p: SvgProps & { forwardedRef?: SvgProps['ref'] }) {
     installCss(svgCss);
-    const { class: _, fallback: _f, forwardedRef, ...attrs } = p;
+    const { class: _, style: _s, fallback: _f, forwardedRef, ...attrs } = p;
     const root = useRef<SVGSVGElement>(null);
     useImperativeHandle(forwardedRef, () => createWebSvgDrawing(() => root.current), []);
     return <svg {...addPointerFields(attrs)} ref={root} {...useSvgPaint(p)} {...useWidgetStyle('Svg', p)}/>;

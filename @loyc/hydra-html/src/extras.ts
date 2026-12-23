@@ -21,7 +21,7 @@ export type HtmlImgProps = ComponentPropsWithRef<'img'>;
 
 declare module '@loyc/hydra/css' {
     /** In the HTML head, style objects accept every CSS property that React knows. */
-    interface ExtraStyleProps extends CSSProperties {}
+    interface ExtraStyleProps extends CssPropertiesWithColorNumbers {}
 }
 
 declare module '@loyc/hydra/react' {
@@ -77,3 +77,10 @@ declare module '@loyc/hydra/react' {
         htmlNative?: boolean;
     }
 }
+
+/** React's CSS properties, except that colors can also be numbers (see `formatIfColor`), but not
+ *  in `scrollbarColor`, which takes two colors. */
+type CssPropertiesWithColorNumbers = {
+    [P in keyof CSSProperties]: CSSProperties[P]
+        | (P extends 'scrollbarColor' ? never : P extends 'color' | `${string}Color` ? number : never)
+};

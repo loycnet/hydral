@@ -38,6 +38,12 @@ export function formatColorCode(color: number): string {
     return '#' + formatHex(color & 0xffffff, 6) + (transparency ? formatHex(255 - transparency, 2) : '');
 }
 
+/** Gets the value of a CSS property as CSS understands it: a number in a color property, such as
+ *  `borderColor: 0xff0000`, becomes a color code, and other values stay as they are. */
+export function formatIfColor<T>(property: string, value: T): T | string {
+    return typeof value === 'number' && /^(?!--).*color$/i.test(property) ? formatColorCode(value) : value;
+}
+
 /** Makes a color number (0xTTRRGGBB) from red, green and blue (0 to 255, which it rounds) and
  *  opacity (0 to 1). */
 export function packColor(r: number, g: number, b: number, opacity = 1): number {

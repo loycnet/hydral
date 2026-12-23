@@ -888,3 +888,15 @@ could be NumberBox or Slider, [...] and then code could say something like `<e.B
   `manual/scripts/readWidgets.ts` recognizes them.
 - **`e.List`:** "Also probably there should be a e.List?" It is a ListBox.
 - **Not done:** defaults for a part of the UI, which would need a React context.
+
+## 2026-12-22: colors as numbers in styles, and lines under popups
+
+- **Numbers as colors in style objects** (`borderColor: 0xff0000`): "I think so, though then there is a risk
+  for rare users avoiding use of the CSS compiler". React would take the number for pixels, and the
+  browser would ignore the property. In fact flat styles bypass the compiler in every HTML app, so
+  `useWidgetStyle` converts them itself (0.1 KiB), and the compiler makes no difference. Styles that
+  Hydra never sees, those of plain elements, have React's types, which reject such numbers.
+- **A popup's border joining lines of the page**: "I'm not sure it's a bug. Seems like it should happen if
+  it would be a near-join in HTML too (with the lines lining up closely and the colors similar enough)".
+  See S4.3 in tui-head.md. Lines "line up closely" if they are in the same cell, since the terminal
+  places popups by whole cells.

@@ -1,3 +1,4 @@
+import { formatIfColor } from '../colors.js';
 import { toCssGridColumns } from './grid.js';
 import { parseSelector, type CompoundSelector, type Selector } from './selectors.js';
 import { flattenNodeStyle, flattenStyleSheet, type FlatRule } from './sheet.js';
@@ -83,8 +84,10 @@ export function compileNodeStyle(style: StyleProperties, className: string, opti
 }
 
 /** Converts a property and its value to a CSS declaration, e.g. `backgroundColor: 'red'` to
- *  `background-color: red`. A number means pixels in properties that take lengths. */
+ *  `background-color: red`. A number means pixels in properties that take lengths, and a color
+ *  (0xTTRRGGBB) in those that take colors. */
 export function toCssDeclaration(property: string, value: StyleValue): string {
+    value = formatIfColor(property, value);
     const isCustom = property.startsWith('--');
     const name = isCustom ? property
         : property.replace(/^(Webkit|Moz|ms)(?=[A-Z])/, prefix => '-' + prefix.toLowerCase())

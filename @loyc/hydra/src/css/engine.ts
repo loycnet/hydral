@@ -1,3 +1,4 @@
+import { formatIfColor } from '../colors.js';
 import {
     areNumbersPixels, expandShorthand, isLonghandName, isShorthandName, longhandNames, longhands,
     parsePropertyValue, shorthands, sides,
@@ -467,6 +468,7 @@ function longhandInitial(name: LonghandName, env: NodeEnvironment): ParsedValue 
 }
 
 function toText(property: string, value: StyleValue): string {
+    value = formatIfColor(property, value);
     return typeof value === 'number' && areNumbersPixels(property) ? `${value}px` : String(value);
 }
 

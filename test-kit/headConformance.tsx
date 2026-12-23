@@ -338,6 +338,12 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByRole('img', { name: 'A tank' }).getAttribute('src')).toBe('https://loyc.net/tank.png');
         });
 
+        test('a number in a color property of `style` is a color', () => {
+            render(<m.Button style={{ backgroundColor: 0x0000ff }}>Blue</m.Button>);
+            const button = screen.getByRole('button', { name: 'Blue' });
+            expect(getComputedStyle(button).backgroundColor).toBe('rgb(0, 0, 255)');
+        });
+
         test('Link is a link to its href, which newTab opens in a new tab, and it takes widget events', () => {
             const onClick = vi.fn((e: { preventDefault(): void }) => e.preventDefault());
             render(<c.FlexRow>

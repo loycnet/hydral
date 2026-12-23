@@ -37,10 +37,19 @@ test('names that a theme extends pass their rules on, both the rules of the head
     expect(document.head.textContent).not.toContain('.big');
 });
 
+test('with `htmlStyles`, nested styles also take numbers as colors', async () => {
+    const { Button, htmlStyles, render } = await loadHead();
+    htmlStyles.setUp();
+    const { container } = render(<Button style={{ borderColor: 0x00ff00, '&:hover': { color: 0xff0000 } }}/>);
+    expect(container.querySelector('button')!.style.borderColor).toBe('rgb(0, 255, 0)');
+    expect(document.head.textContent).toContain('color: #ff0000');
+});
+
 test('without `htmlStyles`, flat styles work and nested ones explain what is missing', async () => {
     const { Button, render } = await loadHead();
-    const { container } = render(<Button style={{ color: 'red' }}/>);
-    expect(container.querySelector('button')!.style.color).toBe('red');
+    const { container } = render(<Button style={{ color: 'red', backgroundColor: 0x0000ff, width: 10 }}/>);
+    const { color, backgroundColor, width } = container.querySelector('button')!.style;
+    expect([color, backgroundColor, width]).toEqual(['red', 'rgb(0, 0, 255)', '10px']);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<Button style={{ '&:hover': { color: 'red' } }}/>)).toThrow('needs `htmlStyles`');
 });

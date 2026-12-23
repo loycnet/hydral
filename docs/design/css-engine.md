@@ -69,7 +69,9 @@ theme extends a name of the head, `extendCss` changes the selectors of the head'
   take 1.3 KiB, so they are in a module of their own, which registers them when an app imports it:
   `import '@loyc/hydra/css/namedColors'`. A computed color is a number 0xTTRRGGBB whose top byte is
   transparency (0 is opaque), as in the color editors (`src/colors.ts`). Since other computed values
-  are numbers too, `isColorProperty(name)` tells which properties hold colors.
+  are numbers too, `isColorProperty(name)` tells which properties hold colors. A style object can use
+  such numbers in properties whose names end in `color`; `formatIfColor` turns them into # codes in the
+  engine, in the compiler and, since inline styles use neither, in the HTML head's `useWidgetStyle`.
 - **Shorthands:** `margin`, `padding`, `inset`, `gap`, `flex`, `flexFlow`, `border`, `borderTop`
   and the other sides, `borderWidth`, `borderStyle`, `borderColor`, `borderRadius` and
   `textDecoration`.

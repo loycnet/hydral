@@ -1,7 +1,9 @@
 import type { ComputedLonghands, PropertyName } from './properties.js';
 
 /** A value in a style object: CSS text such as `'1px solid red'`, or a number, which means pixels
- *  in properties that take lengths (`width: 10`) and a plain number elsewhere (`opacity: 0.5`). */
+ *  in properties that take lengths (`width: 10`), a color 0xTTRRGGBB in those whose names end in
+ *  `color` (`borderColor: 0xff0000`; the top byte is transparency) and a plain number elsewhere
+ *  (`opacity: 0.5`). */
 export type StyleValue = string | number;
 
 /** Properties that a head supports beyond the built-in ones. A head adds them by augmenting this

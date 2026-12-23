@@ -1,3 +1,4 @@
+import { formatIfColor } from '@loyc/hydra';
 import type { StyleProperties } from '@loyc/hydra/css';
 import {
     getClassNames, pickAccessibilityProps, pickWidgetEvents, type WidgetAccessibilityProps, type WidgetEvents,
@@ -75,7 +76,7 @@ export function setStyle(order: number, css: string): void {
 /** What becomes of a widget's `style` that has nested rules or `extends`. */
 export interface NestedStyle {
     /** The properties to set on the element. */
-    inline?: CSSProperties;
+    inline?: StyleProperties;
     /** Classes with the rest of the style. */
     classes: string;
 }
@@ -99,14 +100,19 @@ export function useWidgetStyle(types: string | readonly string[], p: WidgetProps
     focusAddedControlsInPreactOnce();
     const typeClasses = typeof types === 'string' ? 'h-' + types : types.map(type => 'h-' + type).join(' ');
     const { inline, classes }: NestedStyle = p.style && Object.entries(p.style).some(isNested)
-        ? compileNestedStyle(p.style) : { inline: p.style as CSSProperties | undefined, classes: '' };
+        ? compileNestedStyle(p.style) : { inline: p.style, classes: '' };
     return {
         ...addPointerFields(pickWidgetEvents(p, ownEvents) ?? {}),
         ...pickAccessibilityProps(p),
         className: joinClasses(typeClasses, classes, getClassNames(p)),
-        style: inline,
+        style: inline && toInlineStyle(inline),
         'data-state': states?.length ? states.join(' ') : undefined,
     };
+}
+
+/** Converts flat properties for React, which would take a color's number for pixels. */
+function toInlineStyle(style: StyleProperties): CSSProperties {
+    return Object.fromEntries(Object.entries(style).map(([name, value]) => [name, formatIfColor(name, value)]));
 }
 
 type ContextMenuName = 'onContextMenu' | 'onContextMenuCapture';

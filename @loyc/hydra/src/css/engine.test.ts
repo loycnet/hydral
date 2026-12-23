@@ -261,6 +261,11 @@ describe('T8 values', () => {
         expect(computeOne({ color: 'blue' }).borderLeftColor).toEqual(blue);
     });
 
+    test('numbers are colors in color properties', () => {
+        expect(computeOne({ color: 0, borderColor: red, backgroundColor: 0x7fff0000 }))
+            .toMatchObject({ color: 0, borderTopColor: red, borderLeftColor: red, backgroundColor: 0x7fff0000 });
+    });
+
     test('numbers mean pixels in length properties only', () => {
         expect(computeOne({ width: 10, flexGrow: 2, opacity: 0.5, fontWeight: 'bold', zIndex: 3 }))
             .toMatchObject({ width: 10, flexGrow: 2, opacity: 0.5, fontWeight: 700, zIndex: 3 });

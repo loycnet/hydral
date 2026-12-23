@@ -2,7 +2,6 @@ import {
     compileNodeStyle, compileStyleSheets, extendCss, type LayeredStyleSheet, type StyleProperties, type StyleSheet,
 } from '@loyc/hydra/css';
 import type { Head } from '@loyc/hydra/react';
-import type { CSSProperties } from 'react';
 
 import {
     isNested, joinClasses, nestedStylesOrder, setHeadCssAdapter, setNestedStyleCompiler, setStyle, themesOrder,
@@ -76,7 +75,9 @@ function compileNestedStyle(style: StyleProperties): NestedStyle {
             hasInline = true;
         }
     }
-    return { inline: hasInline ? inline as CSSProperties : undefined, classes: getClasses(nested as StyleProperties) };
+    return {
+        inline: hasInline ? inline as StyleProperties : undefined, classes: getClasses(nested as StyleProperties),
+    };
 }
 
 function collectSelfRuleProps(obj: object, inSelfRule: boolean, out: Set<string>): void {

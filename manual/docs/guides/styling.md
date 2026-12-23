@@ -57,7 +57,11 @@ out of its bundle: see [Bundle size](../bundle-size.mdx#leaving-out-the-style-co
 
 - **Colors:** write # codes (`'#ff8000'`), `rgb()`, `hsl()` or `color-mix(in srgb, ...)`. The React
   Native and terminal heads know only `black`, `white` and `transparent` by name, unless the app
-  imports the rest of CSS's named colors: `import '@loyc/hydra/css/namedColors';`.
+  imports the rest of CSS's named colors: `import '@loyc/hydra/css/namedColors';`. In a property whose
+  name ends in `color`, a number 0xTTRRGGBB also works, as in the color editors: `borderColor: 0xff8000`
+  is opaque, since the top byte is transparency. That is so in every widget's `style`, with or without the
+  style compiler, but not in the styles of plain elements (`<div style={...}>`, or `htmlDiv` and the like),
+  which React handles.
 - **CamelCase properties:** properties use React's camelCase names (`backgroundColor`,
   `borderRadius`, `paddingInline`), so TypeScript flags typos at compile time.
 - **Widget, part, class, and state selectors:** selectors target widget types (`TextBox`, `Button`),
