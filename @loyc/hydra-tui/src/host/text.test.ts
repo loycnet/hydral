@@ -17,5 +17,5 @@ test('Regression_2026_12_9: ellipsis fits even when no grapheme precedes it', ()
 /** Makes one unstyled paragraph piece for text layout tests. */
 function makePiece(text: string): TextPiece {
     return { text, node: new HostNode('text', {}),
-             style: { color: undefined, background: undefined, attrs: 0, underlineColor: undefined, link: undefined } };
+             style: { color: undefined, background: undefined, attrs: 0, underlineColor: undefined, opacity: 1, link: undefined } };
 }

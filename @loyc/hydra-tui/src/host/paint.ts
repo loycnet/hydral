@@ -4,7 +4,7 @@ import { Attr, intersect, isInside, type CellBuffer, type Rect } from '../cells/
 import { getPlacedLines } from './layout.js';
 import { cellHeight, cellWidth, type HostNode } from './nodes.js';
 import { getBorderPixels, getContentlessSize, hasBackground, isBorderVisible } from './quantize.js';
-import { getInlineBoxes } from './text.js';
+import { getInlineBoxes, getNodeOpacity } from './text.js';
 
 // Draws a laid-out host tree into a cell buffer (docs/design/tui-head.md, S4.2): backgrounds,
 // padding that the quantizer gave a row or column (as a half block when the padding is thinner
@@ -55,7 +55,7 @@ interface Claim {
     node?: HostNode;
     /** How much of the cell it covers, in eighths: 8 for a whole cell of background, 4 for a half
      *  block, 2 for a heavy or double line, 1 for a light line or an eighth block; for content
-     *  (text), infinity. */
+     *  (text), infinity; 0 for a translucent background, which may show text from behind it. */
     thickness: number;
     z: number;
     /** The pixels that its side brings to its run (`HostNode.edgePixels`). */
@@ -85,6 +85,25 @@ function paintNode(node: HostNode, p: Painter, clip: Rect, parentZ: number): voi
     if (node.hidden || node.isTextOverflowHidden || node.style.display === 'none'
         || node.type === 'raw' || node.isNestedText)
         return;
+    paintFaded(p, getNodeOpacity(node), () => paintNodeCore(node, p, clip, parentZ));
+}
+
+/** Calls `paint`, blending what it draws, as a group, with what is behind it, as CSS's `opacity`
+ *  does. The outlines in the group are part of it. (See docs/design/tui-head.md, S5) */
+function paintFaded(p: Painter, opacity: number, paint: () => void): void {
+    if (opacity >= 1)
+        paint();
+    else if (opacity > 0) {
+        const { buffer, outlines } = p, before = buffer.cells.map(cell => ({ ...cell }));
+        p.outlines = [];
+        paint();
+        paintOutlines(p);
+        p.outlines = outlines;
+        buffer.fade(before, opacity, p.background, i => p.claims[i] === textClaim);
+    }
+}
+
+function paintNodeCore(node: HostNode, p: Painter, clip: Rect, parentZ: number): void {
     const { buffer } = p;
     const box: Rect = { x: node.x, y: node.y, width: node.width, height: node.height };
     // Sample before the box paints, using the nearest unclipped cell if its origin is off screen
@@ -122,14 +141,15 @@ function paintBackground(owner: Owner, box: Rect, p: Painter, clip: Rect): void 
     // Under the borders, lines drawn already stay (the borders of a box before, sharing a row with
     // this box's, which they join)
     const inside = insetBox(node, full, false), content = insetBox(node, box, true);
+    const isTranslucent = color >>> 24 > 0;
     forEachCell(full, clip, buffer, (x, y) => {
         const cell = buffer.get(x, y)!;
-        const bg = blendOver(color, cell.bg, background);
         if (cell.arms && !isInside(x, y, inside))
-            cell.bg = bg;
+            cell.bg = blendOver(color, cell.bg, background);
         else {
-            buffer.fill({ x, y, width: 1, height: 1 }, bg, clip);
-            setClaim(p, x, y, isInside(x, y, content) ? undefined : makeClaim(owner, getSideAt(x, y, content), 8));
+            buffer.cover(x, y, color, background);
+            setClaim(p, x, y, !isInside(x, y, content) ? makeClaim(owner, getSideAt(x, y, content), 8)
+                : isTranslucent ? makeClaim(owner, undefined, 0) : undefined);
         }
     });
     const halves: [boolean, Rect, string, string][] = [
@@ -251,7 +271,8 @@ function paintOutlines(p: Painter): void {
  *  the outline's box. An edge's cell must belong to a weaker edge, or one that shares the cell:
  *  a box-drawing line that this one joins, or an eighth block of the same color. Its box's
  *  ancestors keep their edges (a popup's border around its buttons): those lie outside the box on
- *  its side of the run, and keep their cells when the run is too short for all, as borders do (Q2). */
+ *  its side of the run, and keep their cells when the run is too short for all, as borders do (Q2).
+ *  But what shows through an ancestor's translucent background yields to the outline. */
 function canTake(p: Painter, claims: readonly (Claim | undefined)[], x: number, y: number, outline: Outline,
                  side: string, claim: Claim): boolean {
     const cell = p.buffer.get(x, y);
@@ -260,8 +281,9 @@ function canTake(p: Painter, claims: readonly (Claim | undefined)[], x: number, 
     const old = claims[y * p.buffer.width + x];
     if (!old)
         return cell.ch === ' ' && cell.bg === outline.behind;
-    if (old.node && isAncestor(old.node, outline.owner.node))
-        return false;
+    const isInOwner = !!old.node && isAncestor(old.node, outline.owner.node);
+    if (isInOwner || !old.thickness)
+        return isInOwner && !old.thickness;
     const isTight = outline.stroke.style === 'tight';
     return (old.isLine && !isTight) || compareClaims(claim, old) > 0
         || (isTight && !!getEighthPair(old, tightLines[side], getStrokeColor(outline.stroke, p, x, y)));
@@ -388,19 +410,19 @@ function paintText(node: HostNode, p: Painter, clip: Rect): void {
     const textClip = intersect(clip, content);
     for (const { parts, x: lineX, y } of getPlacedLines(node)) {
         for (const part of parts) {
-            const style = part.piece.style;
-            const x = lineX + part.x;
-            if (style.background !== undefined) {
-                const bg = style.background;
-                fillBlended(buffer, { x, y, width: part.width, height: 1 }, bg, textClip, background);
-            }
-            const cellBg = buffer.get(Math.max(0, x), y)?.bg ?? defaultColor;
-            buffer.writeText(x, y, part.text, {
-                fg: blendOver(style.color, cellBg, background),
-                attrs: style.attrs,
-                underline: blendOver(style.underlineColor, cellBg, background),
-                link: style.link,
-            }, textClip, cx => setClaim(p, cx, y, textClaim));
+            const style = part.piece.style, { background: color } = style, x = lineX + part.x;
+            paintFaded(p, style.opacity, () => {
+                if (color !== undefined)
+                    forEachCell({ x, y, width: part.width, height: 1 }, textClip, buffer,
+                                (cx, cy) => buffer.cover(cx, cy, color, background));
+                const cellBg = buffer.get(Math.max(0, x), y)?.bg ?? defaultColor;
+                buffer.writeText(x, y, part.text, {
+                    fg: blendOver(style.color, cellBg, background),
+                    attrs: style.attrs,
+                    underline: blendOver(style.underlineColor, cellBg, background),
+                    link: style.link,
+                }, textClip, cx => setClaim(p, cx, y, textClaim));
+            });
         }
     }
 }
@@ -498,16 +520,6 @@ function insetBox(node: HostNode, box: Rect, withPadding: boolean): Rect {
     const l = get('Left'), t = get('Top');
     return { x: box.x + l, y: box.y + t, width: Math.max(0, box.width - l - get('Right')),
              height: Math.max(0, box.height - t - get('Bottom')) };
-}
-
-function fillBlended(buffer: CellBuffer, rect: Rect, color: number, clip: Rect, background: number): void {
-    if (!(color >>> 24))
-        buffer.fill(rect, color, clip);
-    else
-        forEachCell(rect, clip, buffer, (x, y) => {
-            const below = buffer.get(x, y)!.bg;
-            buffer.fill({ x, y, width: 1, height: 1 }, blendOver(color, below, background), clip);
-        });
 }
 
 function forEachCell(rect: Rect, clip: Rect, buffer: CellBuffer, action: (x: number, y: number) => void): void {

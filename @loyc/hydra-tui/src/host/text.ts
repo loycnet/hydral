@@ -15,6 +15,8 @@ export interface TextRunStyle {
     background: number | undefined;
     attrs: number;
     underlineColor: number | undefined;
+    /** The opacity of the spans that the text is in (the paragraph's own applies to its whole box). */
+    opacity: number;
     /** The URL of a hyperlink (see `HostProps.href`). */
     link: string | undefined;
 }
@@ -116,8 +118,15 @@ export function getRunStyle(node: HostNode, parent: TextRunStyle | undefined): T
         background: parent && isVisibleColor(style.backgroundColor) ? toColor(style.backgroundColor) : undefined,
         attrs,
         underlineColor: toColor(style.textDecorationColor) ?? parent?.underlineColor,
+        opacity: parent ? getNodeOpacity(node) : 1,
         link: node.props.href ?? parent?.link,
     };
+}
+
+/** Gets a node's `opacity`, from 0 (invisible) to 1, times that of the spans that it is in, which are
+ *  not painted as nodes. */
+export function getNodeOpacity(node: HostNode): number {
+    return Number(node.style.opacity ?? 1) * (node.parent?.isNestedText ? getNodeOpacity(node.parent) : 1);
 }
 
 /** Lays out a paragraph's pieces in lines at most `maxWidth` cells wide (unless `noWrap`, which

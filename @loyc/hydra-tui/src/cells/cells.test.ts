@@ -40,6 +40,21 @@ describe('T63 cells', () => {
         }
     });
 
+    test('a wide character takes the color of a translucent box that covers its first cell', () => {
+        const getChange = (column: number) => {
+            const [before, after] = [0, 1].map(() => {
+                const buffer = new CellBuffer(2, 1);
+                buffer.writeText(0, 0, '日', { fg: 0xffffff, bg: 0, attrs: 0 }, all);
+                return buffer;
+            });
+            after.cover(column, 0, 0x80ff0000, 0);
+            expect(after.toLines()).toEqual(['日']);
+            return diffFrames(before, after, 'truecolor');
+        };
+        expect(getChange(0)).toMatch(/48;2;1\d\d;0;0m日/);
+        expect(getChange(1)).toBe('');
+    });
+
     test('Regression_2026_12_4: drawing clips to the buffer when the clip is larger', () => {
         const buffer = new CellBuffer(2, 1);
         buffer.writeText(0, 0, 'abcd', { fg: defaultColor, attrs: 0 }, all);

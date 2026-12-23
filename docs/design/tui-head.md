@@ -455,6 +455,29 @@ the terminal's background shows, and `transparent` everywhere means the terminal
 Colors are sent as 24-bit when the terminal supports it, otherwise as the nearest of the 256 or 16
 colors.
 
+Colors can be translucent, in two ways, both of which mix the colors of cells (`mixCellColors` in
+`src/cells/buffer.ts`):
+
+- **A translucent `backgroundColor`** (`CellBuffer.cover`) keeps the characters behind the box, with
+  their attributes and links, and mixes their colors toward the box's by its opacity. A cell holds
+  one character, so text and lines in the box replace the ones behind them (as do the spaces between
+  its words, which keeps the words apart), without joining the lines behind it, and an outline in the
+  box covers what shows through. An opaque background blanks what is behind it.
+- **`opacity`** (`paintFaded` in `src/host/paint.ts`) copies the cells, paints the box and what is in
+  it as if it were opaque, including its outlines, and mixes each cell with its copy
+  (`CellBuffer.fade`). A character from behind shows through the cells that the box leaves blank. At 0,
+  nothing is painted. The alternative was to multiply an inherited opacity into each color as it is
+  painted. That would add a parameter to every place that uses a color, and it would give other
+  colors than CSS wherever a box in the group overlaps another, such as a text's background or a
+  field in a panel, since the back one would show through the front one. Copying the cells gives
+  CSS's colors, and shares its code with translucent backgrounds; together they take 0.4 KiB. The
+  copy is of the whole screen, since what is in a box can be outside it, so do not fade hundreds of
+  boxes one by one.
+
+Where a color must be mixed with one of the terminal's default colors, the default background counts
+as the color that the terminal reported (or the assumed one), and the default text color as white or
+black, whichever contrasts with that. A modal's backdrop instead leaves default colors alone (S4.6).
+
 - Normal text: `--h-text`, about 80% brightness; bold text and headings: `--h-bright` (white, or
   black on a light background) plus SGR 1. Italic: SGR 3 plus a slight tint. `<m.Span
   class="code">` gets a background.

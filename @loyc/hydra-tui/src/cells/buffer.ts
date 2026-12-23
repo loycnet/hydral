@@ -1,11 +1,13 @@
-import { mixColors } from '@loyc/hydra';
+import { getOpacity, isLightColor, mixColors } from '@loyc/hydra';
 
 import { defaultColor } from '../ansi/colors.js';
 import { getBoxGlyph, mergeArms } from './boxDrawing.js';
 import { getGraphemeWidth, splitGraphemes } from './width.js';
 
 // A screen's worth of cells, which the painter draws into and the differ turns into escape
-// sequences. A wide character (two cells) is stored in its first cell; the second holds ''.
+// sequences. A wide character (two cells) is stored in its first cell; the second holds ''. A terminal
+// draws a character in one style, that of its first cell, so a translucent box that covers only the
+// second cell does not change how the character looks.
 
 /** Text attributes, as bits. */
 export enum Attr {
@@ -51,7 +53,7 @@ export interface TextStyle {
 }
 
 export class CellBuffer {
-    readonly cells: Cell[];
+    cells: Cell[];
 
     constructor(readonly width: number, readonly height: number, background = defaultColor) {
         this.cells = Array.from({ length: width * height },
@@ -73,6 +75,42 @@ export class CellBuffer {
             cell.arms = 0;
             cell.link = '';
         });
+    }
+
+    /** Paints a box's color over a cell. An opaque color blanks the cell, and what a cell shows is still
+     *  visible through a translucent one, but lines drawn later do not join its lines. `background` is
+     *  the color of the terminal's background. */
+    cover(x: number, y: number, color: number, background: number): void {
+        const cell = this.get(x, y), opacity = getOpacity(color);
+        if (cell && opacity < 1) {
+            tint(cell, color & 0xffffff, opacity, background);
+            cell.arms = 0;
+        } else {
+            const rect = { x, y, width: 1, height: 1 };
+            this.fill(rect, color, rect);
+        }
+    }
+
+    /** Fades what was painted since the cells were as in `before` (a copy, which this takes), as CSS's
+     *  `opacity` does: mixes each cell's colors with those from before. A character from before shows
+     *  through a cell that is blank now, unless `isText` says that text put the blank there. */
+    fade(before: Cell[], opacity: number, background: number, isText: (index: number) => boolean): void {
+        const painted = this.cells;
+        this.cells = before;
+        for (const [i, cell] of before.entries()) {
+            const top = painted[i];
+            if (top.ch === ' ' && cell.ch !== ' ' && !isText(i))
+                tint(cell, top.bg, opacity, background);
+            else {
+                if (top.ch !== cell.ch) {
+                    this.breakWideCharacter(i % this.width, Math.floor(i / this.width));
+                    // A new character is drawn on the background, not on the old character
+                    cell.fg = cell.underline = cell.bg === defaultColor ? background : cell.bg;
+                }
+                mixCellColors(cell, top, opacity, background);
+                Object.assign(cell, { ch: top.ch, attrs: top.attrs, arms: top.arms, link: top.link });
+            }
+        }
     }
 
     /** Sets the background of a rectangle's cells, keeping what they show. */
@@ -150,11 +188,12 @@ export class CellBuffer {
         for (const cell of this.cells) {
             if (cell.fg === defaultColor || cell.bg === defaultColor)
                 cell.attrs |= Attr.Faint;
-            if (cell.fg !== defaultColor)
-                cell.fg = mixColors(cell.fg, toward, amount);
-            if (cell.bg !== defaultColor)
-                cell.bg = mixColors(cell.bg, toward, amount);
-            cell.underline = cell.underline === defaultColor ? defaultColor : mixColors(cell.underline, toward, amount);
+            const target = { fg: getTarget(cell.fg), bg: getTarget(cell.bg), underline: getTarget(cell.underline) };
+            mixCellColors(cell, target, amount, toward);
+        }
+
+        function getTarget(color: number) {
+            return color === defaultColor ? defaultColor : toward;
         }
     }
 
@@ -196,6 +235,28 @@ export class CellBuffer {
             for (let x = x0; x < x1; x++)
                 action(this.cells[y * this.width + x], x, y);
         }
+    }
+}
+
+/** Mixes all of a cell's colors toward one color by `amount`, as if behind a translucent box. */
+function tint(cell: Cell, color: number, amount: number, background: number): void {
+    const underline = cell.underline === defaultColor ? defaultColor : color;
+    mixCellColors(cell, { fg: color, bg: color, underline }, amount, background);
+}
+
+/** Mixes a cell's colors toward others by `amount`. The terminal's default background counts as
+ *  `background`, and its default text color as white or black, whichever contrasts with that. */
+function mixCellColors(cell: Cell, toward: Pick<Cell, 'fg' | 'bg' | 'underline'>, amount: number,
+                       background: number): void {
+    const foreground = isLightColor(background) ? 0x000000 : 0xffffff;
+    cell.fg = mix(cell.fg, toward.fg, foreground);
+    cell.bg = mix(cell.bg, toward.bg, background);
+    cell.underline = toward.underline === defaultColor ? defaultColor
+        : mix(cell.underline, toward.underline, foreground);
+
+    function mix(a: number, b: number, assumed: number) {
+        return a === b ? a
+            : mixColors(a === defaultColor ? assumed : a, b === defaultColor ? assumed : b, amount);
     }
 }
 
