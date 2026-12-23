@@ -28,7 +28,7 @@
     "@loyc/hydral-html": "^0.6.0",
     "@loyc/hydral-html-3d": "^0.6.0",
     "@loyc/hydral-html-mui": "^0.6.0",
-    "@loyc/hydral-icons": "^0.6.0",
+    "@loyc/hydral-icons": "^0.6.1",
     "@loyc/hydral-native": "^0.6.0",
     "@loyc/hydral-tui": "^0.6.0",
     "@mdx-js/react": "^3.1.1",

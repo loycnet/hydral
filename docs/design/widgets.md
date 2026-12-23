@@ -901,8 +901,8 @@ import CheckCircle from '@loyc/hydral-icons/CheckCircle';
 <m.Icon icon={CheckCircle} aria-label="Done" size={32}/>
 ```
 
-- **IconData** (in `contracts.ts`, since `m.Icon` draws it; the icon packages' one declaration
-  file imports it): `layers`, paths filled with the nonzero rule, bottom first, each in the color
+- **IconData** (in `contracts.ts`, since `m.Icon` draws it; the icon packages declare copies of it,
+  since David finds that better than a dependency): `layers`, paths filled with the nonzero rule, bottom first, each in the color
   of the text unless its `color` (`IconColor`) is `'faint'`, the secondary layer of a two-tone
   icon, or a CSS color; `viewBox` (`'0 0 24 24'` when omitted); `terminalText`, at most two cells
   wide; and `terminalEmoji`, for some icons.
