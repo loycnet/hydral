@@ -1,5 +1,5 @@
 import {
-    getListOptionId, getOptionKey, getOptionLabel, m, mergeRefs, reactive, useField, useListEditing, type Editors,
+    getListOptionId, m, mergeRefs, reactive, useField, useListEditing, type Editors,
     type KeyModifiers, type ListBoxProps,
 } from '@loyc/hydral/react';
 import { useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
@@ -25,6 +25,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     return (
         <m.Field {...getFieldFrameProps('ListBox', p, listBox.field)}>
             <div {...listBox.listProps} className={partClass('list')}>
+                {listBox.hasNone && renderRow(-1)}
                 {listBox.rows.slots.map(slot => 'row' in slot ? renderRow(slot.row)
                     : <div key={'gap ' + slot.gapBefore} className={partClass('gap')}
                            style={{ height: slot.height }}/>)}
@@ -38,16 +39,17 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
         const { key, states, ...row } = listBox.getRowProps(index);
         return (
             <div key={key} {...row} className={partClass('option')} data-state={states.join(' ') || undefined}>
-                {getOptionLabel(p, p.list[index])}
+                {listBox.getRowLabel(index)}
             </div>
         );
     }
 });
 
 /** The behavior of a ListBox, for heads that render it: give the element that scrolls `listProps`,
- *  render `rows.slots` (rows, and gaps that stand in for rows that are not rendered), and give each
- *  row's element `getRowProps(index)`, whose `states` are `selected` and `cursor`. Rows are
- *  `rowHeight` pixels tall until measured, unless `p.rowHeight` says otherwise. */
+ *  render row -1 if `hasNone`, then `rows.slots` (rows, and gaps that stand in for rows that are
+ *  not rendered), and give each row's element `getRowProps(index)`, whose `states` are `selected`
+ *  and `cursor`. Rows are `rowHeight` pixels tall until measured, unless `p.rowHeight` says
+ *  otherwise. */
 export function useListBox<T>(p: ListBoxProps<T>, rowHeight: number) {
     const editing = useListEditing(p);
     const field = useField(p, editing.error);
@@ -56,18 +58,20 @@ export function useListBox<T>(p: ListBoxProps<T>, rowHeight: number) {
     const isFocusable = p.focusable !== false;
     const cursor = editing.cursor;
     const rows = useVirtualRows(list, p.list.length, rowHeight, p.virtualize ?? p.list.length > 100,
-                                cursor >= 0 ? [cursor] : []);
+                                cursor >= 0 ? [cursor] : [], editing.hasNone);
     const app = p.htmlList;
-    const cursorId = isFocusable && cursor >= 0 ? getListOptionId(field.controlId, cursor) : undefined;
+    const cursorId = isFocusable && editing.hasCursor ? getListOptionId(field.controlId, cursor) : undefined;
     useLayoutEffect(() => {
         if (p.autoFocus)
             list.current?.focus();
         // Like a native list, it shows its first chosen row
-        showRow(p.list.findIndex((_, i) => editing.isSelected(i)));
+        showRow(editing.findChosenRow());
     }, []);
     useLayoutEffect(() => showRow(cursor), [cursor]);
     return {
         field,
+        hasNone: editing.hasNone,
+        getRowLabel: editing.getRowLabel,
         rows,
         listProps: {
             role: 'listbox',
@@ -93,7 +97,7 @@ export function useListBox<T>(p: ListBoxProps<T>, rowHeight: number) {
         getRowProps(index: number) {
             const isSelected = editing.isSelected(index);
             return {
-                key: 'option ' + getOptionKey(p, index),
+                key: editing.getRowKey(index),
                 id: getListOptionId(field.controlId, index),
                 role: 'option',
                 ref: rows.measureRow(index),

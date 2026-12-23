@@ -1293,6 +1293,9 @@ parts are `start-arrow`, `track` (holding the thumb) and `end-arrow`, and each a
   them, and without either, the list only shows its options, though `onPick` still reports clicks and
   Enter. `multiple={false}` limits a `selection` to one option; unlike overloads for each kind of
   holder, this lets `multiple` be a variable. An `e.Choice` can be a ListBox, as it has a `value`.
+  With a `value`, `noneLabel` or `noneValue` adds a "(None)" row, which is number -1 everywhere, so that
+  options keep their indexes: heads draw it before the row plan's slots (`ListEditing.hasNone`), and
+  `useRowPlan` allows for its height. A cursor below the first row is on no row (`hasCursor`).
 - **ListBox** (`useListEditing`): in a single-choice list, the arrow keys, PageUp, PageDown, Home
   and End move the keyboard cursor and choose its row (or with `preview`, preview it). With
   several, a click or a cursor move chooses one row only; Ctrl+click (⌘ on a Mac) and Space

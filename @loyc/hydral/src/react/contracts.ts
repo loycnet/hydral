@@ -629,15 +629,17 @@ export interface ListBoxOwnProps<T> {
     /** Renders only the rows near the visible part of the list. By default, a list does this if
      *  it has more than 100 options. */
     virtualize?: boolean;
-    /** The row of the keyboard cursor (-1 for none), which arrow keys move, and which Space and
-     *  Enter act on. The list keeps it itself unless given a holder, which lets another widget
+    /** The row of the keyboard cursor, which arrow keys move, and which Space and Enter act on: the
+     *  index of an option, or -1 for the "(None)" row, if the list has one. Lower numbers (or -1
+     *  without that row) mean no row. The list keeps it itself unless given a holder, which lets another widget
      *  move it, such as the text box of a ComboBox. */
     cursor?: Holder<number>;
     /** False keeps the focus out of the list, so that it stays in the widget that moves `cursor`.
      *  Rows can still be clicked. */
     focusable?: boolean;
     /** Called after the user chooses a row by clicking it (without Shift or Ctrl), pressing
-     *  Enter, or pressing Space in a single-choice list, but not when the cursor merely moves. */
+     *  Enter, or pressing Space in a single-choice list, but not when the cursor merely moves.
+     *  For the "(None)" row, `option` is `noneValue` and `index` is -1. */
     onPick?(option: T, index: number): void;
     /** Makes a click toggle its row in a multiple-choice list, as Ctrl+click otherwise does. */
     toggleOnClick?: boolean;
@@ -668,8 +670,10 @@ export type ListBoxProps<T> = Omit<ChoiceEditorProps<T>, 'value' | 'preview'> & 
 /** The holder of what the user chooses in a ListBox: `value` for one option, or `selection` for
  *  several. Without either, the list only shows its options (and calls `onPick`). */
 export type ListBoxChoice<T> =
-    | (Pick<ChoiceEditorProps<T>, 'value' | 'preview'> & { selection?: never; multiple?: never })
-    | (Pick<MultiChoiceEditorProps<T>, 'preview'> & {
+    // The union with `NoNoneOption` lets generic code render a ListBox of T without a none option
+    | (Pick<ChoiceEditorProps<T>, 'value' | 'preview'> & { selection?: never; multiple?: never }
+        & (NoneOptionProps<T> | NoNoneOption))
+    | (Pick<MultiChoiceEditorProps<T>, 'preview'> & NoNoneOption & {
         value?: never;
         /** The chosen options, for a list in which the user can choose several. */
         selection: MultiChoiceEditorProps<T>['value'];
@@ -677,7 +681,8 @@ export type ListBoxChoice<T> =
          *  array. The default is true. */
         multiple?: boolean;
     })
-    | { value?: never; preview?: never; selection?: never; multiple?: never };
+    | (NoNoneOption & { value?: never; preview?: never; selection?: never; multiple?: never });
+type NoNoneOption = { noneLabel?: never; noneValue?: never };
 /** Props of a text box (see `StringEditorProps`) whose options are suggestions, listed under it
  *  while they match the text typed. `stringify` gives each option's text. */
 export type ComboBoxProps<T = string> = StringEditorProps<T> & ChoiceEditorProps<T> & ComboBoxExtras;

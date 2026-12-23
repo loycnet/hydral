@@ -1,7 +1,7 @@
 import { t } from '@loyc/hydral';
 import {
-    areOptionsEqual, c, e, getFieldFrameProps, getListOptionId, getOptionLabel, getSelectRowKey, getSelectRows,
-    isSearchable, m,
+    areOptionsEqual, c, e, getFieldFrameProps, getListOptionId, getNoneLabel, getOptionLabel, getSelectRowKey,
+    getSelectRows, isSearchable, m,
     mergeProps, mergeRefs, reactive, useEditorAction, useField, usePopupContent, useSelectPopup, useSelectSearch,
     type FieldPopup, type SelectProps, type SelectRow,
 } from '@loyc/hydral/react';
@@ -91,5 +91,5 @@ const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
  *  `unlisted`). */
 function getSelectRowLabel<T>(p: SelectProps<T>, row: SelectRow<T>): ReactNode {
     return row.kind === 'option' ? getOptionLabel(p, row.value)
-        : <PartText part={row.kind}>{row.kind === 'none' ? p.noneLabel ?? t('(None)') : String(row.value)}</PartText>;
+        : <PartText part={row.kind}>{row.kind === 'none' ? getNoneLabel(p) : String(row.value)}</PartText>;
 }

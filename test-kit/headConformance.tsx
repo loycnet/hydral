@@ -873,6 +873,20 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByRole('listbox').getAttribute('aria-readonly')).toBeNull();
         });
 
+        test('T112 a ListBox with noneLabel shows a row before the options that clears the value', () => {
+            const fluid = holdValue<string | undefined>('oil');
+            render(<e.ListBox label="Fluid" value={fluid} list={['oil', 'water']} noneLabel="(Any)"/>);
+            const getRows = () => screen.getAllByRole('option')
+                .map(row => [row.textContent, row.getAttribute('aria-selected')]);
+            expect(getRows()).toEqual([['(Any)', 'false'], ['oil', 'true'], ['water', 'false']]);
+            fireEvent.click(screen.getByRole('option', { name: '(Any)' }));
+            expect([fluid.get(), getRows()[0]]).toEqual([undefined, ['(Any)', 'true']]);
+            const list = screen.getByRole('listbox');
+            expect(list.getAttribute('aria-activedescendant')).toBe(screen.getAllByRole('option')[0].id);
+            fireEvent.keyDown(list, { key: 'ArrowDown' });
+            expect(fluid.get()).toBe('oil');
+        });
+
         test('a long ListBox renders only some rows, but the keyboard reaches every row', () => {
             const options = Array.from({ length: 10000 }, (_, i) => `Item ${i}`);
             const item = holdValue('Item 0');

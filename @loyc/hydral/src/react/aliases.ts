@@ -27,7 +27,8 @@ export type MultiChoiceProps<T> = ToggleButtonsProps<T> & CheckBoxGroupProps<T>;
  *
  *  An alias takes the props of all the standard editors of its type, and an editor ignores those
  *  that it does not support: `hideValue` affects an `e.Number` only while that is a Stepper, and
- *  an `e.Choice` has the "(None)" option of `noneLabel` or `noneValue` only while it is a Select. */
+ *  an `e.Choice` has the "(None)" option of `noneLabel` or `noneValue` only while it is a Select or a
+ *  ListBox. */
 export interface GenericEditors {
     /** Edits a boolean: an `e.Switch` by default. Takes `BooleanProps`.
      *  @example

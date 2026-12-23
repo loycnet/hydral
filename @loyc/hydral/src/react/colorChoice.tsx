@@ -13,7 +13,7 @@ import type {
     Codec, ColorChoiceOwnProps, ColorChoiceProps, ColorEditorProps, HeldColor, PresetColor,
 } from './contracts.js';
 import { getFieldFrameProps, useField } from './editing.js';
-import { getListOptionId } from './lists.js';
+import { getListOptionId, hasNoneOption } from './lists.js';
 import { reactive } from './reactivity.js';
 import { c, e, m, setRegistryDefaults } from './registry.js';
 import { getNodeText } from './text.js';
@@ -155,9 +155,4 @@ export function useRefreshingHolder<T>(holder: HolderGet<T>): HolderGet<T> {
         }),
         $name: holder.$name,
     };
-}
-
-/** Whether a color editor has a none option: `noneLabel` or `noneValue`, as in a Select. */
-function hasNoneOption(p: { noneLabel?: ReactNode; noneValue?: unknown }): boolean {
-    return p.noneLabel !== undefined || p.noneValue !== undefined;
 }

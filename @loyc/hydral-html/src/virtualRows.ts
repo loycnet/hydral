@@ -13,10 +13,10 @@ export interface VirtualRows extends Pick<RowPlan, 'slots' | 'getRowTop'> {
 /** Plans which of `count` rows to render in a list whose element `list` is (or is inside) the
  *  element that scrolls: the rows near the part that is visible in the window, and the `pinned`
  *  rows. Rows are `rowHeight` pixels tall until measured. If not `isEnabled`, every row is
- *  rendered. */
+ *  rendered. If `hasNone`, the list renders a row before them, number -1. */
 export function useVirtualRows(list: RefObject<HTMLElement | null>, count: number, rowHeight: number,
-                               isEnabled: boolean, pinned: readonly number[]): VirtualRows {
-    const plan = useRowPlan(count, rowHeight, isEnabled, pinned);
+                               isEnabled: boolean, pinned: readonly number[], hasNone = false): VirtualRows {
+    const plan = useRowPlan(count, rowHeight, isEnabled, pinned, hasNone);
     const rowElements = useRef(new Map<number, HTMLElement>()).current;
     const resizeObserver = useRef<ResizeObserver | undefined>(undefined);
     const latestUpdate = useRef(update);

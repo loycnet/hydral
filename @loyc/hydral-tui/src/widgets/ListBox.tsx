@@ -1,5 +1,5 @@
 import {
-    getFieldFrameProps, getOptionKey, getOptionLabel, m, mergeProps, mergeRefs, reactive, useField, useListEditing,
+    getFieldFrameProps, m, mergeProps, mergeRefs, reactive, useField, useListEditing,
     useRowPlan, type Editors, type KeyModifiers, type ListBoxProps, type ModifierKeys,
     type WidgetKeyEvent, type WidgetMouseEvent, type WidgetPointerEvent, type WidgetWheelEvent,
 } from '@loyc/hydral/react';
@@ -26,7 +26,8 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     const isShown = useRef(false);
     const count = p.list.length, cursor = editing.cursor;
     const isVirtual = p.virtualize ?? count > 100;
-    const rows = useRowPlan(count, p.rowHeight ?? cellHeight, isVirtual, cursor >= 0 ? [cursor] : []);
+    const rows = useRowPlan(count, p.rowHeight ?? cellHeight, isVirtual, cursor >= 0 ? [cursor] : [],
+                            editing.hasNone);
     // The list never scrolls past its last row, even when rows go away (as a search narrows them)
     const maxTop = Math.max(0, rows.getRowTop(count) - view.height);
     const top = Math.min(view.top, maxTop);
@@ -37,7 +38,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
         if (view.height && !isShown.current) {
             isShown.current = true;
             // Like a native list, it shows its first chosen row, or the cursor's
-            showRow(cursor >= 0 ? cursor : p.list.findIndex((_, i) => editing.isSelected(i)));
+            showRow(editing.hasCursor ? cursor : editing.findChosenRow());
         }
     }, [top, view.height]);
     useLayoutEffect(() => showRow(cursor), [cursor]);
@@ -46,7 +47,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
             <PartBox part="list" role="listbox" id={field.controlId} aria-label={field.labelText}
                      aria-multiselectable={editing.isMultiple || undefined} aria-readonly={field.readOnly || undefined}
                      aria-disabled={field.disabled || undefined}
-                     aria-activedescendant={isFocusable && cursor >= 0 ? getRowId(cursor) : undefined}
+                     aria-activedescendant={isFocusable && editing.hasCursor ? getRowId(cursor) : undefined}
                      tabIndex={isFocusable && !field.disabled ? 0 : undefined} autoFocus={p.autoFocus && isFocusable}
                      {...mergeProps(app, {}, {
                          onKeyDown(e: WidgetKeyEvent) {
@@ -72,6 +73,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                          app?.onLayout?.(area);
                          setView(old => area.height === old.height ? old : { ...old, height: area.height });
                      }}>
+                {editing.hasNone && renderRow(-1)}
                 {rows.slots.map(slot => 'row' in slot ? renderRow(slot.row)
                     : <PartBox key={'gap ' + slot.gapBefore} part="gap" style={{ height: slot.height }}/>)}
                 {!count && p.placeholder !== undefined && <PartText part="placeholder">{p.placeholder}</PartText>}
@@ -82,12 +84,12 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     function renderRow(index: number) {
         const isSelected = editing.isSelected(index);
         return (
-            <PartBox key={'option ' + getOptionKey(p, index)} id={getRowId(index)} part="option" role="option"
+            <PartBox key={editing.getRowKey(index)} id={getRowId(index)} part="option" role="option"
                      aria-selected={isSelected}
                      states={getStates({ selected: isSelected, cursor: index === cursor })}
                      onClick={(e: WidgetMouseEvent) => editing.onRowClick(index, getModifiers(e))}
                      onLayout={isVirtual ? area => rows.setRowHeight(index, area.height) : undefined}>
-                {getOptionLabel(p, p.list[index])}
+                {editing.getRowLabel(index)}
             </PartBox>
         );
     }

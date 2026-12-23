@@ -1,5 +1,5 @@
 import {
-    getFieldFrameProps, getOptionKey, getOptionLabel, m, mergeRefs, reactive, useField, useListEditing, useRowPlan,
+    getFieldFrameProps, m, mergeRefs, reactive, useField, useListEditing, useRowPlan,
     type Editors, type ListBoxProps,
 } from '@loyc/hydral/react';
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
@@ -30,7 +30,8 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     const view = useRef({ top: 0, height: 0, isLaidOut: false });
     const cursor = editing.cursor;
     const rows = useRowPlan(p.list.length, p.rowHeight ?? defaultRowHeight,
-                            p.virtualize ?? p.list.length > 100, cursor >= 0 ? [cursor] : []);
+                            p.virtualize ?? p.list.length > 100, cursor >= 0 ? [cursor] : [],
+                            editing.hasNone);
     const app = p.nativeScrollView;
     useEffect(() => showRow(cursor), [cursor]);
     return (
@@ -46,7 +47,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                           if (!view.current.isLaidOut) {
                               view.current.isLaidOut = true;
                               // Like a native list, it shows its first chosen row
-                              showRow(p.list.findIndex((_, i) => editing.isSelected(i)));
+                              showRow(editing.findChosenRow());
                           }
                       }}
                       onScroll={e => {
@@ -55,6 +56,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                           view.current.height = e.nativeEvent.layoutMeasurement.height || view.current.height;
                           reportVisiblePart();
                       }}>
+                {editing.hasNone && renderRow(-1)}
                 {rows.slots.map(slot => 'row' in slot ? renderRow(slot.row)
                     : <PartView key={'gap ' + slot.gapBefore} part="gap" style={{ height: slot.height }}/>)}
                 {!p.list.length && p.placeholder !== undefined
@@ -65,7 +67,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
 
     function renderRow(index: number) {
         return (
-            <OptionRow key={'option ' + getOptionKey(p, index)} label={getOptionLabel(p, p.list[index])}
+            <OptionRow key={editing.getRowKey(index)} label={editing.getRowLabel(index)}
                        isSelected={editing.isSelected(index)} isCursor={index === cursor} disabled={field.disabled}
                        onPress={() => editing.onRowClick(index, {})}
                        onLongPress={editing.isMultiple ? () => editing.onRowClick(index, { shift: true }) : undefined}

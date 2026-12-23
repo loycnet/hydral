@@ -1,6 +1,6 @@
 import { t } from '@loyc/hydral';
 import {
-    areOptionsEqual, c, e, getListOptionId, getOptionLabel, getOptionText, getSelectRowKey, getSelectRows,
+    areOptionsEqual, c, e, getListOptionId, getNoneLabel, getOptionLabel, getOptionText, getSelectRowKey, getSelectRows,
     isSearchable, m, mergeProps, reactive, useEditorAction, useField, usePopupContent, useSelectPopup,
     useSelectSearch, type FieldPopup, type SelectProps, type SelectRow,
 } from '@loyc/hydral/react';
@@ -111,13 +111,13 @@ export const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>)
 /** Gets the label of a row of a Select: an option's label, "(None)" (or `noneLabel`), or the stored
  *  value that is not among the options. */
 export function getSelectRowLabel<T>(p: SelectProps<T>, row: SelectRow<T>): ReactNode {
-    const text = row.kind === 'none' ? p.noneLabel ?? t('(None)') : String(row.value);
+    const text = row.kind === 'none' ? getNoneLabel(p) : String(row.value);
     return row.kind === 'option' ? getOptionLabel(p, row.value) : <span className={partClass(row.kind)}>{text}</span>;
 }
 
 /** Gets the text of a row of a Select, for a native `<option>`. */
 export function getSelectRowText<T>(p: SelectProps<T>, row: SelectRow<T>): string {
-    const noneLabel = p.noneLabel ?? t('(None)');
+    const noneLabel = getNoneLabel(p);
     return row.kind === 'option' ? getOptionText(p, row.value) : row.kind === 'unlisted' ? String(row.value)
         : typeof noneLabel === 'string' ? noneLabel : t('(None)');
 }

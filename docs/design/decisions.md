@@ -892,10 +892,10 @@ could be NumberBox or Slider, [...] and then code could say something like `<e.B
   of value it edits: with `multiple` it duplicated `e.MultiChoice`, and otherwise `e.Choice`. "let's remove
   e.List and just think about how we should nudge e.ListBox to be (1) more similar to datatable-tree's
   while (2) compatible with e.Choice".
-- **No "(None)" option in a ListBox**, though an `e.Choice` can be one: "Adding the None option to the
-  beginning of the list sounds like an obnoxious thing to implement". "We ensure that the type of e.ListBox
-  doesn't include them, but the type of e.Choice does include them, and TypeScript should still allow
-  assigning ListBox components to e.Choice." So a ListBox ignores an `e.Choice`'s `noneLabel`.
+- **The "(None)" row of a ListBox** (`noneLabel`, `noneValue`) lets an `e.Choice` be a ListBox without losing
+  it. "Adding the None option to the beginning of the list sounds like an obnoxious thing to implement", as
+  is counting it as row 0: "adjusting all indexes by one is not a good idea. I'd say that IF you need an
+  "index" for the none row, make it -1. Draw it separately and place the list items after it."
 - **`list`, `getLabel` and `getKey`** (formerly `options`, `optionLabel` and `optionKey`): "I think we
   should rename that to `list`", like datatable-tree's prop. All choice editors share the names, so that a
   ListBox can still be an `e.Choice`. The prose still calls the items options, as ARIA does.

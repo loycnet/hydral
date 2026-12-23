@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { Holder } from '../holders.js';
+import { t } from '../translation.js';
 import type { Message } from '../validation.js';
 import type {
-    ChoiceEditorProps, ComboBoxProps, ListBoxProps, EditorProps, MultiChoiceEditorProps, SelectProps,
+    ChoiceEditorProps, ComboBoxProps, EditorProps, ListBoxProps, MultiChoiceEditorProps, SelectProps,
 } from './contracts.js';
 import {
     areOptionsEqual, getOptionKey, getOptionLabel, setEditorValue, stringifyValue, useEditorAction, type TextEditing,
@@ -77,7 +78,7 @@ export function isSearchable<T>(p: SelectProps<T>): boolean {
  *  options or is null, undefined or ''. Showing that value keeps it from being hidden or lost. */
 export function getSelectRows<T>(p: SelectProps<T>, query: string): SelectRow<T>[] {
     const value = p.value.get();
-    const hasNone = p.noneLabel !== undefined || p.noneValue !== undefined;
+    const hasNone = hasNoneOption(p);
     const indexes = findMatches(query, p.list.map((_, i) => i), i => getOptionText(p, p.list[i]));
     const isListed = hasNone && areOptionsEqual(p, value, p.noneValue as T)
         || p.list.some(option => areOptionsEqual(p, option, value));
@@ -88,6 +89,16 @@ export function getSelectRows<T>(p: SelectProps<T>, query: string): SelectRow<T>
         ...indexes.map(index => ({ kind: 'option' as const, value: p.list[index], index })),
         ...isListed || value == null || value === '' ? [] : [{ kind: 'unlisted' as const, value, index: -1 }],
     ];
+}
+
+/** Whether a list has a "(None)" option (see `NoneOptionProps`). */
+export function hasNoneOption(p: { noneLabel?: ReactNode; noneValue?: unknown }): boolean {
+    return p.noneLabel !== undefined || p.noneValue !== undefined;
+}
+
+/** Gets the label of a "(None)" option (see `NoneOptionProps`). */
+export function getNoneLabel(p: { noneLabel?: ReactNode }): ReactNode {
+    return p.noneLabel ?? t('(None)');
 }
 
 /** Gets a key for a row of a Select, unique among its rows. */
@@ -219,22 +230,24 @@ export function useSelectSearch<T>(p: SelectProps<T> & { choose(row: SelectRow<T
     }
 }
 
-/** Finds the row that a key moves the keyboard cursor to in a list of `count` rows, from row
- *  `cursor` (or from none, if it is -1): ArrowDown and ArrowUp move one row, PageDown and PageUp
+/** Finds the row that a key moves the keyboard cursor to in a list whose rows are numbered from
+ *  `first` (-1 if a "(None)" row precedes row 0) to `count - 1`, from row `cursor` (or from none,
+ *  if it is less than `first`): ArrowDown and ArrowUp move one row, PageDown and PageUp
  *  `pageSize` rows, and Home and End to the first and last rows. Returns undefined for other keys,
  *  and for keys that would move the cursor past either end, so that a widget around the list can
  *  use them. */
-export function getListKeyTarget(key: string, cursor: number, count: number, pageSize: number): number | undefined {
+export function getListKeyTarget(key: string, cursor: number, count: number, pageSize: number, first = 0)
+    : number | undefined {
     const step = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : key === 'PageDown' ? pageSize
         : key === 'PageUp' ? -pageSize : 0;
     let target: number | undefined;
-    if (count > 0) {
+    if (count > first) {
         if (key === 'Home' || key === 'End')
-            target = key === 'Home' ? 0 : count - 1;
-        else if (step && cursor < 0)
-            target = step > 0 ? 0 : count - 1;
+            target = key === 'Home' ? first : count - 1;
+        else if (step && cursor < first)
+            target = step > 0 ? first : count - 1;
         else if (step)
-            target = Math.max(0, Math.min(count - 1, cursor + step));
+            target = Math.max(first, Math.min(count - 1, cursor + step));
     }
     return target === cursor ? undefined : target;
 }
@@ -296,13 +309,23 @@ export interface KeyModifiers {
 
 /** What `useListEditing` gives a list box. */
 export interface ListEditing {
-    /** The row of the keyboard cursor, or -1. */
+    /** The row of the keyboard cursor: the index of an option or -1 for the "(None)" row. See
+     *  `hasCursor`. */
     cursor: number;
+    /** Whether the keyboard cursor is on a row. */
+    hasCursor: boolean;
+    /** Whether the list has a "(None)" row, which heads render before the options, as row -1. */
+    hasNone: boolean;
     /** Whether the user can choose several options. */
     isMultiple: boolean;
     /** An error thrown by the holder's `set` or by `onPick`. */
     error: Message | undefined;
     isSelected(index: number): boolean;
+    /** Finds the first chosen row, which a list shows at first. Returns -1 if there is none. */
+    findChosenRow(): number;
+    getRowLabel(index: number): ReactNode;
+    /** Gets a key for a row, unique among the rows. */
+    getRowKey(index: number): string;
     /** Handles a key, named as in `KeyboardEvent.key`; `pageSize` is the number of rows that
      *  PageDown and PageUp move. Returns true if the key was used, in which case the head should
      *  prevent its default action. */
@@ -317,7 +340,8 @@ export interface ListEditing {
  *  only, the rows from the anchor to that row, toggles that row, or keeps the choice. */
 type Choosing = 'only' | 'extend' | 'toggle' | 'keep';
 
-/** The behavior of a list box. In a single-choice list, moving the cursor chooses its row, or with
+/** The behavior of a list box. Its rows are numbered as the options are; a "(None)" row (see
+ *  `NoneOptionProps`) is number -1. In a single-choice list, moving the cursor chooses its row, or with
  *  `preview`, previews it (see `EditorProps.preview`) until Enter, Space or a click chooses it.
  *  In a multiple-choice list, a click or moving the cursor chooses one row only; Ctrl+click (or a
  *  click, if `toggleOnClick`) and Space toggle a row; Shift+click and Shift with arrow keys choose
@@ -327,28 +351,35 @@ type Choosing = 'only' | 'extend' | 'toggle' | 'keep';
 export function useListEditing<T>(p: ListBoxProps<T>): ListEditing {
     const editor = { ...p, value: p.selection ?? p.value ?? noChoice } as EditorProps<T | readonly T[]>;
     const action = useEditorAction(editor);
-    const cursorHolder = useHeldStateIfNotGivenBy(p.cursor, -1);
+    const cursorHolder = useHeldStateIfNotGivenBy(p.cursor, -2);
     /** The row from which Shift extends the choice. */
     const anchor = useRef(-1);
-    const count = p.list.length;
-    const cursor = Math.min(cursorHolder.get(), count - 1);
+    const count = p.list.length, hasNone = hasNoneOption(p), first = hasNone ? -1 : 0;
+    const cursor = Math.min(cursorHolder.get(), count - 1), hasCursor = cursor >= first;
+    // `NoneOptionProps` requires a `noneValue` if T excludes undefined
+    const getOption = (index: number) => index < 0 ? p.noneValue as T : p.list[index];
     const selection = p.selection && getMultiChoice({ ...p, value: p.selection });
     /** Undefined in a single-choice list. */
     const multi = p.multiple === false ? undefined : selection;
     const value = p.value?.get();
     const isSelected = (index: number) => selection ? selection.isChosen(index)
-        : !!p.value && areOptionsEqual<T | undefined>(p, p.list[index], value);
+        : !!p.value && areOptionsEqual<T | undefined>(p, getOption(index), value);
     /** Gets what a single-choice list stores to choose a row. */
-    const getStoredValue = (index: number) => selection ? [p.list[index]] : p.list[index];
+    const getStoredValue = (index: number) => selection ? [getOption(index)] : getOption(index);
     return {
         cursor,
+        hasCursor,
+        hasNone,
         isMultiple: !!multi,
         error: action.error,
         isSelected,
+        findChosenRow,
+        getRowLabel: index => index < 0 ? getNoneLabel(p) : getOptionLabel(p, p.list[index]),
+        getRowKey: index => index < 0 ? 'none' : 'option ' + getOptionKey(p, index),
         onKey(key: string, modifiers: KeyModifiers, pageSize: number) {
-            const target = getListKeyTarget(key, cursor, count, pageSize);
+            const target = getListKeyTarget(key, cursor, count, pageSize, first);
             const isSelectAll = !!multi && !!modifiers.ctrl && key.toLowerCase() === 'a';
-            const isChoosingKey = (key === ' ' || key === 'Enter') && cursor >= 0;
+            const isChoosingKey = (key === ' ' || key === 'Enter') && hasCursor;
             if (target !== undefined) {
                 cursorHolder.set(target);
                 if (!multi && p.preview)
@@ -371,10 +402,14 @@ export function useListEditing<T>(p: ListBoxProps<T>): ListEditing {
             choose(index, choosing, !modifiers.shift && !modifiers.ctrl);
         },
         onFocus() {
-            if (cursor < 0 && count)
-                cursorHolder.set(Math.max(0, p.list.findIndex((_, i) => isSelected(i))));
+            if (!hasCursor && count > first)
+                cursorHolder.set(Math.max(first, findChosenRow()));
         },
     };
+
+    function findChosenRow(): number {
+        return hasNone && isSelected(-1) ? -1 : p.list.findIndex((_, i) => isSelected(i));
+    }
 
     /** Changes the chosen rows as a click on row `index` (or a move to it) does, then calls
      *  `onPick` if `pick`. */
@@ -395,7 +430,7 @@ export function useListEditing<T>(p: ListBoxProps<T>): ListEditing {
                         setEditorValue(editor, getStoredValue(index));
                 }
                 if (pick)
-                    p.onPick?.(p.list[index], index);
+                    p.onPick?.(getOption(index), index);
             });
         }
     }

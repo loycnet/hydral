@@ -78,8 +78,10 @@ test('T109 a ListBox can be the default editor of a choice or of several', () =>
     e.Choice = e.ListBox;
     const optional = holdValue<string | undefined>('a');
     expect(getText(<e.Choice value={optional} list={['a', 'b']} noneLabel="(Any)"/>)).toBe('one');
-    // @ts-expect-error Only an `e.Choice` accepts `noneLabel`, which a ListBox ignores
-    <e.ListBox value={optional} list={['a', 'b']} noneLabel="(Any)"/>;
+    // @ts-expect-error `value` cannot hold undefined, so the "(None)" option needs a `noneValue`
+    <e.ListBox value={holdValue('a')} list={['a', 'b']} noneLabel="(Any)"/>;
+    // @ts-expect-error An empty `selection` already means none
+    <e.ListBox selection={several} list={['a', 'b']} noneLabel="(Any)"/>;
     // @ts-expect-error `value` holds one option
     <e.ListBox value={several} list={['a', 'b']}/>;
     // @ts-expect-error `selection` holds an array

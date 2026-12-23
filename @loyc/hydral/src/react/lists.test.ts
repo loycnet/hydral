@@ -147,6 +147,34 @@ describe('T46 useListEditing', () => {
         expect(picks).toEqual(['a']);
     });
 
+    test('T111 a "(None)" row is number -1, before the options, whose numbers stay the same', () => {
+        const value = holdValue<string | undefined>('b'), picks: unknown[] = [];
+        const { result } = renderHook(() => useListEditing<string | undefined>({
+            value, list: options, noneLabel: '(Any)', onPick: (...args) => picks.push(args) }));
+        const press = (key: string) => act(() => { result.current.onKey(key, {}, 3); });
+        const getState = () => [value.get(), result.current.cursor, result.current.hasCursor];
+        expect(getState()).toEqual(['b', -2, false]);
+        act(() => result.current.onFocus());
+        press('ArrowUp');
+        expect(getState()).toEqual(['a', 0, true]);
+        press('ArrowUp');
+        expect(getState()).toEqual([undefined, -1, true]);
+        expect([-1, 0].map(result.current.isSelected)).toEqual([true, false]);
+        expect([-1, 0].map(result.current.getRowLabel)).toEqual(['(Any)', 'a']);
+        press('Enter');
+        press('End');
+        press('Home');
+        act(() => result.current.onRowClick(1, {}));
+        act(() => result.current.onRowClick(-1, {}));
+        expect([...getState(), picks]).toEqual([undefined, -1, true, [[undefined, -1], ['b', 1], [undefined, -1]]]);
+    });
+
+    test('T114 the cursor starts on a chosen "(None)" row even if an option has the same value', () => {
+        const { result } = renderHook(() => useListEditing({ value: holdValue(''), list: ['a', ''], noneValue: '' }));
+        act(() => result.current.onFocus());
+        expect([result.current.findChosenRow(), result.current.cursor]).toEqual([-1, -1]);
+    });
+
     test('a cursor holder lets another widget move the cursor', () => {
         const cursor = holdValue(-1);
         const { result, rerender } = renderHook(() => useListEditing<string>({ value: holdValue('a'), list: options,

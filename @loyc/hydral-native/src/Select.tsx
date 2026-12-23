@@ -1,7 +1,8 @@
 import { t } from '@loyc/hydral';
 import {
-    areOptionsEqual, c, e, getAnchorRect, getFieldFrameProps, getOptionLabel, getSelectRowKey, getSelectRows,
-    isSearchable, m, reactive, useEditorAction, useField, useSelectSearch, type SelectProps, type SelectRow,
+    areOptionsEqual, c, e, getAnchorRect, getFieldFrameProps, getNoneLabel, getOptionLabel, getSelectRowKey,
+    getSelectRows, isSearchable, m, reactive, useEditorAction, useField, useSelectSearch, type SelectProps,
+    type SelectRow,
 } from '@loyc/hydral/react';
 import { useRef, type ReactNode, type Ref } from 'react';
 import { Pressable, type HostInstance, type PressableProps } from 'react-native';
@@ -84,5 +85,5 @@ function findChosenRow<T>(p: SelectProps<T>, value: T): SelectRow<T> | undefined
 function getRowLabel<T>(p: SelectProps<T>, row: SelectRow<T> | undefined): ReactNode {
     return row === undefined ? ''
         : row.kind === 'option' ? getOptionLabel(p, row.value)
-        : <PartText part={row.kind}>{row.kind === 'none' ? p.noneLabel ?? t('(None)') : String(row.value)}</PartText>;
+        : <PartText part={row.kind}>{row.kind === 'none' ? getNoneLabel(p) : String(row.value)}</PartText>;
 }

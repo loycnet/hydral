@@ -1,5 +1,5 @@
 import {
-    c, e, getOptionLabel, m, reactive, type ComboBoxProps, type Editors, type ListBoxProps,
+    c, e, m, reactive, type ComboBoxProps, type Editors, type ListBoxProps,
 } from '@loyc/hydral/react';
 import { getFieldFrameProps, useComboBox, useListBox } from '@loyc/hydral-html';
 import IconButton from '@mui/material/IconButton';
@@ -26,6 +26,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     return (
         <m.Field {...getFieldFrameProps('ListBox', p, listBox.field)}>
             <Paper variant="outlined" {...listBox.listProps} className="h-list" sx={listSx} onMouseDown={onMouseDown}>
+                {listBox.hasNone && renderRow(-1)}
                 {listBox.rows.slots.map(slot => 'row' in slot ? renderRow(slot.row)
                     : <div key={'gap ' + slot.gapBefore} className="h-gap" style={{ height: slot.height }}/>)}
                 {!p.list.length && p.placeholder !== undefined
@@ -51,7 +52,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
             <ListItemButton key={key} component="div" {...row} tabIndex={-1} dense disableRipple disableTouchRipple
                             selected={states.includes('selected')}
                             className={states.includes('cursor') ? 'h-option Mui-focusVisible' : 'h-option'}>
-                {getOptionLabel(p, p.list[index])}
+                {listBox.getRowLabel(index)}
             </ListItemButton>
         );
     }
