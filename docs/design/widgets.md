@@ -86,9 +86,10 @@ load, even through `import()`.) `import '@loyc/hydral/react/plain'` registers ev
 each loaded when it first renders (`lazyWidget(load, fallback?)` wraps React's `lazy` in a
 `Suspense`), so that web bundlers put each one in a chunk of its own; in React Native, import each
 widget's module instead. The package's `sideEffects` field lists these modules, so that bundlers
-keep them. The modules are `dateBox`, `timeBox` and `dateTimeBox` (which reuses the other two's
-pickers, and so registers them too), and `presetColors`, `colorWheel`, `colorBar`, `colorChoice`
-(which registers those three) and `colorSelect` (which registers `colorChoice`).
+keep them, and `sideEffects.test.ts` checks that it is complete. The modules are `dateBox`,
+`timeBox` and `dateTimeBox` (which reuses the other two's pickers, and so registers them too), and
+`presetColors`, `colorWheel`, `colorBar`, `colorChoice` (which registers those three) and
+`colorSelect` (which registers `colorChoice`).
 
 ### HTML outside the widgets: `c.Html`
 

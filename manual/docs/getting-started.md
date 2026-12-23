@@ -107,8 +107,9 @@ more), and `mobx` with `mobx-react-lite` for `@loyc/hydral/mobx`. [Packages](pac
 
 ## Modules
 
-The packages contain only ES modules. Bundlers and browsers' import maps take them as they are, and Node.js 20.19,
-22.12 and later can also load them with `require`. Vitest needs no configuration. Jest runs CommonJS by default, so
+The packages contain only ES modules. Bundlers and browsers' import maps take them as they are (but Parcel needs
+`"@parcel/resolver-default": { "packageExports": true }` in your package.json), and Node.js 20.19, 22.12 and later
+can also load them with `require`. Vitest needs no configuration. Jest runs CommonJS by default, so
 have Babel convert the packages, which Jest does not do for packages unless you ask it to:
 
 ```js title="jest.config.js"
