@@ -1,6 +1,6 @@
 // Writes the pages and the sidebar sections that are not written by hand:
-// - docs/components: a gallery of each registry's widgets, and a page for each widget, with its live
-//   examples and a table of its props, from the doc comments in the packages' sources
+// - docs/components: a page of the aliases (such as `e.Number`), a gallery of each registry's widgets,
+//   and a page for each widget, with live examples and a props table, from the packages' doc comments
 // - generated/sidebar.json: the sidebar's items for those, and for functions by topic (see sidebars.ts)
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 
@@ -29,7 +29,7 @@ const topics: Record<string, string[]> = {
     [defaultTopic]: [],
 };
 
-const { widgets, api } = readWidgets();
+const { widgets, aliases, api } = readWidgets();
 const pages = new Map(api.map(symbol => [symbol.name, symbol.page]));
 
 mkdirSync(new URL('generated/', manual), { recursive: true });
@@ -40,7 +40,8 @@ console.log(`Wrote the pages of ${widgets.length} widgets`);
 
 function writeComponents() {
     const root = emptyFolder('docs/components', manual);
-    return Object.entries(registries).map(([registry, { folder, title, about }]) => {
+    writeFileSync(new URL('aliases.md', root), getAliasesPage());
+    const galleries = Object.entries(registries).map(([registry, { folder, title, about }]) => {
         const members = widgets.filter(widget => widget.registry === registry);
         mkdirSync(new URL(folder, root));
         const write = (name: string, text: string) => writeFileSync(new URL(`${folder}/${name}.md`, root), text);
@@ -57,6 +58,22 @@ function writeComponents() {
             items: members.map(({ name }) => ({ type: 'doc', id: `components/${folder}/${name}`, label: name })),
         };
     });
+    return [{ type: 'doc', id: 'components/aliases', label: 'Aliases' }, ...galleries];
+}
+
+/** Makes the page of the entries of `e` that are named after types of values. */
+function getAliasesPage(): string {
+    const linkEditors = (text: string) => text.replace(/`e\.(\w+)`/g, (code, name) => `[${code}](editors/${name}.md)`);
+    return [
+        '# Aliases',
+        'Use an alias to edit a value of some type without choosing a widget: `e.Boolean` is a Switch, unless the app '
+        + '[changes that default](/guides/extending-hydra#changing-the-default-editor-of-a-type). An alias takes the '
+        + 'props of all the standard editors of its type, and the editor that it renders ignores those that it does '
+        + 'not support. To get a particular widget, use its own name, such as `e.CheckBox` '
+        + '(see [Editors](editors/index.md)).',
+        ...aliases.flatMap(({ registry, name, description, examples }) =>
+            [`## ${registry}.${name}`, linkEditors(linkTypes(description)), ...examples.map(toDemo)]),
+    ].join('\n\n') + '\n';
 }
 
 function getWidgetPage({ registry, name, description, examples, props }: WidgetInfo): string {

@@ -2,6 +2,7 @@ import { createElement, lazy, Suspense, type ReactNode } from 'react';
 
 import type { StyleSheet } from '../css/types.js';
 import { setLanguage, setTranslators, type Translator } from '../translation.js';
+import { makeEditorAliases, type EditorAliases } from './aliases.js';
 import { installReactivityAdapter, type AnyComponent, type ReactivityAdapter } from './reactivity.js';
 
 import type {
@@ -26,8 +27,8 @@ import type { SvgElements, SvgImplementations, SvgProps } from './svg.js';
 // of registry widgets, are the exception: their modules (such as `@loyc/hydra/react/dateBox`) add
 // a required entry and fill it with a default (see `setRegistryDefaults`) when imported.
 
-/** Widgets that edit a value in a holder. */
-export interface Editors {
+/** Widgets that edit a value in a holder. `EditorAliases` has those named after a type of value. */
+export interface Editors extends EditorAliases {
     /** A text box. It edits a string, or with `parse` and `stringify`, a value of another type.
      *  @example
      *  ```tsx demo
@@ -555,6 +556,7 @@ export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox',
                                        // Plain widgets
                                        ['DateBox', 'TimeBox', 'DateTimeBox', 'PresetColors', 'ColorWheel', 'ColorBar',
                                         'ColorChoice', 'ColorSelect']);
+Object.assign(e, makeEditorAliases(e));
 export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div', 'Grid', 'GridRow',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander', 'Html']);

@@ -3,12 +3,18 @@ import { expect, test } from 'vitest';
 
 import { readWidgets } from '../scripts/readWidgets.js';
 
-const { widgets } = readWidgets();
+const { widgets, aliases } = readWidgets();
 
 test('every widget has a description and an example', () => {
     expect(widgets.length).toBeGreaterThan(50);
-    const incomplete = widgets.filter(widget => !widget.description || !widget.examples.length);
+    const incomplete = [...widgets, ...aliases].filter(widget => !widget.description || !widget.examples.length);
     expect(incomplete.map(widget => widget.name)).toEqual([]);
+});
+
+test('aliases are apart from the widgets', () => {
+    expect(aliases.map(alias => alias.name).sort()).toEqual(
+        ['Boolean', 'Choice', 'Color', 'Date', 'DateTime', 'List', 'MultiChoice', 'Number', 'String', 'Time']);
+    expect(widgets.filter(widget => aliases.some(alias => alias.name === widget.name))).toEqual([]);
 });
 
 test('props are in groups: own ones, those of heads, then those of ever more common interfaces', () => {

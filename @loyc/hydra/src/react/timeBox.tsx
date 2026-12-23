@@ -28,6 +28,21 @@ declare module './registry.js' {
     }
 }
 
+declare module './aliases.js' {
+    interface EditorAliases {
+        /** Edits a time of day: an `e.TimeBox` by default. Takes `TimeBoxProps`.
+         *  Import `@loyc/hydra/react/timeBox` to use it.
+         *  @example
+         *  ```tsx demo
+         *  import '@loyc/hydra/react/timeBox';
+         *
+         *  const time = useHeldState(9.5 * 60 * 60 * 1000);
+         *  return <e.Time label="Start" value={time}/>;
+         *  ``` */
+        Time<T = number>(props: TimeBoxProps<T>): ReactNode;
+    }
+}
+
 /** A TimeBox made of other widgets: an `e.TextBox` that shows the time as the user's language
  *  does (2:30 PM in American English, 14:30 in German) and reads times leniently (see
  *  `parseTypedTime`), followed by a `TimePicker`. */

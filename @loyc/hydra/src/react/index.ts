@@ -6,6 +6,7 @@ export * from './hooks.js';
 export * from './reactivity.js';
 export * from './simpleReactivity.js';
 export * from './registry.js';
+export type * from './aliases.js';
 export type * from './svg.js';
 export * from './svgGradients.js';
 export * from './svgHitTesting.js';

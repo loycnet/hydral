@@ -18,6 +18,9 @@ export interface WidgetInfo {
     props: PropsTableData;
 }
 
+/** An entry of `e` named after a type of value, whose props are those of other widgets. */
+export type AliasInfo = Omit<WidgetInfo, 'props'>;
+
 /** A symbol that `@loyc/hydra` or one of its subpaths exports. */
 export interface ApiSymbol {
     name: string;
@@ -42,7 +45,7 @@ type HeadPackage = keyof typeof heads;
 /** The interfaces of every widget's props, which come last. */
 const widgetInterfaces = ['WidgetProps', 'WidgetAccessibilityProps', 'WidgetEvents'];
 
-export function readWidgets(): { widgets: WidgetInfo[]; api: ApiSymbol[] } {
+export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; api: ApiSymbol[] } {
     const { config } = ts.readConfigFile(root + 'manual/tsconfig.json', ts.sys.readFile);
     const { options } = ts.parseJsonConfigFileContent({ ...config, include: [], files: [] }, ts.sys, root + 'manual');
     const entryPoints = ['index.ts', 'react/index.ts', 'css/index.ts', 'mobx.ts'].map(name => core + name);
@@ -54,15 +57,18 @@ export function readWidgets(): { widgets: WidgetInfo[]; api: ApiSymbol[] } {
     const documented = new Set<ts.Symbol>();
     const api = entryPoints.flatMap(readApi), pages = new Map(api.map(symbol => [symbol.name, symbol.page]));
 
-    const found = Object.entries(registries).flatMap(([registry, interfaceName]) => {
+    const entries = Object.entries(registries).flatMap(([registry, interfaceName]) => {
         const type = checker.getDeclaredTypeOfSymbol(findExport(core + 'react/index.ts', interfaceName));
         // Not `m.installTheme`, which is not a widget
         const symbols = checker.getPropertiesOfType(type).filter(symbol => /^[A-Z]/.test(symbol.name));
         return symbols.map(symbol => {
             const signatures = symbol.declarations!.filter(ts.isMethodSignature);
-            return { registry: registry as WidgetInfo['registry'], symbol, signatures, props: readProps(signatures) };
+            const isAlias = getDeclaringType(signatures[0]) === 'EditorAliases';
+            return { registry: registry as WidgetInfo['registry'], symbol, signatures, isAlias };
         });
     });
+    const found = entries.filter(entry => !entry.isAlias)
+        .map(entry => ({ ...entry, props: readProps(entry.signatures) }));
     // How many widgets have props from each interface
     const uses = new Map<string, number>();
     for (const name of found.flatMap(({ props }) => [...new Set(props.map(prop => prop.from))]))
@@ -70,13 +76,19 @@ export function readWidgets(): { widgets: WidgetInfo[]; api: ApiSymbol[] } {
 
     return {
         api,
-        widgets: found.map(({ registry, symbol, signatures, props }) => ({
+        widgets: found.map(entry => ({ ...describe(entry), props: groupProps(entry.props) }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        // In the order of the sources, which puts the most common types first
+        aliases: entries.filter(entry => entry.isAlias).map(describe),
+    };
+
+    function describe({ registry, symbol, signatures }: typeof entries[number]): AliasInfo {
+        return {
             registry, name: symbol.name,
             description: getDocs(symbol) || getDocs(getPropsSymbol(signatures[0])),
             examples: signatures.flatMap(s => findExamples(s.getFullText())).map(example => example.code),
-            props: groupProps(props),
-        })).sort((a, b) => a.name.localeCompare(b.name)),
-    };
+        };
+    }
 
     function findExport(file: string, name: string): ts.Symbol {
         const module = checker.getSymbolAtLocation(program.getSourceFile(file)!)!;

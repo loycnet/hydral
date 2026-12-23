@@ -29,6 +29,21 @@ declare module './registry.js' {
     }
 }
 
+declare module './aliases.js' {
+    interface EditorAliases {
+        /** Edits a date: an `e.DateBox` by default. Takes `DateBoxProps`.
+         *  Import `@loyc/hydra/react/dateBox` to use it.
+         *  @example
+         *  ```tsx demo
+         *  import '@loyc/hydra/react/dateBox';
+         *
+         *  const date = useHeldState(new Date('2026-12-21'));
+         *  return <e.Date label="Installed" value={date}/>;
+         *  ``` */
+        Date<T = Date>(props: DateBoxProps<T>): ReactNode;
+    }
+}
+
 /** A DateBox made of other widgets: an `e.TextBox` that shows the date in the user's language
  *  (12/21/2026 in American English) and reads dates leniently (see `parseTypedDate`), followed by
  *  a `DatePicker`. */

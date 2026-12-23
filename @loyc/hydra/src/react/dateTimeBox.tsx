@@ -29,6 +29,21 @@ declare module './registry.js' {
     }
 }
 
+declare module './aliases.js' {
+    interface EditorAliases {
+        /** Edits a date and time: an `e.DateTimeBox` by default. Takes `DateTimeBoxProps`.
+         *  Import `@loyc/hydra/react/dateTimeBox` to use it.
+         *  @example
+         *  ```tsx demo
+         *  import '@loyc/hydra/react/dateTimeBox';
+         *
+         *  const start = useHeldState(new Date(2026, 11, 21, 9, 30));
+         *  return <e.DateTime label="Start" value={start}/>;
+         *  ``` */
+        DateTime<T = Date>(props: DateTimeBoxProps<T>): ReactNode;
+    }
+}
+
 /** A DateTimeBox made of other widgets: an `e.TextBox` that shows an instant's local date and time
  *  (see `formatDateTime`) and reads them leniently (see `parseTypedDateTime`), followed by a
  *  `DatePicker`, which keeps the time of day, and a `TimePicker`, which keeps the date (today's,

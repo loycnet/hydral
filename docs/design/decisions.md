@@ -867,3 +867,24 @@ page about bundle size shows measured sizes; `manual/src/bundleSizes.json` recor
   all CSS goes through `setStyle` (hydra-html/src/styling.ts), which a server could redirect, and
   `serverRendering.test.tsx` renders each widget without a DOM and hydrates it. What is missing: the
   styles in the server's HTML, and a language per request, since `setLanguage` is global.
+
+## 2026-12-22: aliases (`e.Boolean`, `e.Number`...)
+
+"I want hydra to offer the concept of default controls of a type category, e.g. default number editor
+could be NumberBox or Slider, [...] and then code could say something like `<e.Boolean.../>`".
+
+- **Defaults:** "e.Switch is a better default for e.Boolean. I also prefer ToggleButtons over
+  RadioGroup". `e.MultiChoice` edits several options, so it is a ToggleButtons rather than the
+  CheckBoxGroup first proposed; `e.Choice` stays a Select, which suits any number of options.
+  `e.Number` is a NumberBox even with `min` and `max`, since a Slider is imprecise over wide ranges
+  and assumes 0 to 100 without them.
+- **Props:** the first proposal took only the props that all editors of a type share. "I'd actually
+  prefer that <e.Number> support what other standard number editors understand as optional(obviously)
+  props". So `NumberProps` is an intersection of the editors' props. `ChoiceProps` leaves out those
+  of a ListBox, which has `e.List`, and `StringProps` those of a ComboBox, which requires `options`.
+- **Apart from the widgets:** "make sure that the type-based ones are visually separated from 'harder'
+  widgets in the manual and in source code. [...] maybe a single page called Aliases which should sort
+  first?" So they are in `aliases.ts`, and in the interface `EditorAliases`, by which
+  `manual/scripts/readWidgets.ts` recognizes them.
+- **`e.List`:** "Also probably there should be a e.List?" It is a ListBox.
+- **Not done:** defaults for a part of the UI, which would need a React context.

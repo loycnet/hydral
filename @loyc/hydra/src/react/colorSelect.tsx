@@ -33,6 +33,21 @@ declare module './registry.js' {
     }
 }
 
+declare module './aliases.js' {
+    interface EditorAliases {
+        /** Edits a color: an `e.ColorSelect` by default. Takes `ColorSelectProps` and `ColorChoiceProps`.
+         *  Import `@loyc/hydra/react/colorSelect` to use it.
+         *  @example
+         *  ```tsx demo
+         *  import '@loyc/hydra/react/colorSelect';
+         *
+         *  const color = useHeldState('#4080c0');
+         *  return <e.Color label="Color" value={color}/>;
+         *  ``` */
+        Color<T extends HeldColor = string>(props: ColorSelectProps<T> & ColorChoiceProps<T>): ReactNode;
+    }
+}
+
 /** A ColorSelect made of other widgets: a `ColorTextBox` whose `atStart` ends with a sample of the
  *  color shown (`noneColor` for `noneValue`), and whose `atEnd` ends with a button (▾, as a
  *  DateBox's picker buttons) that opens an `e.ColorChoice` of the same holder in a popup. The text

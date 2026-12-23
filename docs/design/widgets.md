@@ -59,6 +59,14 @@ Each setting left out keeps its current value.
   (`setClipboardModule` with `@react-native-clipboard/clipboard` or `expo-clipboard`), and until
   then writing does nothing. Without a head that has one, writing does nothing.
 
+**Aliases** (`EditorAliases`, in `aliases.ts`) are entries of `e` named after a type of value, such as
+`e.Boolean` and `e.Number`, for code that leaves the choice of widget to the app. Each renders
+another entry (`e.Switch`, `e.NumberBox`), which it looks up when it renders, so that replacing that
+entry changes the alias too; heads do not provide aliases. An alias's props are the intersection of
+those of the standard editors of its type (`NumberProps` is `NumberBoxProps & SliderProps &
+StepperProps`), including the props that heads add; an editor ignores those it does not support.
+The modules of plain widgets declare the aliases of their types (`e.Date` comes with `dateBox`).
+
 **Plain widgets** are made only of registry widgets (`e.TextBox`, `c.Popup`, `m.Button`,
 `e.ListBox`...), so they work in every head without head code. Each has a module of
 `@loyc/hydra/react` that registers it when imported, as `import '@loyc/hydra/react/dateBox'` does

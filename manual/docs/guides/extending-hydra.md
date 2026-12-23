@@ -24,6 +24,23 @@ initUi({ heads: [htmlHead, { e: { TextBox: MonospaceTextBox } }] });
 Do not destructure a registry (`const { TextBox } = e`) before `initUi()` runs, or you will capture
 the uninitialized stubs that throw when rendered.
 
+## Changing the default editor of a type
+
+`e.Boolean`, `e.Number`, `e.String` and the other [aliases](/components/aliases) are named after the
+type of value that they edit, and render the app's default editor of it. Change a default by
+replacing the alias:
+
+```tsx
+initUi({ heads: [htmlHead, { e: {
+  Boolean: p => <e.CheckBox {...p}/>,
+  // A default can depend on the props
+  Number: p => p.min !== undefined && p.max !== undefined ? <e.Slider {...p}/> : <e.NumberBox {...p}/>,
+} }] });
+```
+
+An alias finds its widget in the registry when it renders, so if you replace `e.Switch` instead,
+`e.Boolean` renders your Switch too.
+
 ## Extending an existing head
 
 You do not have to implement all 40+ widgets from scratch to build a customized web head. Hydra's
