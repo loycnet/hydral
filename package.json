@@ -59,6 +59,7 @@
       "vitest.testpack.config.ts"
     ],
     "nontest": [
+      "@loyc/hydra-html/src/compileDefaults.test.ts",
       "@loyc/hydra-html/src/demo.test.tsx",
       "@loyc/hydra-html/src/lazyHeadFailure.test.tsx",
       "@loyc/hydra-native/demo/**",
@@ -82,24 +83,9 @@
         "test": "vitest --config vitest.testpack.config.ts --reporter=dot --watch=false --maxWorkers=6"
       }
     },
-    "variants": {
-      "esm": {
-        "map-source": {
-          "src": "dist/esm"
-        }
-      },
-      "cjs": {
-        "map-source": {
-          "src": "dist/cjs"
-        },
-        "nontest": [
-          "@loyc/hydra-html/src/demo.test.tsx",
-          "@loyc/hydra-native/demo/**",
-          "@loyc/hydra/src/widgetTranslations.test.ts",
-          "@loyc/hydra-native/src/**"
-        ]
-      }
-    },
-    "rmdir": true
+    "rmdir": true,
+    "map-source": {
+      "src": "dist"
+    }
   }
 }

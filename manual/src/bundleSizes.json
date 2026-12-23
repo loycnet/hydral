@@ -6,7 +6,7 @@
       "widgets": 9431,
       "htmlHead": 38889,
       "htmlLazyHead": {
-        "first": 28726,
+        "first": 28734,
         "later": 13367
       }
     },
@@ -14,24 +14,24 @@
       "widgets": 12153,
       "htmlHead": 39064,
       "htmlLazyHead": {
-        "first": 28883,
-        "later": 13366
+        "first": 28891,
+        "later": 13367
       }
     },
     "TankPanel": {
       "widgets": 25138,
       "htmlHead": 39538,
       "htmlLazyHead": {
-        "first": 29326,
+        "first": 29333,
         "later": 13367
       }
     },
     "TankTable": {
-      "widgets": 32752,
-      "htmlHead": 44903,
+      "widgets": 32774,
+      "htmlHead": 44940,
       "htmlLazyHead": {
-        "first": 34734,
-        "later": 13365
+        "first": 34774,
+        "later": 13366
       }
     }
   }

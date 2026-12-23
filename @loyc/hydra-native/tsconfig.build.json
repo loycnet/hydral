@@ -3,9 +3,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     // Resolve @loyc/hydra to its built declarations so tsc does not include core's sources,
-    // which are outside this package's rootDir. React Native declares its types only in its
-    // "exports" map, which the CommonJS build's node10 resolution ignores.
-    "paths": { "react-native": ["../../node_modules/react-native/types_generated/index.d.ts"] }
+    // which are outside this package's rootDir.
+    "paths": {}
   },
   "include": ["src", "../hydra/src/timers.d.ts"],
   "exclude": ["src/**/*.test.*"]

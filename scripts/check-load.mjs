@@ -1,6 +1,5 @@
 // Loads each built package the way a consumer would, through the "exports" map in its
-// package.json: once with `import` (the ES module build) and once with `require` (the CommonJS
-// build). `npm test` cannot catch a broken "exports" map or build, because vitest compiles the
+// package.json: with `import`, and with `require`, which gives the same ES modules. `npm test` cannot catch a broken "exports" map or build, because vitest compiles the
 // sources directly. Run `npm run build` first. @loyc/hydra-native is not checked: node cannot load
 // React Native, which is written in Flow.
 import { strict as assert } from 'node:assert';
@@ -66,58 +65,54 @@ expectedExports['@loyc/hydra-html'].push('usePopup', 'useOverlay', 'closeLastOve
                                       'useComboBox', 'useDropDownSelect', 'useDropDown', 'useVirtualRows', 'SelectList');
 
 for (const [packageName, names] of Object.entries(expectedExports)) {
-    const loaded = { import: await import(packageName), require: require(packageName) };
-    for (const [how, module] of Object.entries(loaded)) {
-        for (const name of names) {
-            assert.notEqual(module[name], undefined, `${how} '${packageName}' should give ${name}`);
-        }
-        const plainModule = packageName.split('/react/')[1];
-        const plainEntry = plainModule === 'plain' ? 'DateBox'
-            : plainModule && plainModule[0].toUpperCase() + plainModule.slice(1);
-        if (plainEntry) {
-            const { e } = how === 'import' ? await import('@loyc/hydra/react') : require('@loyc/hydra/react');
-            assert.doesNotThrow(() => e[plainEntry]({}), `${how} '${packageName}' should register e.${plainEntry}`);
-        }
-        if (packageName === '@loyc/hydra/css/namedColors') {
-            const { parseColor } = how === 'import' ? await import('@loyc/hydra/css') : require('@loyc/hydra/css');
-            assert.equal(parseColor('red'), 0xff0000, `${how} '${packageName}' should register red`);
-        }
-        if (packageName === '@loyc/hydra-html-mui') {
-            const { e, m, initUi } = how === 'import'
-                ? await import('@loyc/hydra/react') : require('@loyc/hydra/react');
-            initUi({ heads: module.htmlMuiHead });
-            assert.equal(e.TextBox, module.TextBox, `${how} MUI head should install its TextBox`);
-            assert.equal(m.Field, module.Field, `${how} MUI head should install its Field`);
-        }
-        if (packageName === '@loyc/hydra-tui') {
-            // Renders a form in a terminal in memory (which needs Yoga's WebAssembly to load)
-            const { e, initUi } = how === 'import' ? await import('@loyc/hydra/react') : require('@loyc/hydra/react');
-            const { holdValue } = how === 'import' ? await import('@loyc/hydra') : require('@loyc/hydra');
-            const { createElement } = how === 'import' ? await import('react') : require('react');
-            initUi({ heads: module.tuiHead });
-            const terminal = await module.renderForTest(createElement(e.TextBox, { label: 'Name', value: holdValue('Tank') }),
-                                                        { columns: 24, rows: 1 });
-            assert.match(terminal.lines()[0], /^Name +Tank$/, `${how} terminal head should render a TextBox`);
-            terminal.app.exit();
-        }
-        if (packageName === '@loyc/hydra-html') {
-            const { e, c, m, s, initUi } = how === 'import'
-                ? await import('@loyc/hydra/react') : require('@loyc/hydra/react');
-            initUi({ heads: module.htmlHead });
-            assert.equal(s.Defs, 'defs', `${how} head should install the SVG defs tag`);
-            assert.equal(typeof s.Path, 'function', `${how} head should install its SVG path`);
-            for (const [registry, names] of [
-                [e, ['TextBox']],
-                [c, ['Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar', 'SplitPane', 'Scroller', 'GroupBox', 'Expander']],
-                [m, ['Svg', 'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
-                     'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']],
-            ]) {
-                for (const name of names)
-                    assert.equal(registry[name], module[name], `${how} head should install ${name}`);
-            }
+    const module = await import(packageName);
+    assert.equal(require(packageName), module, `require('${packageName}') should give the same module`);
+    for (const name of names) {
+        assert.notEqual(module[name], undefined, `'${packageName}' should give ${name}`);
+    }
+    const plainModule = packageName.split('/react/')[1];
+    const plainEntry = plainModule === 'plain' ? 'DateBox'
+        : plainModule && plainModule[0].toUpperCase() + plainModule.slice(1);
+    if (plainEntry) {
+        const { e } = await import('@loyc/hydra/react');
+        assert.doesNotThrow(() => e[plainEntry]({}), `'${packageName}' should register e.${plainEntry}`);
+    }
+    if (packageName === '@loyc/hydra/css/namedColors') {
+        const { parseColor } = await import('@loyc/hydra/css');
+        assert.equal(parseColor('red'), 0xff0000, `'${packageName}' should register red`);
+    }
+    if (packageName === '@loyc/hydra-html-mui') {
+        const { e, m, initUi } = await import('@loyc/hydra/react');
+        initUi({ heads: module.htmlMuiHead });
+        assert.equal(e.TextBox, module.TextBox, `The MUI head should install its TextBox`);
+        assert.equal(m.Field, module.Field, `The MUI head should install its Field`);
+    }
+    if (packageName === '@loyc/hydra-tui') {
+        // Renders a form in a terminal in memory (which needs Yoga's WebAssembly to load)
+        const { e, initUi } = await import('@loyc/hydra/react');
+        const { holdValue } = await import('@loyc/hydra');
+        const { createElement } = await import('react');
+        initUi({ heads: module.tuiHead });
+        const terminal = await module.renderForTest(createElement(e.TextBox, { label: 'Name', value: holdValue('Tank') }),
+                                                    { columns: 24, rows: 1 });
+        assert.match(terminal.lines()[0], /^Name +Tank$/, `The terminal head should render a TextBox`);
+        terminal.app.exit();
+    }
+    if (packageName === '@loyc/hydra-html') {
+        const { e, c, m, s, initUi } = await import('@loyc/hydra/react');
+        initUi({ heads: module.htmlHead });
+        assert.equal(s.Defs, 'defs', `htmlHead should install the SVG defs tag`);
+        assert.equal(typeof s.Path, 'function', `htmlHead should install its SVG path`);
+        for (const [registry, names] of [
+            [e, ['TextBox']],
+            [c, ['Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar', 'SplitPane', 'Scroller', 'GroupBox', 'Expander']],
+            [m, ['Svg', 'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
+                 'Draggable', 'Separator', 'HScrollBar', 'VScrollBar']],
+        ]) {
+            for (const name of names)
+                assert.equal(registry[name], module[name], `htmlHead should install ${name}`);
         }
     }
 }
-assert.equal(require('@loyc/hydra').hold(7).get(), 7, 'the CommonJS build should work, too');
 
 console.log(`check-load: ${Object.keys(expectedExports).join(', ')} load with import and require`);

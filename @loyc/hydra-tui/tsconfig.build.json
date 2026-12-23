@@ -5,9 +5,8 @@
     // For src/browser; `npm run typecheck` checks that the rest does not use the DOM.
     "lib": ["es2022", "dom", "dom.iterable"],
     // Resolve @loyc/hydra to its built declarations so tsc does not include core's sources,
-    // which are outside this package's rootDir. yoga-layout declares its types only in its
-    // "exports" map, which the CommonJS build's node10 resolution ignores.
-    "paths": { "yoga-layout/load": ["../../node_modules/yoga-layout/dist/src/load.d.ts"] }
+    // which are outside this package's rootDir.
+    "paths": {}
   },
   "include": ["src", "../hydra/src/timers.d.ts"],
   "exclude": ["src/**/*.test.*"]

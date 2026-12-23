@@ -1,9 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { beforeEach, expect, test, vi } from 'vitest';
-
-import { compileDefaults } from './compileDefaults.js';
 
 beforeEach(() => document.head.replaceChildren());
 
@@ -13,11 +8,6 @@ async function loadHead() {
     vi.resetModules();
     return { ...await import('./index.js'), render: (await import('@testing-library/react')).render };
 }
-
-test('css.ts is up to date (if not, run `npm run css -w @loyc/hydra-html`)', () => {
-    const file = join(fileURLToPath(import.meta.url), '../css.ts');
-    expect(readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).toBe(compileDefaults());
-});
 
 test('widgets install only their CSS, in the order of defaults.ts and before themes', async () => {
     const {

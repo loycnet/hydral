@@ -105,6 +105,31 @@ with `createRoot` in a browser, as the root component in React Native, or in a t
 Optional packages: `@loyc/hydra-icons` (the 1,000 most popular Material icons), `@loyc/hydra-icons-more` (3,233
 more), and `mobx` with `mobx-react-lite` for `@loyc/hydra/mobx`. [Packages](packages.md) lists every module.
 
+## Modules
+
+The packages contain only ES modules. Bundlers and browsers' import maps take them as they are, and Node.js 20.19,
+22.12 and later can also load them with `require`. Vitest needs no configuration. Jest runs CommonJS by default, so
+have Babel convert the packages, which Jest does not do for packages unless you ask it to:
+
+```js title="jest.config.js"
+module.exports = {
+    testEnvironment: 'jsdom', // from the package jest-environment-jsdom
+    transformIgnorePatterns: ['/node_modules/(?!@loyc/)'],
+};
+```
+
+```js title="babel.config.js"
+module.exports = {
+    presets: [
+        ['@babel/preset-env', { targets: { node: 'current' } }],
+        ['@babel/preset-react', { runtime: 'automatic' }],
+        '@babel/preset-typescript',
+    ],
+};
+```
+
+Babel's configuration must be in `babel.config.js`, since Babel does not apply a `.babelrc` to packages.
+
 ## What needs React?
 
 Components do: every head and `@loyc/hydra/react`. Two modules load without React installed, so that
