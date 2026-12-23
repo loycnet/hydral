@@ -30,7 +30,7 @@ declare module './registry.js' {
 }
 
 declare module './aliases.js' {
-    interface EditorAliases {
+    interface GenericEditors {
         /** Edits a date: an `e.DateBox` by default. Takes `DateBoxProps`.
          *  Import `@loyc/hydral/react/dateBox` to use it.
          *  @example

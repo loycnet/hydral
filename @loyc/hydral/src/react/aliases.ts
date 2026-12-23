@@ -1,14 +1,13 @@
 import { createElement, type ReactNode } from 'react';
 
 import type {
-    CheckBoxGroupProps, CheckBoxProps, ListBoxProps, MultiListBoxProps, NumberBoxProps, RadioGroupProps,
-    SegmentedControlProps, SelectProps, SliderProps, StepperProps, SwitchProps, TextAreaProps, TextBoxProps,
-    ToggleButtonsProps,
+    CheckBoxGroupProps, CheckBoxProps, NumberBoxProps, RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps,
+    StepperProps, SwitchProps, TextAreaProps, TextBoxProps, ToggleButtonsProps,
 } from './contracts.js';
 import type { Editors } from './registry.js';
 
 // Aliases: entries of the `e` registry that are named after the type of value that they edit rather
-// than after a widget. Each renders another entry, which an app can change (see `EditorAliases`).
+// than after a widget. Each renders another entry, which an app can change (see `GenericEditors`).
 
 /** The props of `e.Boolean`: those of every standard editor of booleans. */
 export type BooleanProps = SwitchProps & CheckBoxProps;
@@ -27,8 +26,9 @@ export type MultiChoiceProps<T> = ToggleButtonsProps<T> & CheckBoxGroupProps<T>;
  *      initUi({ heads: [htmlHead, { e: { Boolean: p => <e.CheckBox {...p}/> } }] })
  *
  *  An alias takes the props of all the standard editors of its type, and an editor ignores those
- *  that it does not support: `hideValue` affects an `e.Number` only while that is a Stepper. */
-export interface EditorAliases {
+ *  that it does not support: `hideValue` affects an `e.Number` only while that is a Stepper, and
+ *  an `e.Choice` has the "(None)" option of `noneLabel` or `noneValue` only while it is a Select. */
+export interface GenericEditors {
     /** Edits a boolean: an `e.Switch` by default. Takes `BooleanProps`.
      *  @example
      *  ```tsx demo
@@ -64,15 +64,6 @@ export interface EditorAliases {
      *  return <e.MultiChoice label="Days" value={days} options={['Monday', 'Tuesday', 'Wednesday']}/>;
      *  ``` */
     MultiChoice<T>(props: MultiChoiceProps<T>): ReactNode;
-    /** Shows a list of options, to choose one of or, if `multiple`, any number of: an `e.ListBox` by
-     *  default. Takes `ListBoxProps` or `MultiListBoxProps`.
-     *  @example
-     *  ```tsx demo
-     *  const planet = useHeldState('Earth');
-     *  return <e.List label="Planet" value={planet} options={['Mercury', 'Venus', 'Earth', 'Mars']}/>;
-     *  ``` */
-    List<T>(props: ListBoxProps<T>): ReactNode;
-    List<T>(props: MultiListBoxProps<T>): ReactNode;
 }
 
 /** The entry that each alias renders by default. The modules of plain widgets declare the aliases
@@ -80,7 +71,7 @@ export interface EditorAliases {
  *  not import those modules have no such keys of `Editors`, hence the `string`s. */
 const aliasTargets: Record<string, string> = {
     Boolean: 'Switch', Number: 'NumberBox', String: 'TextBox', Choice: 'Select', MultiChoice: 'ToggleButtons',
-    List: 'ListBox', Date: 'DateBox', Time: 'TimeBox', DateTime: 'DateTimeBox', Color: 'ColorSelect',
+    Date: 'DateBox', Time: 'TimeBox', DateTime: 'DateTimeBox', Color: 'ColorSelect',
 };
 
 /** Makes the default aliases of `editors`. Each finds its target when it renders, so that replacing

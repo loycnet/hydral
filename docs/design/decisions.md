@@ -794,7 +794,7 @@ The manual is generated from the doc comments, so that no documentation is writt
 - **Components** have a section of their own, above the API reference: "In the top-level Components tree
   below Getting started put sections Editors (e), Containers (c) and Misc (m). Clicking one of those 3
   shows a gallery, with subpages for each component." They come from the doc comments of `Editors`,
-  `Containers` and `Misc`, read with the TypeScript compiler (`manual/scripts/readWidgets.ts`), which
+  `Containers` and `MiscComponents`, read with the TypeScript compiler (`manual/scripts/readWidgets.ts`), which
   knows the interface and the head that each prop comes from; TypeDoc's pages do not say.
 - **Props tables.** "one props table, unique props first, but I'd like rows [...] for 'Inherited from
   BaseInterface'", made with the `datatable-tree` package "so that we and users can collapse sections of
@@ -883,12 +883,22 @@ could be NumberBox or Slider, [...] and then code could say something like `<e.B
 - **Props:** the first proposal took only the props that all editors of a type share. "I'd actually
   prefer that <e.Number> support what other standard number editors understand as optional(obviously)
   props". So `NumberProps` is an intersection of the editors' props. `ChoiceProps` leaves out those
-  of a ListBox, which has `e.List`, and `StringProps` those of a ComboBox, which requires `options`.
+  of a ListBox, such as `cursor`, and `StringProps` those of a ComboBox, which requires `options`.
 - **Apart from the widgets:** "make sure that the type-based ones are visually separated from 'harder'
   widgets in the manual and in source code. [...] maybe a single page called Aliases which should sort
-  first?" So they are in `aliases.ts`, and in the interface `EditorAliases`, by which
+  first?" So they are in `aliases.ts`, and in the interface `GenericEditors`, by which
   `manual/scripts/readWidgets.ts` recognizes them.
-- **`e.List`:** "Also probably there should be a e.List?" It is a ListBox.
+- **No `e.List`:** it was a ListBox at first, but that name says how a widget looks rather than what type
+  of value it edits: with `multiple` it duplicated `e.MultiChoice`, and otherwise `e.Choice`. "let's remove
+  e.List and just think about how we should nudge e.ListBox to be (1) more similar to datatable-tree's
+  while (2) compatible with e.Choice".
+- **No "(None)" option in a ListBox**, though an `e.Choice` can be one: "Adding the None option to the
+  beginning of the list sounds like an obnoxious thing to implement". "We ensure that the type of e.ListBox
+  doesn't include them, but the type of e.Choice does include them, and TypeScript should still allow
+  assigning ListBox components to e.Choice." So a ListBox ignores an `e.Choice`'s `noneLabel`.
+- **`selection` of a ListBox** comes from datatable-tree's ListBox: "Perhaps `value` could be a convenience
+  property for `selection`". Unlike there, it is a holder of an array rather than a mutable set, as in
+  ToggleButtons; and without it, nothing can be chosen, since the app could not read the choice.
 - **Not done:** defaults for a part of the UI, which would need a React context.
 
 ## 2026-12-22: colors as numbers in styles, and lines under popups

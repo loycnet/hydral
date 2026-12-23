@@ -88,9 +88,9 @@ describe('T8 ListBox', () => {
         expect(getRows(t)).toEqual(range(1, 10));
     });
 
-    test('with multiple, Space toggles, Shift extends, Ctrl moves the cursor alone, Ctrl+A chooses all', async () => {
+    test('with a selection, Space toggles, Shift extends, Ctrl moves the cursor alone, Ctrl+A chooses all', async () => {
         const chosen = holdValue<string[]>(['Apple']);
-        const t = await renderForTest(<e.ListBox label="Fruit" multiple options={fruits} value={chosen} autoFocus/>);
+        const t = await renderForTest(<e.ListBox label="Fruit" options={fruits} selection={chosen} autoFocus/>);
         await t.press('ArrowDown');
         expect(chosen.get()).toEqual(['Banana']);
         await t.press('Shift+ArrowDown', 'Shift+ArrowDown');

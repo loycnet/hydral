@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Holder } from '../holders.js';
 import type { Message } from '../validation.js';
 import type {
-    ChoiceEditorProps, ComboBoxProps, ListBoxProps, MultiChoiceEditorProps, MultiListBoxProps, SelectProps,
+    ChoiceEditorProps, ComboBoxProps, ListBoxProps, EditorProps, MultiChoiceEditorProps, SelectProps,
 } from './contracts.js';
 import {
     areOptionsEqual, getOptionKey, getOptionLabel, setEditorValue, stringifyValue, useEditorAction, type TextEditing,
@@ -298,6 +298,8 @@ export interface KeyModifiers {
 export interface ListEditing {
     /** The row of the keyboard cursor, or -1. */
     cursor: number;
+    /** Whether the user can choose several options. */
+    isMultiple: boolean;
     /** An error thrown by the holder's `set` or by `onPick`. */
     error: Message | undefined;
     isSelected(index: number): boolean;
@@ -322,18 +324,25 @@ type Choosing = 'only' | 'extend' | 'toggle' | 'keep';
  *  the rows from the last row chosen otherwise; Ctrl with arrow keys moves the cursor alone; and
  *  Ctrl+A chooses every row. Clicking a row without Shift or Ctrl, Enter, and Space in a
  *  single-choice list call `onPick`. Read-only lists change nothing but the cursor. */
-export function useListEditing<T>(p: ListBoxProps<T> | MultiListBoxProps<T>): ListEditing {
-    const action = useEditorAction<T | readonly T[]>(p);
+export function useListEditing<T>(p: ListBoxProps<T>): ListEditing {
+    const editor = { ...p, value: p.selection ?? p.value ?? noChoice } as EditorProps<T | readonly T[]>;
+    const action = useEditorAction(editor);
     const cursorHolder = useHeldStateIfNotGivenBy(p.cursor, -1);
     /** The row from which Shift extends the choice. */
     const anchor = useRef(-1);
     const count = p.options.length;
     const cursor = Math.min(cursorHolder.get(), count - 1);
-    const multi = p.multiple ? getMultiChoice(p) : undefined;
-    const value = p.multiple ? undefined : p.value.get();
-    const isSelected = (index: number) => multi ? multi.isChosen(index) : areOptionsEqual(p, p.options[index], value);
+    const selection = p.selection && getMultiChoice({ ...p, value: p.selection });
+    /** Undefined in a single-choice list. */
+    const multi = p.multiple === false ? undefined : selection;
+    const value = p.value?.get();
+    const isSelected = (index: number) => selection ? selection.isChosen(index)
+        : !!p.value && areOptionsEqual<T | undefined>(p, p.options[index], value);
+    /** Gets what a single-choice list stores to choose a row. */
+    const getStoredValue = (index: number) => selection ? [p.options[index]] : p.options[index];
     return {
         cursor,
+        isMultiple: !!multi,
         error: action.error,
         isSelected,
         onKey(key: string, modifiers: KeyModifiers, pageSize: number) {
@@ -343,7 +352,7 @@ export function useListEditing<T>(p: ListBoxProps<T> | MultiListBoxProps<T>): Li
             if (target !== undefined) {
                 cursorHolder.set(target);
                 if (!multi && p.preview)
-                    action.preview(p.options[target]);
+                    action.preview(getStoredValue(target));
                 else
                     choose(target, !multi ? 'only' : modifiers.ctrl ? 'keep' : modifiers.shift ? 'extend' : 'only',
                            false);
@@ -381,8 +390,9 @@ export function useListEditing<T>(p: ListBoxProps<T> | MultiListBoxProps<T>): Li
                         multi.toggle(index);
                     else if (multi)
                         multi.choose(i => i === index);
-                    else if (!p.multiple && (p.preview || !areOptionsEqual(p, p.options[index], value)))
-                        setEditorValue(p, p.options[index]);
+                    // A `selection` may hold other values too, which this replaces
+                    else if (p.preview || selection || !isSelected(index))
+                        setEditorValue(editor, getStoredValue(index));
                 }
                 if (pick)
                     p.onPick?.(p.options[index], index);
@@ -390,6 +400,10 @@ export function useListEditing<T>(p: ListBoxProps<T> | MultiListBoxProps<T>): Li
         }
     }
 }
+
+/** The holder of a list that only shows its options. It has `set` so that the list is not
+ *  read-only, and so calls `onPick`. */
+const noChoice = { get: () => undefined, set() {} };
 
 /** What `useComboBoxList` gives a ComboBox. */
 export interface ComboBoxList<T> {

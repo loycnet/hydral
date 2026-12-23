@@ -1,7 +1,7 @@
 import {
     getChoice, getFieldFrameProps, getMultiChoice, getRovingIndex, m, reactive, useEditorAction, useField,
     type CheckBoxGroupProps, type CheckBoxProps, type FieldState, type RadioGroupProps, type SegmentedControlProps,
-    type SwitchProps, type ToggleButtonsProps, type UntypedEditorProps, type WidgetKeyEvent,
+    type SwitchProps, type ToggleButtonsProps, type UntypedEditorProps, type UntypedHolder, type WidgetKeyEvent,
 } from '@loyc/hydral/react';
 import { useRef, type ReactNode } from 'react';
 
@@ -96,8 +96,8 @@ interface OptionsInfo {
 }
 
 // Called unconditionally by the choice editors, so it may use hooks
-function renderOptions(type: string, p: UntypedEditorProps, role: 'radio' | 'checkbox' | 'button',
-                       axis: 'vertical' | 'ltr', info: OptionsInfo) {
+function renderOptions(type: string, p: UntypedEditorProps & { value: UntypedHolder },
+                       role: 'radio' | 'checkbox' | 'button', axis: 'vertical' | 'ltr', info: OptionsInfo) {
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     const nodes = useRef<Array<HostNode | null>>([]);

@@ -43,7 +43,7 @@ export function useField(p: UntypedEditorProps, ownError?: Message): FieldState 
     const readOnly = useReadOnly(p);
     const labelPlacementContext = useContext(LabelPlacementContext);
     const tooltipModeContext = useContext(TooltipModeContext);
-    const message = useFieldMessage(p.value.$name, ownError, p.messages);
+    const message = useFieldMessage((p.selection ?? p.value)?.$name, ownError, p.messages);
     const labelPlacement = p.labelPlacement ?? labelPlacementContext;
     const tooltipMode = p.tooltipMode ?? tooltipModeContext;
     const states: string[] = [];
@@ -505,6 +505,6 @@ function tryRunAction(action: () => void): Message | undefined {
 }
 
 function useReadOnly(p: UntypedEditorProps): boolean {
-    const context = useContext(ReadOnlyContext);
-    return (p.readOnly ?? context) || !p.value.set;
+    const context = useContext(ReadOnlyContext), holder = p.selection ?? p.value;
+    return (p.readOnly ?? context) || !!holder && !holder.set;
 }

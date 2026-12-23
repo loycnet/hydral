@@ -594,10 +594,19 @@ export type FullButtonBarProps = ButtonBarProps & ButtonBarExtras;
 
 // ---- Lists, searchable selects, combo boxes and multiple choices ----
 
-/** The props of an editor that do not depend on the type of its value: what `useField`,
- *  `useEditorAction` and the heads' frame helpers use. Every editor's props fit this type. */
-export interface UntypedEditorProps extends Omit<EditorProps<unknown>, 'value'> {
-    value: { get(): unknown; readonly $name?: string; set?(value: never): void };
+/** The props of an editor that do not depend on the type of its value: what `useField` and the
+ *  heads' frame helpers use. Every editor's props fit this type. */
+export interface UntypedEditorProps extends Omit<EditorProps<unknown>, 'value' | 'preview'> {
+    value?: UntypedHolder;
+    /** What a ListBox has instead of `value` if it can choose several options. */
+    selection?: UntypedHolder;
+}
+
+/** A holder whose value has an unknown type. */
+export interface UntypedHolder {
+    get(): unknown;
+    readonly $name?: string;
+    set?(value: never): void;
 }
 
 /** Props of editors that choose any number of options. The value is an array, as models usually
@@ -652,11 +661,22 @@ export interface ComboBoxExtras {}
 export interface ToggleButtonsExtras {}
 export interface CheckBoxGroupExtras {}
 
-/** Props of a list of options that the user can scroll through and choose one of. */
-export type ListBoxProps<T> = ChoiceEditorProps<T> & ListBoxOwnProps<T> & { multiple?: false } & ListBoxExtras;
-/** Props of a list of options that the user can choose any number of. */
-export type MultiListBoxProps<T> = MultiChoiceEditorProps<T> & ListBoxOwnProps<T> & { multiple: true }
+/** Props of a list of options that the user can scroll through and choose one or several of. */
+export type ListBoxProps<T> = Omit<ChoiceEditorProps<T>, 'value' | 'preview'> & ListBoxOwnProps<T> & ListBoxChoice<T>
     & ListBoxExtras;
+/** The holder of what the user chooses in a ListBox: `value` for one option, or `selection` for
+ *  several. Without either, the list only shows its options (and calls `onPick`). */
+export type ListBoxChoice<T> =
+    | (Pick<ChoiceEditorProps<T>, 'value' | 'preview'> & { selection?: never; multiple?: never })
+    | (Pick<MultiChoiceEditorProps<T>, 'preview'> & {
+        value?: never;
+        /** The chosen options, for a list in which the user can choose several. */
+        selection: MultiChoiceEditorProps<T>['value'];
+        /** False lets the user choose only one option at a time, though `selection` holds an
+         *  array. The default is true. */
+        multiple?: boolean;
+    })
+    | { value?: never; preview?: never; selection?: never; multiple?: never };
 /** Props of a text box (see `StringEditorProps`) whose options are suggestions, listed under it
  *  while they match the text typed. `stringify` gives each option's text. */
 export type ComboBoxProps<T = string> = StringEditorProps<T> & ChoiceEditorProps<T> & ComboBoxExtras;

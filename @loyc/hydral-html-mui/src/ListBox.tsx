@@ -1,5 +1,5 @@
 import {
-    c, e, getOptionLabel, m, reactive, type ComboBoxProps, type Editors, type ListBoxProps, type MultiListBoxProps,
+    c, e, getOptionLabel, m, reactive, type ComboBoxProps, type Editors, type ListBoxProps,
 } from '@loyc/hydral/react';
 import { getFieldFrameProps, useComboBox, useListBox } from '@loyc/hydral-html';
 import IconButton from '@mui/material/IconButton';
@@ -16,12 +16,12 @@ import { ArrowDropDownIcon } from './icons.js';
  *  `ListItemButton` of one line. */
 const defaultRowHeight = 32;
 
-/** A list of options to choose one of or, if `multiple`, any number of: an outlined MUI `Paper`
+/** A list of options to choose one or several of: an outlined MUI `Paper`
  *  (part `list`, with the role `listbox`, which scrolls and has the focus) of dense
  *  `ListItemButton`s (parts `option`), which are `selected` when chosen and look focused at the
  *  keyboard cursor. A virtualized list renders parts `gap` for the rows that it does not render (see
  *  the HTML head's `ListBox`). */
-export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T> | MultiListBoxProps<T>) {
+export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T>) {
     const listBox = useListBox(p, defaultRowHeight);
     return (
         <m.Field {...getFieldFrameProps('ListBox', p, listBox.field)}>

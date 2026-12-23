@@ -13,7 +13,7 @@ test('every widget has a description and an example', () => {
 
 test('aliases are apart from the widgets', () => {
     expect(aliases.map(alias => alias.name).sort()).toEqual(
-        ['Boolean', 'Choice', 'Color', 'Date', 'DateTime', 'List', 'MultiChoice', 'Number', 'String', 'Time']);
+        ['Boolean', 'Choice', 'Color', 'Date', 'DateTime', 'MultiChoice', 'Number', 'String', 'Time']);
     expect(widgets.filter(widget => aliases.some(alias => alias.name === widget.name))).toEqual([]);
 });
 
@@ -36,12 +36,14 @@ test('reads the type and description of a prop', () => {
     });
 });
 
-test('shows types as they are for the widget, and what an overload changes', () => {
+test('shows types as they are for the widget, including props of some members of a union', () => {
     expect(getType('CheckBox', 'value')).toBe('HolderGet<boolean>');
     expect(getType('ToggleButtons', 'preview?')).toMatch(/^\(value: readonly T\[\], .* => void$/);
     expect(getType('Select', 'noneValue?')).toBe('NoInfer<T>');
     expect(getType('ListBox', 'multiple?')).toBe('boolean');
-    expect(getType('ListBox', 'value')).toBe('HolderGet<T>, or HolderGet<readonly T[], T[]> if multiple');
+    expect(getType('ListBox', 'value?')).toBe('HolderGet<T>');
+    expect(getType('ListBox', 'preview?')).toMatch(/^\(\(value: T, .* => void\) \| \(\(value: readonly T\[\], .* => void\)$/);
+    expect(getType('ListBox', 'selection?')).toBe('HolderGet<readonly T[], T[]>');
     expect(getType('ListBox', 'options')).toBe('readonly T[]');
 });
 

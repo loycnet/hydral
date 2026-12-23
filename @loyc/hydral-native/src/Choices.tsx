@@ -1,7 +1,7 @@
 import {
     getChoice, getFieldFrameProps, getMultiChoice, getOptionKey, m, reactive, useEditorAction, useField,
     type CheckBoxGroupProps, type ChoiceEditorProps, type FieldState, type RadioGroupProps,
-    type SegmentedControlProps, type ToggleButtonsProps, type UntypedEditorProps,
+    type SegmentedControlProps, type ToggleButtonsProps, type UntypedEditorProps, type UntypedHolder,
 } from '@loyc/hydral/react';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -49,7 +49,9 @@ type OptionRole = 'radio' | 'checkbox' | 'button';
 
 // Called unconditionally by the choice editors, so it may use hooks. Without `renderMark`, the
 // options are buttons that show only their labels.
-function renderChoices<T>(type: string, p: UntypedEditorProps & Pick<ChoiceEditorProps<T>, 'options' | 'optionKey'>,
+function renderChoices<T>(type: string,
+                          p: UntypedEditorProps & { value: UntypedHolder }
+                              & Pick<ChoiceEditorProps<T>, 'options' | 'optionKey'>,
                           role: OptionRole, isChosen: (index: number) => boolean, choose: (index: number) => void,
                           getLabel: (option: T) => ReactNode, renderMark?: (checked: boolean) => ReactNode) {
     const editing = useEditorAction(p);

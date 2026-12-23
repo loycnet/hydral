@@ -241,7 +241,7 @@ function ListsSection() {
         <c.FlexCol gap={12}>
             <m.Span style={{ fontSize: 18, fontWeight: 700 }}>Lists and combo boxes</m.Span>
             <e.ListBox label="Fluid" labelPlacement="top" value={fluid} options={['oil', 'water', 'brine', 'mud']}/>
-            <e.ListBox label="Fluids" labelPlacement="top" multiple value={fluids}
+            <e.ListBox label="Fluids" labelPlacement="top" selection={fluids}
                        options={['oil', 'water', 'brine', 'mud', 'gas']}/>
             <e.ListBox label="Well" labelPlacement="top" value={well} options={wells}/>
             <e.ComboBox label="City" value={city} placeholder="Type a city"

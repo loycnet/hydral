@@ -1,5 +1,5 @@
 import {
-    mergeRefs, reactive, type Editors, type ListBoxProps, type MultiListBoxProps,
+    mergeRefs, reactive, type Editors, type ListBoxProps,
 } from '@loyc/hydral/react';
 import { joinClasses, ListBox as HtmlListBox } from '@loyc/hydral-html';
 import { useRef, type UIEvent } from 'react';
@@ -11,9 +11,7 @@ import { useSurface3d } from './surface.js';
 /** 3D-aware ListBox for `@loyc/hydral-html-3d`. Keeps flat readable backgrounds by default
  *  (`containerDefaults.listBox = false`), and supports opt-in lit textured WebGL backdrops with
  *  `scrollSync` via `surface3d` or `<Stage3d containerDefaults={{ listBox: ... }}>`. */
-export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(
-    p: ListBoxProps<T> | MultiListBoxProps<T>,
-) {
+export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T>) {
     installHtml3dDefaultsOnce();
     const stage = useStage3d();
     const listRef = useRef<HTMLDivElement | null>(null);
@@ -38,8 +36,5 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(
         }
         : undefined;
 
-    if (p.multiple) {
-        return enhanced ? <HtmlListBox {...p} {...enhanced}/> : <HtmlListBox {...p}/>;
-    }
-    return enhanced ? <HtmlListBox {...p} {...enhanced}/> : <HtmlListBox {...p}/>;
+    return <HtmlListBox {...p} {...enhanced}/>;
 });

@@ -32,7 +32,7 @@ export interface ApiSymbol {
 
 const root = join(fileURLToPath(import.meta.url), '../../../').replaceAll('\\', '/');
 const core = root + '@loyc/hydral/src/';
-const registries = { e: 'Editors', c: 'Containers', m: 'Misc' } as const;
+const registries = { e: 'Editors', c: 'Containers', m: 'MiscComponents' } as const;
 /** The heads whose props the tables show, by package, with the files that declare those props. */
 const heads = {
     'hydral-html': { label: 'HTML', file: 'src/extras.ts' },
@@ -63,12 +63,12 @@ export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; ap
         const symbols = checker.getPropertiesOfType(type).filter(symbol => /^[A-Z]/.test(symbol.name));
         return symbols.map(symbol => {
             const signatures = symbol.declarations!.filter(ts.isMethodSignature);
-            const isAlias = getDeclaringType(signatures[0]) === 'EditorAliases';
+            const isAlias = getDeclaringType(signatures[0]) === 'GenericEditors';
             return { registry: registry as WidgetInfo['registry'], symbol, signatures, isAlias };
         });
     });
     const found = entries.filter(entry => !entry.isAlias)
-        .map(entry => ({ ...entry, props: readProps(entry.signatures) }));
+        .map(entry => ({ ...entry, props: readProps(entry.signatures[0]) }));
     // How many widgets have props from each interface
     const uses = new Map<string, number>();
     for (const name of found.flatMap(({ props }) => [...new Set(props.map(prop => prop.from))]))
@@ -138,41 +138,27 @@ export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; ap
         foreignNames?: string[];
     }
 
-    /** Reads the props of all overloads of a widget. Attributes such as `aria-label` count as one. */
-    function readProps(signatures: ts.MethodSignature[]): FoundProp[] {
+    /** Reads the props of a widget. Attributes such as `aria-label` count as one. */
+    function readProps(signature: ts.MethodSignature): FoundProp[] {
         const props = new Map<string, FoundProp>();
-        for (const signature of signatures) {
-            const type = checker.getTypeAtLocation(signature.parameters[0]);
-            // The prop that selects a later overload, such as `multiple: true`
-            const selector = checker.getPropertiesOfType(type).find(symbol => symbol.declarations?.some(d =>
-                ts.isPropertySignature(d) && !d.questionToken && d.type?.getText() === 'true'))?.name;
-            const direct = new Set((type.isIntersection() ? type.types : [type])
-                .flatMap(t => [t.aliasSymbol?.name, t.symbol?.name]).concat(type.aliasSymbol?.name));
-            for (const symbol of checker.getPropertiesOfType(type)) {
-                const declaration = symbol.declarations?.find(d => !/: never;?$/.test(d.getText()));
-                const earlier = props.get(symbol.name);
-                if (declaration && earlier && symbol.name === selector) {
-                    earlier.type = 'boolean';
-                } else if (declaration && earlier && selector) {
-                    const text = getTypeText(symbol, declaration);
-                    if (text !== earlier.type)
-                        earlier.type += `, or ${text} if ${selector}`;
-                } else if (declaration && !earlier) {
-                    const from = getDeclaringType(declaration);
-                    if (from === 'AriaAttributes') {
-                        props.set('aria-*', {
-                            name: 'aria-*?', type: from, description: 'The ARIA attributes, such as `aria-label`.',
-                            from: 'WidgetAccessibilityProps', isDirect: false,
-                        });
-                        continue;
-                    }
-                    props.set(symbol.name, {
-                        name: symbol.name + (symbol.flags & ts.SymbolFlags.Optional ? '?' : ''),
-                        type: getTypeText(symbol, declaration), description: getDocs(symbol), from,
-                        head: getHead(declaration), isDirect: direct.has(from),
-                        foreignNames: findForeignNames(declaration),
-                    });
-                }
+        const type = checker.getTypeAtLocation(signature.parameters[0]);
+        const direct = new Set((type.isIntersection() ? type.types : [type])
+            .flatMap(t => [t.aliasSymbol?.name, t.symbol?.name]).concat(type.aliasSymbol?.name));
+        for (const symbol of checker.getPropertiesOfType(type)) {
+            const declaration = symbol.declarations?.find(d => !/: never;?$/.test(d.getText()));
+            const from = declaration && getDeclaringType(declaration);
+            if (from === 'AriaAttributes') {
+                props.set('aria-*', {
+                    name: 'aria-*?', type: from, description: 'The ARIA attributes, such as `aria-label`.',
+                    from: 'WidgetAccessibilityProps', isDirect: false,
+                });
+            } else if (from) {
+                props.set(symbol.name, {
+                    name: symbol.name + (symbol.flags & ts.SymbolFlags.Optional ? '?' : ''),
+                    type: getTypeText(symbol, declaration), description: getDocs(symbol), from,
+                    head: getHead(declaration), isDirect: direct.has(from),
+                    foreignNames: findForeignNames(declaration),
+                });
             }
         }
         return [...props.values()];
@@ -188,8 +174,8 @@ export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; ap
             return getWrittenType(declaration);
         const text = checker.typeToString(checker.getTypeOfSymbol(symbol), undefined,
             ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope);
-        // An optional function is `((x: T) => void) | undefined`
-        return text.replace(/^\((\(.*)\) \| undefined$/, '$1').replace(/ \| undefined$/, '');
+        // An optional function is `((x: T) => void) | undefined`, unless it is a union of functions
+        return text.replace(/^\((\((?:(?!\) \| \().)*)\) \| undefined$/, '$1').replace(/ \| undefined$/, '');
     }
 
     function findForeignNames(declaration: ts.Declaration): string[] {

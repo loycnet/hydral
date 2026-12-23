@@ -34,7 +34,7 @@ declare module './registry.js' {
 }
 
 declare module './aliases.js' {
-    interface EditorAliases {
+    interface GenericEditors {
         /** Edits a color: an `e.ColorSelect` by default. Takes `ColorSelectProps` and `ColorChoiceProps`.
          *  Import `@loyc/hydral/react/colorSelect` to use it.
          *  @example

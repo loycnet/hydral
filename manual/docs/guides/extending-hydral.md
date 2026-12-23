@@ -35,6 +35,8 @@ initUi({ heads: [htmlHead, { e: {
   Boolean: p => <e.CheckBox {...p}/>,
   // A default can depend on the props
   Number: p => p.min !== undefined && p.max !== undefined ? <e.Slider {...p}/> : <e.NumberBox {...p}/>,
+  // A ListBox calls the holder of an array `selection`
+  MultiChoice: ({ value, ...p }) => <e.ListBox {...p} selection={value}/>,
 } }] });
 ```
 
@@ -94,7 +96,7 @@ object:
 export interface Head {
   e?: Partial<Editors>;
   c?: Partial<Containers>;
-  m?: Partial<Misc>;
+  m?: Partial<MiscComponents>;
   s?: Partial<SvgImplementations>;
   rendersHtml?: boolean;
   useClipboard?(): TextClipboard;

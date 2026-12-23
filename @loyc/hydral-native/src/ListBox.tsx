@@ -1,6 +1,6 @@
 import {
     getFieldFrameProps, getOptionKey, getOptionLabel, m, mergeRefs, reactive, useField, useListEditing, useRowPlan,
-    type Editors, type ListBoxProps, type MultiListBoxProps,
+    type Editors, type ListBoxProps,
 } from '@loyc/hydral/react';
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
 import {
@@ -14,7 +14,7 @@ import { claimTap } from './events.js';
 /** The height assumed for rows that a virtualized list has not measured yet: a touch target's. */
 const defaultRowHeight = 44;
 
-/** A list of options to choose one of or, if `multiple`, any number of. Its part `list` (a
+/** A list of options to choose one or several of. Its part `list` (a
  *  ScrollView with the role `list`) contains Pressables with the role `option` (parts `option`,
  *  with the states `selected`, `cursor` and `pressed`), and parts `gap`, which stand in for the
  *  rows of a virtualized list that are not rendered. A touch screen has no Ctrl key, so pressing a
@@ -22,7 +22,7 @@ const defaultRowHeight = 44;
  *  chooses the rows from the row pressed last, as Shift+click does. With more than 100 options (or
  *  `virtualize`), it renders only the rows near the visible part of the list, measuring them as
  *  they appear (see `useRowPlan`). */
-export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T> | MultiListBoxProps<T>) {
+export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T>) {
     const editing = useListEditing({ ...p, toggleOnClick: p.toggleOnClick ?? true });
     const field = useField(p, editing.error);
     const scroller = useRef<ScrollViewInstance>(null);
@@ -68,7 +68,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
             <OptionRow key={'option ' + getOptionKey(p, index)} label={getOptionLabel(p, p.options[index])}
                        isSelected={editing.isSelected(index)} isCursor={index === cursor} disabled={field.disabled}
                        onPress={() => editing.onRowClick(index, {})}
-                       onLongPress={p.multiple ? () => editing.onRowClick(index, { shift: true }) : undefined}
+                       onLongPress={editing.isMultiple ? () => editing.onRowClick(index, { shift: true }) : undefined}
                        onLayout={e => rows.setRowHeight(index, e.nativeEvent.layout.height)}/>
         );
     }

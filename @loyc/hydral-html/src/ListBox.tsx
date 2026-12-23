@@ -1,6 +1,6 @@
 import {
     getListOptionId, getOptionKey, getOptionLabel, m, mergeRefs, reactive, useField, useListEditing, type Editors,
-    type KeyModifiers, type ListBoxProps, type MultiListBoxProps,
+    type KeyModifiers, type ListBoxProps,
 } from '@loyc/hydral/react';
 import { useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
 
@@ -13,13 +13,13 @@ import { useVirtualRows } from './virtualRows.js';
 /** The height assumed for rows that a virtualized list has not measured yet. */
 const defaultRowHeight = 24;
 
-/** A list of options to choose one of or, if `multiple`, any number of. Its part `list` (the
+/** A list of options to choose one or several of. Its part `list` (the
  *  element with the role `listbox`, which scrolls) contains parts `option`, with the states
  *  `selected` and `cursor` (the row of the keyboard cursor), and parts `gap`, which stand in for
  *  the rows of a virtualized list that are not rendered. The list has the focus, not its rows;
  *  `aria-activedescendant` names the row of the cursor, whose id is
  *  `getListOptionId(listId, index)`. */
-export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T> | MultiListBoxProps<T>) {
+export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T>) {
     installCss(listBoxCss);
     const listBox = useListBox(p, defaultRowHeight);
     return (
@@ -48,7 +48,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
  *  render `rows.slots` (rows, and gaps that stand in for rows that are not rendered), and give each
  *  row's element `getRowProps(index)`, whose `states` are `selected` and `cursor`. Rows are
  *  `rowHeight` pixels tall until measured, unless `p.rowHeight` says otherwise. */
-export function useListBox<T>(p: ListBoxProps<T> | MultiListBoxProps<T>, rowHeight: number) {
+export function useListBox<T>(p: ListBoxProps<T>, rowHeight: number) {
     const editing = useListEditing(p);
     const field = useField(p, editing.error);
     const list = useRef<HTMLElement>(null);
@@ -75,7 +75,7 @@ export function useListBox<T>(p: ListBoxProps<T> | MultiListBoxProps<T>, rowHeig
             ...getGroupAttributes(p, field),
             ref: mergeRefs(list, app?.ref),
             tabIndex: isFocusable ? 0 : undefined,
-            'aria-multiselectable': p.multiple || undefined,
+            'aria-multiselectable': editing.isMultiple || undefined,
             'aria-readonly': field.readOnly || undefined,
             'aria-disabled': field.disabled || undefined,
             'aria-activedescendant': cursorId,

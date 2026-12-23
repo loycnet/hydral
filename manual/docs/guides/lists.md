@@ -5,8 +5,8 @@ a dropdown, and a list box usually means changing only the widget name.
 
 ## Virtualized `e.ListBox`
 
-`e.ListBox` renders a scrollable list for picking one option (`ChoiceEditorProps<T>`) or multiple
-options (`multiple`, taking `HolderGet<readonly T[], T[]>`):
+`e.ListBox` renders a scrollable list. Give it a holder of one option as `value`, a holder of an array
+of options as `selection` to let the user choose several, or neither just to show the options:
 
 - **Automatic virtualization:** when a list has more than 100 options (or whenever `virtualize` is
   `true`), `e.ListBox` renders only the rows near the visible viewport plus the keyboard cursor row.
@@ -16,9 +16,9 @@ options (`multiple`, taking `HolderGet<readonly T[], T[]>`):
 - **Keyboard cursor and `onPick`:** arrow keys move the cursor row, while Enter (and Space in
   single-choice mode) chooses it and fires `onPick(option, index)`. Pass a `cursor` holder and
   `focusable={false}` when another widget (such as a search box) owns keyboard focus.
-- **Multiple selection:** pass `multiple` to hold an array of chosen options. By default, clicking
-  selects one row and Ctrl/Shift+click extends the selection; set `toggleOnClick` so plain clicks
-  toggle rows instead.
+- **Multiple selection:** with `selection`, clicking selects one row and Ctrl/Shift+click extends the
+  selection; set `toggleOnClick` so plain clicks toggle rows instead. `multiple={false}` limits the
+  selection to one option, for a list that allows several only sometimes.
 
 ```tsx
 import { e, useHeldState } from '@loyc/hydral/react';
@@ -83,9 +83,9 @@ function FluidInput() {
 
 ## Other multi-choice editors
 
-For small sets of options where a scrolling list is unnecessary, swap `e.ListBox multiple` for
-`e.ToggleButtons` (joined push buttons) or `e.CheckBoxGroup` (a group of checkboxes) — all three
-share `MultiChoiceEditorProps<T>`:
+For small sets of options where a scrolling list is unnecessary, use `e.ToggleButtons` (joined
+push buttons) or `e.CheckBoxGroup` (a group of checkboxes). Both take `MultiChoiceEditorProps<T>`:
+pass the holder of chosen options as `value`, rather than the `selection` of a ListBox.
 
 ```tsx
 import { e, useHeldState } from '@loyc/hydral/react';

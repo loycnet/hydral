@@ -36,7 +36,7 @@ const t = holdProps(tank, ['name', 'volume']);
 ## Registries
 
 The registries are `e` (editors), `c` (containers), `m` (misc) and `s` (SVG elements). See
-`Editors`, `Containers`, `Misc` and `SvgElements`. Until `initUi()` fills them, their
+`Editors`, `Containers`, `MiscComponents` and `SvgElements`. Until `initUi()` fills them, their
 entries throw an error that says so. `initUi({ heads: [htmlHead, { e: { TextBox: MyTextBox } }] })`
 installs a head and replaces one of its widgets. `initUi`'s settings (`UiSettings`) also take a
 `ReactivityAdapter`, the user's language and translators, as in `initUi({ heads: htmlHead,
@@ -59,7 +59,7 @@ Each setting left out keeps its current value.
   (`setClipboardModule` with `@react-native-clipboard/clipboard` or `expo-clipboard`), and until
   then writing does nothing. Without a head that has one, writing does nothing.
 
-**Aliases** (`EditorAliases`, in `aliases.ts`) are entries of `e` named after a type of value, such as
+**Aliases** (`GenericEditors`, in `aliases.ts`) are entries of `e` named after a type of value, such as
 `e.Boolean` and `e.Number`, for code that leaves the choice of widget to the app. Each renders
 another entry (`e.Switch`, `e.NumberBox`), which it looks up when it renders, so that replacing that
 entry changes the alias too; heads do not provide aliases. An alias's props are the intersection of
@@ -1277,8 +1277,7 @@ parts are `start-arrow`, `track` (holding the thumb) and `end-arrow`, and each a
 
 | Props | Widgets (all in `e`) |
 |---|---|
-| `ListBoxProps<T>`: `ChoiceEditorProps<T>` and `ListBoxOwnProps<T>` | ListBox |
-| `MultiListBoxProps<T>`: `MultiChoiceEditorProps<T>`, `ListBoxOwnProps<T>` and `multiple: true` | ListBox |
+| `ListBoxProps<T>`: `ChoiceEditorProps<T>`, `ListBoxOwnProps<T>` and `ListBoxChoice<T>` | ListBox |
 | `MultiChoiceEditorProps<T>` | ToggleButtons, CheckBoxGroup |
 | `ComboBoxProps<T>`: `StringEditorProps<T>` and `ChoiceEditorProps<T>` | ComboBox |
 | `SelectProps<T>`: `ChoiceEditorProps<T>`, `SelectOwnProps` (`searchable`) and `NoneOptionProps<T>` | Select |
@@ -1289,15 +1288,18 @@ parts are `start-arrow`, `track` (holding the thumb) and `end-arrow`, and each a
   would get a read-only array). Editors store the chosen options in the order of `options`,
   followed by any values that are not options, which they keep. They build a `Set` of the value
   once per render, so membership tests stay cheap.
+- **What a ListBox chooses** (`ListBoxChoice<T>`): `value` holds one option, `selection` an array of
+  them, and without either, the list only shows its options, though `onPick` still reports clicks and
+  Enter. `multiple={false}` limits a `selection` to one option; unlike overloads for each kind of
+  holder, this lets `multiple` be a variable. An `e.Choice` can be a ListBox, as it has a `value`.
 - **ListBox** (`useListEditing`): in a single-choice list, the arrow keys, PageUp, PageDown, Home
   and End move the keyboard cursor and choose its row (or with `preview`, preview it). With
-  `multiple`, a click or a cursor move chooses one row only; Ctrl+click (⌘ on a Mac) and Space
+  several, a click or a cursor move chooses one row only; Ctrl+click (⌘ on a Mac) and Space
   toggle a row (`toggleOnClick` makes a plain click toggle); Shift extends the choice from the
   last row chosen otherwise; Ctrl with arrow keys moves the cursor alone; Ctrl+A chooses all.
   `onPick` reports a row chosen by a click, Enter, or (in a single-choice list) Space. A `cursor`
   holder and `focusable={false}` let another widget, with the focus, move the cursor, as a
-  ComboBox does. The list's props type is a union, so `e.ListBox` has one overload for each kind;
-  helpers that do not care about the value's type take `UntypedEditorProps`.
+  ComboBox does. Helpers that do not care about the value's type take `UntypedEditorProps`.
 - **Virtualization:** a ListBox with more than 100 options (or `virtualize`) renders only the rows
   near its visible part, plus the row of the cursor, with gaps for the others. The core's
   `planRows(layout, top, bottom, margin, pinned)` chooses the rows; a `RowLayout` says where rows

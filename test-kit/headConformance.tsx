@@ -854,7 +854,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
 
         test('a multiple-choice ListBox: Shift+click chooses a range, Ctrl+click toggles, Ctrl+A chooses all', () => {
             const tags = holdValue<string[]>([]);
-            render(<e.ListBox multiple label="Tags" value={tags} options={['a', 'b', 'c', 'd']}/>);
+            render(<e.ListBox label="Tags" selection={tags} options={['a', 'b', 'c', 'd']}/>);
             fireEvent.click(screen.getByRole('option', { name: 'a' }));
             fireEvent.click(screen.getByRole('option', { name: 'c' }), { shiftKey: true });
             expect(tags.get()).toEqual(['a', 'b', 'c']);
@@ -862,6 +862,15 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(tags.get()).toEqual(['a', 'c']);
             fireEvent.keyDown(screen.getByRole('listbox'), { key: 'a', ctrlKey: true });
             expect(tags.get()).toEqual(['a', 'b', 'c', 'd']);
+        });
+
+        test('T108 a ListBox without a value or selection shows its options, and reports clicks', () => {
+            const onPick = vi.fn();
+            render(<e.ListBox label="Fluids" options={['oil', 'water']} onPick={onPick}/>);
+            fireEvent.click(screen.getByRole('option', { name: 'water' }));
+            expect(onPick).toHaveBeenCalledWith('water', 1);
+            expect(screen.queryAllByRole('option', { selected: true })).toEqual([]);
+            expect(screen.getByRole('listbox').getAttribute('aria-readonly')).toBeNull();
         });
 
         test('a long ListBox renders only some rows, but the keyboard reaches every row', () => {

@@ -2,7 +2,7 @@ import { createElement, lazy, Suspense, type ReactNode } from 'react';
 
 import type { StyleSheet } from '../css/types.js';
 import { setLanguage, setTranslators, type Translator } from '../translation.js';
-import { makeEditorAliases, type EditorAliases } from './aliases.js';
+import { makeEditorAliases, type GenericEditors } from './aliases.js';
 import { installReactivityAdapter, type AnyComponent, type ReactivityAdapter } from './reactivity.js';
 
 import type {
@@ -11,7 +11,7 @@ import type {
     FullIconProps, FullSpanProps, FullMenuProps, FullModalProps, FullPopupProps, FullProgressBarProps,
     FullStepperButtonsProps, FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps, StepperProps,
     RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
-    CheckBoxGroupProps, ComboBoxProps, ListBoxProps, MultiListBoxProps, ToggleButtonsProps,
+    CheckBoxGroupProps, ComboBoxProps, ListBoxProps, ToggleButtonsProps,
 } from './contracts.js';
 import type {
     FullDraggableProps, FullExpanderProps, FullGridProps, FullGridRowProps, FullGroupBoxProps, FullScrollBarProps,
@@ -22,13 +22,13 @@ import type { SvgElements, SvgImplementations, SvgProps } from './svg.js';
 // The widget registries. Head-neutral code renders `<e.TextBox .../>`, and the widgets of the head
 // that `initUi()` installed appear. Library widgets also reach each other through these
 // registries, so that replacing an entry (`e.TextBox = MyTextBox`) affects every widget that
-// uses it. Packages can add widgets by augmenting Editors, Containers or Misc;
+// uses it. Packages can add widgets by augmenting Editors, Containers or MiscComponents;
 // added entries should be optional, since not every head provides them. "Plain" widgets, made only
 // of registry widgets, are the exception: their modules (such as `@loyc/hydral/react/dateBox`) add
 // a required entry and fill it with a default (see `setRegistryDefaults`) when imported.
 
-/** Widgets that edit a value in a holder. `EditorAliases` has those named after a type of value. */
-export interface Editors extends EditorAliases {
+/** Widgets that edit a value in a holder. `GenericEditors` has those named after a type of value. */
+export interface Editors extends GenericEditors {
     /** A text box. It edits a string, or with `parse` and `stringify`, a value of another type.
      *  @example
      *  ```tsx demo
@@ -104,14 +104,14 @@ export interface Editors extends EditorAliases {
      *  ``` */
     Select<T>(props: SelectProps<T>): ReactNode;
 
-    /** A list of options to choose one of or, if `multiple`, any number of.
+    /** A list of options, always visible. Give it `value` to choose one option, `selection` to choose
+     *  any number of them, or neither just to show them.
      *  @example
      *  ```tsx demo
      *  const planet = useHeldState('Earth');
      *  return <e.ListBox label="Planet" value={planet} options={['Mercury', 'Venus', 'Earth', 'Mars']}/>;
      *  ``` */
     ListBox<T>(props: ListBoxProps<T>): ReactNode;
-    ListBox<T>(props: MultiListBoxProps<T>): ReactNode;
     /** A text box whose options are suggestions, listed while they match the text.
      *  @example
      *  ```tsx demo
@@ -316,7 +316,7 @@ export interface Containers {
 }
 
 /** Other widgets. */
-export interface Misc {
+export interface MiscComponents {
     /** A button that calls `onClick`.
      *  @example
      *  ```tsx demo
@@ -524,7 +524,7 @@ export interface Misc {
 export interface Head {
     e?: Partial<Editors>;
     c?: Partial<Containers>;
-    m?: Partial<Misc>;
+    m?: Partial<MiscComponents>;
     s?: Partial<SvgImplementations>;
     /** Whether the head renders to the DOM, so that its `c.Html` renders HTML elements (see
      *  `isHtmlHead`). Leave it out in a set of add-on widgets or overrides. */
@@ -560,10 +560,11 @@ Object.assign(e, makeEditorAliases(e));
 export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div', 'Grid', 'GridRow',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander', 'Html']);
-export const m: Misc = makeRegistry('m', ['Button', 'Field', 'InfoTip', 'Span', 'Heading', 'Svg', 'StepperButtons',
-                                         'ProgressBar', 'Image', 'Link', 'Icon',
-                                         'Menu', 'MenuButton', 'ContextMenu', 'TabStrip',
-                                         'Draggable', 'Separator', 'HScrollBar', 'VScrollBar', 'installTheme']);
+export const m: MiscComponents = makeRegistry('m', [
+    'Button', 'Field', 'InfoTip', 'Span', 'Heading', 'Svg', 'StepperButtons', 'ProgressBar', 'Image', 'Link', 'Icon',
+    'Menu', 'MenuButton', 'ContextMenu', 'TabStrip', 'Draggable', 'Separator', 'HScrollBar', 'VScrollBar',
+    'installTheme',
+]);
 
 /** SVG children of `m.Svg`. Use these entries in JSX, as a head can supply a tag or a component. */
 export const s: SvgElements = makeRegistry('s', [

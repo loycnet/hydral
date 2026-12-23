@@ -28,7 +28,7 @@ export const ListsDemo = reactive(function ListsDemo() {
             <m.Heading level={2}>Lists, searchable selects and combo boxes</m.Heading>
             <c.FlexCol gap={10} style={{ maxWidth: 560 }}>
                 <e.ListBox label="Well (10,000)" value={well} options={wells}/>
-                <e.ListBox multiple label="Wells to compare" value={chosenWells} options={wells}
+                <e.ListBox label="Wells to compare" selection={chosenWells} options={wells}
                            tooltip="Shift+click chooses a range; Ctrl+click (⌘ on a Mac) adds or removes one"/>
                 <e.Select label="Pump type" value={pump} options={pumps} noneLabel="(None)"
                           tooltip="More than 20 options, so it has a search box"/>

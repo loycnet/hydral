@@ -34,7 +34,7 @@ describe('T49 React Native lists, selects and combo boxes', () => {
     test('pressing a row of a multiple-choice ListBox toggles it, and a long press extends the choice', () => {
         vi.useFakeTimers();
         const chosen = holdValue<readonly string[]>([]);
-        render(<e.ListBox label="Fluids" multiple value={chosen} options={['oil', 'water', 'brine', 'mud']}/>);
+        render(<e.ListBox label="Fluids" selection={chosen} options={['oil', 'water', 'brine', 'mud']}/>);
         fireEvent.click(screen.getByRole('option', { name: 'water' }));
         fireEvent.click(screen.getByRole('option', { name: 'oil' }));
         expect(chosen.get()).toEqual(['oil', 'water']);

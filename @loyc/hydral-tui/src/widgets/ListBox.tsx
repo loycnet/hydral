@@ -1,6 +1,6 @@
 import {
     getFieldFrameProps, getOptionKey, getOptionLabel, m, mergeProps, mergeRefs, reactive, useField, useListEditing,
-    useRowPlan, type Editors, type KeyModifiers, type ListBoxProps, type ModifierKeys, type MultiListBoxProps,
+    useRowPlan, type Editors, type KeyModifiers, type ListBoxProps, type ModifierKeys,
     type WidgetKeyEvent, type WidgetMouseEvent, type WidgetPointerEvent, type WidgetWheelEvent,
 } from '@loyc/hydral/react';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { cellHeight, type HostNode } from '../host/nodes.js';
 import { getStates, PartBox, PartText } from './styling.js';
 
-/** A list of options to choose one of or, if `multiple`, any number of. Its Field's frame holds the
+/** A list of options to choose one or several of. Its Field's frame holds the
  *  part `list` (focusable, with the role `listbox`), which shows as many rows as fit (its style's
  *  `maxHeight`) and scrolls the rest: parts `option`, one line each, with the states `selected` and
  *  `cursor` (the row of the keyboard cursor), and parts `gap`, which stand in for the rows of a
@@ -17,7 +17,7 @@ import { getStates, PartBox, PartText } from './styling.js';
  *  The keys are the core's (`useListEditing`); the list scrolls to keep the cursor's row in view,
  *  and the wheel scrolls it. With more than 100 options (or `virtualize`), it renders only the rows
  *  near its visible part (see `useRowPlan`). */
-export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T> | MultiListBoxProps<T>) {
+export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T>) {
     const editing = useListEditing(p);
     const field = useField(p, editing.error);
     const list = useRef<HostNode>(null);
@@ -44,7 +44,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     return (
         <m.Field {...getFieldFrameProps('ListBox', p, field)}>
             <PartBox part="list" role="listbox" id={field.controlId} aria-label={field.labelText}
-                     aria-multiselectable={p.multiple || undefined} aria-readonly={field.readOnly || undefined}
+                     aria-multiselectable={editing.isMultiple || undefined} aria-readonly={field.readOnly || undefined}
                      aria-disabled={field.disabled || undefined}
                      aria-activedescendant={isFocusable && cursor >= 0 ? getRowId(cursor) : undefined}
                      tabIndex={isFocusable && !field.disabled ? 0 : undefined} autoFocus={p.autoFocus && isFocusable}

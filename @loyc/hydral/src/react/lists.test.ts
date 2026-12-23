@@ -84,7 +84,7 @@ describe('T46 useListEditing', () => {
 
     test('in a multiple-choice list, Shift extends, Ctrl toggles, and Ctrl+arrow keys move the cursor alone', () => {
         const value = holdValue<string[]>([]);
-        const { result } = renderHook(() => useListEditing<string>({ multiple: true, value, options }));
+        const { result } = renderHook(() => useListEditing<string>({ selection: value, options }));
         const press = (key: string, modifiers = {}) => act(() => { result.current.onKey(key, modifiers, 3); });
         act(() => result.current.onRowClick(1, {}));
         act(() => result.current.onRowClick(3, { shift: true }));
@@ -102,7 +102,7 @@ describe('T46 useListEditing', () => {
 
     test('toggleOnClick makes a click toggle its row', () => {
         const value = holdValue(['a']);
-        const { result } = renderHook(() => useListEditing<string>({ multiple: true, value, options,
+        const { result } = renderHook(() => useListEditing<string>({ selection: value, options,
                                                                      toggleOnClick: true }));
         act(() => result.current.onRowClick(2, {}));
         expect(value.get()).toEqual(['a', 'c']);
@@ -116,6 +116,33 @@ describe('T46 useListEditing', () => {
         act(() => { result.current.onKey('End', {}, 3); });
         act(() => result.current.onRowClick(2, {}));
         expect([value.get(), result.current.cursor]).toEqual(['a', 2]);
+    });
+
+    test('T106 with multiple={false}, a click or a key chooses one option of a selection, and drops the others', () => {
+        const selection = holdValue(['a', 'b', 'unlisted']);
+        const { result, rerender } = renderHook(multiple => useListEditing<string>({ selection, multiple, options }),
+                                                { initialProps: false });
+        act(() => result.current.onRowClick(1, {}));
+        expect([selection.get(), result.current.isMultiple]).toEqual([['b'], false]);
+        act(() => result.current.onRowClick(3, { ctrl: true }));
+        act(() => { result.current.onKey('ArrowUp', { shift: true }, 3); });
+        expect([selection.get(), result.current.isSelected(2)]).toEqual([['c'], true]);
+        rerender(true);
+        act(() => result.current.onRowClick(3, { ctrl: true }));
+        expect([selection.get(), result.current.isMultiple]).toEqual([['c', 'd'], true]);
+    });
+
+    test('T107 a list without a holder selects nothing, but calls onPick unless it is read-only', () => {
+        const picks: unknown[] = [], pickables = [undefined, 'a'], onPick = (o?: string) => picks.push(o);
+        const { result, rerender } = renderHook(readOnly => useListEditing({ options: pickables, onPick, readOnly }),
+                                                { initialProps: false });
+        act(() => result.current.onRowClick(1, {}));
+        act(() => { result.current.onKey('ArrowUp', {}, 3); });
+        expect([picks, result.current.cursor]).toEqual([['a'], 0]);
+        expect([0, 1].map(result.current.isSelected)).toEqual([false, false]);
+        rerender(true);
+        act(() => result.current.onRowClick(1, {}));
+        expect(picks).toEqual(['a']);
     });
 
     test('a cursor holder lets another widget move the cursor', () => {
@@ -142,8 +169,8 @@ describe('T82 previewing in lists', () => {
     });
 
     test('moving the cursor of a multiple-choice list stores its row, as without preview', () => {
-        const { log, ...edits } = logEdits<readonly string[]>([]);
-        const { result } = renderHook(() => useListEditing<string>({ ...edits, multiple: true, options }));
+        const { log, value, preview } = logEdits<readonly string[]>([]);
+        const { result } = renderHook(() => useListEditing<string>({ selection: value, preview, options }));
         act(() => { result.current.onKey('ArrowDown', {}, 3); });
         expect(log).toEqual([[['a'], true], ['set', ['a']]]);
     });
