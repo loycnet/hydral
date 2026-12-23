@@ -331,6 +331,9 @@ joined in a browser too:
 Boxes in the same layer join whatever their colors, since the quantizer makes them share cells: a
 focused field's frame stays part of the grid around it.
 
+The rule for popups does not cover two rare cases, where the border joins every line in its cells: a
+popup without a background, and one with `opacity`, whose colors are compared before it is faded.
+
 Lines are not the only edges that share a cell: facing half blocks and eighth blocks of one color
 do too, and where two edges cannot share, one of them owns the cell (S4.2).
 
