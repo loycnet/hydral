@@ -55,9 +55,6 @@ const expectedExports = {
     ],
     '@loyc/hydra-tui': ['tuiHead', 'renderTui', 'renderForTest', 'TuiSession', 'Box', 'Text', 'TextInput', 'TextBox'],
     '@loyc/hydra-tui/browser': ['TuiBrowserHost'],
-    // One module per icon, through the "./*" pattern in "exports"
-    '@loyc/hydra-icons/CheckCircle': ['default'],
-    '@loyc/hydra-icons-more/Icon3dRotation': ['default'],
 };
 // Lists, searchable selects, combo boxes and multiple choices
 expectedExports['@loyc/hydra/react'].push('useListEditing', 'planRows', 'RowTreeNode', 'findMatches');
@@ -85,10 +82,6 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
             initUi({ heads: module.htmlMuiHead });
             assert.equal(e.TextBox, module.TextBox, `${how} MUI head should install its TextBox`);
             assert.equal(m.Field, module.Field, `${how} MUI head should install its Field`);
-        }
-        if (packageName === '@loyc/hydra-icons/CheckCircle') {
-            assert.deepEqual(module.default.layers.map(layer => layer.color), ['faint', undefined],
-                             `${how} '${packageName}' should give a faint layer and a main layer`);
         }
         if (packageName === '@loyc/hydra-tui') {
             // Renders a form in a terminal in memory (which needs Yoga's WebAssembly to load)

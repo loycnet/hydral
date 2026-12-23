@@ -108,18 +108,8 @@ judge real performance, use `--release` on a phone:
 - **Manual install:** copy `@loyc/hydra-native/demo/hydra-demo.apk` to the phone and open it there,
   allowing the app you open it with to install unknown apps.
 
-## Regenerating Material icons
+## Material icons
 
-`@loyc/hydra-icons`, `@loyc/hydra-icons-more`, and core's built-in icon paths
-(`@loyc/hydra/src/react/icons.ts`) are generated from the Material SVG packages in
-`@loyc/hydra-icons/package.json`, combined with `@loyc/hydra-icons/terminal.json` (required for
-every icon) and `@loyc/hydra-icons/popularity.json`.
-
-To regenerate both icon packages and core's icon module from the repository root:
-
-```sh
-npm run generate -w @loyc/hydra-icons
-```
-
-See `@loyc/hydra-icons/scripts/generate.mjs` for how to refresh `popularity.json` from Google's
-metadata.
+`@loyc/hydra-icons` and `@loyc/hydra-icons-more` are in another repository,
+[loycnet/hydra-icons](https://github.com/loycnet/hydra-icons), which also generates the core's own icons
+(`@loyc/hydra/src/react/icons.ts`); its AGENTS.md says how.

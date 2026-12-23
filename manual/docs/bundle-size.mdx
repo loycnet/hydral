@@ -14,6 +14,20 @@ and gzipped, without React. A test measures them again whenever Hydra changes, s
 The head is most of the difference between the columns: `htmlHead` includes every widget, whether or not the app
 uses it. The core and the other heads cost nothing: an app contains the code of the heads that it imports.
 
+## Loading the larger widgets later
+
+`htmlLazyHead` has the same widgets as `htmlHead`, but the page needs only the common ones to show, those that
+forms are made of. The others (lists, tabs, menus, popups, dialogs, scrollers...) load meanwhile, in one more
+request:
+
+```tsx
+import { htmlLazyHead } from '@loyc/hydra-html';
+
+initUi({ heads: htmlLazyHead, reactivity: simpleReactivityAdapter });
+```
+
+Until they have loaded, such widgets show nothing, so this suits apps whose first screen has none of them.
+
 ## Bundling only the widgets you use
 
 `initUi` accepts any set of widgets in place of `htmlHead`. This is the main module of the sign-up form below:

@@ -16,15 +16,24 @@ export default function BundleSizes(): ReactNode {
     return (
         <>
             <table>
-                <thead><tr><th>Example</th><th>Only its widgets</th><th>All of <code>htmlHead</code></th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>Example</th><th>Only its widgets</th>
+                        <th><code>htmlLazyHead</code></th><th><code>htmlHead</code></th>
+                    </tr>
+                </thead>
                 <tbody>
-                    {rows.map(({ name, about }) => (
-                        <tr key={name}>
-                            <td>{about}</td>
-                            <td><strong>{formatKiB(sizes.examples[name].widgets)}</strong></td>
-                            <td>{formatKiB(sizes.examples[name].htmlHead)}</td>
-                        </tr>
-                    ))}
+                    {rows.map(({ name, about }) => {
+                        const { widgets, htmlHead, htmlLazyHead } = sizes.examples[name];
+                        return (
+                            <tr key={name}>
+                                <td>{about}</td>
+                                <td><strong>{formatKiB(widgets)}</strong></td>
+                                <td>{formatKiB(htmlLazyHead.first)}, then {formatKiB(htmlLazyHead.later)}</td>
+                                <td>{formatKiB(htmlHead)}</td>
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </table>
             <p>React itself is {formatKiB(sizes.react)}, and datatable-tree, which the table uses,

@@ -17,6 +17,7 @@ export * from './GroupBox.js';
 export * from './head.js';
 export * from './headParts.js';
 export * from './InfoTip.js';
+export { htmlLazyHead } from './lazyHead.js';
 export * from './ListBox.js';
 export * from './measuring.js';
 export * from './Menu.js';

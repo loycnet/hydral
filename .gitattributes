@@ -1,7 +1,5 @@
 *.cmd text eol=crlf
-# Written by @loyc/hydra-icons/scripts/generate.mjs
-@loyc/hydra-icons*/src/icons/** linguist-generated
-@loyc/hydra-icons*/names.txt linguist-generated
+# Written by the repository loycnet/hydra-icons
 @loyc/hydra/src/react/icons.ts linguist-generated
 # Written by @loyc/hydra-html/scripts/writeCss.mts
 @loyc/hydra-html/src/css.ts linguist-generated

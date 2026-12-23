@@ -28,6 +28,7 @@
     "@loyc/hydra-html": "^0.5.1",
     "@loyc/hydra-html-3d": "^0.5.1",
     "@loyc/hydra-html-mui": "^0.5.1",
+    "@loyc/hydra-icons": "^0.5.1",
     "@loyc/hydra-native": "^0.5.1",
     "@loyc/hydra-tui": "^0.5.1",
     "@mdx-js/react": "^3.1.1",

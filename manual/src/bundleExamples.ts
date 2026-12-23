@@ -30,22 +30,28 @@ export const bundleExamples = {
 export type BundleExampleName = keyof typeof bundleExamples;
 
 /** Gets the main module of an app that shows an example: with only the widgets that it needs, or
- *  with all of `htmlHead`. */
-export function getMainModule(name: BundleExampleName, hasWholeHead = false): string {
-    const { e, c, m, hasNestedStyles }: WidgetNames = bundleExamples[name];
-    const registries = Object.entries({ e, c, m }).filter(entry => entry[1]?.length);
-    const isDrawing = !!m?.includes('Svg');
-    const names = hasWholeHead ? ['htmlHead']
-        : [...new Set(registries.flatMap(entry => entry[1] ?? [])), ...isDrawing ? ['htmlSvg'] : [], ...hasNestedStyles ? ['htmlStyles'] : []];
-    const widgets = [...registries.map(([registry, list]) => `    ${registry}: { ${list?.join(', ')} },`),
-                     ...isDrawing ? ['    s: htmlSvg,'] : [], '    rendersHtml: true,'];
+ *  with a whole head. */
+export function getMainModule(name: BundleExampleName, heads: 'widgets' | 'htmlHead' | 'htmlLazyHead' = 'widgets')
+    : string {
+    const { e = [], c = [], m = [], hasNestedStyles }: WidgetNames = bundleExamples[name];
+    const isDrawing = m.includes('Svg');
+    const imports = heads !== 'widgets' ? [heads]
+        : [...e, ...c, ...m, ...isDrawing ? ['htmlSvg'] : [], ...hasNestedStyles ? ['htmlStyles'] : []];
+    const widgets = `const widgets = {
+    e: { ${e.join(', ')} },
+    c: { ${c.join(', ')} },
+    m: { ${m.join(', ')} },${isDrawing ? '\n    s: htmlSvg,' : ''}
+    rendersHtml: true,
+};
+`;
     return `import { initUi, simpleReactivityAdapter } from '@loyc/hydra/react';
-import { ${names.sort().join(', ')} } from '@loyc/hydra-html';
+import { ${imports.sort().join(', ')} } from '@loyc/hydra-html';
 import { createRoot } from 'react-dom/client';
 import { ${name} } from './${name}';
 
-${hasWholeHead ? '' : `const widgets = {\n${widgets.join('\n')}\n};\n`}initUi({ heads: ${
-        hasWholeHead ? 'htmlHead' : hasNestedStyles ? '[widgets, htmlStyles]' : 'widgets'}, reactivity: simpleReactivityAdapter });
+${heads === 'widgets' ? widgets : ''}initUi({ heads: ${
+        heads === 'widgets' && hasNestedStyles ? '[widgets, htmlStyles]' : heads
+    }, reactivity: simpleReactivityAdapter });
 createRoot(document.getElementById('root')!).render(<${name}/>);
 `;
 }

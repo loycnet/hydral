@@ -20,6 +20,8 @@ export interface BundleSizes {
         widgets: number;
         /** With all of `htmlHead`. */
         htmlHead: number;
+        /** With `htmlLazyHead`: what the page needs before it can show, and what it loads meanwhile. */
+        htmlLazyHead: { first: number; later: number };
     }>;
 }
 
@@ -35,21 +37,25 @@ export async function measureBundles(): Promise<BundleSizes> {
             import { createRoot } from 'react-dom/client'; console.log(react, runtime, createRoot);` }, []),
         measureBundle({ main: `import { DataTable, TableConfig, WatchableSet } from 'datatable-tree';
             import 'datatable-tree/datatable.css'; console.log(DataTable, TableConfig, WatchableSet);` }),
-        ...names.flatMap(name => [false, true].map(hasWholeHead => {
+        ...names.flatMap(name => (['widgets', 'htmlHead', 'htmlLazyHead'] as const).map(heads => {
             const code = name === 'HydraForm' ? formCode : `${pages.get(name)}\nexport { ${name} };`;
-            return measureBundle({ main: getMainModule(name, hasWholeHead), [name]: code, shared: sharedCode },
+            return measureBundle({ main: getMainModule(name, heads), [name]: code, shared: sharedCode },
                                  [...reactModules, 'datatable-tree']);
         })),
     ]);
-    const examples = names.map((name, i) => [name, { widgets: sizes[2 * i], htmlHead: sizes[2 * i + 1] }]);
-    return { react, datatableTree, examples: Object.fromEntries(examples) };
+    const examples = names.map((name, i) => {
+        const [widgets, htmlHead, htmlLazyHead] = sizes.slice(3 * i);
+        return [name, { widgets: widgets.first, htmlHead: htmlHead.first, htmlLazyHead }];
+    });
+    return { react: react.first, datatableTree: datatableTree.first, examples: Object.fromEntries(examples) };
 }
 
 const reactModules = [/^react(-dom)?(\/|$)/];
 
-/** Bundles modules, given by name, starting with `main`, and returns the size of the bundle. */
+/** Bundles modules, given by name, starting with `main`. Returns the size of what loads first, and of
+ *  what `import()` loads later. */
 async function measureBundle(modules: Record<string, string>, external: (string | RegExp)[] = reactModules)
-    : Promise<number> {
+    : Promise<{ first: number; later: number }> {
     const result = await build({
         root, configFile: false, logLevel: 'error', publicDir: false,
         define: { 'process.env.NODE_ENV': '"production"' },
@@ -64,8 +70,20 @@ async function measureBundle(modules: Record<string, string>, external: (string 
     });
     if (!('output' in result))
         throw new Error('Expected the output of one build');
-    return result.output.reduce((sum, file) =>
-        sum + gzipSync(file.type === 'chunk' ? file.code : file.source, { level: 9 }).length, 0);
+    const chunks = new Map(result.output.map(file => [file.fileName, file]));
+    const first = new Set(result.output.filter(file => file.type === 'asset' || file.isEntry)
+        .map(file => file.fileName));
+    for (const name of first) { // which grows meanwhile
+        const file = chunks.get(name);
+        if (file?.type === 'chunk')
+            file.imports.filter(id => chunks.has(id)).forEach(id => first.add(id));
+    }
+    const sizes = { first: 0, later: 0 };
+    for (const file of result.output) {
+        const text = file.type === 'chunk' ? file.code : file.source;
+        sizes[first.has(file.fileName) ? 'first' : 'later'] += gzipSync(text, { level: 9 }).length;
+    }
+    return sizes;
 }
 
 function serveModules(modules: Record<string, string>): Plugin {

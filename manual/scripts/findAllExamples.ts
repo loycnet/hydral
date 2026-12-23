@@ -10,7 +10,7 @@ const root = join(fileURLToPath(import.meta.url), '../../../');
 /** Gets the live examples of the whole repository, each with its `source`, such as
  *  `@loyc/hydra/src/react/registry.ts:43`. */
 export function findAllExamples(): { code: string; source: string }[] {
-    const packages = readdirSync(root + '@loyc').filter(name => !name.startsWith('hydra-icons'));
+    const packages = readdirSync(root + '@loyc');
     return [...packages.map(name => `@loyc/${name}/src/`), 'manual/docs/'].flatMap(folder =>
         readdirSync(root + folder, { recursive: true, encoding: 'utf8' })
             .map(path => path.replaceAll('\\', '/'))

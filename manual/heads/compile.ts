@@ -16,7 +16,7 @@ const coreModules: ModuleLoaders = {
     ])),
     // A few icons, since each would be a file in each head's bundle
     ...makeLoaders('@loyc/hydra-icons/', import.meta.glob(
-        '../../@loyc/hydra-icons/src/icons/{CheckCircle,ChevronRight,Delete,ExpandMore,Home,Save,Search,Settings,Warning}.js')),
+        '../../node_modules/@loyc/hydra-icons/src/icons/{CheckCircle,ChevronRight,Delete,ExpandMore,Home,Save,Search,Settings,Warning}.js')),
     '@loyc/hydra/mobx': () => import('@loyc/hydra/mobx'),
     mobx: () => import('mobx'),
     'datatable-tree': () => import('datatable-tree'),
