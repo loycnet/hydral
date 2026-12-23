@@ -233,18 +233,18 @@ const DemoApp = reactive(function DemoApp() {
                 <c.FlexRow gap={12}>
                     <span className="demo-title">@loyc/hydral-html-3d — Phase 1</span>
                     <e.SegmentedControl label="View" labelPlacement="none" value={tab}
-                                        options={['showcase', 'existing'] as const}
-                                        optionLabel={v => (v === 'showcase'
+                                        list={['showcase', 'existing'] as const}
+                                        getLabel={v => (v === 'showcase'
                                             ? 'Chat & SplitPane' : 'Existing HTML Demo')}/>
                 </c.FlexRow>
                 <c.FlexRow gap={12} style={{ flexWrap: 'wrap' }}>
                     <e.SegmentedControl label="Lighting" labelPlacement="none" value={mode}
-                                        options={['dark', 'light'] as const}
-                                        optionLabel={v => (v === 'dark' ? 'Dark Room' : 'Light Room')}/>
+                                        list={['dark', 'light'] as const}
+                                        getLabel={v => (v === 'dark' ? 'Dark Room' : 'Light Room')}/>
                     {tab.get() === 'showcase' &&
                         <e.SegmentedControl label="Split" labelPlacement="none" value={orientation}
-                                            options={['horizontal', 'vertical'] as const}
-                                            optionLabel={v => (v === 'horizontal'
+                                            list={['horizontal', 'vertical'] as const}
+                                            getLabel={v => (v === 'horizontal'
                                                 ? 'Horizontal Split' : 'Vertical Split')}/>}
                 </c.FlexRow>
             </c.FlexRow>
@@ -288,7 +288,7 @@ const DemoApp = reactive(function DemoApp() {
                             <div className="controls-scroll">
                                 <c.GroupBox title="Chat Wall Material" surface3d={false}>
                                     <e.SegmentedControl label="Texture" labelPlacement="top" value={bumpKind}
-                                                        options={TEXTURE_KINDS}/>
+                                                        list={TEXTURE_KINDS}/>
                                     <e.Slider label="Texture seed" value={textureSeed} min={1} max={24} step={1}/>
                                     <e.Slider label="Bump relief" value={bumpScale} min={0} max={2} step={0.05}/>
                                     <e.Slider label="Roughness" value={roughness} min={0.12} max={0.95} step={0.02}/>
@@ -326,9 +326,9 @@ const DemoApp = reactive(function DemoApp() {
                     <c.FlexCol gap={24}>
                         <c.GroupBox title="3D Stage & Widget Textures" surface3d={false}>
                             <e.SegmentedControl label="Page wall" labelPlacement="left" value={stageTexture}
-                                                options={TEXTURE_KINDS}/>
+                                                list={TEXTURE_KINDS}/>
                             <e.SegmentedControl label="Scrollers" labelPlacement="left" value={bumpKind}
-                                                options={TEXTURE_KINDS}/>
+                                                list={TEXTURE_KINDS}/>
                             <e.Slider label="Texture seed" value={textureSeed} min={1} max={24} step={1}/>
                             <e.Slider label="Field of view" value={fovDeg} min={10} max={75} step={1} unit="°"/>
                             <e.Slider label="Position skew" value={positionSkew} min={0} max={1} step={0.05}/>

@@ -136,11 +136,12 @@ export interface BoolEditorProps extends EditorProps<boolean> {
 
 /** Props of editors that choose one of several options. */
 export interface ChoiceEditorProps<T> extends EditorProps<T> {
-    options: readonly T[];
+    /** The options to choose from. */
+    list: readonly T[];
     /** Shows an option; the default is `String(option)`. */
-    optionLabel?(option: T): ReactNode;
+    getLabel?(option: T): ReactNode;
     /** Makes a key for an option, unique among the options; the default is its index. */
-    optionKey?(option: T, index: number): string;
+    getKey?(option: T, index: number): string;
     /** Compares two option values for equality; the default is `Object.is`. */
     equals?(a: T, b: T): boolean;
 }
@@ -610,11 +611,11 @@ export interface UntypedHolder {
 }
 
 /** Props of editors that choose any number of options. The value is an array, as models usually
- *  store lists; the editors store the chosen options in the order of `options`, followed by any
+ *  store lists; the editors store the chosen options in the order of `list`, followed by any
  *  values that are not among the options, which they keep. The holder may hold a `T[]` or a
  *  `readonly T[]`. */
 export interface MultiChoiceEditorProps<T> extends Omit<EditorProps<readonly T[]>, 'value'>,
-    Pick<ChoiceEditorProps<T>, 'options' | 'optionLabel' | 'optionKey' | 'equals'> {
+    Pick<ChoiceEditorProps<T>, 'list' | 'getLabel' | 'getKey' | 'equals'> {
     value: HolderGet<readonly T[], T[]>;
 }
 
@@ -788,7 +789,7 @@ export interface ColorSelectExtras {}
 /** Props of every editor of colors. */
 export type ColorEditorProps<T extends HeldColor> = EditorProps<T> & ColorEditorOwnProps<T>;
 /** Props of a grid of buttons, one per preset color (the options), of which the user chooses one.
- *  `optionLabel` gives each button's name and tooltip. */
+ *  `getLabel` gives each button's name and tooltip. */
 export type PresetColorsProps<T extends HeldColor = string> = ChoiceEditorProps<T> & PresetColorsOwnProps
     & PresetColorsExtras;
 /** Props of a disc that edits a color's hue (around it) and saturation (from its center out). */

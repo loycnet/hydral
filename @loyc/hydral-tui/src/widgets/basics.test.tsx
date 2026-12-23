@@ -18,7 +18,7 @@ function Form(p: { placement: LabelPlacement }) {
             <c.FlexCol>
                 <e.TextBox label="Name" value={holdValue('Tank 7')}/>
                 <e.NumberBox label="Volume" value={holdValue(1.5)} unit={new Unit('L', 1000)} step={1}/>
-                <e.RadioGroup label="Shape" value={holdValue('box')} options={['cylinder', 'box']}
+                <e.RadioGroup label="Shape" value={holdValue('box')} list={['cylinder', 'box']}
                               style={{ '& frame': { flexDirection: 'row', columnGap: 20 } }}/>
                 <e.CheckBox label="Heated" value={holdValue(true)}/>
             </c.FlexCol>
@@ -139,7 +139,7 @@ describe('T65 basic widgets', () => {
         const heated = holdValue(false), shape = holdValue('cylinder');
         const t = await renderForTest(<c.FlexCol>
             <e.CheckBox label="Heated" value={heated} autoFocus/>
-            <e.RadioGroup label="Shape" value={shape} options={['cylinder', 'sphere', 'box']}/>
+            <e.RadioGroup label="Shape" value={shape} list={['cylinder', 'sphere', 'box']}/>
         </c.FlexCol>, { columns: 30, rows: 6 });
         await t.press('Space');
         expect(heated.get()).toBe(true);
@@ -181,9 +181,9 @@ describe('T65 basic widgets', () => {
         const t = await renderForTest(<c.FlexCol>
             <e.CheckBox label="Heated" labelAfter value={holdValue(false)}/>
             <e.Switch label="Alarms" labelAfter value={holdValue(true)}/>
-            <e.RadioGroup label="Shape" value={holdValue('box')} options={['cylinder', 'box']}/>
-            <e.SegmentedControl label="Size" value={holdValue('small')} options={['small', 'large']}/>
-            <e.ToggleButtons label="Style" value={holdValue<readonly string[]>(['bold'])} options={['bold', 'italic']}/>
+            <e.RadioGroup label="Shape" value={holdValue('box')} list={['cylinder', 'box']}/>
+            <e.SegmentedControl label="Size" value={holdValue('small')} list={['small', 'large']}/>
+            <e.ToggleButtons label="Style" value={holdValue<readonly string[]>(['bold'])} list={['bold', 'italic']}/>
         </c.FlexCol>, { background, columns: 40, rows: 10, onFrame: frame => buffer = frame.buffer });
         for (const label of ['Heated', 'Alarms', 'box', 'small', 'bold']) {
             const before = getLook(label);
@@ -231,7 +231,7 @@ describe('T65 basic widgets', () => {
         const t = await renderForTest(<c.FlexCol>
             <e.NumberBox label="Volume" value={holdValue(1.5)} step={1}
                          atEnd={<e.Select label="Unit" labelPlacement="none" value={holdValue('gal')}
-                                          options={['gal', 'm³']}/>}/>
+                                          list={['gal', 'm³']}/>}/>
             <e.TextBox label="Code" value={holdValue('hunter2')} isPassword/>
         </c.FlexCol>, { background, columns: 40, rows: 4, onFrame: frame => buffer = frame.buffer });
         try {
@@ -328,9 +328,9 @@ describe('T65 basic widgets', () => {
     test('fields with labels on top, side by side, are as wide as their controls', async () => {
         const t = await renderForTest(<c.FlexRow gap={16}>
             <e.SegmentedControl label="Labels" labelPlacement="top" value={holdValue('left')}
-                                options={['left', 'top', 'border', 'none']}/>
+                                list={['left', 'top', 'border', 'none']}/>
             <e.SegmentedControl label="Tooltips" labelPlacement="top" value={holdValue('infotip')}
-                                options={['infotip', 'title']}/>
+                                list={['infotip', 'title']}/>
         </c.FlexRow>, { columns: 50, rows: 2 });
         expect(t.lines()).toEqual(['Labels                     Tooltips', ' left  top  border  none    infotip  title']);
     });
@@ -339,7 +339,7 @@ describe('T65 basic widgets', () => {
         const unit = holdValue('L');
         const t = await renderForTest(<c.FlexCol>
             <e.NumberBox label="Volume" value={holdValue(1.5)}
-                         atEnd={<e.Select value={unit} options={['L', 'm³']} labelPlacement="none" label="Unit"/>}/>
+                         atEnd={<e.Select value={unit} list={['L', 'm³']} labelPlacement="none" label="Unit"/>}/>
             <e.TextBox label="Name" value={holdValue('x')}
                        atEnd={<e.CheckBox value={holdValue(true)} labelPlacement="none" label="Check"/>}/>
         </c.FlexCol>, { columns: 50, rows: 2 });

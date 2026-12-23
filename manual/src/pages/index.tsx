@@ -141,7 +141,7 @@ const features: { title: string; body: ReactNode; code: string }[] = [
         title: 'The hard widgets are included',
         body: <>Virtualized lists, searchable selects, combo boxes, date and color pickers, menus, dialogs and split
             panes, in all five heads. SVG drawings too, except in the terminal, which shows text in their place.</>,
-        code: `<e.Select label="Lair" value={hydra.lair} options={swamps}
+        code: `<e.Select label="Lair" value={hydra.lair} list={swamps}
           searchable/>`,
     },
 ];

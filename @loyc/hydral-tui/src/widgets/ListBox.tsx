@@ -24,7 +24,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     /** The scroll position and the height of the visible part, in layout pixels. */
     const [view, setView] = useState({ top: 0, height: 0 });
     const isShown = useRef(false);
-    const count = p.options.length, cursor = editing.cursor;
+    const count = p.list.length, cursor = editing.cursor;
     const isVirtual = p.virtualize ?? count > 100;
     const rows = useRowPlan(count, p.rowHeight ?? cellHeight, isVirtual, cursor >= 0 ? [cursor] : []);
     // The list never scrolls past its last row, even when rows go away (as a search narrows them)
@@ -37,7 +37,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
         if (view.height && !isShown.current) {
             isShown.current = true;
             // Like a native list, it shows its first chosen row, or the cursor's
-            showRow(cursor >= 0 ? cursor : p.options.findIndex((_, i) => editing.isSelected(i)));
+            showRow(cursor >= 0 ? cursor : p.list.findIndex((_, i) => editing.isSelected(i)));
         }
     }, [top, view.height]);
     useLayoutEffect(() => showRow(cursor), [cursor]);
@@ -87,7 +87,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                      states={getStates({ selected: isSelected, cursor: index === cursor })}
                      onClick={(e: WidgetMouseEvent) => editing.onRowClick(index, getModifiers(e))}
                      onLayout={isVirtual ? area => rows.setRowHeight(index, area.height) : undefined}>
-                {getOptionLabel(p, p.options[index])}
+                {getOptionLabel(p, p.list[index])}
             </PartBox>
         );
     }

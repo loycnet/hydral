@@ -357,7 +357,7 @@ same type are interchangeable (see `contracts.ts`):
 | `StringEditorProps<T>` (with `parse`, `stringify`; TextBox also takes a `unit` string and `isPassword`) | TextBox, TextArea |
 | `NumberEditorProps<T>` (`min`, `max`, `step`, `displayRange`, `integer`, `unit`, `hideUnit`, `decimals`, `blank`) | NumberBox, Slider, Stepper |
 | `BoolEditorProps` | CheckBox, Switch |
-| `ChoiceEditorProps<T>` (`options`, `optionLabel`, `optionKey`, `equals`) | RadioGroup, SegmentedControl, Select |
+| `ChoiceEditorProps<T>` (`list`, `getLabel`, `getKey`, `equals`) | RadioGroup, SegmentedControl, Select |
 | `DateEditorProps<T>` (`blank`, `placeholder`, `keepBadText`, `showErrorEarly`) and `CodecProps` (`codec`); TimeBox and DateTimeBox also take `TimeEditorOwnProps` (`precision`, `step`) | DateBox, TimeBox, DateTimeBox |
 | `ColorEditorProps<T>` (`codec`, `noneValue`, `noneColor`; see "Colors") | ColorWheel, ColorBar, ColorChoice, ColorSelect |
 
@@ -1007,7 +1007,7 @@ These are plain widgets (see "Registries"). T is `string`, `number`, null or und
   black and back keeps the hue. `useColorEditing` and `useColorBar` hold this behavior, for heads
   that draw these widgets themselves.
 - **PresetColors** is a grid of buttons (`columns`, 6 by default), one per option, whose faces have
-  the option's color. `optionLabel` names each button and gives its tooltip (by default its #
+  the option's color. `getLabel` names each button and gives its tooltip (by default its #
   code). Arrow keys choose colors, as in other choice editors.
 - **ColorChoice** is a column of a CheckBox for the none option (see below), a ColorWheel, a
   lightness bar, an opacity bar if `allowTransparent`, a PresetColors for each group of `presets`
@@ -1286,7 +1286,7 @@ parts are `start-arrow`, `track` (holding the thumb) and `end-arrow`, and each a
 - **Multiple choices** are held in an array, `HolderGet<readonly T[], T[]>`, not a `Set`: models
   and JSON usually store lists as arrays, and the two type arguments accept holders of both `T[]`
   and `readonly T[]` (a `Holder<string[]>` is not a `HolderGet<readonly string[]>`, because `set`
-  would get a read-only array). Editors store the chosen options in the order of `options`,
+  would get a read-only array). Editors store the chosen options in the order of `list`,
   followed by any values that are not options, which they keep. They build a `Set` of the value
   once per render, so membership tests stay cheap.
 - **What a ListBox chooses** (`ListBoxChoice<T>`): `value` holds one option, `selection` an array of
@@ -1319,7 +1319,7 @@ parts are `start-arrow`, `track` (holding the thumb) and `end-arrow`, and each a
   options matching the search, best first, and the stored value if it is not among the options.
   To add the "(None)" option, `NoneOptionProps<T>` (`noneLabel` and `noneValue`) requires
   `noneValue` unless T includes undefined, so the option cannot store undefined in a `Holder<string>`; T is
-  inferred from `value` and `options`, never from `noneValue` (it is a `NoInfer<T>`). TypeScript
+  inferred from `value` and `list`, never from `noneValue` (it is a `NoInfer<T>`). TypeScript
   accepts `noneValue={undefined}` as a missing `noneValue`; without `noneLabel`, neither adds the
   option. Search
   ranking (`scoreMatch`, `findMatches`, adapted from Barreleye's FilterAlgorithm) puts options

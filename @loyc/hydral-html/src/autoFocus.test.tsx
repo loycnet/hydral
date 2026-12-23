@@ -39,8 +39,8 @@ describe('T101 HTML head: autoFocus', () => {
 
     test('Regression_2026_12_22: an option that arrives later gets the focus', async () => {
         const days = holdValue<string[]>([]);
-        const { rerender } = render(<e.CheckBoxGroup label="Days" value={days} options={[]} autoFocus/>);
-        rerender(<e.CheckBoxGroup label="Days" value={days} options={['Monday', 'Tuesday']} autoFocus/>);
+        const { rerender } = render(<e.CheckBoxGroup label="Days" value={days} list={[]} autoFocus/>);
+        rerender(<e.CheckBoxGroup label="Days" value={days} list={['Monday', 'Tuesday']} autoFocus/>);
         await focusSettles;
         expect(document.activeElement).toBe(screen.getByLabelText('Monday'));
     });

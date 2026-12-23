@@ -19,7 +19,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     const items = Array.from({ length: 1000 }, (_, i) => `Item ${i}`);
 
     test('ListBox rows have parts and states for styling, and gaps stand in for rows not rendered', () => {
-        const { container } = render(<e.ListBox label="Items" value={holdValue('Item 1')} options={items}/>);
+        const { container } = render(<e.ListBox label="Items" value={holdValue('Item 1')} list={items}/>);
         const list = screen.getByRole('listbox');
         expect([container.firstElementChild!.className, list.className]).toEqual(['h-Field h-ListBox', 'h-list']);
         fireEvent.click(screen.getByRole('option', { name: 'Item 2' }));
@@ -31,7 +31,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
 
     test('Regression_2026_12_RowsScrolledAwayAreNotRendered', () => {
         // datatable-tree's virtualizer kept every row it had shown, so scrolling made lists slow
-        render(<e.ListBox label="Items" value={holdValue('Item 0')} options={items}/>);
+        render(<e.ListBox label="Items" value={holdValue('Item 0')} list={items}/>);
         const list = screen.getByRole('listbox');
         let scrollTop = 0;
         Object.defineProperty(list, 'scrollTop', { get: () => scrollTop, set: (y: number) => { scrollTop = y; } });
@@ -48,10 +48,10 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     test('a Select is native unless it is searchable or htmlNative is false', () => {
         const value = holdValue('a');
         const { container } = render(<>
-            <e.Select value={value} options={['a', 'b']}/>
-            <e.Select value={value} options={['a', 'b']} htmlNative={false}/>
-            <e.Select value={value} options={items} htmlNative/>
-            <e.Select value={value} options={['a', 'b']} searchable/>
+            <e.Select value={value} list={['a', 'b']}/>
+            <e.Select value={value} list={['a', 'b']} htmlNative={false}/>
+            <e.Select value={value} list={items} htmlNative/>
+            <e.Select value={value} list={['a', 'b']} searchable/>
         </>);
         expect([...container.querySelectorAll('.h-Select .h-input')].map(control => control.tagName))
             .toEqual(['SELECT', 'BUTTON', 'SELECT', 'BUTTON']);
@@ -59,7 +59,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
 
     test('a native Select lists the "(None)" option first and an unlisted value last', () => {
         const fluid = holdValue<string | undefined>('mud');
-        render(<e.Select label="Fluid" value={fluid} options={['oil']} noneLabel="(no fluid)"/>);
+        render(<e.Select label="Fluid" value={fluid} list={['oil']} noneLabel="(no fluid)"/>);
         const select = screen.getByLabelText<HTMLSelectElement>('Fluid');
         expect([...select.options].map(option => [option.text, option.disabled]))
             .toEqual([['(no fluid)', false], ['oil', false], ['mud', true]]);
@@ -69,7 +69,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     });
 
     test('the drop-down of a Select is a Popup with the class h-DropDown, no taller than the room below', () => {
-        render(<e.Select label="Item" value={holdValue('Item 5')} options={items}/>);
+        render(<e.Select label="Item" value={holdValue('Item 5')} list={items}/>);
         fireEvent.click(screen.getByRole('combobox', { name: 'Item' }));
         const popup = screen.getByRole('listbox').closest('.h-Popup') as HTMLElement;
         expect([popup.className, popup.style.maxHeight])
@@ -78,7 +78,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     });
 
     test('Regression_2026_12_DropDownRemeasuresRoomAfterScrollingOrResizing', () => {
-        render(<e.Select label="Item" value={holdValue('Item 5')} options={items}/>);
+        render(<e.Select label="Item" value={holdValue('Item 5')} list={items}/>);
         const button = screen.getByRole('combobox', { name: 'Item' });
         let top = window.innerHeight - 40;
         button.closest('.h-frame')!.getBoundingClientRect = () => new DOMRect(0, top, 200, 30);
@@ -94,14 +94,14 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     });
 
     test('typing on a closed searchable Select opens it and starts the search', () => {
-        render(<e.Select label="Item" value={holdValue('Item 5')} options={items}/>);
+        render(<e.Select label="Item" value={holdValue('Item 5')} list={items}/>);
         fireEvent.keyDown(screen.getByRole('combobox', { name: 'Item' }), { key: '7' });
         expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Search' }).value).toBe('7');
     });
 
     test('neither the search box nor the list is a tab stop; a focused search box moves the cursor', () => {
         const item = holdValue('Item 5');
-        render(<e.Select label="Item" value={item} options={items}/>);
+        render(<e.Select label="Item" value={item} list={items}/>);
         fireEvent.click(screen.getByRole('combobox', { name: 'Item' }));
         const search = screen.getByRole('textbox', { name: 'Search' });
         expect([search.tabIndex, screen.getByRole('listbox').tabIndex]).toEqual([-1, -1]);
@@ -117,7 +117,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
 
     test("a ComboBox's arrow button lists every option; the text box names the suggestion of the cursor", () => {
         const { container } = render(<e.ComboBox label="City" value={holdValue('Edmonton')}
-                                                 options={['Calgary', 'Edmonton', 'Red Deer']}/>);
+                                                 list={['Calgary', 'Edmonton', 'Red Deer']}/>);
         fireEvent.click(container.querySelector('.h-ComboBox .h-arrow')!);
         const input = screen.getByRole('combobox', { name: 'City' });
         expect(screen.getAllByRole('option')).toHaveLength(3);
@@ -128,7 +128,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     test('Regression_2026_12_OpenSelectTracksObservableOptions', () => {
         installReactivityAdapter(mobxReactivityAdapter);
         const options = observable(['a', 'b']);
-        render(<e.Select label="Letter" value={holdValue('a')} options={options} searchable/>);
+        render(<e.Select label="Letter" value={holdValue('a')} list={options} searchable/>);
         fireEvent.click(screen.getByRole('combobox', { name: 'Letter' }));
         act(() => runInAction(() => { options.push('c'); }));
         expect(screen.getAllByRole('option').map(row => row.textContent)).toEqual(['a', 'b', 'c']);
@@ -139,7 +139,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     test('Regression_2026_12_ComboBoxTracksObservableSuggestions', () => {
         installReactivityAdapter(mobxReactivityAdapter);
         const options = observable(['a', 'b']);
-        render(<e.ComboBox label="Letter" value={holdValue('')} options={options}/>);
+        render(<e.ComboBox label="Letter" value={holdValue('')} list={options}/>);
         fireEvent.change(screen.getByRole('combobox', { name: 'Letter' }), { target: { value: 'a' } });
         act(() => runInAction(() => { options.push('aa'); }));
         expect(screen.getAllByRole('option').map(row => row.textContent)).toEqual(['a', 'aa']);
@@ -149,9 +149,9 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
 
     test('Regression_2026_12_ComboBoxClampsCursorWhenOptionsShrink', () => {
         const value = holdValue('c');
-        const { container, rerender } = render(<e.ComboBox label="Letter" value={value} options={['a', 'b', 'c']}/>);
+        const { container, rerender } = render(<e.ComboBox label="Letter" value={value} list={['a', 'b', 'c']}/>);
         fireEvent.click(container.querySelector('.h-arrow')!);
-        rerender(<e.ComboBox label="Letter" value={value} options={['a']}/>);
+        rerender(<e.ComboBox label="Letter" value={value} list={['a']}/>);
         const input = screen.getByRole('combobox', { name: 'Letter' });
         expect(input.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: 'a' }).id);
         fireEvent.keyDown(input, { key: 'Enter' });
@@ -160,10 +160,10 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
 
     test('Regression_2026_12_SearchableSelectClampsCursorWhenOptionsShrink', () => {
         const value = holdValue('a');
-        const { rerender } = render(<e.Select label="Letter" value={value} options={['a', 'b', 'c']} searchable/>);
+        const { rerender } = render(<e.Select label="Letter" value={value} list={['a', 'b', 'c']} searchable/>);
         fireEvent.click(screen.getByRole('combobox', { name: 'Letter' }));
         fireEvent.keyDown(screen.getByRole('listbox'), { key: 'End' });
-        rerender(<e.Select label="Letter" value={value} options={['a']} searchable/>);
+        rerender(<e.Select label="Letter" value={value} list={['a']} searchable/>);
         expect(screen.getByRole('option', { name: 'a' }).getAttribute('aria-selected')).toBe('true');
         fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search' }), { key: 'Enter' });
         expect(screen.queryByRole('listbox')).toBeNull();
@@ -171,9 +171,9 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
 
     test('Regression_2026_12_ToggleButtonsKeepATabStopWhenOptionsShrink', () => {
         const value = holdValue<string[]>([]);
-        const { rerender } = render(<e.ToggleButtons label="Letters" value={value} options={['a', 'b', 'c']}/>);
+        const { rerender } = render(<e.ToggleButtons label="Letters" value={value} list={['a', 'b', 'c']}/>);
         fireEvent.focus(screen.getByRole('button', { name: 'c' }));
-        rerender(<e.ToggleButtons label="Letters" value={value} options={['a']}/>);
+        rerender(<e.ToggleButtons label="Letters" value={value} list={['a']}/>);
         expect(screen.getByRole('button', { name: 'a' }).tabIndex).toBe(0);
     });
 

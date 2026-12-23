@@ -74,11 +74,11 @@ describe('T103 pointer mode with widgets', () => {
             <e.TextBox label="Access code" value={holdValue('hunter2')} isPassword/>
             <e.NumberBox label="Volume" value={holdValue(1.5)}
                          atEnd={<e.Select label="Unit" labelPlacement="none" value={holdValue('L')}
-                                          options={['L', 'm³']}/>}/>
+                                          list={['L', 'm³']}/>}/>
             <e.Stepper label="Inlets" value={holdValue(2)}/>
             <e.CheckBox label="Heated" labelAfter value={holdValue(false)}/>
             <e.Switch label="Alarms" value={holdValue(true)}/>
-            <e.Select label="Fluid" value={holdValue('water')} options={['water', 'oil']}/>
+            <e.Select label="Fluid" value={holdValue('water')} list={['water', 'oil']}/>
             <c.ButtonBar><m.Button>Save</m.Button><m.Button>Revert</m.Button><m.Button>Help</m.Button></c.ButtonBar>
         </c.FlexCol>, { columns: 60, rows: 20 });
         // Names what the pointer is on: the label of a field's row, or the button in the ButtonBar

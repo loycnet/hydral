@@ -25,7 +25,7 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
     const list = useComboBoxList(p, editing, field.editable, dropDown);
     const isOpen = list.isOpen;
     const app = p.tuiInput;
-    const getLabel = (option: T) => p.optionLabel ? p.optionLabel(option) : stringifyValue(p, option);
+    const getLabel = (option: T) => p.getLabel ? p.getLabel(option) : stringifyValue(p, option);
     return renderTextField('ComboBox', mergeProps(p, list.popup.frameEvents), {
         ...editing,
         onTextChange(text: string) {
@@ -54,9 +54,9 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
             </PartText>
             <c.Popup open={list.popup.open} anchor={dropDown.anchor} style={dropDown.style}
                      {...list.popup.popupEvents}>
-                <e.ListBox<T> id={field.controlId + '-list'} options={list.suggestions} value={list.highlight}
+                <e.ListBox<T> id={field.controlId + '-list'} list={list.suggestions} value={list.highlight}
                               cursor={list.cursor} focusable={false} label={p.label} labelPlacement="none"
-                              optionKey={p.optionKey} equals={p.equals} optionLabel={getLabel} onPick={list.pick}/>
+                              getKey={p.getKey} equals={p.equals} getLabel={getLabel} onPick={list.pick}/>
             </c.Popup>
         </>,
     });

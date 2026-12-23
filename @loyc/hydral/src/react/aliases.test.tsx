@@ -54,7 +54,7 @@ test('T104 an alias takes the props of every standard editor of its type, and no
     render(<>
         <e.Number {...common} hideValue/>
         <e.String value={holdValue('')} isPassword/>
-        <e.Choice value={holdValue('a')} options={['a', 'b']} searchable noneValue=""/>
+        <e.Choice value={holdValue('a')} list={['a', 'b']} searchable noneValue=""/>
         <e.Color value={holdValue('#fff')} allowTransparent/>
     </>);
     // @ts-expect-error A Switch has no `min`
@@ -72,22 +72,22 @@ test('T109 a ListBox can be the default editor of a choice or of several', () =>
         Choice: p => <e.ListBox {...p}/>,
         MultiChoice: ({ value, ...p }) => <e.ListBox {...p} selection={value}/>,
     } } });
-    expect(getText(<e.Choice value={holdValue('a')} options={['a', 'b']}/>)).toBe('one');
-    expect(getText(<e.MultiChoice value={several} options={['a', 'b']}/>)).toBe('several');
-    expect(getText(<e.ListBox selection={several} multiple={isMultiple} options={['a', 'b']}/>)).toBe('several');
+    expect(getText(<e.Choice value={holdValue('a')} list={['a', 'b']}/>)).toBe('one');
+    expect(getText(<e.MultiChoice value={several} list={['a', 'b']}/>)).toBe('several');
+    expect(getText(<e.ListBox selection={several} multiple={isMultiple} list={['a', 'b']}/>)).toBe('several');
     e.Choice = e.ListBox;
     const optional = holdValue<string | undefined>('a');
-    expect(getText(<e.Choice value={optional} options={['a', 'b']} noneLabel="(Any)"/>)).toBe('one');
+    expect(getText(<e.Choice value={optional} list={['a', 'b']} noneLabel="(Any)"/>)).toBe('one');
     // @ts-expect-error Only an `e.Choice` accepts `noneLabel`, which a ListBox ignores
-    <e.ListBox value={optional} options={['a', 'b']} noneLabel="(Any)"/>;
+    <e.ListBox value={optional} list={['a', 'b']} noneLabel="(Any)"/>;
     // @ts-expect-error `value` holds one option
-    <e.ListBox value={several} options={['a', 'b']}/>;
+    <e.ListBox value={several} list={['a', 'b']}/>;
     // @ts-expect-error `selection` holds an array
-    <e.ListBox selection={holdValue('a')} options={['a', 'b']}/>;
+    <e.ListBox selection={holdValue('a')} list={['a', 'b']}/>;
     // @ts-expect-error `multiple` requires `selection`
-    <e.ListBox value={holdValue('a')} options={['a', 'b']} multiple/>;
+    <e.ListBox value={holdValue('a')} list={['a', 'b']} multiple/>;
     // @ts-expect-error A list has one holder
-    <e.ListBox value={holdValue('a')} selection={several} options={['a', 'b']}/>;
+    <e.ListBox value={holdValue('a')} selection={several} list={['a', 'b']}/>;
 });
 
 test('T105 the alias of a plain widget whose module was not imported says which module to import', () => {

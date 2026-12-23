@@ -19,8 +19,8 @@ test('a form shows at once; other widgets show nothing until they have loaded', 
     initUi({ heads: htmlLazyHead, reactivity: simpleReactivityAdapter });
     render(<>
         <e.TextBox label="Name" value={box('Hydra')}/>
-        <e.Select label="Few" value={box('Red')} options={colors}/>
-        <e.Select label="Searchable" value={box('Red')} options={colors} searchable/>
+        <e.Select label="Few" value={box('Red')} list={colors}/>
+        <e.Select label="Searchable" value={box('Red')} list={colors} searchable/>
         <c.Tabs selected={box('a')} tabs={[{ id: 'a', label: 'Tab', content: <m.Span>Content</m.Span> }]}/>
     </>);
     expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Hydra');

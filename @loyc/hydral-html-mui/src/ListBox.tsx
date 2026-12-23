@@ -28,7 +28,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
             <Paper variant="outlined" {...listBox.listProps} className="h-list" sx={listSx} onMouseDown={onMouseDown}>
                 {listBox.rows.slots.map(slot => 'row' in slot ? renderRow(slot.row)
                     : <div key={'gap ' + slot.gapBefore} className="h-gap" style={{ height: slot.height }}/>)}
-                {!p.options.length && p.placeholder !== undefined
+                {!p.list.length && p.placeholder !== undefined
                     && <ListItemButton component="div" disabled dense className="h-placeholder">
                         {p.placeholder}
                     </ListItemButton>}
@@ -51,7 +51,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
             <ListItemButton key={key} component="div" {...row} tabIndex={-1} dense disableRipple disableTouchRipple
                             selected={states.includes('selected')}
                             className={states.includes('cursor') ? 'h-option Mui-focusVisible' : 'h-option'}>
-                {getOptionLabel(p, p.options[index])}
+                {getOptionLabel(p, p.list[index])}
             </ListItemButton>
         );
     }

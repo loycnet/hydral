@@ -232,7 +232,7 @@ const Details = reactive(function Details({ head, lair, width, height }:
     const settings = [
         <e.NumberBox id={`${head}-temp`} label="Fire" value={lair.fireTemperature} unit={celsius}
                      min={400} max={3200} step={50}/>,
-        <e.Select id={`${head}-prey`} label="Prey" value={lair.prey} options={preys}/>,
+        <e.Select id={`${head}-prey`} label="Prey" value={lair.prey} list={preys}/>,
         <e.ColorSelect id={`${head}-hide`} label="Hide" value={lair.hideColor}/>,
     ].slice(0, settingsHeight / 40);
     return (

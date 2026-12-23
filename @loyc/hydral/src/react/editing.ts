@@ -461,12 +461,12 @@ export interface Choice<T> {
 export function getChoice<T>(p: ChoiceEditorProps<T>): Choice<T> {
     const value = p.value.get();
     return {
-        keys: p.options.map((_, i) => getOptionKey(p, i)),
-        selectedIndex: p.options.findIndex(option => areOptionsEqual(p, option, value)),
+        keys: p.list.map((_, i) => getOptionKey(p, i)),
+        selectedIndex: p.list.findIndex(option => areOptionsEqual(p, option, value)),
         getLabel: option => getOptionLabel(p, option),
         choose(index: number) {
-            if (index >= 0 && index < p.options.length)
-                setEditorValue(p, p.options[index]);
+            if (index >= 0 && index < p.list.length)
+                setEditorValue(p, p.list[index]);
         },
     };
 }
@@ -476,9 +476,9 @@ export function stringifyValue<T>(p: Pick<StringEditorProps<T>, 'stringify'>, va
     return p.stringify ? p.stringify(value) : value == null ? '' : String(value);
 }
 
-/** Gets the key of option number `index`: from `optionKey`, or else the index. */
-export function getOptionKey<T>(p: Pick<ChoiceEditorProps<T>, 'options' | 'optionKey'>, index: number): string {
-    return p.optionKey ? p.optionKey(p.options[index], index) : String(index);
+/** Gets the key of option number `index`: from `getKey`, or else the index. */
+export function getOptionKey<T>(p: Pick<ChoiceEditorProps<T>, 'list' | 'getKey'>, index: number): string {
+    return p.getKey ? p.getKey(p.list[index], index) : String(index);
 }
 
 /** Compares two option values using `p.equals` if given, or `Object.is` otherwise.
@@ -489,9 +489,9 @@ export function areOptionsEqual<T>(p: Pick<ChoiceEditorProps<T>, 'equals'>, a: T
     return !!p.equals && a !== undefined && b !== undefined && p.equals(a, b);
 }
 
-/** Gets the label of an option: from `optionLabel`, or else the option as a string. */
-export function getOptionLabel<T>(p: Pick<ChoiceEditorProps<T>, 'optionLabel'>, option: T): ReactNode {
-    return p.optionLabel ? p.optionLabel(option) : String(option);
+/** Gets the label of an option: from `getLabel`, or else the option as a string. */
+export function getOptionLabel<T>(p: Pick<ChoiceEditorProps<T>, 'getLabel'>, option: T): ReactNode {
+    return p.getLabel ? p.getLabel(option) : String(option);
 }
 
 /** Runs an action through the reactivity adapter; returns the error it throws, if any. */

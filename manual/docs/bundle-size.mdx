@@ -119,7 +119,7 @@ function TankPanel() {
             <c.Tabs selected={tab} tabs={[
                 { id: 'contents', label: 'Contents', content: (
                     <c.FlexCol gap={10}>
-                        <e.Select label="Product" value={product} options={['Canola oil', 'Diesel', 'Water']}/>
+                        <e.Select label="Product" value={product} list={['Canola oil', 'Diesel', 'Water']}/>
                         <e.Slider label="Level" value={level} min={0} max={100} unit="%"/>
                         <e.NumberBox label="Temperature" value={temperature} unit={celsius} step={0.5}
                                      tooltip="Measured at the outlet"/>
@@ -129,7 +129,7 @@ function TankPanel() {
                     <c.FlexCol gap={10}>
                         <e.TextBox label="Name" value={name}/>
                         <e.NumberBox label="Capacity" value={capacity} unit={liters} min={0}/>
-                        <e.SegmentedControl label="Shape" value={shape} options={['Cylinder', 'Sphere', 'Box']}/>
+                        <e.SegmentedControl label="Shape" value={shape} list={['Cylinder', 'Sphere', 'Box']}/>
                         <e.Switch label="Alarms" value={alarms}/>
                     </c.FlexCol>
                 ) },

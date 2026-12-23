@@ -20,7 +20,7 @@ describe('T45 list keys and multiple choices', () => {
 
     test('getMultiChoice stores options in their order, keeping values that are not options', () => {
         const value = holdValue(['z', 'c']);
-        const choice = getMultiChoice({ value, options: ['a', 'b', 'c'] });
+        const choice = getMultiChoice({ value, list: ['a', 'b', 'c'] });
         expect([0, 1, 2].map(choice.isChosen)).toEqual([false, false, true]);
         choice.toggle(0);
         expect(value.get()).toEqual(['a', 'c', 'z']);
@@ -32,13 +32,14 @@ describe('T45 list keys and multiple choices', () => {
         const byId = (a: { id: number }, b: { id: number }) => a.id === b.id;
         const options = [{ id: 1 }, { id: 2 }, { id: 3 }];
         const multiVal = holdValue([{ id: 99 }, { id: 2 }]);
-        const multi = getMultiChoice({ value: multiVal, options, equals: byId });
+        const multi = getMultiChoice({ value: multiVal, list: options, equals: byId });
         expect([0, 1, 2].map(multi.isChosen)).toEqual([false, true, false]);
         multi.toggle(0);
         expect(multiVal.get()).toEqual([{ id: 1 }, { id: 2 }, { id: 99 }]);
-        const rows = getSelectRows({ value: holdValue({ id: 2 }), options, equals: byId }, '');
+        const rows = getSelectRows({ value: holdValue({ id: 2 }), list: options, equals: byId }, '');
         expect(rows.map(r => [r.kind, r.value.id])).toEqual([['option', 1], ['option', 2], ['option', 3]]);
-        const withNone = getSelectRows({ value: holdValue({ id: 2 }), options, equals: byId, noneValue: { id: 0 } },
+        const withNone = getSelectRows({ value: holdValue({ id: 2 }), list: options, equals: byId,
+                                         noneValue: { id: 0 } },
             '');
         expect(withNone.map(r => r.kind)).toEqual(['none', 'option', 'option', 'option']);
     });
@@ -47,16 +48,16 @@ describe('T45 list keys and multiple choices', () => {
         const options = ['a'], text = holdValue(''), maybeText = holdValue<string | undefined>('');
         const getFirstRows = (...rowLists: SelectRow<string | undefined>[][]) => rowLists.map(rows => rows[0]);
         // @ts-expect-error: without noneValue, the option would store undefined in a Holder<string>
-        getSelectRows({ value: text, options, noneLabel: '(None)' }, '');
+        getSelectRows({ value: text, list: options, noneLabel: '(None)' }, '');
         // @ts-expect-error: T comes from value and options, not from noneValue
-        getSelectRows({ value: text, options, noneLabel: '(None)', noneValue: undefined }, '');
+        getSelectRows({ value: text, list: options, noneLabel: '(None)', noneValue: undefined }, '');
         expect(getFirstRows(
             // TypeScript cannot tell an undefined noneValue from a missing one, so it adds no option
-            getSelectRows({ value: text, options, noneValue: undefined }, ''),
-            getSelectRows({ value: maybeText, options, noneLabel: '(None)' }, ''),
-            getSelectRows({ value: text, options, noneLabel: '(None)', noneValue: '' }, ''),
-            getSelectRows({ value: text, options, noneValue: '' }, ''),
-            getSelectRows({ value: text, options }, ''),
+            getSelectRows({ value: text, list: options, noneValue: undefined }, ''),
+            getSelectRows({ value: maybeText, list: options, noneLabel: '(None)' }, ''),
+            getSelectRows({ value: text, list: options, noneLabel: '(None)', noneValue: '' }, ''),
+            getSelectRows({ value: text, list: options, noneValue: '' }, ''),
+            getSelectRows({ value: text, list: options }, ''),
         )).toEqual([
             { kind: 'option', value: 'a', index: 0 },
             { kind: 'none', value: undefined, index: -1 },
@@ -72,7 +73,8 @@ describe('T46 useListEditing', () => {
 
     test('in a single-choice list, moving the cursor chooses its row; Enter and clicks pick a row', () => {
         const value = holdValue('b'), picks: string[] = [];
-        const { result } = renderHook(() => useListEditing<string>({ value, options, onPick: o => picks.push(o) }));
+        const { result } = renderHook(() => useListEditing<string>({ value, list: options,
+                                                                     onPick: o => picks.push(o) }));
         act(() => result.current.onFocus());
         expect(result.current.cursor).toBe(1);
         act(() => { result.current.onKey('ArrowDown', {}, 3); });
@@ -84,7 +86,7 @@ describe('T46 useListEditing', () => {
 
     test('in a multiple-choice list, Shift extends, Ctrl toggles, and Ctrl+arrow keys move the cursor alone', () => {
         const value = holdValue<string[]>([]);
-        const { result } = renderHook(() => useListEditing<string>({ selection: value, options }));
+        const { result } = renderHook(() => useListEditing<string>({ selection: value, list: options }));
         const press = (key: string, modifiers = {}) => act(() => { result.current.onKey(key, modifiers, 3); });
         act(() => result.current.onRowClick(1, {}));
         act(() => result.current.onRowClick(3, { shift: true }));
@@ -102,7 +104,7 @@ describe('T46 useListEditing', () => {
 
     test('toggleOnClick makes a click toggle its row', () => {
         const value = holdValue(['a']);
-        const { result } = renderHook(() => useListEditing<string>({ selection: value, options,
+        const { result } = renderHook(() => useListEditing<string>({ selection: value, list: options,
                                                                      toggleOnClick: true }));
         act(() => result.current.onRowClick(2, {}));
         expect(value.get()).toEqual(['a', 'c']);
@@ -112,7 +114,7 @@ describe('T46 useListEditing', () => {
 
     test('a read-only list moves its cursor but changes nothing', () => {
         const value = holdValue('a');
-        const { result } = renderHook(() => useListEditing<string>({ value, options, readOnly: true }));
+        const { result } = renderHook(() => useListEditing<string>({ value, list: options, readOnly: true }));
         act(() => { result.current.onKey('End', {}, 3); });
         act(() => result.current.onRowClick(2, {}));
         expect([value.get(), result.current.cursor]).toEqual(['a', 2]);
@@ -120,8 +122,8 @@ describe('T46 useListEditing', () => {
 
     test('T106 with multiple={false}, a click or a key chooses one option of a selection, and drops the others', () => {
         const selection = holdValue(['a', 'b', 'unlisted']);
-        const { result, rerender } = renderHook(multiple => useListEditing<string>({ selection, multiple, options }),
-                                                { initialProps: false });
+        const { result, rerender } = renderHook(
+            multiple => useListEditing<string>({ selection, multiple, list: options }), { initialProps: false });
         act(() => result.current.onRowClick(1, {}));
         expect([selection.get(), result.current.isMultiple]).toEqual([['b'], false]);
         act(() => result.current.onRowClick(3, { ctrl: true }));
@@ -134,7 +136,7 @@ describe('T46 useListEditing', () => {
 
     test('T107 a list without a holder selects nothing, but calls onPick unless it is read-only', () => {
         const picks: unknown[] = [], pickables = [undefined, 'a'], onPick = (o?: string) => picks.push(o);
-        const { result, rerender } = renderHook(readOnly => useListEditing({ options: pickables, onPick, readOnly }),
+        const { result, rerender } = renderHook(readOnly => useListEditing({ list: pickables, onPick, readOnly }),
                                                 { initialProps: false });
         act(() => result.current.onRowClick(1, {}));
         act(() => { result.current.onKey('ArrowUp', {}, 3); });
@@ -147,7 +149,7 @@ describe('T46 useListEditing', () => {
 
     test('a cursor holder lets another widget move the cursor', () => {
         const cursor = holdValue(-1);
-        const { result, rerender } = renderHook(() => useListEditing<string>({ value: holdValue('a'), options,
+        const { result, rerender } = renderHook(() => useListEditing<string>({ value: holdValue('a'), list: options,
                                                                                 cursor }));
         cursor.set(9);
         rerender();
@@ -160,7 +162,7 @@ describe('T82 previewing in lists', () => {
 
     test('moving the cursor of a single-choice list previews its row, which Enter stores', () => {
         const { log, ...edits } = logEdits('a');
-        const { result } = renderHook(() => useListEditing<string>({ ...edits, options }));
+        const { result } = renderHook(() => useListEditing<string>({ ...edits, list: options }));
         act(() => result.current.onFocus());
         act(() => { result.current.onKey('ArrowDown', {}, 3); });
         expect([edits.value.get(), result.current.cursor, log]).toEqual(['a', 1, [['b', false]]]);
@@ -170,14 +172,14 @@ describe('T82 previewing in lists', () => {
 
     test('moving the cursor of a multiple-choice list stores its row, as without preview', () => {
         const { log, value, preview } = logEdits<readonly string[]>([]);
-        const { result } = renderHook(() => useListEditing<string>({ selection: value, preview, options }));
+        const { result } = renderHook(() => useListEditing<string>({ selection: value, preview, list: options }));
         act(() => { result.current.onKey('ArrowDown', {}, 3); });
         expect(log).toEqual([[['a'], true], ['set', ['a']]]);
     });
 
     test('Regression_2026_12_PreviewSameChoice: confirming the stored row still confirms its preview', () => {
         const { log, ...edits } = logEdits('a');
-        const { result } = renderHook(() => useListEditing<string>({ ...edits, options }));
+        const { result } = renderHook(() => useListEditing<string>({ ...edits, list: options }));
         act(() => result.current.onFocus());
         act(() => { result.current.onKey('ArrowDown', {}, 3); });
         act(() => { result.current.onKey('ArrowUp', {}, 3); });
@@ -189,12 +191,12 @@ describe('T82 previewing in lists', () => {
          () => {
         const { log, ...edits } = logEdits('a');
         const choose = vi.fn();
-        const closed = renderHook(() => useSelectSearch({ ...edits, options, choose }, ''));
+        const closed = renderHook(() => useSelectSearch({ ...edits, list: options, choose }, ''));
         act(() => closed.result.current.cursor.set(2));
         act(() => closed.result.current.query.set('b'));
         closed.unmount();
         expect(log).toEqual([['c', false], ['b', false], ['a', false]]);
-        const chosen = renderHook(() => useSelectSearch({ ...edits, options, choose }, ''));
+        const chosen = renderHook(() => useSelectSearch({ ...edits, list: options, choose }, ''));
         act(() => chosen.result.current.highlight.set(chosen.result.current.rows[1]));
         act(() => chosen.result.current.choose(chosen.result.current.rows[1]));
         chosen.unmount();
@@ -206,7 +208,7 @@ describe('T82 previewing in lists', () => {
         for (const locked of [{ readOnly: true }, { disabled: true }]) {
             const { log, ...edits } = logEdits('a');
             const { result, unmount } = renderHook(() => useSelectSearch({
-                ...edits, ...locked, options, choose: vi.fn(),
+                ...edits, ...locked, list: options, choose: vi.fn(),
             }, ''));
             act(() => result.current.cursor.set(1));
             unmount();
@@ -218,7 +220,7 @@ describe('T82 previewing in lists', () => {
         for (const reactStrictMode of [false, true]) {
             const { log, ...edits } = logEdits('a');
             const { result, unmount } = renderHook(() => useSelectSearch({
-                ...edits, options, choose: vi.fn(),
+                ...edits, list: options, choose: vi.fn(),
             }, 'b'), { reactStrictMode });
             expect(result.current.highlight.get()?.value).toBe('b');
             expect(log[log.length - 1]).toEqual(['b', false]);

@@ -90,7 +90,7 @@ describe('T51 text in ReactNode props', () => {
     });
 
     test('Regression_2026_12_4: option text preserves an explicitly empty label', () => {
-        expect(getOptionText({ optionLabel: () => '' }, 'value')).toBe('');
+        expect(getOptionText({ getLabel: () => '' }, 'value')).toBe('');
     });
 
     test('Regression_2026_12_14: unkeyed fragments keep separate scopes for keyed components', () => {

@@ -70,12 +70,12 @@ export const TankForm = reactive(function TankForm() {
       <e.NumberBox
         label="Volume" value={t.volume} unit={t.units.get()} min={0}
         atEnd={
-          <e.Select value={t.units} options={[liters, cubicMeters]}
-                    optionLabel={u => u.suffix} labelPlacement="none" label="Volume unit"/>
+          <e.Select value={t.units} list={[liters, cubicMeters]}
+                    getLabel={u => u.suffix} labelPlacement="none" label="Volume unit"/>
         }/>
       <e.NumberBox label="Temperature" value={t.temperature} unit={celsius} step={0.5}/>
       <e.Slider label="Fill level" value={t.fillPercent} min={0} max={100} unit="%"/>
-      <e.RadioGroup label="Shape" value={t.shape} options={['cylinder', 'sphere', 'box'] as const}/>
+      <e.RadioGroup label="Shape" value={t.shape} list={['cylinder', 'sphere', 'box'] as const}/>
       <e.Switch label="Alarms" value={t.alarms}/>
       <c.FlexRow>
         <m.Button primary onClick={() => console.log(tank)}>Save</m.Button>

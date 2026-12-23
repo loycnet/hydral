@@ -113,7 +113,7 @@ describe('T53 React Native layout widgets and Slider', () => {
             render(<c.FlexCol style={{ '--h-background': '#123456', '--h-field': '#abcdef' }}>
                 <e.TextBox label="Name" labelPlacement="border" value={holdValue('Ann')} {...states}/>
                 <e.ListBox label="Fluid" labelPlacement="border" value={holdValue('oil')}
-                           options={['oil', 'water']} {...states}/>
+                           list={['oil', 'water']} {...states}/>
             </c.FlexCol>);
             expect(getComputedStyle(screen.getByText('Name')).backgroundColor).toBe('rgb(18, 52, 86)');
             expect(getComputedStyle(screen.getByText('Fluid')).backgroundColor).toBe('rgb(171, 205, 239)');

@@ -38,7 +38,7 @@ describe('T60 MUI head', () => {
         render(
             <ThemeProvider theme={theme}>
                 <e.TextBox label="Name" value={holdValue('Ann')}/>
-                <e.Select label="Prey" value={holdValue('Goat')} options={['Goat', 'Knight']}/>
+                <e.Select label="Prey" value={holdValue('Goat')} list={['Goat', 'Knight']}/>
                 <e.NumberBox label="Age" labelPlacement="left" value={holdValue(900)}/>
             </ThemeProvider>);
         for (const name of ['Name', 'Prey', 'Age'])
@@ -70,9 +70,9 @@ describe('T60 MUI head', () => {
             const theme = createTheme({ components: { MuiTextField: { defaultProps: { variant } } } });
             const native = holdValue('oil'), selected = holdValue('oil'), city = holdValue('Calgary');
             render(<ThemeProvider theme={theme}>
-                <e.Select label="Native" value={native} options={['oil', 'water']}/>
-                <e.Select label="Picker" value={selected} htmlNative={false} options={['oil', 'water']}/>
-                <e.ComboBox label="City" value={city} options={['Calgary', 'Edmonton']}/>
+                <e.Select label="Native" value={native} list={['oil', 'water']}/>
+                <e.Select label="Picker" value={selected} htmlNative={false} list={['oil', 'water']}/>
+                <e.ComboBox label="City" value={city} list={['Calgary', 'Edmonton']}/>
                 <e.ColorSelect label="Fill" value={holdValue('#000000')}/>
             </ThemeProvider>);
             const rootClass = variant === 'filled' ? '.MuiFilledInput-root' : '.MuiInput-root';
@@ -159,9 +159,9 @@ describe('T60 MUI head', () => {
         render(<>
             <e.CheckBox label="Heated" value={holdValue(false)}/>
             <e.Switch label="Alarms" value={holdValue(true)}/>
-            <e.RadioGroup label="Shape" value={holdValue('box')} options={['box', 'sphere']}/>
+            <e.RadioGroup label="Shape" value={holdValue('box')} list={['box', 'sphere']}/>
             <e.Slider label="Level" value={holdValue(10)}/>
-            <e.ToggleButtons label="Days" value={holdValue(['Mon'])} options={['Mon', 'Tue']}/>
+            <e.ToggleButtons label="Days" value={holdValue(['Mon'])} list={['Mon', 'Tue']}/>
         </>);
         expect(screen.getByLabelText('Heated').closest('.MuiCheckbox-root')).toBeTruthy();
         expect(screen.getByLabelText('Alarms').closest('.MuiSwitch-root')).toBeTruthy();
@@ -211,7 +211,7 @@ describe('T60 MUI head', () => {
     });
 
     test('a searchable Select opens a MUI paper holding a search box and a list of MUI rows', () => {
-        render(<e.Select label="Fluid" value={holdValue('oil')} searchable options={['oil', 'water']}/>);
+        render(<e.Select label="Fluid" value={holdValue('oil')} searchable list={['oil', 'water']}/>);
         const picker = screen.getByRole('combobox', { name: 'Fluid' });
         expect(picker.closest('.MuiOutlinedInput-root')).toBeTruthy();
         fireEvent.click(picker);
@@ -253,7 +253,7 @@ describe('T60 MUI head', () => {
 
     test('Regression_2026_12_ListMouseFocus: pressing a row keeps keyboard focus on the list', () => {
         const value = holdValue('one');
-        render(<e.ListBox label="Numbers" value={value} options={['one', 'two']}/>);
+        render(<e.ListBox label="Numbers" value={value} list={['one', 'two']}/>);
         const list = screen.getByRole('listbox');
         const row = screen.getByRole('option', { name: 'two' });
         expect(fireEvent.mouseDown(row)).toBe(false);
@@ -274,7 +274,7 @@ describe('T60 MUI head', () => {
     });
 
     test('Regression_2026_12_ListSuggestionFocus: pressing a suggestion leaves focus in its editor', () => {
-        render(<><button>Editor</button><e.ListBox value={holdValue('one')} options={['one', 'two']}
+        render(<><button>Editor</button><e.ListBox value={holdValue('one')} list={['one', 'two']}
                                                   focusable={false}/></>);
         const editor = screen.getByRole('button', { name: 'Editor' });
         editor.focus();

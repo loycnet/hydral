@@ -36,7 +36,7 @@ describe('T8 ListBox', () => {
         const fruit = holdValue('Banana');
         const onPick = vi.fn();
         const t = await renderForTest(
-            <e.ListBox label="Fruit" options={fruits} value={fruit} autoFocus onPick={onPick}/>,
+            <e.ListBox label="Fruit" list={fruits} value={fruit} autoFocus onPick={onPick}/>,
             { columns: 30, rows: 8 });
         expect(t.screen()).toBe([
             'Fruit           Apple',
@@ -58,7 +58,7 @@ describe('T8 ListBox', () => {
 
     test('shows ten rows, scrolling to keep the cursor in view; the wheel scrolls it', async () => {
         const value = holdValue('Option 1');
-        const t = await renderForTest(<e.ListBox label="N" options={numbers.slice(0, 30)} value={value} autoFocus/>,
+        const t = await renderForTest(<e.ListBox label="N" list={numbers.slice(0, 30)} value={value} autoFocus/>,
                                       { columns: 30, rows: 14 });
         expect(t.lines().filter(line => line.includes('Option')).length).toBe(10);
         await t.press('PageDown');
@@ -77,7 +77,7 @@ describe('T8 ListBox', () => {
 
     test('with 1000 options, it renders only rows near the visible part, and shows the chosen row', async () => {
         const value = holdValue('Option 500');
-        const t = await renderForTest(<e.ListBox label="N" options={numbers} value={value} autoFocus/>,
+        const t = await renderForTest(<e.ListBox label="N" list={numbers} value={value} autoFocus/>,
                                       { columns: 30, rows: 14 });
         expect(getRows(t)).toEqual(range(491, 500));
         expect(countNodes(t, 'option')).toBeLessThan(60);
@@ -90,7 +90,7 @@ describe('T8 ListBox', () => {
 
     test('with a selection, Space toggles, Shift extends, Ctrl moves the cursor alone, Ctrl+A chooses all', async () => {
         const chosen = holdValue<string[]>(['Apple']);
-        const t = await renderForTest(<e.ListBox label="Fruit" options={fruits} selection={chosen} autoFocus/>);
+        const t = await renderForTest(<e.ListBox label="Fruit" list={fruits} selection={chosen} autoFocus/>);
         await t.press('ArrowDown');
         expect(chosen.get()).toEqual(['Banana']);
         await t.press('Shift+ArrowDown', 'Shift+ArrowDown');
@@ -106,7 +106,7 @@ describe('T8 ListBox', () => {
     });
 
     test('shows its placeholder when it has no options', async () => {
-        const t = await renderForTest(<e.ListBox label="Fruit" options={[]} value={holdValue('')} placeholder="None"/>);
+        const t = await renderForTest(<e.ListBox label="Fruit" list={[]} value={holdValue('')} placeholder="None"/>);
         expect(t.screen()).toBe('Fruit           None');
     });
 });
@@ -211,7 +211,7 @@ describe('T9 Select', () => {
         const t = await renderForTest(
             <c.Scroller style={{ height: 200 }}>
                 <c.FlexCol style={{ width: 300 }}>
-                    <e.Select label="Fruit" options={fruits} value={holdValue('Banana')} autoFocus/>
+                    <e.Select label="Fruit" list={fruits} value={holdValue('Banana')} autoFocus/>
                     {range(1, 20).map(i => <m.Span key={i}>Line {i}</m.Span>)}
                 </c.FlexCol>
             </c.Scroller>, { columns: 40, rows: 10 });
@@ -303,7 +303,7 @@ function SelectDemo(p: { value: { get(): string | undefined; set?(v: string | un
     return (
         <c.FlexCol style={{ width: 300 }}>
             <m.Button style={unframed}>Before</m.Button>
-            <e.Select label="Fruit" options={fruits} value={p.value} searchable={p.searchable} noneLabel={p.noneLabel}
+            <e.Select label="Fruit" list={fruits} value={p.value} searchable={p.searchable} noneLabel={p.noneLabel}
                       autoFocus/>
             <m.Button style={unframed}>After</m.Button>
         </c.FlexCol>
@@ -315,7 +315,7 @@ function ComboDemo<T>(p: { value: { get(): T; set?(v: T): void }; parse?(text: s
     return (
         <c.FlexCol style={{ width: 300 }}>
             <m.Button style={unframed}>Before</m.Button>
-            <e.ComboBox<T> label="Fruit" options={options} value={p.value} parse={p.parse} autoFocus/>
+            <e.ComboBox<T> label="Fruit" list={options} value={p.value} parse={p.parse} autoFocus/>
             <m.Button style={unframed}>After</m.Button>
         </c.FlexCol>
     );

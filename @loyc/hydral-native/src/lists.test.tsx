@@ -22,7 +22,7 @@ describe('T49 React Native lists, selects and combo boxes', () => {
 
     test('pressing a row of a ListBox chooses it, and the chosen row has the state `selected`', () => {
         const fluid = holdValue('oil');
-        render(<e.ListBox label="Fluid" value={fluid} options={['oil', 'water', 'brine']}/>);
+        render(<e.ListBox label="Fluid" value={fluid} list={['oil', 'water', 'brine']}/>);
         expect(screen.getByRole('list', { name: 'Fluid' })).toBeTruthy();
         fireEvent.click(screen.getByRole('option', { name: 'water' }));
         expect(fluid.get()).toBe('water');
@@ -34,7 +34,7 @@ describe('T49 React Native lists, selects and combo boxes', () => {
     test('pressing a row of a multiple-choice ListBox toggles it, and a long press extends the choice', () => {
         vi.useFakeTimers();
         const chosen = holdValue<readonly string[]>([]);
-        render(<e.ListBox label="Fluids" selection={chosen} options={['oil', 'water', 'brine', 'mud']}/>);
+        render(<e.ListBox label="Fluids" selection={chosen} list={['oil', 'water', 'brine', 'mud']}/>);
         fireEvent.click(screen.getByRole('option', { name: 'water' }));
         fireEvent.click(screen.getByRole('option', { name: 'oil' }));
         expect(chosen.get()).toEqual(['oil', 'water']);
@@ -46,7 +46,7 @@ describe('T49 React Native lists, selects and combo boxes', () => {
     });
 
     test('a long ListBox renders only the rows near its visible part, with gaps for the others', () => {
-        render(<e.ListBox label="Items" value={holdValue('Item 0')} options={items}/>);
+        render(<e.ListBox label="Items" value={holdValue('Item 0')} list={items}/>);
         expect(getOptionTexts().length).toBeLessThan(50);
         const list = screen.getByRole('list', { name: 'Items' });
         let scrollTop = 0;
@@ -58,19 +58,19 @@ describe('T49 React Native lists, selects and combo boxes', () => {
     });
 
     test('a ListBox shows its placeholder when it has no options', () => {
-        render(<e.ListBox label="Empty" value={holdValue('')} options={[]} placeholder="Nothing here"/>);
+        render(<e.ListBox label="Empty" value={holdValue('')} list={[]} placeholder="Nothing here"/>);
         expect(screen.getByText('Nothing here')).toBeTruthy();
     });
 
     test('Regression_2026_12_D: a ListBox forwards the app ref to its ScrollView', () => {
         const ref = createRef<ScrollViewInstance>();
-        render(<e.ListBox label="Fluid" value={holdValue('oil')} options={['oil']} nativeScrollView={{ ref }}/>);
+        render(<e.ListBox label="Fluid" value={holdValue('oil')} list={['oil']} nativeScrollView={{ ref }}/>);
         expect(ref.current).toBe(screen.getByRole('list', { name: 'Fluid' }));
     });
 
     test('a long Select lists its options in a virtualized ListBox, and Enter chooses the first match', () => {
         const item = holdValue('Item 5');
-        render(<e.Select label="Item" value={item} options={items}/>);
+        render(<e.Select label="Item" value={item} list={items}/>);
         fireEvent.click(screen.getByRole('combobox', { name: 'Item' }));
         expect(getOptionTexts().length).toBeLessThan(50);
         expect(screen.getByRole('option', { name: 'Item 5' }).getAttribute('aria-selected')).toBe('true');
@@ -84,7 +84,7 @@ describe('T49 React Native lists, selects and combo boxes', () => {
 
     test('a Select lists its "(None)" row first and stores its value when it is pressed', () => {
         const fluid = holdValue<string | undefined>('oil');
-        render(<e.Select label="Fluid" value={fluid} options={['oil', 'water']} noneLabel="(no fluid)"/>);
+        render(<e.Select label="Fluid" value={fluid} list={['oil', 'water']} noneLabel="(no fluid)"/>);
         fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
         expect(getOptionTexts()).toEqual(['(no fluid)', 'oil', 'water']);
         fireEvent.click(screen.getByRole('option', { name: '(no fluid)' }));
@@ -93,7 +93,7 @@ describe('T49 React Native lists, selects and combo boxes', () => {
 
     test('a ComboBox lists the options matching the text typed, and stores the one pressed', () => {
         const city = holdValue('');
-        render(<e.ComboBox label="City" value={city} options={['Calgary', 'Edmonton', 'Red Deer']}/>);
+        render(<e.ComboBox label="City" value={city} list={['Calgary', 'Edmonton', 'Red Deer']}/>);
         const input = screen.getByRole('combobox', { name: 'City' });
         fireEvent.change(input, { target: { value: 'ed' } });
         expect(city.get()).toBe('ed');
@@ -104,7 +104,7 @@ describe('T49 React Native lists, selects and combo boxes', () => {
     });
 
     test("a ComboBox's arrow button lists every option, with the value highlighted", () => {
-        render(<e.ComboBox label="City" value={holdValue('Edmonton')} options={['Calgary', 'Edmonton', 'Red Deer']}/>);
+        render(<e.ComboBox label="City" value={holdValue('Edmonton')} list={['Calgary', 'Edmonton', 'Red Deer']}/>);
         fireEvent.click(screen.getByRole('button', { name: 'Show suggestions' }));
         expect(getOptionTexts()).toEqual(['Calgary', 'Edmonton', 'Red Deer']);
         expect(screen.getByRole('option', { name: 'Edmonton' }).getAttribute('aria-selected')).toBe('true');

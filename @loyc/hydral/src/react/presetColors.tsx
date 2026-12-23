@@ -23,7 +23,7 @@ declare module './registry.js' {
          *
          *  const color = useHeldState('#d62728');
          *  const options = ['#1f77b4', '#d62728', '#2ca02c'];
-         *  return <e.PresetColors label="Color" value={color} options={options} columns={3}/>;
+         *  return <e.PresetColors label="Color" value={color} list={options} columns={3}/>;
          *  ``` */
         PresetColors<T extends HeldColor = string>(props: PresetColorsProps<T>): ReactNode;
     }
@@ -31,7 +31,7 @@ declare module './registry.js' {
 
 /** PresetColors made of other widgets: rows of `columns` (6 by default) `m.Button`s, one per
  *  option, with the option's color as their face (`--h-btn-face`), named and titled by
- *  `optionLabel` or else by the color's code, as radio buttons. The chosen one shows ✓. Options
+ *  `getLabel` or else by the color's code, as radio buttons. The chosen one shows ✓. Options
  *  are equal if they are the same color (`isSameColor`) unless `equals` says otherwise. A click
  *  chooses a color, and so do arrow keys (ArrowUp and ArrowDown move a row), Home and End. */
 export const PlainPresetColors = reactive(function PlainPresetColors<T extends HeldColor>(p: PresetColorsProps<T>) {
@@ -46,9 +46,9 @@ export const PlainPresetColors = reactive(function PlainPresetColors<T extends H
     return (
         <m.Field {...getFieldFrameProps('PresetColors', p, field)}>
             <c.FlexCol role="radiogroup" aria-label={field.labelText} style={{ gap: 2 }} onKeyDown={onKeyDown}>
-                {Array.from({ length: Math.ceil(p.options.length / columns) }, (_, row) =>
+                {Array.from({ length: Math.ceil(p.list.length / columns) }, (_, row) =>
                     <c.FlexRow key={row} style={{ gap: 2 }}>
-                        {p.options.slice(row * columns, (row + 1) * columns).map((option, i) =>
+                        {p.list.slice(row * columns, (row + 1) * columns).map((option, i) =>
                             renderButton(option, row * columns + i))}
                     </c.FlexRow>)}
             </c.FlexCol>
@@ -56,7 +56,7 @@ export const PlainPresetColors = reactive(function PlainPresetColors<T extends H
     );
 
     function renderButton(option: T, i: number) {
-        const label = p.optionLabel ? getNodeText(p.optionLabel(option)) : getCssColor(option) ?? '';
+        const label = p.getLabel ? getNodeText(p.getLabel(option)) : getCssColor(option) ?? '';
         const isChosen = i === choice.selectedIndex;
         const autoFocus = i === cursor.index ? cursor.autoFocus
             : !!p.autoFocus && i === Math.max(0, choice.selectedIndex);
@@ -80,7 +80,7 @@ export const PlainPresetColors = reactive(function PlainPresetColors<T extends H
     function onKeyDown(e: WidgetKeyEvent) {
         const steps: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns,
                                                          ArrowDown: columns };
-        const from = cursor.index >= 0 ? cursor.index : choice.selectedIndex, last = p.options.length - 1;
+        const from = cursor.index >= 0 ? cursor.index : choice.selectedIndex, last = p.list.length - 1;
         const step = steps[e.key];
         const target = e.key === 'Home' ? 0 : e.key === 'End' ? last
             : step && (from < 0 ? 0 : Math.max(0, Math.min(last, from + step)));

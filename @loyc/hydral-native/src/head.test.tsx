@@ -244,7 +244,7 @@ describe('T22 the React Native head', () => {
 
     test('Select lists its options in a popup and stores the one pressed', () => {
         const fluid = holdValue('oil');
-        render(<e.Select label="Fluid" value={fluid} options={['oil', 'water']}/>);
+        render(<e.Select label="Fluid" value={fluid} list={['oil', 'water']}/>);
         expect(screen.queryByRole('option')).toBeNull();
         fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
         fireEvent.click(screen.getByRole('option', { name: 'water' }));
@@ -254,7 +254,7 @@ describe('T22 the React Native head', () => {
 
     test('A searchable Select lists the options that match the search', () => {
         const fluid = holdValue('oil');
-        render(<e.Select label="Fluid" value={fluid} options={['oil', 'water', 'brine']} searchable/>);
+        render(<e.Select label="Fluid" value={fluid} list={['oil', 'water', 'brine']} searchable/>);
         fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
         fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'br' } });
         expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['brine']);
@@ -361,7 +361,7 @@ describe('T22 the React Native head', () => {
         });
         try {
             render(<><e.CheckBox label="Check" labelAfter value={holdValue(false)}/>
-                <e.Select label="Fluid" options={['oil']} value={holdValue('oil')}/></>);
+                <e.Select label="Fluid" list={['oil']} value={holdValue('oil')}/></>);
             expect(getComputedStyle(screen.getByText('Check')).color).toBe('rgb(255, 0, 0)');
             expect(getComputedStyle(screen.getByText('oil')).color).toBe('rgb(0, 128, 0)');
         } finally {
@@ -376,8 +376,8 @@ describe('T22 the React Native head', () => {
     });
 
     test('Regression_2026_12_12: Select preserves the identity of option labels while searching', () => {
-        render(<e.Select label="Fluid" value={holdValue('oil')} options={['oil', 'water']} searchable
-                         optionKey={option => option} optionLabel={option => <Remember label={option}/>}/>);
+        render(<e.Select label="Fluid" value={holdValue('oil')} list={['oil', 'water']} searchable
+                         getKey={option => option} getLabel={option => <Remember label={option}/>}/>);
         fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
         fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'water' } });
         expect(screen.getByRole('option').textContent).toBe('water:water');
@@ -448,7 +448,7 @@ describe('T22 the React Native head', () => {
                 before <m.Span>inside</m.Span> after
             </c.FlexCol>
             <c.GroupBox title="Title" style={{ '& title': { whiteSpace: 'nowrap' } }}/>
-            <e.Select label="Fluid" value={holdValue('oil')} options={['oil']}/>
+            <e.Select label="Fluid" value={holdValue('oil')} list={['oil']}/>
             <m.Span style={{ whiteSpace: 'nowrap', textOverflow: 'ellipsis' }} nativeText={{ numberOfLines: 0 }}>
                 Native override
             </m.Span>

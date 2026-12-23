@@ -149,7 +149,7 @@ describe('T70 Scroller and scroll bars', () => {
                 <c.Scroller scrollY={y} scrollBars="none">{makeLines(10)}</c.Scroller>
             </Box>);
         const t = await renderForTest(<Box>
-            <e.ListBox labelPlacement="none" value={value} options={['a', 'b']}/>
+            <e.ListBox labelPlacement="none" value={value} list={['a', 'b']}/>
             {page}
         </Box>, { columns: 20, rows: 10 });
         await t.press('ArrowDown');

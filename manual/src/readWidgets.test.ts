@@ -44,7 +44,7 @@ test('shows types as they are for the widget, including props of some members of
     expect(getType('ListBox', 'value?')).toBe('HolderGet<T>');
     expect(getType('ListBox', 'preview?')).toMatch(/^\(\(value: T, .* => void\) \| \(\(value: readonly T\[\], .* => void\)$/);
     expect(getType('ListBox', 'selection?')).toBe('HolderGet<readonly T[], T[]>');
-    expect(getType('ListBox', 'options')).toBe('readonly T[]');
+    expect(getType('ListBox', 'list')).toBe('readonly T[]');
 });
 
 test('does not link a type of a head to a type of the core with the same name', () => {

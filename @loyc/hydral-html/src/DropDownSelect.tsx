@@ -93,10 +93,10 @@ export const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>)
                 <e.TextBox value={query} label={t('Search')} labelPlacement="none" placeholder={t('Search')}
                            htmlInput={{ tabIndex: -1, autoComplete: 'off',
                                         onKeyDown: e => search.onSearchBoxKey(e, close) }}/>}
-            <e.ListBox<SelectRow<T> | undefined> id={p.listId} options={rows} value={highlight} cursor={cursor}
+            <e.ListBox<SelectRow<T> | undefined> id={p.listId} list={rows} value={highlight} cursor={cursor}
                                                 label={p.label} labelPlacement="none" focusable={false}
-                                                optionKey={row => row ? getSelectRowKey(p, row) : ''}
-                                                optionLabel={row => row && getSelectRowLabel(p, row)}
+                                                getKey={row => row ? getSelectRowKey(p, row) : ''}
+                                                getLabel={row => row && getSelectRowLabel(p, row)}
                                                 onPick={row => row && choose(row)}/>
             {p.searchable && !rows.some(row => row.kind === 'option')
                 && <div className={partClass('empty')}>{t('No matches')}</div>}

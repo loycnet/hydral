@@ -883,7 +883,7 @@ could be NumberBox or Slider, [...] and then code could say something like `<e.B
 - **Props:** the first proposal took only the props that all editors of a type share. "I'd actually
   prefer that <e.Number> support what other standard number editors understand as optional(obviously)
   props". So `NumberProps` is an intersection of the editors' props. `ChoiceProps` leaves out those
-  of a ListBox, such as `cursor`, and `StringProps` those of a ComboBox, which requires `options`.
+  of a ListBox, such as `cursor`, and `StringProps` those of a ComboBox, which requires a `list`.
 - **Apart from the widgets:** "make sure that the type-based ones are visually separated from 'harder'
   widgets in the manual and in source code. [...] maybe a single page called Aliases which should sort
   first?" So they are in `aliases.ts`, and in the interface `GenericEditors`, by which
@@ -896,6 +896,9 @@ could be NumberBox or Slider, [...] and then code could say something like `<e.B
   beginning of the list sounds like an obnoxious thing to implement". "We ensure that the type of e.ListBox
   doesn't include them, but the type of e.Choice does include them, and TypeScript should still allow
   assigning ListBox components to e.Choice." So a ListBox ignores an `e.Choice`'s `noneLabel`.
+- **`list`, `getLabel` and `getKey`** (formerly `options`, `optionLabel` and `optionKey`): "I think we
+  should rename that to `list`", like datatable-tree's prop. All choice editors share the names, so that a
+  ListBox can still be an `e.Choice`. The prose still calls the items options, as ARIA does.
 - **`selection` of a ListBox** comes from datatable-tree's ListBox: "Perhaps `value` could be a convenience
   property for `selection`". Unlike there, it is a holder of an array rather than a mutable set, as in
   ToggleButtons; and without it, nothing can be chosen, since the app could not read the choice.

@@ -27,15 +27,15 @@ export const ListsDemo = reactive(function ListsDemo() {
         <c.FlexCol gap={12}>
             <m.Heading level={2}>Lists, searchable selects and combo boxes</m.Heading>
             <c.FlexCol gap={10} style={{ maxWidth: 560 }}>
-                <e.ListBox label="Well (10,000)" value={well} options={wells}/>
-                <e.ListBox label="Wells to compare" selection={chosenWells} options={wells}
+                <e.ListBox label="Well (10,000)" value={well} list={wells}/>
+                <e.ListBox label="Wells to compare" selection={chosenWells} list={wells}
                            tooltip="Shift+click chooses a range; Ctrl+click (⌘ on a Mac) adds or removes one"/>
-                <e.Select label="Pump type" value={pump} options={pumps} noneLabel="(None)"
+                <e.Select label="Pump type" value={pump} list={pumps} noneLabel="(None)"
                           tooltip="More than 20 options, so it has a search box"/>
-                <e.Select label="Short list" value={shortPump} options={pumps.slice(0, 5)} htmlNative={false}/>
-                <e.ComboBox label="Nearest city" value={city} options={cities} placeholder="Type or choose a city"/>
-                <e.ToggleButtons label="Pump days" value={pumpDays} options={days}/>
-                <e.CheckBoxGroup label="Alarms" value={alarms} options={['High level', 'Low level', 'Leak']}/>
+                <e.Select label="Short list" value={shortPump} list={pumps.slice(0, 5)} htmlNative={false}/>
+                <e.ComboBox label="Nearest city" value={city} list={cities} placeholder="Type or choose a city"/>
+                <e.ToggleButtons label="Pump days" value={pumpDays} list={days}/>
+                <e.CheckBoxGroup label="Alarms" value={alarms} list={['High level', 'Low level', 'Leak']}/>
             </c.FlexCol>
             <ModelView model={chosen}/>
         </c.FlexCol>

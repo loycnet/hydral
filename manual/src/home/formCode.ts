@@ -9,7 +9,7 @@ export const HydraForm = reactive(function HydraForm() {
             <e.TextBox label="Name" value={hydra.name}/>
             <e.Slider label="Heads" value={hydra.heads} min={1} max={9}/>
             <e.SegmentedControl label="Mood" value={hydra.mood}
-                                options={['Sleepy', 'Alert', 'Hungry']}/>
+                                list={['Sleepy', 'Alert', 'Hungry']}/>
             <e.Switch label="Breathe fire" value={hydra.fire}/>
             <m.Button primary onClick={cutOffHead}>Cut off a head</m.Button>
         </c.FlexCol>

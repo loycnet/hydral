@@ -70,11 +70,11 @@ const SelectList = reactive(function SelectList<T>(p: SelectListProps<T>) {
             {p.searchable &&
                 <e.TextBox value={query} label={t('Search')} labelPlacement="none" placeholder={t('Search')}
                            tuiInput={{ onKeyDown: e => search.onSearchBoxKey(e, close) }}/>}
-            <e.ListBox<SelectRow<T> | undefined> id={p.listId} options={rows} value={highlight} cursor={cursor}
+            <e.ListBox<SelectRow<T> | undefined> id={p.listId} list={rows} value={highlight} cursor={cursor}
                                                 focusable={false}
                                                 label={p.label} labelPlacement="none"
-                                                optionKey={row => row ? getSelectRowKey(p, row) : ''}
-                                                optionLabel={row => row && getSelectRowLabel(p, row)}
+                                                getKey={row => row ? getSelectRowKey(p, row) : ''}
+                                                getLabel={row => row && getSelectRowLabel(p, row)}
                                                 onPick={row => row && choose(row)}/>
             {p.searchable && !rows.some(row => row.kind === 'option')
                 && <PartText part="empty">{t('No matches')}</PartText>}

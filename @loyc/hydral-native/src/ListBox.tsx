@@ -29,8 +29,8 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     /** The visible part of the list: the scroll position, and the height (0 until measured). */
     const view = useRef({ top: 0, height: 0, isLaidOut: false });
     const cursor = editing.cursor;
-    const rows = useRowPlan(p.options.length, p.rowHeight ?? defaultRowHeight,
-                            p.virtualize ?? p.options.length > 100, cursor >= 0 ? [cursor] : []);
+    const rows = useRowPlan(p.list.length, p.rowHeight ?? defaultRowHeight,
+                            p.virtualize ?? p.list.length > 100, cursor >= 0 ? [cursor] : []);
     const app = p.nativeScrollView;
     useEffect(() => showRow(cursor), [cursor]);
     return (
@@ -46,7 +46,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                           if (!view.current.isLaidOut) {
                               view.current.isLaidOut = true;
                               // Like a native list, it shows its first chosen row
-                              showRow(p.options.findIndex((_, i) => editing.isSelected(i)));
+                              showRow(p.list.findIndex((_, i) => editing.isSelected(i)));
                           }
                       }}
                       onScroll={e => {
@@ -57,7 +57,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                       }}>
                 {rows.slots.map(slot => 'row' in slot ? renderRow(slot.row)
                     : <PartView key={'gap ' + slot.gapBefore} part="gap" style={{ height: slot.height }}/>)}
-                {!p.options.length && p.placeholder !== undefined
+                {!p.list.length && p.placeholder !== undefined
                     && <PartText part="placeholder">{p.placeholder}</PartText>}
             </ListPart>
         </m.Field>
@@ -65,7 +65,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
 
     function renderRow(index: number) {
         return (
-            <OptionRow key={'option ' + getOptionKey(p, index)} label={getOptionLabel(p, p.options[index])}
+            <OptionRow key={'option ' + getOptionKey(p, index)} label={getOptionLabel(p, p.list[index])}
                        isSelected={editing.isSelected(index)} isCursor={index === cursor} disabled={field.disabled}
                        onPress={() => editing.onRowClick(index, {})}
                        onLongPress={editing.isMultiple ? () => editing.onRowClick(index, { shift: true }) : undefined}

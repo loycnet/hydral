@@ -232,7 +232,7 @@ describe('T18 validation messages', () => {
 describe('getChoice', () => {
     test('finds the selected option and stores chosen options', () => {
         const value = holdValue('b');
-        const choice = getChoice({ value, options: ['a', 'b'], optionLabel: o => o.toUpperCase() });
+        const choice = getChoice({ value, list: ['a', 'b'], getLabel: o => o.toUpperCase() });
         expect([choice.selectedIndex, choice.keys, choice.getLabel('a')]).toEqual([1, ['0', '1'], 'A']);
         choice.choose(0);
         expect(value.get()).toBe('a');
@@ -240,7 +240,8 @@ describe('getChoice', () => {
 
     test('uses equals to match non-identical option objects', () => {
         const options = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }];
-        const choice = getChoice({ value: holdValue({ id: 2, name: 'B' }), options, equals: (a, b) => a.id === b.id });
+        const choice = getChoice({ value: holdValue({ id: 2, name: 'B' }), list: options,
+                                   equals: (a, b) => a.id === b.id });
         expect(choice.selectedIndex).toBe(1);
     });
 });
@@ -328,7 +329,7 @@ describe('T82 preview', () => {
         const { result } = renderHook(() => useEditorAction({ value, preview }));
         act(() => result.current.set('b'));
         act(() => result.current.preview('c'));
-        getChoice({ value, preview, options: ['a', 'd'] }).choose(1);
+        getChoice({ value, preview, list: ['a', 'd'] }).choose(1);
         expect(log).toEqual([['b', true], ['set', 'b'], ['c', false], ['d', true], ['set', 'd']]);
         const readOnly = renderHook(() => useEditorAction({ value, preview, readOnly: true }));
         act(() => readOnly.result.current.set('e'));

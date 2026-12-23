@@ -18,7 +18,7 @@ export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>)
     return (
         <m.Field {...getFieldFrameProps('RadioGroup', p, field)}>
             <div role="radiogroup" {...getGroupAttributes(p, field)} className={partClass('options')}>
-                {p.options.map((option, i) =>
+                {p.list.map((option, i) =>
                     <label key={choice.keys[i]} className={partClass('option')}
                            data-state={i === choice.selectedIndex ? 'checked' : undefined}>
                         <input type="radio" name={field.controlId} className={partClass('input')}
@@ -46,7 +46,7 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
         <m.Field {...getFieldFrameProps('SegmentedControl', p, field)}>
             <div role="radiogroup" {...getGroupAttributes(p, field)} className={partClass('options')}
                  onKeyDown={onKeyDown}>
-                {p.options.map((option, i) =>
+                {p.list.map((option, i) =>
                     <button key={choice.keys[i]} type="button" role="radio" ref={b => { buttons.current[i] = b; }}
                             className={partClass('option')} aria-checked={i === choice.selectedIndex}
                             data-state={i === choice.selectedIndex ? 'checked' : undefined}
@@ -62,9 +62,9 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
     function onKeyDown(e: KeyboardEvent) {
         const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1
             : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-        if (delta && field.editable && p.options.length) {
+        if (delta && field.editable && p.list.length) {
             e.preventDefault();
-            const next = (Math.max(0, choice.selectedIndex) + delta + p.options.length) % p.options.length;
+            const next = (Math.max(0, choice.selectedIndex) + delta + p.list.length) % p.list.length;
             editing.change(() => choice.choose(next));
             buttons.current[next]?.focus();
         }

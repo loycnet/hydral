@@ -71,7 +71,7 @@ export const PlainColorChoice = reactive(function PlainColorChoice<T extends Hel
                 {p.allowTransparent && <e.ColorBar {...parts} channel="opacity"/>}
                 {presets.groups.map((group, i) =>
                     <e.PresetColors<PresetColor | T> key={i} id={getListOptionId(field.controlId, i)}
-                                                     {...common} options={group}
+                                                     {...common} list={group}
                                                      autoFocus={p.autoFocus && !i}
                                                      value={{
                                                          get: () => p.codec?.decode(held.get()) ?? held.get(),

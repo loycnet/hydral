@@ -86,21 +86,21 @@ export interface Editors extends GenericEditors {
      *  @example
      *  ```tsx demo
      *  const shape = useHeldState('sphere');
-     *  return <e.RadioGroup label="Shape" value={shape} options={['cylinder', 'sphere', 'box']}/>;
+     *  return <e.RadioGroup label="Shape" value={shape} list={['cylinder', 'sphere', 'box']}/>;
      *  ``` */
     RadioGroup<T>(props: RadioGroupProps<T>): ReactNode;
     /** Joined buttons, one for each option, to choose one of.
      *  @example
      *  ```tsx demo
      *  const size = useHeldState('M');
-     *  return <e.SegmentedControl label="Size" value={size} options={['S', 'M', 'L']}/>;
+     *  return <e.SegmentedControl label="Size" value={size} list={['S', 'M', 'L']}/>;
      *  ``` */
     SegmentedControl<T>(props: SegmentedControlProps<T>): ReactNode;
     /** A drop-down list of options to choose one of.
      *  @example
      *  ```tsx demo
      *  const shape = useHeldState('sphere');
-     *  return <e.Select label="Shape" value={shape} options={['cylinder', 'sphere', 'box']}/>;
+     *  return <e.Select label="Shape" value={shape} list={['cylinder', 'sphere', 'box']}/>;
      *  ``` */
     Select<T>(props: SelectProps<T>): ReactNode;
 
@@ -109,28 +109,28 @@ export interface Editors extends GenericEditors {
      *  @example
      *  ```tsx demo
      *  const planet = useHeldState('Earth');
-     *  return <e.ListBox label="Planet" value={planet} options={['Mercury', 'Venus', 'Earth', 'Mars']}/>;
+     *  return <e.ListBox label="Planet" value={planet} list={['Mercury', 'Venus', 'Earth', 'Mars']}/>;
      *  ``` */
     ListBox<T>(props: ListBoxProps<T>): ReactNode;
     /** A text box whose options are suggestions, listed while they match the text.
      *  @example
      *  ```tsx demo
      *  const fruit = useHeldState('');
-     *  return <e.ComboBox label="Fruit" value={fruit} options={['Apple', 'Apricot', 'Banana', 'Cherry']}/>;
+     *  return <e.ComboBox label="Fruit" value={fruit} list={['Apple', 'Apricot', 'Banana', 'Cherry']}/>;
      *  ``` */
     ComboBox<T = string>(props: ComboBoxProps<T>): ReactNode;
     /** Joined push buttons, of which any number can be pressed.
      *  @example
      *  ```tsx demo
      *  const styles = useHeldState(['Bold']);
-     *  return <e.ToggleButtons label="Style" value={styles} options={['Bold', 'Italic', 'Underline']}/>;
+     *  return <e.ToggleButtons label="Style" value={styles} list={['Bold', 'Italic', 'Underline']}/>;
      *  ``` */
     ToggleButtons<T>(props: ToggleButtonsProps<T>): ReactNode;
     /** A CheckBox for each option, of which any number can be checked.
      *  @example
      *  ```tsx demo
      *  const days = useHeldState(['Monday']);
-     *  return <e.CheckBoxGroup label="Days" value={days} options={['Monday', 'Tuesday', 'Wednesday']}/>;
+     *  return <e.CheckBoxGroup label="Days" value={days} list={['Monday', 'Tuesday', 'Wednesday']}/>;
      *  ``` */
     CheckBoxGroup<T>(props: CheckBoxGroupProps<T>): ReactNode;
 }
@@ -244,7 +244,7 @@ export interface Containers {
      *  const selected = useHeldState('level');
      *  return (
      *      <c.FlexCol>
-     *          <e.SegmentedControl label="Show" value={selected} options={['level', 'alarms']}/>
+     *          <e.SegmentedControl label="Show" value={selected} list={['level', 'alarms']}/>
      *          <c.TabPanels selected={selected} tabs={[
      *              { id: 'level', label: 'Level', content: <m.Span>1500 L</m.Span> },
      *              { id: 'alarms', label: 'Alarms', content: <m.Span>No alarms</m.Span> },

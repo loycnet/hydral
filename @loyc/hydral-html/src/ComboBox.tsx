@@ -76,9 +76,9 @@ export function useComboBox<T>(p: ComboBoxProps<T>) {
             ...list.popup.popupEvents,
         },
         listProps: {
-            id: listId, options: list.suggestions, value: list.highlight, cursor: list.cursor, focusable: false,
-            label: p.label, labelPlacement: 'none' as const, optionKey: p.optionKey, equals: p.equals,
-            optionLabel: (option: T) => p.optionLabel ? p.optionLabel(option) : stringifyValue(p, option),
+            id: listId, list: list.suggestions, value: list.highlight, cursor: list.cursor, focusable: false,
+            label: p.label, labelPlacement: 'none' as const, getKey: p.getKey, equals: p.equals,
+            getLabel: (option: T) => p.getLabel ? p.getLabel(option) : stringifyValue(p, option),
             onPick: list.pick,
         },
     };

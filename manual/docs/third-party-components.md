@@ -196,7 +196,7 @@ function TankTable() {
             renderCell: renderIfTank(tank => (
                 <e.Select
                     label="Product" labelPlacement="none" value={tank.product}
-                    options={['Canola oil', 'Diesel', 'Molasses', 'Water']}
+                    list={['Canola oil', 'Diesel', 'Molasses', 'Water']}
                 />
             )),
         },

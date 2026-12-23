@@ -20,7 +20,7 @@ export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroup
     return (
         <m.Field {...getFieldFrameProps('CheckBoxGroup', p, field)}>
             <div role="group" {...getGroupAttributes(p, field)} className={partClass('options')}>
-                {p.options.map((option, i) =>
+                {p.list.map((option, i) =>
                     <label key={getOptionKey(p, i)} className={partClass('option')}
                            data-state={choice.isChosen(i) ? 'checked' : undefined}>
                         <input type="checkbox" className={partClass('input')} checked={choice.isChosen(i)}
@@ -43,11 +43,11 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
     const choice = getMultiChoice(p);
     const buttons = useRef<Array<HTMLButtonElement | null>>([]);
     const [focusedIndex, setFocusedIndex] = useState(0);
-    const focusable = Math.min(focusedIndex, p.options.length - 1);
+    const focusable = Math.min(focusedIndex, p.list.length - 1);
     return (
         <m.Field {...getFieldFrameProps('ToggleButtons', p, field)}>
             <div role="group" {...getGroupAttributes(p, field)} className={partClass('options')} onKeyDown={onKeyDown}>
-                {p.options.map((option, i) =>
+                {p.list.map((option, i) =>
                     <button key={getOptionKey(p, i)} type="button" ref={b => { buttons.current[i] = b; }}
                             className={partClass('option')} aria-pressed={choice.isChosen(i)}
                             data-state={choice.isChosen(i) ? 'checked' : undefined}
@@ -61,7 +61,7 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
     );
 
     function onKeyDown(e: KeyboardEvent) {
-        const target = getWrappingRowIndex(e, focusable, p.options.length);
+        const target = getWrappingRowIndex(e, focusable, p.list.length);
         if (target !== undefined) {
             e.preventDefault();
             buttons.current[target]?.focus();

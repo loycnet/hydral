@@ -54,14 +54,14 @@ export interface GenericEditors {
      *  @example
      *  ```tsx demo
      *  const shape = useHeldState('sphere');
-     *  return <e.Choice label="Shape" value={shape} options={['cylinder', 'sphere', 'box']}/>;
+     *  return <e.Choice label="Shape" value={shape} list={['cylinder', 'sphere', 'box']}/>;
      *  ``` */
     Choice<T>(props: ChoiceProps<T>): ReactNode;
     /** Chooses any number of options: an `e.ToggleButtons` by default. Takes `MultiChoiceProps`.
      *  @example
      *  ```tsx demo
      *  const days = useHeldState(['Monday']);
-     *  return <e.MultiChoice label="Days" value={days} options={['Monday', 'Tuesday', 'Wednesday']}/>;
+     *  return <e.MultiChoice label="Days" value={days} list={['Monday', 'Tuesday', 'Wednesday']}/>;
      *  ``` */
     MultiChoice<T>(props: MultiChoiceProps<T>): ReactNode;
 }

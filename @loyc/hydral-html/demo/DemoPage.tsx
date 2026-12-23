@@ -59,9 +59,9 @@ export const DemoPage = reactive(function DemoPage(p: { initialPlacement: LabelP
         <c.FlexCol gap={16}>
             <c.FlexRow gap={16} style={{ flexWrap: 'wrap' }}>
                 <e.SegmentedControl label="Labels" labelPlacement="top" value={placement}
-                                    options={['left', 'top', 'border', 'none'] as const}/>
+                                    list={['left', 'top', 'border', 'none'] as const}/>
                 <e.SegmentedControl label="Tooltips" labelPlacement="top" value={tooltipMode}
-                                    options={['infotip', 'title'] as const}/>
+                                    list={['infotip', 'title'] as const}/>
                 <c.FlexCol gap={4}>
                     <e.Switch label="Read-only" labelAfter value={readOnly}/>
                     <e.Switch label="Show validation issues" labelAfter value={showIssues}/>
@@ -94,17 +94,17 @@ const TankForm = reactive(function TankForm({ t }: { t: ReturnType<typeof holdPr
             <e.TextBox label="Name" value={t.name} tooltip="Shown on the site map" htmlInput={{ autoComplete: 'off' }}/>
             <e.TextBox label="Access code" value={t.accessCode} isPassword/>
             <e.NumberBox label="Volume" value={t.volume} unit={units} hideUnit min={0}
-                         atEnd={<e.Select value={t.units} options={[liters, cubicMeters, cubicFeet]}
-                                          optionLabel={u => u.suffix} labelPlacement="none" label="Volume unit"
+                         atEnd={<e.Select value={t.units} list={[liters, cubicMeters, cubicFeet]}
+                                          getLabel={u => u.suffix} labelPlacement="none" label="Volume unit"
                                           style={unitPickerStyle}/>}/>
             <e.NumberBox label="Temperature" value={t.temperature} unit={celsius} step={0.5}
                          tooltip="Arrow keys and the mouse wheel change it by 0.5 °C"/>
             <e.Stepper label="Inlets" value={inlets} min={0} max={8}/>
             <e.Slider label="Fill level" value={t.fillPercent} min={0} max={100} unit="%"/>
             <m.ProgressBar value={t.fillPercent.get()} max={100} aria-label="Fill level gauge"/>
-            <e.RadioGroup label="Shape" value={t.shape} options={['cylinder', 'sphere', 'box'] as const}
-                          optionLabel={s => s[0].toUpperCase() + s.slice(1)}/>
-            <e.Select label="Fluid" value={t.fluid} options={['water', 'oil', 'brine']}/>
+            <e.RadioGroup label="Shape" value={t.shape} list={['cylinder', 'sphere', 'box'] as const}
+                          getLabel={s => s[0].toUpperCase() + s.slice(1)}/>
+            <e.Select label="Fluid" value={t.fluid} list={['water', 'oil', 'brine']}/>
             <e.CheckBox label="Heated" labelAfter value={t.heated} tooltip="Keeps the fluid above freezing"/>
             <e.Switch label="Alarms" value={t.alarms}/>
             <e.DateBox label="Inspected" value={t.inspected}/>

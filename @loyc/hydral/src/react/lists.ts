@@ -34,7 +34,7 @@ export interface MultiChoice<T> {
 export function getMultiChoice<T>(p: MultiChoiceEditorProps<T>): MultiChoice<T> {
     const value = p.value.get();
     const hasValue = makeOptionLookup(value, p.equals);
-    const isChosen = (index: number) => hasValue(p.options[index]);
+    const isChosen = (index: number) => hasValue(p.list[index]);
     return {
         isChosen,
         getLabel: option => getOptionLabel(p, option),
@@ -43,15 +43,15 @@ export function getMultiChoice<T>(p: MultiChoiceEditorProps<T>): MultiChoice<T> 
     };
 
     function choose(accepts: (index: number) => boolean): void {
-        const isListed = makeOptionLookup(p.options, p.equals);
-        setEditorValue<readonly T[]>(p, [...p.options.filter((_, i) => accepts(i)),
+        const isListed = makeOptionLookup(p.list, p.equals);
+        setEditorValue<readonly T[]>(p, [...p.list.filter((_, i) => accepts(i)),
                                          ...value.filter(v => !isListed(v))]);
     }
 }
 
 /** Gets the text of an option, for searching or for widgets that show only text: the text of its
  *  label (see `getNodeText`), or the option as a string if a non-string label has no text. */
-export function getOptionText<T>(p: Pick<ChoiceEditorProps<T>, 'optionLabel'>, option: T): string {
+export function getOptionText<T>(p: Pick<ChoiceEditorProps<T>, 'getLabel'>, option: T): string {
     const label = getOptionLabel(p, option);
     return label === '' ? '' : getNodeText(label) || String(option);
 }
@@ -62,14 +62,14 @@ export interface SelectRow<T> {
     kind: 'none' | 'option' | 'unlisted';
     /** What choosing the row stores. */
     value: T;
-    /** The index of the option in `options`, or -1 if the row is not an option. */
+    /** The index of the option in `list`, or -1 if the row is not an option. */
     index: number;
 }
 
 /** Whether a Select shows a search box: if `searchable`, or by default, if it has more than 20
  *  options. */
 export function isSearchable<T>(p: SelectProps<T>): boolean {
-    return p.searchable ?? p.options.length > 20;
+    return p.searchable ?? p.list.length > 20;
 }
 
 /** Lists the rows of a Select: the "(None)" option, if it has one; the options that match
@@ -78,14 +78,14 @@ export function isSearchable<T>(p: SelectProps<T>): boolean {
 export function getSelectRows<T>(p: SelectProps<T>, query: string): SelectRow<T>[] {
     const value = p.value.get();
     const hasNone = p.noneLabel !== undefined || p.noneValue !== undefined;
-    const indexes = findMatches(query, p.options.map((_, i) => i), i => getOptionText(p, p.options[i]));
+    const indexes = findMatches(query, p.list.map((_, i) => i), i => getOptionText(p, p.list[i]));
     const isListed = hasNone && areOptionsEqual(p, value, p.noneValue as T)
-        || p.options.some(option => areOptionsEqual(p, option, value));
+        || p.list.some(option => areOptionsEqual(p, option, value));
     return [
         // Without `noneValue`, the "(None)" option stores undefined, which `NoneOptionProps`
         // allows only if T includes undefined
         ...hasNone ? [{ kind: 'none' as const, value: p.noneValue as T, index: -1 }] : [],
-        ...indexes.map(index => ({ kind: 'option' as const, value: p.options[index], index })),
+        ...indexes.map(index => ({ kind: 'option' as const, value: p.list[index], index })),
         ...isListed || value == null || value === '' ? [] : [{ kind: 'unlisted' as const, value, index: -1 }],
     ];
 }
@@ -330,16 +330,16 @@ export function useListEditing<T>(p: ListBoxProps<T>): ListEditing {
     const cursorHolder = useHeldStateIfNotGivenBy(p.cursor, -1);
     /** The row from which Shift extends the choice. */
     const anchor = useRef(-1);
-    const count = p.options.length;
+    const count = p.list.length;
     const cursor = Math.min(cursorHolder.get(), count - 1);
     const selection = p.selection && getMultiChoice({ ...p, value: p.selection });
     /** Undefined in a single-choice list. */
     const multi = p.multiple === false ? undefined : selection;
     const value = p.value?.get();
     const isSelected = (index: number) => selection ? selection.isChosen(index)
-        : !!p.value && areOptionsEqual<T | undefined>(p, p.options[index], value);
+        : !!p.value && areOptionsEqual<T | undefined>(p, p.list[index], value);
     /** Gets what a single-choice list stores to choose a row. */
-    const getStoredValue = (index: number) => selection ? [p.options[index]] : p.options[index];
+    const getStoredValue = (index: number) => selection ? [p.list[index]] : p.list[index];
     return {
         cursor,
         isMultiple: !!multi,
@@ -372,7 +372,7 @@ export function useListEditing<T>(p: ListBoxProps<T>): ListEditing {
         },
         onFocus() {
             if (cursor < 0 && count)
-                cursorHolder.set(Math.max(0, p.options.findIndex((_, i) => isSelected(i))));
+                cursorHolder.set(Math.max(0, p.list.findIndex((_, i) => isSelected(i))));
         },
     };
 
@@ -395,7 +395,7 @@ export function useListEditing<T>(p: ListBoxProps<T>): ListEditing {
                         setEditorValue(editor, getStoredValue(index));
                 }
                 if (pick)
-                    p.onPick?.(p.options[index], index);
+                    p.onPick?.(p.list[index], index);
             });
         }
     }
@@ -442,8 +442,8 @@ export function useComboBoxList<T>(p: ComboBoxProps<T>, editing: Pick<TextEditin
     const query = useHeldState<string | undefined>(undefined);
     const cursor = useHeldState(-1);
     const typed = query.get();
-    const suggestions = typed === undefined ? p.options
-        : findMatches(typed, p.options, option => stringifyValue(p, option));
+    const suggestions = typed === undefined ? p.list
+        : findMatches(typed, p.list, option => stringifyValue(p, option));
     const cursorIndex = Math.min(cursor.get(), suggestions.length - 1);
     const isOpen = dropDown.open.get() && suggestions.length > 0;
     const popup = useFieldPopup({ open: { get: () => isOpen, set: dropDown.open.set }, show: () => list.showAll() },
@@ -475,7 +475,7 @@ export function useComboBoxList<T>(p: ComboBoxProps<T>, editing: Pick<TextEditin
         },
         showAll() {
             query.set(undefined);
-            cursor.set(p.options.findIndex(option => areOptionsEqual(p, option, p.value.get())));
+            cursor.set(p.list.findIndex(option => areOptionsEqual(p, option, p.value.get())));
             dropDown.show();
         },
         pick(option: T) {

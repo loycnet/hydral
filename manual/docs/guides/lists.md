@@ -28,7 +28,7 @@ const items = Array.from({ length: 5000 }, (_, i) => `Sensor ${i + 1}`);
 function SensorList() {
   const selected = useHeldState(items[0]);
   return (
-    <e.ListBox label="Sensor" value={selected} options={items}
+    <e.ListBox label="Sensor" value={selected} list={items}
                rowHeight={28} style={{ height: 220 }}/>
   );
 }
@@ -46,7 +46,7 @@ keyboard activation:
   `noneValue` to let users clear the selection. If `T` does not include `undefined`, pass an
   explicit `noneValue`.
 - **Unlisted values preserved:** if the holder currently stores a non-empty value not found in
-  `options`, `e.Select` displays it in the list so it is never silently lost.
+  `list`, `e.Select` displays it in the list so it is never silently lost.
 
 ```tsx
 import { e, useHeldState } from '@loyc/hydral/react';
@@ -56,7 +56,7 @@ const cities = ['Calgary', 'Edmonton', 'Vancouver', 'Toronto', 'Montreal'];
 function CityPicker() {
   const city = useHeldState<string | undefined>(undefined);
   return (
-    <e.Select label="City" value={city} options={cities} searchable noneLabel="(Any city)"/>
+    <e.Select label="City" value={city} list={cities} searchable noneLabel="(Any city)"/>
   );
 }
 ```
@@ -65,9 +65,9 @@ function CityPicker() {
 
 `e.ComboBox` combines a free-text `e.TextBox` with a filtered dropdown of suggestions:
 
-- Users can type any value or pick from matching `options` using the arrow keys and Enter.
+- Users can type any value or pick from the matching options of `list` using the arrow keys and Enter.
 - For non-string value types `T`, provide `stringify` and `parse` (as on `e.TextBox`) along with
-  `optionLabel` when display labels differ from the formatted value.
+  `getLabel` when display labels differ from the formatted value.
 
 ```tsx
 import { e, useHeldState } from '@loyc/hydral/react';
@@ -76,7 +76,7 @@ function FluidInput() {
   const fluid = useHeldState('water');
   return (
     <e.ComboBox label="Fluid" value={fluid}
-                options={['water', 'brine', 'diesel', 'glycol']}/>
+                list={['water', 'brine', 'diesel', 'glycol']}/>
   );
 }
 ```
@@ -94,7 +94,7 @@ function AlertChannels() {
   const channels = useHeldState<string[]>(['email']);
   return (
     <e.ToggleButtons label="Alerts" value={channels}
-                     options={['email', 'sms', 'webhook']}/>
+                     list={['email', 'sms', 'webhook']}/>
   );
 }
 ```

@@ -192,8 +192,8 @@ describe('@loyc/hydral-html-3d widgets inside Stage3d', () => {
         const { container } = render(
             <Stage3d mode="dark" fallback={false}>
                 <CaptureEngine onEngine={eng => { engine = eng; }}/>
-                <e.ListBox label="Default list" value={selected} options={options}/>
-                <e.ListBox label="Wood list" value={selected} options={options}
+                <e.ListBox label="Default list" value={selected} list={options}/>
+                <e.ListBox label="Wood list" value={selected} list={options}
                            surface3d={{ bumpKind: 'wood', scrollSync: true }}/>
             </Stage3d>,
         );

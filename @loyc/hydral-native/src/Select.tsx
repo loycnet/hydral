@@ -57,10 +57,10 @@ const SelectList = reactive(function SelectList<T>(p: SelectProps<T> & { choose(
                                            autoCorrect: false,
                                            onSubmitEditing: () => rows[cursorIndex] && choose(rows[cursorIndex]),
                                        }}/>}
-            <e.ListBox<SelectRow<T> | undefined> options={rows} value={highlight} cursor={cursor} label={p.label}
+            <e.ListBox<SelectRow<T> | undefined> list={rows} value={highlight} cursor={cursor} label={p.label}
                                                 labelPlacement="none"
-                                                optionKey={row => row ? getSelectRowKey(p, row) : ''}
-                                                optionLabel={row => getRowLabel(p, row)}
+                                                getKey={row => row ? getSelectRowKey(p, row) : ''}
+                                                getLabel={row => getRowLabel(p, row)}
                                                 onPick={row => row && choose(row)}/>
             {isSearching && !rows.some(row => row.kind === 'option')
                 && <PartText part="empty">{t('No matches')}</PartText>}

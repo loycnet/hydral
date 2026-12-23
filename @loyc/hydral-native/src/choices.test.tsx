@@ -21,8 +21,8 @@ describe('T52 the React Native head\'s choices and containers', () => {
     test('RadioGroup and SegmentedControl store the pressed option and mark it checked', () => {
         const shape = holdValue('box'), size = holdValue('S');
         render(<>
-            <e.RadioGroup label="Shape" value={shape} options={['box', 'sphere']}/>
-            <e.SegmentedControl label="Size" value={size} options={['S', 'M', 'L']}/>
+            <e.RadioGroup label="Shape" value={shape} list={['box', 'sphere']}/>
+            <e.SegmentedControl label="Size" value={size} list={['S', 'M', 'L']}/>
         </>);
         fireEvent.click(screen.getByRole('radio', { name: 'sphere' }));
         fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Size' })).getByRole('radio', { name: 'L' }));
@@ -34,8 +34,8 @@ describe('T52 the React Native head\'s choices and containers', () => {
     test('ToggleButtons and CheckBoxGroup toggle options, keeping unlisted values', () => {
         const days = holdValue(['Fri', 'Sun']), alarms = holdValue<string[]>([]);
         render(<>
-            <e.ToggleButtons label="Days" value={days} options={['Mon', 'Tue', 'Fri']}/>
-            <e.CheckBoxGroup label="Alarms" value={alarms} options={['High', 'Low']}/>
+            <e.ToggleButtons label="Days" value={days} list={['Mon', 'Tue', 'Fri']}/>
+            <e.CheckBoxGroup label="Alarms" value={alarms} list={['High', 'Low']}/>
         </>);
         fireEvent.click(screen.getByRole('button', { name: 'Mon' }));
         fireEvent.click(screen.getByRole('button', { name: 'Fri' }));
@@ -51,8 +51,8 @@ describe('T52 the React Native head\'s choices and containers', () => {
     test('Read-only choice editors ignore presses', () => {
         const size = holdValue('S'), days = holdValue<string[]>([]);
         render(<>
-            <e.SegmentedControl label="Size" value={size} options={['S', 'L']} readOnly/>
-            <e.ToggleButtons label="Days" value={days} options={['Mon']} disabled/>
+            <e.SegmentedControl label="Size" value={size} list={['S', 'L']} readOnly/>
+            <e.ToggleButtons label="Days" value={days} list={['Mon']} disabled/>
         </>);
         fireEvent.click(screen.getByRole('radio', { name: 'L' }));
         fireEvent.click(screen.getByRole('button', { name: 'Mon' }));
@@ -67,7 +67,7 @@ describe('T52 the React Native head\'s choices and containers', () => {
                 '& option:last-child': { paddingRight: 7 },
             },
         }, () => {
-            render(<e.SegmentedControl label="Size" value={holdValue('M')} options={['S', 'M', 'L']}/>);
+            render(<e.SegmentedControl label="Size" value={holdValue('M')} list={['S', 'M', 'L']}/>);
             const styles = screen.getAllByRole('radio').map(option => getComputedStyle(option));
             expect(styles.map(style => [style.paddingTop, style.paddingLeft, style.paddingRight])).toEqual([
                 ['0px', '5px', '8px'], ['3px', '8px', '8px'], ['0px', '8px', '7px'],

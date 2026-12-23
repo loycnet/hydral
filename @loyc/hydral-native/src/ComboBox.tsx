@@ -30,9 +30,9 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
         onKey: (key: string) => list.popup.onKey({ key }) || editing.onKey(key),
     };
     const suggestions = list.isOpen &&
-        <e.ListBox<T> options={list.suggestions} value={list.highlight} cursor={list.cursor} focusable={false}
-                      label={p.label} labelPlacement="none" optionKey={p.optionKey} equals={p.equals}
-                      optionLabel={option => p.optionLabel ? p.optionLabel(option) : stringifyValue(p, option)}
+        <e.ListBox<T> list={list.suggestions} value={list.highlight} cursor={list.cursor} focusable={false}
+                      label={p.label} labelPlacement="none" getKey={p.getKey} equals={p.equals}
+                      getLabel={option => p.getLabel ? p.getLabel(option) : stringifyValue(p, option)}
                       onPick={list.pick}/>;
     return renderTextField('ComboBox', p, typing, field, {
         role: 'combobox', 'aria-expanded': list.isOpen, ...app,

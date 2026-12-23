@@ -28,7 +28,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                 {listBox.rows.slots.map(slot => 'row' in slot ? renderRow(slot.row)
                     : <div key={'gap ' + slot.gapBefore} className={partClass('gap')}
                            style={{ height: slot.height }}/>)}
-                {!p.options.length && p.placeholder !== undefined
+                {!p.list.length && p.placeholder !== undefined
                     && <div className={partClass('placeholder')}>{p.placeholder}</div>}
             </div>
         </m.Field>
@@ -38,7 +38,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
         const { key, states, ...row } = listBox.getRowProps(index);
         return (
             <div key={key} {...row} className={partClass('option')} data-state={states.join(' ') || undefined}>
-                {getOptionLabel(p, p.options[index])}
+                {getOptionLabel(p, p.list[index])}
             </div>
         );
     }
@@ -55,7 +55,7 @@ export function useListBox<T>(p: ListBoxProps<T>, rowHeight: number) {
     rowHeight = p.rowHeight ?? rowHeight;
     const isFocusable = p.focusable !== false;
     const cursor = editing.cursor;
-    const rows = useVirtualRows(list, p.options.length, rowHeight, p.virtualize ?? p.options.length > 100,
+    const rows = useVirtualRows(list, p.list.length, rowHeight, p.virtualize ?? p.list.length > 100,
                                 cursor >= 0 ? [cursor] : []);
     const app = p.htmlList;
     const cursorId = isFocusable && cursor >= 0 ? getListOptionId(field.controlId, cursor) : undefined;
@@ -63,7 +63,7 @@ export function useListBox<T>(p: ListBoxProps<T>, rowHeight: number) {
         if (p.autoFocus)
             list.current?.focus();
         // Like a native list, it shows its first chosen row
-        showRow(p.options.findIndex((_, i) => editing.isSelected(i)));
+        showRow(p.list.findIndex((_, i) => editing.isSelected(i)));
     }, []);
     useLayoutEffect(() => showRow(cursor), [cursor]);
     return {

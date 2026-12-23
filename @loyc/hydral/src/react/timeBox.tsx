@@ -101,9 +101,9 @@ const TimeList = reactive(function TimeList(p: TimePickerProps) {
         return target !== undefined || key === 'Enter';
     }, getListOptionId(listId, cursor));
     return (
-        <e.ListBox<number> id={listId} options={times} label={t('Choose a time')} labelPlacement="none"
+        <e.ListBox<number> id={listId} list={times} label={t('Choose a time')} labelPlacement="none"
                            focusable={false} cursor={{ get: () => cursor, set: setCursor }}
-                           optionLabel={time => formatTime(time, p.precision, locale)}
+                           getLabel={time => formatTime(time, p.precision, locale)}
                            value={{ get: () => times[cursor], set: time => setCursor(times.indexOf(time)) }}
                            onPick={choose}/>
     );

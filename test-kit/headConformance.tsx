@@ -148,9 +148,9 @@ export function describeHeadConformance(headName: string, head: Head): void {
         test('RadioGroup, SegmentedControl and Select store the chosen option', () => {
             const shape = holdValue('box'), size = holdValue('S'), fluid = holdValue('oil');
             render(<>
-                <e.RadioGroup label="Shape" value={shape} options={['box', 'sphere']}/>
-                <e.SegmentedControl label="Size" value={size} options={['S', 'M', 'L']}/>
-                <e.Select label="Fluid" value={fluid} options={['oil', 'water']}/>
+                <e.RadioGroup label="Shape" value={shape} list={['box', 'sphere']}/>
+                <e.SegmentedControl label="Size" value={size} list={['S', 'M', 'L']}/>
+                <e.Select label="Fluid" value={fluid} list={['oil', 'water']}/>
             </>);
             fireEvent.click(screen.getByLabelText('sphere'));
             fireEvent.click(screen.getByRole('radio', { name: 'L' }));
@@ -242,7 +242,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
                 <e.TextBox label={<span>Search</span>} labelPlacement="none" value={holdValue('')}/>
                 <e.Switch label={<span>Enabled</span>} labelPlacement="none" value={holdValue(false)}/>
                 <e.RadioGroup label={<span>Size</span>} labelPlacement="none" value={holdValue('S')}
-                              options={['S', 'L']}/>
+                              list={['S', 'L']}/>
             </>);
             expect(screen.getByRole('textbox', { name: 'Search' })).toBeTruthy();
             expect(screen.getByRole('switch', { name: 'Enabled' })).toBeTruthy();
@@ -261,9 +261,9 @@ export function describeHeadConformance(headName: string, head: Head): void {
             render(<>
                 <e.CheckBox label="Checked" value={holdValue(false)}/>
                 <e.Switch label="Switched" value={holdValue(false)}/>
-                <e.RadioGroup label="Radio" value={holdValue('A')} options={['A', 'B']}/>
-                <e.SegmentedControl label="Segmented" value={holdValue('C')} options={['C', 'D']}/>
-                <e.Select label="Selected" value={holdValue('E')} options={['E', 'F']}/>
+                <e.RadioGroup label="Radio" value={holdValue('A')} list={['A', 'B']}/>
+                <e.SegmentedControl label="Segmented" value={holdValue('C')} list={['C', 'D']}/>
+                <e.Select label="Selected" value={holdValue('E')} list={['E', 'F']}/>
                 <e.Slider label="Slid" value={holdValue(10)}/>
             </>);
             const check = screen.getByLabelText<HTMLInputElement>('Checked');
@@ -843,7 +843,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
 
         test('ListBox chooses the clicked option, and arrow keys move the choice', () => {
             const fluid = holdValue('oil');
-            render(<e.ListBox label="Fluid" value={fluid} options={['oil', 'water', 'brine']}/>);
+            render(<e.ListBox label="Fluid" value={fluid} list={['oil', 'water', 'brine']}/>);
             const list = screen.getByRole('listbox', { name: 'Fluid' });
             fireEvent.click(screen.getByRole('option', { name: 'water' }));
             expect([fluid.get(), screen.getByRole('option', { name: 'water' }).getAttribute('aria-selected')])
@@ -854,7 +854,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
 
         test('a multiple-choice ListBox: Shift+click chooses a range, Ctrl+click toggles, Ctrl+A chooses all', () => {
             const tags = holdValue<string[]>([]);
-            render(<e.ListBox label="Tags" selection={tags} options={['a', 'b', 'c', 'd']}/>);
+            render(<e.ListBox label="Tags" selection={tags} list={['a', 'b', 'c', 'd']}/>);
             fireEvent.click(screen.getByRole('option', { name: 'a' }));
             fireEvent.click(screen.getByRole('option', { name: 'c' }), { shiftKey: true });
             expect(tags.get()).toEqual(['a', 'b', 'c']);
@@ -866,7 +866,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
 
         test('T108 a ListBox without a value or selection shows its options, and reports clicks', () => {
             const onPick = vi.fn();
-            render(<e.ListBox label="Fluids" options={['oil', 'water']} onPick={onPick}/>);
+            render(<e.ListBox label="Fluids" list={['oil', 'water']} onPick={onPick}/>);
             fireEvent.click(screen.getByRole('option', { name: 'water' }));
             expect(onPick).toHaveBeenCalledWith('water', 1);
             expect(screen.queryAllByRole('option', { selected: true })).toEqual([]);
@@ -876,7 +876,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
         test('a long ListBox renders only some rows, but the keyboard reaches every row', () => {
             const options = Array.from({ length: 10000 }, (_, i) => `Item ${i}`);
             const item = holdValue('Item 0');
-            render(<e.ListBox label="Items" value={item} options={options}/>);
+            render(<e.ListBox label="Items" value={item} list={options}/>);
             expect(screen.getAllByRole('option').length).toBeLessThan(200);
             fireEvent.focus(screen.getByRole('listbox'));
             fireEvent.keyDown(screen.getByRole('listbox'), { key: 'End' });
@@ -886,7 +886,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
 
         test('a searchable Select lists the options that match the search, best first, and Enter chooses one', () => {
             const fluid = holdValue('water');
-            render(<e.Select label="Fluid" value={fluid} searchable options={['saltwater', 'oil', 'water', 'brine']}/>);
+            render(<e.Select label="Fluid" value={fluid} searchable list={['saltwater', 'oil', 'water', 'brine']}/>);
             fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
             fireEvent.change(screen.getByRole('textbox', { name: 'Search' }), { target: { value: 'wat' } });
             expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['water', 'saltwater']);
@@ -899,7 +899,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
         test('a Select with more than 20 options is searchable; Escape closes its list without choosing', () => {
             const options = Array.from({ length: 30 }, (_, i) => `Pump ${i}`);
             const pump = holdValue('Pump 3');
-            render(<e.Select label="Pump" value={pump} options={options}/>);
+            render(<e.Select label="Pump" value={pump} list={options}/>);
             fireEvent.click(screen.getByRole('combobox', { name: 'Pump' }));
             fireEvent.change(screen.getByRole('textbox', { name: 'Search' }), { target: { value: 'Pump 2' } });
             expect(screen.getAllByRole('option')[0].textContent).toBe('Pump 2');
@@ -909,7 +909,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
 
         test('a Select shows a stored value that is not an option, and its "(None)" option stores noneValue', () => {
             const fluid = holdValue<string | undefined>('mud');
-            render(<e.Select label="Fluid" value={fluid} options={['oil', 'water']} searchable noneLabel="(None)"/>);
+            render(<e.Select label="Fluid" value={fluid} list={['oil', 'water']} searchable noneLabel="(None)"/>);
             expect(screen.getByRole('combobox', { name: 'Fluid' }).textContent).toContain('mud');
             fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
             expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['(None)', 'oil', 'water',
@@ -920,7 +920,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
 
         test('ComboBox stores typed text and suggests matching options; arrow keys and Enter pick one', () => {
             const city = holdValue('');
-            render(<e.ComboBox label="City" value={city} options={['Calgary', 'Edmonton', 'Red Deer']}/>);
+            render(<e.ComboBox label="City" value={city} list={['Calgary', 'Edmonton', 'Red Deer']}/>);
             const input = screen.getByRole('combobox', { name: 'City' });
             fireEvent.change(input, { target: { value: 'e' } });
             expect(city.get()).toBe('e');
@@ -933,7 +933,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
 
         test('Escape in a ComboBox closes the list first, and reverts unparseable text second', () => {
             const count = holdValue(1);
-            render(<e.ComboBox<number> label="Count" value={count} options={[1, 10, 100]} parse={parseDigits}/>);
+            render(<e.ComboBox<number> label="Count" value={count} list={[1, 10, 100]} parse={parseDigits}/>);
             const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Count' });
             fireEvent.change(input, { target: { value: '1x' } });
             fireEvent.keyDown(input, { key: 'ArrowDown' });
@@ -947,8 +947,8 @@ export function describeHeadConformance(headName: string, head: Head): void {
         test('ToggleButtons and CheckBoxGroup store the chosen options in order, keeping unlisted values', () => {
             const days = holdValue(['Fri', 'Sun']), alarms = holdValue<string[]>([]);
             render(<>
-                <e.ToggleButtons label="Days" value={days} options={['Mon', 'Tue', 'Wed', 'Fri']}/>
-                <e.CheckBoxGroup label="Alarms" value={alarms} options={['High', 'Low']}/>
+                <e.ToggleButtons label="Days" value={days} list={['Mon', 'Tue', 'Wed', 'Fri']}/>
+                <e.CheckBoxGroup label="Alarms" value={alarms} list={['High', 'Low']}/>
             </>);
             fireEvent.click(screen.getByRole('button', { name: 'Mon' }));
             expect(days.get()).toEqual(['Mon', 'Fri', 'Sun']);
@@ -1088,7 +1088,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
 
         test('a searchable Select keeps the focus on its field: typing searches, arrow keys move, Enter chooses', () => {
             const fluid = holdValue('oil');
-            render(<e.Select label="Fluid" value={fluid} searchable options={['saltwater', 'oil', 'water', 'brine']}/>);
+            render(<e.Select label="Fluid" value={fluid} searchable list={['saltwater', 'oil', 'water', 'brine']}/>);
             const field = focusField('Fluid');
             fireEvent.keyDown(field, { key: 'w' });
             fireEvent.keyDown(field, { key: 'a' });
@@ -1113,7 +1113,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
         });
 
         test('Tab closes a ComboBox\'s list', () => {
-            render(<e.ComboBox label="City" value={holdValue('')} options={['Calgary', 'Edmonton']}/>);
+            render(<e.ComboBox label="City" value={holdValue('')} list={['Calgary', 'Edmonton']}/>);
             const input = focusField('City');
             fireEvent.keyDown(input, { key: 'ArrowDown' });
             expect(screen.getByRole('listbox')).toBeTruthy();
@@ -1156,8 +1156,8 @@ export function describeHeadConformance(headName: string, head: Head): void {
             render(<>
                 <e.CheckBox label="Heated" {...check}/>
                 <e.Switch label="On" {...on}/>
-                <e.RadioGroup label="Shape" options={['box', 'cylinder']} {...shape}/>
-                <e.Select label="Color" options={['red', 'blue']} {...color}/>
+                <e.RadioGroup label="Shape" list={['box', 'cylinder']} {...shape}/>
+                <e.Select label="Color" list={['red', 'blue']} {...color}/>
             </>);
             fireEvent.click(screen.getByLabelText('Heated'));
             fireEvent.click(screen.getByRole('switch'));

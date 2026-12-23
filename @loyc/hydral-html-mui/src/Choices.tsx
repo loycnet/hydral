@@ -67,7 +67,7 @@ export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>)
             <MuiRadioGroup row {...getGroupAttributes(p, field)} name={field.controlId} className="h-options"
                            value={choice.selectedIndex >= 0 ? String(choice.selectedIndex) : ''}
                            onChange={e => editing.change(() => choice.choose(Number(e.target.value)))}>
-                {p.options.map((option, i) =>
+                {p.list.map((option, i) =>
                     <FormControlLabel key={choice.keys[i]} value={String(i)} className="h-option"
                                       label={choice.getLabel(option)} disabled={!field.editable}
                                       control={<Radio size="small"
@@ -90,7 +90,7 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
         <m.Field {...getFieldFrameProps('SegmentedControl', p, field)}>
             <ToggleButtonGroup exclusive size="small" role="radiogroup" {...getGroupAttributes(p, field)}
                                className="h-options" disabled={!field.editable} onKeyDown={onKeyDown}>
-                {p.options.map((option, i) =>
+                {p.list.map((option, i) =>
                     <ToggleButton key={choice.keys[i]} value={i} ref={b => { buttons.current[i] = b; }}
                                   className="h-option" role="radio" aria-pressed={undefined}
                                   aria-checked={i === choice.selectedIndex} selected={i === choice.selectedIndex}
@@ -105,9 +105,9 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
     function onKeyDown(e: KeyboardEvent) {
         const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1
             : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-        if (delta && field.editable && p.options.length) {
+        if (delta && field.editable && p.list.length) {
             e.preventDefault();
-            const next = (Math.max(0, choice.selectedIndex) + delta + p.options.length) % p.options.length;
+            const next = (Math.max(0, choice.selectedIndex) + delta + p.list.length) % p.list.length;
             editing.change(() => choice.choose(next));
             buttons.current[next]?.focus();
         }
@@ -123,7 +123,7 @@ export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroup
     return (
         <m.Field {...getFieldFrameProps('CheckBoxGroup', p, field)}>
             <FormGroup row role="group" {...getGroupAttributes(p, field)} className="h-options">
-                {p.options.map((option, i) =>
+                {p.list.map((option, i) =>
                     <FormControlLabel key={getOptionKey(p, i)} className="h-option" label={choice.getLabel(option)}
                                       disabled={!field.editable}
                                       control={<Checkbox size="small" checked={choice.isChosen(i)}
@@ -143,12 +143,12 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
     const choice = getMultiChoice(p);
     const buttons = useRef<Array<HTMLButtonElement | null>>([]);
     const [focusedIndex, setFocusedIndex] = useState(0);
-    const focusable = Math.min(focusedIndex, p.options.length - 1);
+    const focusable = Math.min(focusedIndex, p.list.length - 1);
     return (
         <m.Field {...getFieldFrameProps('ToggleButtons', p, field)}>
             <ToggleButtonGroup size="small" {...getGroupAttributes(p, field)} className="h-options"
                                disabled={!field.editable} onKeyDown={onKeyDown}>
-                {p.options.map((option, i) =>
+                {p.list.map((option, i) =>
                     <ToggleButton key={getOptionKey(p, i)} value={i} ref={b => { buttons.current[i] = b; }}
                                   className="h-option" selected={choice.isChosen(i)}
                                   tabIndex={i === focusable ? 0 : -1} autoFocus={p.autoFocus && i === focusable}
@@ -161,7 +161,7 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
     );
 
     function onKeyDown(e: KeyboardEvent) {
-        const target = getWrappingRowIndex(e, focusable, p.options.length);
+        const target = getWrappingRowIndex(e, focusable, p.list.length);
         if (target !== undefined) {
             e.preventDefault();
             buttons.current[target]?.focus();

@@ -25,7 +25,7 @@ const Demo = reactive(function Demo() {
                     <c.FlexRow style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                         <Typography variant="h5" component="h1" sx={{ my: 2 }}>Hydral MUI Demo</Typography>
                         <e.SegmentedControl label="Theme" labelPlacement="none" value={mode}
-                                            options={['light', 'dark'] as const}/>
+                                            list={['light', 'dark'] as const}/>
                     </c.FlexRow>
                     <DemoPage initialPlacement="border"/>
                 </div>

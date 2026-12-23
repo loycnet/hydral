@@ -18,8 +18,8 @@ function TankForm() {
         <c.FlexCol gap={10}>
             <e.TextBox label="Name" value={name}/>
             <e.NumberBox label="Volume" value={volume} unit={unit.get()} min={0}/>
-            <e.SegmentedControl label="Unit" value={unit} options={[liters, cubicMeters]}
-                                optionLabel={u => u.suffix}/>
+            <e.SegmentedControl label="Unit" value={unit} list={[liters, cubicMeters]}
+                                getLabel={u => u.suffix}/>
             <e.CheckBox label="Alarms" value={alarms}/>
             <m.Button onClick={() => volume.set(0)}>Empty the tank</m.Button>
             <m.Span>{\`\${name.get()} holds \${volume.get()} m³\`}</m.Span>

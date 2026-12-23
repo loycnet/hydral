@@ -39,7 +39,7 @@ comment:
  *  @example
  *  ```tsx demo
  *  const shape = useHeldState('sphere');
- *  return <e.Select label="Shape" value={shape} options={['cylinder', 'sphere', 'box']}/>;
+ *  return <e.Select label="Shape" value={shape} list={['cylinder', 'sphere', 'box']}/>;
  *  ``` */
 ```
 

@@ -51,7 +51,7 @@ export default function App() {
             <c.FlexCol gap={12} style={{ '--h-background': '#fafafa' }}>
                 <m.Span style={{ fontSize: 22, fontWeight: 700 }}>Hydral on React Native</m.Span>
                 <e.SegmentedControl label="Labels" labelPlacement="top" value={placement}
-                                    options={['left', 'top', 'border', 'none'] as const}/>
+                                    list={['left', 'top', 'border', 'none'] as const}/>
                 <e.Switch label="Read-only" labelAfter value={readOnly}/>
                 <LabelPlacementContext.Provider value={placement.get()}>
                 <ReadOnlyContext.Provider value={readOnly.get()}>
@@ -73,14 +73,14 @@ export default function App() {
                                    }
                                }}/>
                 <e.Switch label="Alarms" value={alarms}/>
-                <e.Select label="Fluid" value={fluid} options={['oil', 'water', 'brine']}/>
-                <e.Select label="Country" value={country} options={countries}/>
+                <e.Select label="Fluid" value={fluid} list={['oil', 'water', 'brine']}/>
+                <e.Select label="Country" value={country} list={countries}/>
                 <e.TextBox label="Notes" value={notes} placeholder="Anything to report?"
                            tooltip="Notes for the next operator"/>
-                <e.RadioGroup label="Shape" value={shape} options={['box', 'sphere', 'cylinder']}/>
-                <e.SegmentedControl label="Size" value={size} options={['S', 'M', 'L']}/>
-                <e.ToggleButtons label="Days" value={days} options={['Mon', 'Tue', 'Wed', 'Thu', 'Fri']}/>
-                <e.CheckBoxGroup label="Alarm levels" value={alarmLevels} options={['High', 'Low', 'Leak']}/>
+                <e.RadioGroup label="Shape" value={shape} list={['box', 'sphere', 'cylinder']}/>
+                <e.SegmentedControl label="Size" value={size} list={['S', 'M', 'L']}/>
+                <e.ToggleButtons label="Days" value={days} list={['Mon', 'Tue', 'Wed', 'Thu', 'Fri']}/>
+                <e.CheckBoxGroup label="Alarm levels" value={alarmLevels} list={['High', 'Low', 'Leak']}/>
                 </ReadOnlyContext.Provider>
                 </LabelPlacementContext.Provider>
                 <c.ButtonBar><m.Button>Cut</m.Button><m.Button>Copy</m.Button><m.Button>Paste</m.Button></c.ButtonBar>
@@ -240,13 +240,13 @@ function ListsSection() {
     return (
         <c.FlexCol gap={12}>
             <m.Span style={{ fontSize: 18, fontWeight: 700 }}>Lists and combo boxes</m.Span>
-            <e.ListBox label="Fluid" labelPlacement="top" value={fluid} options={['oil', 'water', 'brine', 'mud']}/>
+            <e.ListBox label="Fluid" labelPlacement="top" value={fluid} list={['oil', 'water', 'brine', 'mud']}/>
             <e.ListBox label="Fluids" labelPlacement="top" selection={fluids}
-                       options={['oil', 'water', 'brine', 'mud', 'gas']}/>
-            <e.ListBox label="Well" labelPlacement="top" value={well} options={wells}/>
+                       list={['oil', 'water', 'brine', 'mud', 'gas']}/>
+            <e.ListBox label="Well" labelPlacement="top" value={well} list={wells}/>
             <e.ComboBox label="City" value={city} placeholder="Type a city"
-                        options={['Calgary', 'Edmonton', 'Red Deer', 'Lethbridge', 'Medicine Hat']}/>
-            <e.Select label="Other well" value={otherWell} options={wells} noneLabel="(none)"/>
+                        list={['Calgary', 'Edmonton', 'Red Deer', 'Lethbridge', 'Medicine Hat']}/>
+            <e.Select label="Other well" value={otherWell} list={wells} noneLabel="(none)"/>
         </c.FlexCol>
     );
 }

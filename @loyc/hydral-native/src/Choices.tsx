@@ -51,7 +51,7 @@ type OptionRole = 'radio' | 'checkbox' | 'button';
 // options are buttons that show only their labels.
 function renderChoices<T>(type: string,
                           p: UntypedEditorProps & { value: UntypedHolder }
-                              & Pick<ChoiceEditorProps<T>, 'options' | 'optionKey'>,
+                              & Pick<ChoiceEditorProps<T>, 'list' | 'getKey'>,
                           role: OptionRole, isChosen: (index: number) => boolean, choose: (index: number) => void,
                           getLabel: (option: T) => ReactNode, renderMark?: (checked: boolean) => ReactNode) {
     const editing = useEditorAction(p);
@@ -59,9 +59,9 @@ function renderChoices<T>(type: string,
     return (
         <m.Field {...getFieldFrameProps(type, p, field)}>
             <Options role={role === 'radio' ? 'radiogroup' : 'group'} field={field}>
-                {p.options.map((option, i) =>
+                {p.list.map((option, i) =>
                     <Option key={getOptionKey(p, i)} role={role} checked={isChosen(i)} disabled={!field.editable}
-                            states={getPositionStates(i, p.options.length)}
+                            states={getPositionStates(i, p.list.length)}
                             onPress={() => editing.change(() => choose(i))}>
                         {renderMark ? <>{renderMark(isChosen(i))}<PartText part="text">{getLabel(option)}</PartText></>
                             : getLabel(option)}

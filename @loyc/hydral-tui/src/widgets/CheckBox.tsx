@@ -50,7 +50,7 @@ function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, role: 'ch
 export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>) {
     const choice = getChoice(p);
     return renderOptions('RadioGroup', p, 'radio', 'vertical', {
-        isChosen: i => i === choice.selectedIndex, choose: i => choice.choose(i), labels: p.options.map(choice.getLabel),
+        isChosen: i => i === choice.selectedIndex, choose: i => choice.choose(i), labels: p.list.map(choice.getLabel),
         keys: choice.keys, mark: ['(', '•', ')'],
     });
 });
@@ -60,7 +60,7 @@ export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>)
 export const SegmentedControl = reactive(function SegmentedControl<T>(p: SegmentedControlProps<T>) {
     const choice = getChoice(p);
     return renderOptions('SegmentedControl', p, 'radio', 'ltr', {
-        isChosen: i => i === choice.selectedIndex, choose: i => choice.choose(i), labels: p.options.map(choice.getLabel),
+        isChosen: i => i === choice.selectedIndex, choose: i => choice.choose(i), labels: p.list.map(choice.getLabel),
         keys: choice.keys,
     });
 });
@@ -70,8 +70,8 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
 export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtonsProps<T>) {
     const choice = getMultiChoice(p);
     return renderOptions('ToggleButtons', p, 'button', 'ltr', {
-        isChosen: choice.isChosen, choose: choice.toggle, labels: p.options.map(choice.getLabel),
-        keys: p.options.map((option, i) => p.optionKey?.(option, i) ?? String(i)),
+        isChosen: choice.isChosen, choose: choice.toggle, labels: p.list.map(choice.getLabel),
+        keys: p.list.map((option, i) => p.getKey?.(option, i) ?? String(i)),
     });
 });
 
@@ -80,8 +80,8 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
 export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroupProps<T>) {
     const choice = getMultiChoice(p);
     return renderOptions('CheckBoxGroup', p, 'checkbox', 'vertical', {
-        isChosen: choice.isChosen, choose: choice.toggle, labels: p.options.map(choice.getLabel),
-        keys: p.options.map((option, i) => p.optionKey?.(option, i) ?? String(i)),
+        isChosen: choice.isChosen, choose: choice.toggle, labels: p.list.map(choice.getLabel),
+        keys: p.list.map((option, i) => p.getKey?.(option, i) ?? String(i)),
         mark: ['[', 'x', ']'],
     });
 });
