@@ -215,7 +215,7 @@ head looks the part up in the style engine. `StepperDrawing` paints its triangle
 that themes can recolor them:
 
 ```tsx
-<m.Svg style={{ '& face': { color: 'gold' }, '& up:pressed face': { color: 'orange' } }}>
+<m.Svg style={{ '& face': { color: '#ffd700' }, '& up:pressed face': { color: '#ffa500' } }}>
     <s.G part="up" partStates={pressed ? ['pressed'] : undefined}>
         <s.Polygon part="face" points="0,0 30,0 0,30" fill="currentColor"/>
     </s.G>

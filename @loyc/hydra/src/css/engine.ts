@@ -6,7 +6,7 @@ import {
 import { matchesSelector, parseSelector, type Selector } from './selectors.js';
 import { flattenNodeStyle, flattenStyleSheet, type FlatRule } from './sheet.js';
 import type {
-    ComputedStyle, ComputedValue, Rgba, StyledNode, StyleEngineOptions, StyleProperties, StyleSheet, StyleValue,
+    ComputedStyle, ComputedValue, StyledNode, StyleEngineOptions, StyleProperties, StyleSheet, StyleValue,
 } from './types.js';
 import { getVarReferences, substituteVars, type BoundedLength, type LengthContext } from './values.js';
 
@@ -63,8 +63,6 @@ const strokePrefixes = [...sides.map(side => 'border' + side), 'outline'];
 const cssWideKeywords = new Set(['inherit', 'initial', 'unset']);
 const simpleNamePattern = /^(\.[\w-]+|[A-Z][\w-]*)$/;
 const defaultFontSize = 16;
-/** The initial color, as in `longhands.color`. */
-const black: Rgba = { r: 0, g: 0, b: 0, a: 1 };
 const sizeBounds = { width: ['minWidth', 'maxWidth'], height: ['minHeight', 'maxHeight'] } as const;
 const internalsOf = new WeakMap<ComputedStyle, Internals>();
 
@@ -117,8 +115,9 @@ export class StyleEngine {
         const rootFontSize = parentInternals?.rootFontSize ?? fontSize;
         env.context = this.lengthContext(fontSize, rootFontSize);
         const colorValue = this.computeLonghand('color', env);
-        // A color that is not an Rgba is `currentColor`, which means the parent's color here
-        const color = isRgba(colorValue) ? colorValue : parentStyle?.color ?? black;
+        // A color that is not a number is `currentColor`, which means the parent's color here, or
+        // the initial color, black
+        const color = typeof colorValue === 'number' ? colorValue : parentStyle?.color ?? 0;
         for (const name of longhandNames) {
             output[name] = name === 'fontSize' ? fontSize : name === 'color' ? color
                 : finish(name, this.computeLonghand(name, env));
@@ -212,7 +211,7 @@ export class StyleEngine {
             const value = parsePropertyValue(name, text, env.context);
             if (value !== undefined)
                 return value;
-            this.warn(`Invalid value for ${name}: ${JSON.stringify(text)}`
+            this.warn(describeInvalidValue(name, text)
                 + (text === declaration!.text ? '' : ` (from ${JSON.stringify(declaration!.text)})`));
         }
         // Values invalid after var() substitution act like `unset`; earlier invalid values were skipped.
@@ -233,7 +232,7 @@ export class StyleEngine {
         const name = declaration.shorthand;
         const values = expandShorthand(name, text, env.context);
         if (values === undefined)
-            this.warn(`Invalid value for ${name}: ${JSON.stringify(text)}`);
+            this.warn(describeInvalidValue(name, text));
         const index = shorthands[name].longhands.findIndex(longhand => longhand === declaration.property);
         return values && (values[index] ?? 'initial');
     }
@@ -313,7 +312,7 @@ export class StyleEngine {
      *  substitution. An unknown property is a problem, but its value is kept anyway. */
     private findProblem(property: string, text: string): string | undefined {
         const context = this.lengthContext(defaultFontSize);
-        const invalid = `Invalid value for ${property}: ${JSON.stringify(text)}`;
+        const invalid = describeInvalidValue(property, text);
         if (!this.isKnownProperty(property))
             return `Unknown style property ${JSON.stringify(property)}`;
         if (/var\(/i.test(text) || cssWideKeywords.has(text.trim().toLowerCase()) || property.startsWith('--'))
@@ -471,6 +470,8 @@ function toText(property: string, value: StyleValue): string {
     return typeof value === 'number' && areNumbersPixels(property) ? `${value}px` : String(value);
 }
 
-function isRgba(value: ParsedValue): value is Rgba {
-    return typeof value === 'object' && 'r' in value;
+function describeInvalidValue(property: string, text: string): string {
+    const mayNameColor = /color$|^(border|outline|textDecoration)/i.test(property) && /(^|\s)[a-z]+$/i.test(text);
+    return `Invalid value for ${property}: ${JSON.stringify(text)}`
+        + (mayNameColor ? ' (names of colors other than black and white need @loyc/hydra/css/namedColors)' : '');
 }

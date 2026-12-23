@@ -55,19 +55,12 @@ export interface StyledNode {
     readonly parent?: StyledNode;
 }
 
-/** A color whose red, green and blue range from 0 to 255 and whose alpha ranges from 0 to 1. */
-export interface Rgba {
-    readonly r: number;
-    readonly g: number;
-    readonly b: number;
-    readonly a: number;
-}
-
 /** A computed length: pixels, or a percentage of a size that layout determines. */
 export type Length = number | `${number}%`;
 
-/** A renderer-ready property value: a number, text (including percentages) or a color. */
-export type ComputedValue = number | string | Rgba;
+/** A renderer-ready property value: text (including percentages) or a number, which in a color
+ *  property (see `isColorProperty`) is a color 0xTTRRGGBB, whose top byte is transparency. */
+export type ComputedValue = number | string;
 
 /** Computed values of all supported properties, plus custom properties (as text) and any other
  *  properties that were set (as text, with `var()` resolved). */

@@ -1,6 +1,4 @@
-import type { Rgba } from '@loyc/hydra/css';
-
-import { blendOver, defaultColor, toRgba } from '../ansi/colors.js';
+import { blendOver, defaultColor, toColor } from '../ansi/colors.js';
 import { down, left, packArms, right, up, Weight } from '../cells/boxDrawing.js';
 import { Attr, intersect, isInside, type CellBuffer, type Rect } from '../cells/buffer.js';
 import { getPlacedLines } from './layout.js';
@@ -109,7 +107,7 @@ function paintBackground(owner: Owner, box: Rect, p: Painter, clip: Rect): void 
     const { node } = owner, { buffer, background } = p;
     if (!hasBackground(node))
         return;
-    const color = toRgba(node.style.backgroundColor)!;
+    const color = toColor(node.style.backgroundColor)!;
     if (paintThinLine(owner, box, color, p, clip))
         return;
     const c = node.cells, s = node.style;
@@ -177,15 +175,15 @@ function paintBorders(owner: Owner, box: Rect, p: Painter, clip: Rect): void {
     const has = (side: string) => (c[`border${side}Width`] ?? 0) > 0 && isBorderVisible(node, side);
     drawRing(owner, box, sides.map(side => has(side) ? {
         style: String(node.style[`border${side}Style`]), px: getBorderPixels(node, side),
-        color: toRgba(node.style[`border${side}Color`] ?? node.style.color),
+        color: toColor(node.style[`border${side}Color`] ?? node.style.color),
     } : undefined), p, clip);
     // A visible border that got no cells underlines or overlines the box's edge rows
     const edgeRows = [['Bottom', Attr.Underline, box.y + box.height - 1], ['Top', Attr.Overline, box.y]] as const;
     for (const [side, attr, y] of edgeRows) {
         if (!has(side) && getBorderPixels(node, side) && isBorderVisible(node, side)) {
-            const color = toRgba(node.style[`border${side}Color`] ?? node.style.color);
+            const color = toColor(node.style[`border${side}Color`] ?? node.style.color);
             p.buffer.addAttributes({ x: box.x, y, width: box.width, height: 1 }, attr, clip,
-                                   color ? blendOver(color, defaultColor, p.background) : defaultColor);
+                                   blendOver(color, defaultColor, p.background));
         }
     }
 }
@@ -201,7 +199,7 @@ function queueOutline(owner: Owner, box: Rect, behind: number | undefined, p: Pa
     if (s.outlineStyle && s.outlineStyle !== 'none' && typeof px === 'number' && px > 0
         && ring.width > 1 && ring.height > 1) {
         const stroke = { style: s.outlineStyle === 'auto' ? 'solid' : String(s.outlineStyle), px,
-                         color: toRgba(s.outlineColor ?? s.color) };
+                         color: toColor(s.outlineColor ?? s.color) };
         p.outlines.push({ owner: { ...owner, order: p.order++ }, ring, stroke, behind, clip,
                           isDrawn: [false, false, false, false] });
     }
@@ -282,7 +280,7 @@ function getRingSides(ring: Rect): Rect[] {
 interface Stroke {
     style: string;
     px: number;
-    color: Rgba | undefined;
+    color: number | undefined;
 }
 
 /** Draws a ring of lines on the cells at the edges of `box`: the strokes of its top, right, bottom
@@ -310,7 +308,7 @@ function drawRing(owner: Owner, box: Rect, strokes: (Stroke | undefined)[], p: P
  *  line in its background color, which joins borders it touches. An end that lies on a line drawn
  *  already (a border that the separator overlaps with negative margins) joins it as a T, as `├` or
  *  `┤`, without crossing it. Returns false for other boxes. */
-function paintThinLine(owner: Owner, box: Rect, color: Rgba, p: Painter, clip: Rect) {
+function paintThinLine(owner: Owner, box: Rect, color: number, p: Painter, clip: Rect) {
     const { node } = owner, { buffer } = p;
     const height = getContentlessSize(node, 'height'), width = getContentlessSize(node, 'width');
     const isRow = node.cells.contentheight !== undefined && height !== undefined && height < cellHeight / 2;
@@ -392,15 +390,15 @@ function paintText(node: HostNode, p: Painter, clip: Rect): void {
         for (const part of parts) {
             const style = part.piece.style;
             const x = lineX + part.x;
-            if (style.background) {
+            if (style.background !== undefined) {
                 const bg = style.background;
                 fillBlended(buffer, { x, y, width: part.width, height: 1 }, bg, textClip, background);
             }
             const cellBg = buffer.get(Math.max(0, x), y)?.bg ?? defaultColor;
             buffer.writeText(x, y, part.text, {
-                fg: style.color ? blendOver(style.color, cellBg, background) : defaultColor,
+                fg: blendOver(style.color, cellBg, background),
                 attrs: style.attrs,
-                underline: style.underlineColor ? blendOver(style.underlineColor, cellBg, background) : defaultColor,
+                underline: blendOver(style.underlineColor, cellBg, background),
                 link: style.link,
             }, textClip, cx => setClaim(p, cx, y, textClaim));
         }
@@ -469,7 +467,7 @@ function getWeight(stroke: Stroke): Weight {
 
 /** Gets the color of a line over the cell at (x, y). */
 function getStrokeColor(stroke: Stroke, p: Painter, x: number, y: number): number {
-    return stroke.color ? blendOver(stroke.color, p.buffer.get(x, y)?.bg ?? defaultColor, p.background) : defaultColor;
+    return blendOver(stroke.color, p.buffer.get(x, y)?.bg ?? defaultColor, p.background);
 }
 
 /** Gets the side of a box's content box that the cell at (x, y), outside it, lies on. */
@@ -502,9 +500,9 @@ function insetBox(node: HostNode, box: Rect, withPadding: boolean): Rect {
              height: Math.max(0, box.height - t - get('Bottom')) };
 }
 
-function fillBlended(buffer: CellBuffer, rect: Rect, color: Rgba, clip: Rect, background: number): void {
-    if (color.a >= 1)
-        buffer.fill(rect, blendOver(color, defaultColor, background), clip);
+function fillBlended(buffer: CellBuffer, rect: Rect, color: number, clip: Rect, background: number): void {
+    if (!(color >>> 24))
+        buffer.fill(rect, color, clip);
     else
         forEachCell(rect, clip, buffer, (x, y) => {
             const below = buffer.get(x, y)!.bg;

@@ -53,7 +53,7 @@ describe('T81 React Native head: c.Grid and c.GridRow', () => {
     });
 
     test('Regression_2026_12_1: GridRows inherit the Grid style and match child selectors', () => {
-        render(<c.Grid id="grid" columns="1fr" style={{ fontSize: 25, '& > GridRow': { color: 'red' } }}>
+        render(<c.Grid id="grid" columns="1fr" style={{ fontSize: 25, '& > GridRow': { color: '#f00' } }}>
             <c.GridRow><m.Span>styled</m.Span></c.GridRow>
         </c.Grid>);
         const style = getComputedStyle(screen.getByText('styled'));

@@ -39,7 +39,7 @@ describe('T98 terminal head: c.Grid and c.GridRow', () => {
     test('a row\'s padding and border inset its first and last cells, and leave the other columns in place', async () => {
         expect(await show(<c.Grid columns="60px 1fr">
             <c.GridRow><m.Span>a</m.Span><m.Span>b</m.Span></c.GridRow>
-            <c.GridRow style={{ paddingLeft: 10, borderLeft: '1px solid red' }}>
+            <c.GridRow style={{ paddingLeft: 10, borderLeft: '1px solid #f00' }}>
                 <m.Span>c</m.Span><m.Span>d</m.Span>
             </c.GridRow>
             <c.GridRow style={{ paddingLeft: 10 }}><m.Span>e</m.Span><m.Span>f</m.Span></c.GridRow>

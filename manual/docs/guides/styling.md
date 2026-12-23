@@ -55,6 +55,9 @@ out of its bundle: see [Bundle size](../bundle-size.mdx#leaving-out-the-style-co
 
 ## Style language highlights
 
+- **Colors:** write # codes (`'#ff8000'`), `rgb()`, `hsl()` or `color-mix(in srgb, ...)`. The React
+  Native and terminal heads know only `black`, `white` and `transparent` by name, unless the app
+  imports the rest of CSS's named colors: `import '@loyc/hydra/css/namedColors';`.
 - **CamelCase properties:** properties use React's camelCase names (`backgroundColor`,
   `borderRadius`, `paddingInline`), so TypeScript flags typos at compile time.
 - **Widget, part, class, and state selectors:** selectors target widget types (`TextBox`, `Button`),

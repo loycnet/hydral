@@ -10,6 +10,7 @@ const repoRoot = path.resolve(__dirname, '../../..');
 const sourcePaths = {
     '@loyc/hydra': '@loyc/hydra/src/index.ts',
     '@loyc/hydra/css': '@loyc/hydra/src/css/index.ts',
+    '@loyc/hydra/css/namedColors': '@loyc/hydra/src/css/namedColors.ts',
     '@loyc/hydra/react': '@loyc/hydra/src/react/index.ts',
     '@loyc/hydra/mobx': '@loyc/hydra/src/mobx.ts',
     '@loyc/hydra/jsx': '@loyc/hydra/src/jsx/index.ts',

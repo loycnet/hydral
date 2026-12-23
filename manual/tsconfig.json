@@ -10,6 +10,7 @@
       "@site/*": ["./*"],
       "@loyc/hydra": ["../@loyc/hydra/src/index.ts"],
       "@loyc/hydra/css": ["../@loyc/hydra/src/css/index.ts"],
+      "@loyc/hydra/css/namedColors": ["../@loyc/hydra/src/css/namedColors.ts"],
       "@loyc/hydra/react": ["../@loyc/hydra/src/react/index.ts"],
       "@loyc/hydra/react/*": ["../@loyc/hydra/src/react/*.tsx"],
       "@loyc/hydra/mobx": ["../@loyc/hydra/src/mobx.ts"],

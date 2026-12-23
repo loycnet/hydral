@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { StyleEngine } from './engine.js';
+import './namedColors.js';
 import type { ComputedStyle, StyledNode, StyleEngineOptions, StyleProperties, StyleSheet } from './types.js';
 import { parseColor } from './values.js';
 
@@ -12,11 +13,7 @@ declare module './index.js' {
     }
 }
 
-const red = { r: 255, g: 0, b: 0, a: 1 };
-const blue = { r: 0, g: 0, b: 255, a: 1 };
-const green = { r: 0, g: 128, b: 0, a: 1 };
-const black = { r: 0, g: 0, b: 0, a: 1 };
-const transparent = { r: 0, g: 0, b: 0, a: 0 };
+const red = 0xff0000, blue = 0x0000ff, green = 0x008000, black = 0x000000, transparent = 0xff000000;
 const hover = new Set(['hover']);
 
 describe('initial values', () => {
@@ -176,7 +173,7 @@ describe('T6 inheritance', () => {
 describe('T7 custom properties and var()', () => {
     const parent = { style: { '--accent': 'red', '--a': 'var(--b)', '--b': 'var(--a)' } };
 
-    test.each<[string, object]>([
+    test.each<[string, number]>([
         ['var(--accent)', red],
         ['var(--missing, green)', green],
         ['var(--missing, var(--also-missing, blue))', blue],
@@ -198,7 +195,7 @@ describe('T7 custom properties and var()', () => {
 
     test('var() works in color-mix()', () => {
         expect(computeChain([], [parent, { style: { color: 'color-mix(in srgb, var(--accent), white 50%)' } }])
-            .color).toEqual({ r: 255, g: 128, b: 128, a: 1 });
+            .color).toEqual(0xff8080);
     });
 
     test('var() works in shorthands', () => {
@@ -230,24 +227,33 @@ describe('T8 values', () => {
         expect(style).toMatchObject({ width: 100, height: 50, minWidth: 10, minHeight: 10 });
     });
 
-    test.each<[string, object]>([
+    test.each<[string, number]>([
         ['#f00', red],
-        ['#ff000080', { ...red, a: 128 / 255 }],
-        ['rgb(255 0 0 / 50%)', { ...red, a: 0.5 }],
-        ['rgba(255, 0, 0, 0.5)', { ...red, a: 0.5 }],
+        ['#ff000080', 0x7fff0000],
+        ['rgb(255 0 0 / 50%)', 0x7fff0000],
+        ['rgba(255, 0, 0, 0.5)', 0x7fff0000],
         ['rgb(100%, 0%, 0%)', red],
         ['hsl(240 100% 50%)', blue],
-        ['hsla(240deg, 100%, 50%, 0.5)', { ...blue, a: 0.5 }],
-        ['RebeccaPurple', { r: 102, g: 51, b: 153, a: 1 }],
+        ['hsla(240deg, 100%, 50%, 0.5)', 0x7f0000ff],
+        ['RebeccaPurple', 0x663399],
         ['transparent', transparent],
-        ['color-mix(in srgb, red 20%, blue 20%)', { r: 128, g: 0, b: 128, a: 0.4 }],
-        ['color-mix(in srgb, red 80%, blue 80%)', { r: 128, g: 0, b: 128, a: 1 }],
-        ['color-mix(in srgb, red, blue)', { r: 128, g: 0, b: 128, a: 1 }],
-        ['color-mix(in srgb, red 25%, white)', { r: 255, g: 191, b: 191, a: 1 }],
-        ['color-mix(in srgb, #ff0000, black 30%)', { r: 179, g: 0, b: 0, a: 1 }],
-        ['color-mix(in srgb, rgb(255 0 0 / 50%), blue)', { r: 85, g: 0, b: 170, a: 0.75 }],
+        ['color-mix(in srgb, red 20%, blue 20%)', 0x99800080],
+        ['color-mix(in srgb, red 80%, blue 80%)', 0x800080],
+        ['color-mix(in srgb, red, blue)', 0x800080],
+        ['color-mix(in srgb, red 25%, white)', 0xffbfbf],
+        ['color-mix(in srgb, #ff0000, black 30%)', 0xb30000],
+        ['color-mix(in srgb, rgb(255 0 0 / 50%), blue)', 0x3f5500aa],
     ])('color %s', (text, expected) => {
         expect(computeOne({ color: text }).color).toEqual(expected);
+    });
+
+    test('a warning about an unknown color name tells which module has the names', () => {
+        const warnings: string[] = [];
+        computeOne({ color: 'reddish', border: '1px solid reddish', width: 'reddish', backgroundColor: '#12' },
+                   { onWarning: message => warnings.push(message) });
+        expect(warnings.map(message => [message.split(':')[0], message.includes('@loyc/hydra/css/namedColors')]))
+            .toEqual([['Invalid value for color', true], ['Invalid value for border', true],
+                      ['Invalid value for width', false], ['Invalid value for backgroundColor', false]]);
     });
 
     test('currentColor is the color of the node', () => {

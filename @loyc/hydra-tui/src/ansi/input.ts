@@ -1,3 +1,5 @@
+import { packColor } from '@loyc/hydra';
+
 // Parses what a terminal sends: keys (in the legacy encodings and the kitty keyboard protocol's),
 // mouse reports (SGR encoding), pasted text, and replies to the queries in sequences.ts. Key names
 // follow the DOM's `KeyboardEvent.key` and `code`. Input may arrive in pieces, as it does over SSH,
@@ -40,7 +42,7 @@ export type TerminalInput =
     | MouseInput
     | { type: 'paste'; text: string }
     | { type: 'focus'; focused: boolean }
-    | { type: 'background'; r: number; g: number; b: number }
+    | { type: 'background'; color: number }
     | { type: 'kitty-flags'; flags: number }
     | { type: 'device-attributes' }
     | { type: 'secondary-device-attributes'; parameters: number[] }
@@ -271,8 +273,8 @@ export class InputParser {
         if (kind === ']') {
             const match = /^11;rgba?:([0-9a-f]+)\/([0-9a-f]+)\/([0-9a-f]+)/i.exec(body);
             if (match) {
-                const [r, g, b] = match.slice(1, 4).map(hex => Math.round(parseInt(hex, 16) / (16 ** hex.length - 1) * 255));
-                this.emit({ type: 'background', r, g, b });
+                const [r, g, b] = match.slice(1, 4).map(hex => parseInt(hex, 16) / (16 ** hex.length - 1) * 255);
+                this.emit({ type: 'background', color: packColor(r, g, b) });
             }
             const clipboard = /^52;[^;]*;([A-Za-z0-9+/=]*)$/.exec(body);
             const text = clipboard ? tryDecodeBase64(clipboard[1]) : undefined;

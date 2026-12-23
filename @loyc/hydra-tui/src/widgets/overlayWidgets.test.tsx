@@ -380,7 +380,7 @@ describe('T7 host layer fixes', () => {
             <Box style={{ alignItems: 'flex-start' }}>
                 <Box style={toLonghands({ border })}>
                     <Text>above</Text>
-                    <Box style={{ height: 1, marginLeft: -10, marginRight: -10, backgroundColor: 'gray' }}/>
+                    <Box style={{ height: 1, marginLeft: -10, marginRight: -10, backgroundColor: '#808080' }}/>
                     <Text>below</Text>
                 </Box>
                 <Box style={{ flexDirection: 'row' }}>

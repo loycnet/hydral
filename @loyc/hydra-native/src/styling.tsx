@@ -1,6 +1,5 @@
-import {
-    parseColor, StyleEngine, type ComputedStyle, type ComputedValue, type Rgba, type StyleSheet,
-} from '@loyc/hydra/css';
+import { formatColorCode } from '@loyc/hydra';
+import { isColorProperty, parseColor, StyleEngine, type ComputedStyle, type StyleSheet } from '@loyc/hydra/css';
 import { m, makeEngineStyler, wrapBareText, type StyledPartBase } from '@loyc/hydra/react';
 import { type ReactElement, type ReactNode } from 'react';
 import {
@@ -111,8 +110,8 @@ export function toViewStyle(c: ComputedStyle): ViewStyle {
     const ignored = c.display === 'block' || c.display === 'grid' ? flexContainerProperties : undefined;
     for (const name of viewProperties) {
         const value = c[name];
-        if (value !== undefined && !ignored?.has(name) && !isSameValue(value, initialStyle[name]))
-            style[name] = toNativeValue(value);
+        if (value !== undefined && !ignored?.has(name) && value !== initialStyle[name])
+            style[name] = typeof value === 'number' && isColorProperty(name) ? formatColorCode(value) : value;
     }
     // A border color matters only where there is a border
     for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
@@ -147,7 +146,7 @@ export function toViewStyle(c: ComputedStyle): ViewStyle {
  *  reset a parent's numeric line height. */
 export function toTextStyle(c: ComputedStyle): TextStyle {
     const style: { -readonly [K in keyof TextStyle]: TextStyle[K] } = {
-        color: toNativeValue(c.color) as string,
+        color: formatColorCode(c.color),
         fontSize: c.fontSize as number,
         fontWeight: String(c.fontWeight) as TextStyle['fontWeight'],
         fontStyle: c.fontStyle === 'normal' ? 'normal' : 'italic',
@@ -199,22 +198,11 @@ function replaceColorMixes(text: string): string {
             end++;
         }
         const color = parseColor(text.slice(start, end));
-        result += text.slice(done, start) + (isRgba(color) ? toNativeValue(color) : text.slice(start, end));
+        result += text.slice(done, start)
+            + (typeof color === 'number' ? formatColorCode(color) : text.slice(start, end));
         done = end;
     }
     return result + text.slice(done);
-}
-
-function toNativeValue(value: ComputedValue): unknown {
-    return isRgba(value) ? `rgba(${value.r}, ${value.g}, ${value.b}, ${value.a})` : value;
-}
-
-function isSameValue(a: ComputedValue | undefined, b: ComputedValue | undefined): boolean {
-    return isRgba(a) && isRgba(b) ? a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a : a === b;
-}
-
-function isRgba(value: unknown): value is Rgba {
-    return typeof value === 'object' && value !== null && 'r' in value;
 }
 
 /** Picks the first family of a CSS font stack, mapping generic families to the platform's fonts;

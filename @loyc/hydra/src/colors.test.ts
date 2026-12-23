@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 
 import {
-    colorBlindPresets, convertColorToHsla, convertHslaToColor, formatColorCode, parseColorCode,
+    colorBlindPresets, convertColorToHsla, convertHslaToColor, formatColorCode, mixColors, packColor, parseColorCode,
 } from './colors.js';
 
 describe('T99 colors as numbers, codes and HSL', () => {
@@ -36,6 +36,14 @@ describe('T99 colors as numbers, codes and HSL', () => {
         expect(convertColorToHsla(0x7fff0000).a).toBeCloseTo(128 / 255);
         expect([convertHslaToColor({ h: 30, s: 1, l: 0.5, a: 1 }), convertHslaToColor({ h: -90, s: 1, l: 0.25, a: 0 })])
             .toEqual([0xff8000, 0xff400080]);
+    });
+
+    test('packColor rounds; mixColors weighs colors by their opacity, as color-mix() does', () => {
+        expect([packColor(254.6, 128, 0.4), packColor(1, 2, 3, 0.5), packColor(0, 0, 0, 0)])
+            .toEqual([0xff8000, 0x7f010203, 0xff000000]);
+        expect([0, 0.25, 1].map(amount => mixColors(0xff0000, 0x0000ff, amount)))
+            .toEqual([0xff0000, 0xbf0040, 0x0000ff]);
+        expect([0.4, 0].map(amount => mixColors(0xff000000, 0x123456, amount))).toEqual([0x99123456, 0xff000000]);
     });
 
     test('colors survive a round trip through HSL', () => {

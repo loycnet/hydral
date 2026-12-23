@@ -1,4 +1,6 @@
-import { defaultColor, mixColors } from '../ansi/colors.js';
+import { mixColors } from '@loyc/hydra';
+
+import { defaultColor } from '../ansi/colors.js';
 import { getBoxGlyph, mergeArms } from './boxDrawing.js';
 import { getGraphemeWidth, splitGraphemes } from './width.js';
 
@@ -19,7 +21,7 @@ export enum Attr {
 export interface Cell {
     /** The grapheme shown, ' ' when empty, or '' in the second cell of a wide character. */
     ch: string;
-    /** Packed 0xRRGGBB colors, or `defaultColor`. */
+    /** Opaque colors, 0xRRGGBB, or `defaultColor`. */
     fg: number;
     bg: number;
     attrs: number;

@@ -1,7 +1,8 @@
+import { isLightColor } from '@loyc/hydra';
 import { longPressMs, type TextClipboard } from '@loyc/hydra/react';
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 
-import { defaultColor, isDark, packRgb, toRgba, type ColorDepth } from '../ansi/colors.js';
+import { defaultColor, toColor, type ColorDepth } from '../ansi/colors.js';
 import { InputParser, type KeyInput, type Modifiers, type MouseInput, type TerminalInput } from '../ansi/input.js';
 import {
     alternateScreenOff, alternateScreenOn, backgroundQuery, clipboardQuery, cursorHide, cursorPositionQuery, cursorShow,
@@ -309,9 +310,7 @@ export class TuiSession implements NodeOwner, TuiApp {
         input?.on('data', this.onData);
         input?.resume?.();
         output?.on?.('resize', this.onResize);
-        const background = toRgba(this.options.background);
-        if (background)
-            this.background = packRgb(background);
+        this.background = toColor(this.options.background) ?? this.background;
         if (output) {
             const nodeProcess = getNodeProcess();
             // An 'exit' listener can restore the process's own streams synchronously, but cannot
@@ -606,7 +605,7 @@ export class TuiSession implements NodeOwner, TuiApp {
         paintTree(this.root, buffer, clip, this.background);
         for (const layer of this.layers) {
             if (layer.props.layer === 'modal')
-                buffer.dim(isDark(this.background) ? 0x000000 : 0xffffff, 0.45);
+                buffer.dim(isLightColor(this.background) ? 0xffffff : 0x000000, 0.45);
             paintTree(layer, buffer, clip, this.background);
         }
         if (this.selection && !this.selection.isEmpty)
@@ -692,7 +691,7 @@ export class TuiSession implements NodeOwner, TuiApp {
     };
 
     private makeInfo(): TuiSessionInfo {
-        return { session: this, columns: this.columns, rows: this.rows, isDark: isDark(this.background),
+        return { session: this, columns: this.columns, rows: this.rows, isDark: !isLightColor(this.background),
                  emoji: this.emoji };
     }
 
@@ -726,7 +725,7 @@ export class TuiSession implements NodeOwner, TuiApp {
                     handler?.(input.text);
                 });
             case 'background':
-                this.background = packRgb(input);
+                this.background = input.color;
                 return;
             case 'kitty-flags':
                 this.hasKitty = true;
@@ -1108,7 +1107,7 @@ export class TuiSession implements NodeOwner, TuiApp {
                 return session.rows;
             },
             get isDark() {
-                return isDark(session.background);
+                return !isLightColor(session.background);
             },
             get hasKittyKeys() {
                 return session.hasKitty;

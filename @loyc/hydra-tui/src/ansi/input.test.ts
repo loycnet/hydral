@@ -81,7 +81,7 @@ describe('T62 the terminal input parser', () => {
         ]);
         expect(parse('\x1b]11;rgb:1e1e/1e1e/1e1e\x1b\\', '\x1b[?1u', '\x1b[?62;22c', '\x1bP1$r0;48:2::1:2:3m\x1b\\'))
             .toEqual([
-                { type: 'background', r: 30, g: 30, b: 30 }, { type: 'kitty-flags', flags: 1 },
+                { type: 'background', color: 0x1e1e1e }, { type: 'kitty-flags', flags: 1 },
                 { type: 'device-attributes' }, { type: 'sgr-state', parameters: '0;48:2::1:2:3m' },
             ]);
         // The secondary device attributes, and the clipboard's text (UTF-8 in base64), ended by BEL or ST

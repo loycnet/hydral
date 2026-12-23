@@ -56,7 +56,7 @@ describe('outline painting', () => {
         const buffer = new CellBuffer(screen.width, screen.height);
         const root = makeBox(screen, {});
         root.children.push(makeBox({ x: 2, y: 2, width: 2, height: 1 }, { ...outline, outlineStyle: 'tight' }),
-                           makeBox({ x: 1, y: 1, width: 4, height: 1 }, { backgroundColor: 'red' }));
+                           makeBox({ x: 1, y: 1, width: 4, height: 1 }, { backgroundColor: '#f00' }));
         paintTree(root, buffer, screen, defaultColor);
         expect(buffer.toLines()).toEqual(['', '', ' ▕  ▏', '  ▔▔', '', '']);
     });

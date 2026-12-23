@@ -64,8 +64,12 @@ theme extends a name of the head, `extendCss` changes the selectors of the head'
   outside browsers). `min()`, `max()` and `clamp()` work in any length property when their
   arguments are all percentages or all absolute. In `width` and `height` they may also mix the two:
   `width: 'min(100%, 600px)'` computes to `width: '100%'` plus `maxWidth: 600`.
-- **Colors:** hex, `rgb()`, `rgba()`, `hsl()`, `hsla()` (with commas or spaces), the named colors,
-  `transparent` and `currentColor`.
+- **Colors:** # codes, `rgb()`, `rgba()`, `hsl()`, `hsla()` (with commas or spaces),
+  `color-mix(in srgb, ...)`, `transparent`, `black`, `white` and `currentColor`. The other named colors
+  take 1.3 KiB, so they are in a module of their own, which registers them when an app imports it:
+  `import '@loyc/hydra/css/namedColors'`. A computed color is a number 0xTTRRGGBB whose top byte is
+  transparency (0 is opaque), as in the color editors (`src/colors.ts`). Since other computed values
+  are numbers too, `isColorProperty(name)` tells which properties hold colors.
 - **Shorthands:** `margin`, `padding`, `inset`, `gap`, `flex`, `flexFlow`, `border`, `borderTop`
   and the other sides, `borderWidth`, `borderStyle`, `borderColor`, `borderRadius` and
   `textDecoration`.

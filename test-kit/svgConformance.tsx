@@ -102,9 +102,11 @@ export function describeSvgConformance(head: Head) {
             expect([...container.querySelectorAll('polygon')].map(getColor)).toEqual(['255,0,0', '0,0,255']);
 
             // The HTML head's CSS sets the color, and the Native head's `color` attribute
-            function getColor(shape: Element) {
-                const color = shape.getAttribute('color') ?? getComputedStyle(shape).color;
-                return color.match(/\d+/g)?.slice(0, 3).join(',');
+            function getColor(shape: SVGElement) {
+                const color = shape.getAttribute('color');
+                if (color)
+                    shape.style.color = color; // converts a # code to rgb()
+                return getComputedStyle(shape).color.match(/\d+/g)?.slice(0, 3).join(',');
             }
         });
 

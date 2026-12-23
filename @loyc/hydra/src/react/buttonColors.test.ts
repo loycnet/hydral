@@ -8,22 +8,22 @@ describe('T56 button color sets', () => {
         const style = compute({ '--h-btn-brand': '#ff0000', ...getButtonColorProperties('brand') });
         expect(style['--h-btn-face']).toBe('#ff0000');
         expect([style.color, style.backgroundColor, style.borderTopColor, style.borderBottomColor]).toEqual([
-            { r: 31, g: 35, b: 40, a: 1 }, // an unknown set's text is the default set's
-            { r: 255, g: 0, b: 0, a: 1 },
-            { r: 255, g: 153, b: 153, a: 1 }, // 60% white
-            { r: 166, g: 0, b: 0, a: 1 }, // 35% black
+            0x1f2328, // an unknown set's text is the default set's
+            0xff0000,
+            0xff9999, // 60% white
+            0xa60000, // 35% black
         ]);
     });
 
     test('Regression_2026_12_ButtonColorName: inherited object keys use the default colors', () => {
         expect(compute(getButtonColorProperties('constructor')).backgroundColor)
-            .toEqual({ r: 236, g: 239, b: 243, a: 1 });
+            .toEqual(0xeceff3);
     });
 
     test('built-in sets have defaults, which a theme can override', () => {
-        expect(compute(getButtonColorProperties('success')).backgroundColor).toEqual({ r: 46, g: 125, b: 50, a: 1 });
+        expect(compute(getButtonColorProperties('success')).backgroundColor).toEqual(0x2e7d32);
         expect(compute({ '--h-accent': '#000080', ...getButtonColorProperties('primary') }).backgroundColor)
-            .toEqual({ r: 0, g: 0, b: 128, a: 1 });
+            .toEqual(0x000080);
     });
 
     test('getButtonStyle puts the set before the style, keeps the default set to the style sheet, and caches', () => {

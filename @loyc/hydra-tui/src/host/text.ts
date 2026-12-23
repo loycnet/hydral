@@ -1,6 +1,4 @@
-import type { Rgba } from '@loyc/hydra/css';
-
-import { toRgba } from '../ansi/colors.js';
+import { isVisibleColor, toColor } from '../ansi/colors.js';
 import { Attr } from '../cells/buffer.js';
 import { getTextWidth, splitGraphemes } from '../cells/width.js';
 import type { HostNode, HostStyle } from './nodes.js';
@@ -13,10 +11,10 @@ import type { HostNode, HostStyle } from './nodes.js';
 
 /** How a run of text looks. */
 export interface TextRunStyle {
-    color: Rgba | undefined;
-    background: Rgba | undefined;
+    color: number | undefined;
+    background: number | undefined;
     attrs: number;
-    underlineColor: Rgba | undefined;
+    underlineColor: number | undefined;
     /** The URL of a hyperlink (see `HostProps.href`). */
     link: string | undefined;
 }
@@ -112,13 +110,12 @@ export function getRunStyle(node: HostNode, parent: TextRunStyle | undefined): T
         attrs |= (text.includes('underline') ? Attr.Underline : 0) | (text.includes('line-through') ? Attr.Strike : 0)
             | (text.includes('overline') ? Attr.Overline : 0);
     }
-    const background = toRgba(style.backgroundColor);
     return {
-        color: toRgba(style.color) ?? parent?.color,
+        color: toColor(style.color) ?? parent?.color,
         // A nested span paints its own background; the paragraph's is painted as its box's
-        background: parent && background && background.a > 0 ? background : undefined,
+        background: parent && isVisibleColor(style.backgroundColor) ? toColor(style.backgroundColor) : undefined,
         attrs,
-        underlineColor: toRgba(style.textDecorationColor) ?? parent?.underlineColor,
+        underlineColor: toColor(style.textDecorationColor) ?? parent?.underlineColor,
         link: node.props.href ?? parent?.link,
     };
 }

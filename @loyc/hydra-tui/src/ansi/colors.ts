@@ -1,8 +1,10 @@
-import { parseColor, type ComputedValue, type Rgba } from '@loyc/hydra/css';
+import { getOpacity, mixColors } from '@loyc/hydra';
+import { parseColor, type ComputedValue } from '@loyc/hydra/css';
 
-// Colors as the terminal head stores them in cells: a number 0xRRGGBB, or `defaultColor` for the
-// terminal's own default foreground or background, whose value the head may not know. Converting
-// them to escape sequences depends on how many colors the terminal shows.
+// Colors in the terminal head: numbers 0xTTRRGGBB (see colors.ts in @loyc/hydra). Cells hold opaque
+// ones, 0xRRGGBB, or `defaultColor` for the terminal's own default foreground or background, whose
+// value the head may not know. Converting them to escape sequences depends on how many colors the
+// terminal shows.
 
 /** How many colors a terminal shows: 24-bit ('truecolor'), the 256 of xterm, or the 16 of its
  *  palette. */
@@ -11,50 +13,24 @@ export type ColorDepth = 'truecolor' | 256 | 16;
 /** The terminal's default foreground or background color. */
 export const defaultColor = -1;
 
-/** Packs a color as 0xRRGGBB, ignoring its alpha. */
-export function packRgb(c: { r: number; g: number; b: number }): number {
-    return (Math.round(c.r) << 16) | (Math.round(c.g) << 8) | Math.round(c.b);
+/** Gets a style value as a color: computed styles hold numbers, and hand-written styles may hold CSS
+ *  color strings. Undefined for anything else, such as a keyword the engine does not know. */
+export function toColor(value: ComputedValue | undefined): number | undefined {
+    const color = typeof value === 'string' ? parseColor(value) : value;
+    return typeof color === 'number' ? color : undefined;
 }
 
-/** Unpacks a color made by `packRgb`. */
-export function unpackRgb(color: number): { r: number; g: number; b: number } {
-    return { r: (color >> 16) & 255, g: (color >> 8) & 255, b: color & 255 };
+/** Whether a style value is a color that is not entirely transparent. */
+export function isVisibleColor(value: ComputedValue | undefined): boolean {
+    return getOpacity(toColor(value) ?? 0xff000000) > 0;
 }
 
-/** Gets a style value as an Rgba color: computed styles hold Rgba objects, and hand-written styles
- *  may hold CSS color strings. Undefined for anything else, such as `transparent` written as
- *  undefined or a keyword the engine does not know. */
-export function toRgba(value: ComputedValue | undefined): Rgba | undefined {
-    if (typeof value === 'object')
-        return value;
-    if (typeof value === 'string') {
-        const parsed = parseColor(value);
-        return typeof parsed === 'object' ? parsed : undefined;
-    }
-    return undefined;
-}
-
-/** Mixes `color` over `below` by the color's alpha, giving a packed color. `below` may be
- *  `defaultColor`, whose value is `assumed` (the terminal's background, if known). */
-export function blendOver(color: Rgba, below: number, assumed: number): number {
-    if (color.a >= 1)
-        return packRgb(color);
-    const base = unpackRgb(below === defaultColor ? assumed : below);
-    const a = Math.max(0, color.a);
-    return packRgb({ r: color.r * a + base.r * (1 - a), g: color.g * a + base.g * (1 - a),
-                     b: color.b * a + base.b * (1 - a) });
-}
-
-/** Mixes two packed colors: `amount` 0 gives `a`, 1 gives `b`. */
-export function mixColors(a: number, b: number, amount: number): number {
-    const x = unpackRgb(a), y = unpackRgb(b);
-    return packRgb({ r: x.r + (y.r - x.r) * amount, g: x.g + (y.g - x.g) * amount, b: x.b + (y.b - x.b) * amount });
-}
-
-/** Gets whether a packed color is dark, by its perceived brightness. */
-export function isDark(color: number): boolean {
-    const { r, g, b } = unpackRgb(color);
-    return 0.299 * r + 0.587 * g + 0.114 * b < 128;
+/** Mixes `color` over `below` by the color's opacity, giving an opaque color (or `defaultColor` if
+ *  `color` is undefined). `below` may be `defaultColor`, whose value is `assumed` (the terminal's
+ *  background, if known). */
+export function blendOver(color: number | undefined, below: number, assumed: number): number {
+    return color === undefined ? defaultColor
+        : mixColors((below === defaultColor ? assumed : below) & 0xffffff, color & 0xffffff, getOpacity(color));
 }
 
 /** Gets the SGR parameters that set the foreground (or, with `background`, the background) to a
@@ -62,10 +38,8 @@ export function isDark(color: number): boolean {
 export function getColorParameters(color: number, background: boolean, depth: ColorDepth): string {
     if (color === defaultColor)
         return background ? '49' : '39';
-    if (depth === 'truecolor') {
-        const { r, g, b } = unpackRgb(color);
-        return `${background ? 48 : 38};2;${r};${g};${b}`;
-    }
+    if (depth === 'truecolor')
+        return `${background ? 48 : 38};2;${getChannels(color).join(';')}`;
     if (depth === 256)
         return `${background ? 48 : 38};5;${findNearest256(color)}`;
     const index = findNearestIndex(color, palette16, 16);
@@ -96,16 +70,21 @@ function findNearest256(color: number): number {
 }
 
 function findNearestIndex(color: number, palette: readonly number[], count: number): number {
-    const c = unpackRgb(color);
+    const [r, g, b] = getChannels(color);
     let best = 0, bestDistance = Infinity;
     for (let i = 0; i < count; i++) {
-        const p = unpackRgb(palette[i]);
+        const [r2, g2, b2] = getChannels(palette[i]);
         // Weighted by how sensitive eyes are to each primary
-        const distance = 2 * (c.r - p.r) ** 2 + 4 * (c.g - p.g) ** 2 + 3 * (c.b - p.b) ** 2;
+        const distance = 2 * (r - r2) ** 2 + 4 * (g - g2) ** 2 + 3 * (b - b2) ** 2;
         if (distance < bestDistance) {
             best = i;
             bestDistance = distance;
         }
     }
     return best;
+}
+
+/** Gets the red, green and blue of a color. */
+export function getChannels(color: number): number[] {
+    return [color >> 16 & 255, color >> 8 & 255, color & 255];
 }

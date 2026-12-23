@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 export const workspaceSourceAliases = [
     { find: /^@loyc\/hydra$/, replacement: getPackageSourcePath('hydra/src/index.ts') },
     { find: /^@loyc\/hydra\/css$/, replacement: getPackageSourcePath('hydra/src/css/index.ts') },
+    { find: /^@loyc\/hydra\/css\/namedColors$/, replacement: getPackageSourcePath('hydra/src/css/namedColors.ts') },
     { find: /^@loyc\/hydra\/react$/, replacement: getPackageSourcePath('hydra/src/react/index.ts') },
     // The modules of plain widgets, such as @loyc/hydra/react/dateBox
     { find: /^@loyc\/hydra\/react\/(\w+)$/, replacement: getPackageSourcePath('hydra/src/react') + '/$1.tsx' },

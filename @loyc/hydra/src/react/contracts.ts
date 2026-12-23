@@ -712,8 +712,9 @@ export type DateTimeBoxProps<T = Date> = DateEditorProps<T> & TimeEditorOwnProps
 
 // ---- Colors ----
 
-/** A color: a CSS color such as "#ff8000" or "red", or a number 0xTTRRGGBB whose top byte is
- *  transparency (0 is opaque), so that 0xFF0000 is opaque red. Among strings, the color editors
+/** A color: a CSS color such as "#ff8000" or "red" (heads other than the HTML ones know names such
+ *  as "red" if the app imports `@loyc/hydra/css/namedColors`), or a number 0xTTRRGGBB whose top byte
+ *  is transparency (0 is opaque), so that 0xFF0000 is opaque red. Among strings, the color editors
  *  understand only # codes (see `parseColorCode`); they show others, but cannot place them on the
  *  wheel or the bars. */
 export type PresetColor = string | number;

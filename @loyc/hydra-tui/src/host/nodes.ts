@@ -17,7 +17,7 @@ import type { TextLine } from './text.js';
 export const cellWidth = 10, cellHeight = 20;
 
 /** A style for a host node: computed styles from the style engine (lengths in pixels, colors as
- *  Rgba), or hand-written values (CSS colors as strings). */
+ *  numbers 0xTTRRGGBB), or hand-written values (also CSS colors as strings). */
 export type HostStyle = { readonly [property: string]: ComputedValue | undefined };
 
 /** The props of `Box` and `Text`. */

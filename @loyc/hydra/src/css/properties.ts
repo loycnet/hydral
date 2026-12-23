@@ -1,4 +1,4 @@
-import type { ComputedValue, Length, Rgba } from './types.js';
+import type { ComputedValue, Length } from './types.js';
 import {
     parseAlpha, parseColor, parseLength, parseNumber, splitTopLevel, type BoundedLength, type LengthContext,
 } from './values.js';
@@ -166,8 +166,7 @@ export type ParsedValue = ComputedValue | BoundedLength | { readonly factor: num
 type ComputedOf<K> = K extends readonly (infer Keyword)[] ? Keyword
     : K extends 'length' ? Length : K extends 'size' | 'length|auto' ? Length | 'auto'
     : K extends 'length|none' ? Length | 'none' : K extends 'integer|auto' | 'ratio' ? number | 'auto'
-    : K extends 'lineHeight' | 'normal|length' ? number | 'normal' : K extends 'color' ? Rgba
-    : K extends 'raw' ? string : number;
+    : K extends 'lineHeight' | 'normal|length' ? number | 'normal' : K extends 'raw' ? string : number;
 
 export type ComputedLonghands = { readonly [P in LonghandName]: ComputedOf<(typeof longhands)[P]['kind']> };
 
@@ -185,6 +184,11 @@ export function areNumbersPixels(property: string): boolean {
                                               'fontSize', 'normal|length'];
     return isLonghandName(property) ? pixelKinds.includes(longhands[property].kind)
         : isShorthandName(property) && shorthands[property].numbersArePixels;
+}
+
+/** Tells whether a property's computed value is a color, as a number 0xTTRRGGBB. */
+export function isColorProperty(property: string): boolean {
+    return isLonghandName(property) && longhands[property].kind === 'color';
 }
 
 /** Parses a longhand's value and applies its permitted numeric range. */

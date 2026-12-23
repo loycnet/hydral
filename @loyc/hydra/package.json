@@ -24,6 +24,7 @@
   ],
   "type": "module",
   "sideEffects": [
+    "./dist/*/css/namedColors.js",
     "./dist/*/react/dateBox.js",
     "./dist/*/react/timeBox.js",
     "./dist/*/react/dateTimeBox.js",
@@ -55,6 +56,16 @@
       "require": {
         "types": "./dist/cjs/css/index.d.ts",
         "default": "./dist/cjs/css/index.js"
+      }
+    },
+    "./css/namedColors": {
+      "import": {
+        "types": "./dist/esm/css/namedColors.d.ts",
+        "default": "./dist/esm/css/namedColors.js"
+      },
+      "require": {
+        "types": "./dist/cjs/css/namedColors.d.ts",
+        "default": "./dist/cjs/css/namedColors.js"
       }
     },
     "./react": {
@@ -202,6 +213,9 @@
     "*": {
       "css": [
         "./dist/cjs/css/index.d.ts"
+      ],
+      "css/namedColors": [
+        "./dist/cjs/css/namedColors.d.ts"
       ],
       "react": [
         "./dist/cjs/react/index.d.ts"

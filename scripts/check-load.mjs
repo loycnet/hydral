@@ -15,6 +15,8 @@ const expectedExports = {
         'colorBlindPresets',
     ],
     '@loyc/hydra/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets'],
+    // Registers the names of CSS's colors when imported
+    '@loyc/hydra/css/namedColors': [],
     '@loyc/hydra/react': [
         'initUi', 'e', 'c', 'm', 's', 'reactive', 'useField', 'MessageBox', 'showQuestion', 'showYesNoQuestion',
         'showYesNoCancelQuestion', 'showOkCancelQuestion', 'getMenuKeyAction', 'getTabKeyAction', 'getRovingIndex',
@@ -75,6 +77,10 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
         if (plainEntry) {
             const { e } = how === 'import' ? await import('@loyc/hydra/react') : require('@loyc/hydra/react');
             assert.doesNotThrow(() => e[plainEntry]({}), `${how} '${packageName}' should register e.${plainEntry}`);
+        }
+        if (packageName === '@loyc/hydra/css/namedColors') {
+            const { parseColor } = how === 'import' ? await import('@loyc/hydra/css') : require('@loyc/hydra/css');
+            assert.equal(parseColor('red'), 0xff0000, `${how} '${packageName}' should register red`);
         }
         if (packageName === '@loyc/hydra-html-mui') {
             const { e, m, initUi } = how === 'import'

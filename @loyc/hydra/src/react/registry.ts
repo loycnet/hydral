@@ -343,7 +343,7 @@ export interface Misc {
     /** A run of text; use it instead of HTML elements such as `<span>` (see `SpanProps`).
      *  @example
      *  ```tsx demo
-     *  <m.Span style={{ color: 'red' }}>Overflow!</m.Span>
+     *  <m.Span style={{ color: '#f00' }}>Overflow!</m.Span>
      *  ``` */
     Span(props: FullSpanProps): ReactNode;
     /** The heading of a section, like HTML's `<h1>`...`<h6>` (see `HeadingProps`).
@@ -466,7 +466,7 @@ export interface Misc {
      *  return (
      *      <c.FlexCol>
      *          <m.Draggable xValue={x} keyStep={10} aria-label="Position"
-     *                       style={{ width: 80, padding: 4, marginLeft: x.get(), backgroundColor: 'lightblue' }}>
+     *                       style={{ width: 80, padding: 4, marginLeft: x.get(), backgroundColor: '#add8e6' }}>
      *              <m.Span style={{ color: 'black' }}>Drag me</m.Span>
      *          </m.Draggable>
      *          <m.Span>{`x = ${x.get()}`}</m.Span>

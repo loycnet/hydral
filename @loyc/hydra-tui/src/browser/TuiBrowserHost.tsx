@@ -2,6 +2,8 @@ import {
     useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode,
 } from 'react';
 
+import { formatColorCode } from '@loyc/hydra';
+
 import { defaultColor } from '../ansi/colors.js';
 import type { KeyInput, Modifiers, MouseInput } from '../ansi/input.js';
 import { Attr, type Cell, type CellBuffer } from '../cells/buffer.js';
@@ -252,7 +254,7 @@ function getRunStyle({ cell, width }: Run, background: string, color: string): C
     };
 }
 
-/** Converts a packed 0xRRGGBB color to CSS, or `defaultColor` to undefined. */
+/** Converts a cell's color to CSS, or `defaultColor` to undefined. */
 function toCss(color: number): string | undefined {
-    return color === defaultColor ? undefined : '#' + color.toString(16).padStart(6, '0');
+    return color === defaultColor ? undefined : formatColorCode(color);
 }

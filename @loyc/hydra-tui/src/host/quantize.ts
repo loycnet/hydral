@@ -1,4 +1,4 @@
-import { toRgba } from '../ansi/colors.js';
+import { isVisibleColor, toColor } from '../ansi/colors.js';
 import { cellHeight, cellWidth, type HostNode } from './nodes.js';
 
 // Turns the pixel lengths of margins, borders, paddings and gaps into whole cells, before Yoga
@@ -307,13 +307,11 @@ export function getContentlessSize(node: HostNode, size: 'width' | 'height'): nu
 }
 
 export function isBorderVisible(node: HostNode, side: string): boolean {
-    const color = toRgba(node.style[`border${side}Color`] ?? node.style.color);
-    return !color || color.a > 0;
+    return isVisibleColor(toColor(node.style[`border${side}Color`] ?? node.style.color) ?? 0);
 }
 
 export function hasBackground(node: HostNode): boolean {
-    const color = toRgba(node.style.backgroundColor);
-    return !!color && color.a > 0;
+    return isVisibleColor(node.style.backgroundColor);
 }
 
 /** Gets the way a container lays out its children: a block or the root stacks them in a column. */

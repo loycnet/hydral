@@ -133,7 +133,7 @@ describe('T60 the quantizer and painter', () => {
         const t = await renderForTest(
             <Box style={{ width: 80 }}>
                 <Text>above</Text>
-                <Box style={{ height: 1, backgroundColor: 'gray' }}/>
+                <Box style={{ height: 1, backgroundColor: '#808080' }}/>
                 <Text>below</Text>
             </Box>);
         expect(t.lines().slice(0, 3)).toEqual(['above', '────────', 'below']);
@@ -278,8 +278,8 @@ describe('T66 edges that want the same cell', () => {
     test('Regression_2026_12_14: nested paddings pointing the same way do not share a half cell', async () => {
         let buffer: CellBuffer | undefined;
         const t = await renderForTest(
-            <Box style={{ paddingLeft: 5, backgroundColor: 'red', alignSelf: 'flex-start' }}>
-                <Box style={{ paddingLeft: 5, backgroundColor: 'blue' }}><Text>a</Text></Box>
+            <Box style={{ paddingLeft: 5, backgroundColor: '#f00', alignSelf: 'flex-start' }}>
+                <Box style={{ paddingLeft: 5, backgroundColor: '#00f' }}><Text>a</Text></Box>
             </Box>, { columns: 8, rows: 1, onFrame: frame => buffer = frame.buffer });
         expect(t.lines()).toEqual(['▐a']);
         expect(buffer!.get(0, 0)!.fg).toBe(0xff0000);
