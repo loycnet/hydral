@@ -3,9 +3,15 @@ import '@loyc/hydral/react/colorSelect';
 import ChevronRight from '@loyc/hydral-icons/ChevronRight';
 import ExpandMore from '@loyc/hydral-icons/ExpandMore';
 import { Unit, type Holder } from '@loyc/hydral';
-import { box, isHtmlHead, Observer, s } from '@loyc/hydral/react';
-import { DataTable, TableConfig, WatchableSet, type DataTableColumn, type TableTheme } from 'datatable-tree';
+import { box, isHtmlHead, reactive, s } from '@loyc/hydral/react';
+import {
+    DataTable, plainReactivityAdapter, setReactivityAdapter, TableConfig, WatchableSet, type DataTableColumn,
+    type ReactivityAdapter, type TableTheme,
+} from 'datatable-tree';
 import { useState, type ReactNode } from 'react';
+
+// Makes a row render again when a box that a column's `getValue` reads changes
+setReactivityAdapter({ ...plainReactivityAdapter, observer: reactive as ReactivityAdapter['observer'] });
 
 interface Tank {
     name: string;
@@ -56,19 +62,16 @@ function getLevel(row: Tank | Site): number {
     return getVolume(row) / sum(getTanks(row).map(tank => tank.capacity));
 }
 
-/** Makes a cell renderer that runs again when a box that it reads changes. */
-function observe(render: (row: Tank | Site) => ReactNode): DataTableColumn<Tank | Site>['renderCell'] {
-    return ({ item }) => <Observer>{() => render(item)}</Observer>;
-}
-/** The same, for cells that only tanks have. */
-function observeTank(render: (tank: Tank) => ReactNode) {
-    return observe(row => 'tanks' in row ? null : render(row));
+/** Makes a cell renderer for cells that only tanks have. */
+function renderIfTank(render: (tank: Tank) => ReactNode): DataTableColumn<Tank | Site>['renderCell'] {
+    return ({ item }) => 'tanks' in item ? null : render(item);
 }
 
 /** A line chart, or in a terminal, a row of blocks. */
-function Sparkline({ values, color }: { values: number[]; color: string }) {
-    const points = values.map((value, i) => `${i * 12 + 1},${23 - value * 22}`).join(' ');
-    const blocks = values.map(value => '▁▂▃▄▅▆▇█'[Math.min(7, Math.floor(value * 8))]).join('');
+const Sparkline = reactive(function Sparkline({ tank }: { tank: Tank }) {
+    const color = tank.color.get();
+    const points = tank.history.map((level, i) => `${i * 12 + 1},${23 - level * 22}`).join(' ');
+    const blocks = tank.history.map(level => '▁▂▃▄▅▆▇█'[Math.min(7, Math.floor(level * 8))]).join('');
     return (
         <m.Svg width={110} height={24} viewBox="0 0 110 24" aria-label="How full, by day"
                fallback={<m.Span style={{ color }}>{blocks}</m.Span>}>
@@ -76,9 +79,8 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
             <s.Polyline points={points} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round"/>
         </m.Svg>
     );
-}
+});
 
-// datatable.css reads these through CSS variables, which heads that ignore the file support too
 const theme: TableTheme = {
     rowBackground: 'var(--h-background, #ffffff)',
     rowBorder: '1px solid var(--h-line, #afb8c1)',
@@ -86,7 +88,8 @@ const theme: TableTheme = {
     hoverSelectedBackground: 'color-mix(in srgb, var(--h-background, #ffffff), var(--h-accent, #0b63c5) 35%)',
     cellPadding: '4px 6px',
 };
-// What this table needs of datatable.css, for those heads
+
+// Styles used in non-HTML heads that don't support real CSS
 const styleWithoutCss = {
     '& GridRow': { backgroundColor: 'var(--dtbl-row-bg)', borderBottom: 'var(--dtbl-row-border)' },
     '& .dtbl-selected': { backgroundColor: 'var(--dtbl-selected-bg)' },
@@ -112,34 +115,86 @@ function TankTable() {
         ? { position: 'sticky', left: 0, zIndex: 2, background: 'inherit', backdropFilter: 'blur(12px)' } as const
         : { position: 'relative', left: scrollX.get(), backgroundColor: 'inherit' } as const;
     const columns: DataTableColumn<Tank | Site>[] = [
-        { name: 'name', heading: 'Tank', width: 150, cellProps: { style: pinned }, headingProps: { style: pinned },
-          renderCell: ({ item, depth, children }, cell) =>
-              <c.FlexRow gap={0} style={{ paddingLeft: depth * 20 }}>
-                  {children ? <m.Button style={flatStyle} aria-label={cell.isExpanded ? 'Collapse' : 'Expand'}
-                                        onClick={event => {
-                                            event.stopPropagation(); // A click on the row selects it
-                                            cell.toggleExpanded();
-                                        }}>
-                      <m.Icon icon={cell.isExpanded ? ExpandMore : ChevronRight}/>
-                  </m.Button> : null}
-                  <m.Span>{item.name}</m.Span>
-              </c.FlexRow> },
-        { name: 'color', heading: 'Color', width: 185, noSort: true,
-          renderCell: observeTank(tank => <e.ColorSelect label="Color" labelPlacement="none" value={tank.color}/>) },
-        { name: 'history', heading: 'Last 10 days', width: 130, noSort: true,
-          renderCell: observeTank(tank => <Sparkline values={tank.history} color={tank.color.get()}/>) },
-        { name: 'level', heading: 'Level', width: 110, getSortableValue: ({ item }) => getLevel(item),
-          renderCell: observe(row => <m.ProgressBar value={getLevel(row)} aria-label="Level"/>) },
-        { name: 'volume', heading: 'Volume', width: 140, getSortableValue: ({ item }) => getVolume(item),
-          renderCell: observe(row => 'tanks' in row ? <m.Span>{liters.format(getVolume(row))}</m.Span>
-              : <e.NumberBox label="Volume" labelPlacement="none" value={row.volume} unit={liters}
-                             min={0} max={row.capacity} step={0.05}/>) },
-        { name: 'product', heading: 'Product', width: 150,
-          getSortableValue: ({ item }) => 'tanks' in item ? '' : item.product.get(),
-          renderCell: observeTank(tank => <e.Select label="Product" labelPlacement="none" value={tank.product}
-                                                    options={['Canola oil', 'Diesel', 'Molasses', 'Water']}/>) },
-        { name: 'pump', heading: 'Pump', width: 80, noSort: true,
-          renderCell: observeTank(tank => <e.Switch label="Pump" labelPlacement="none" value={tank.pump}/>) },
+        {
+            name: 'name',
+            heading: 'Tank',
+            width: 150,
+            headingProps: { style: pinned },
+            cellProps: { style: pinned },
+            renderCell: ({ item, depth, children }, cell) => (
+                <c.FlexRow gap={0} style={{ paddingLeft: depth * 20 }}>
+                    {children && (
+                        <m.Button
+                            style={flatStyle}
+                            aria-label={cell.isExpanded ? 'Collapse' : 'Expand'}
+                            onClick={event => {
+                                event.stopPropagation(); // A click on the row selects it
+                                cell.toggleExpanded();
+                            }}
+                        >
+                            <m.Icon icon={cell.isExpanded ? ExpandMore : ChevronRight}/>
+                        </m.Button>
+                    )}
+                    <m.Span>{item.name}</m.Span>
+                </c.FlexRow>
+            ),
+        },
+        {
+            name: 'color',
+            heading: 'Color',
+            width: 185,
+            noSort: true,
+            renderCell: renderIfTank(tank => (
+                <e.ColorSelect label="Color" labelPlacement="none" value={tank.color}/>
+            )),
+        },
+        {
+            name: 'history',
+            heading: 'Last 10 days',
+            width: 130,
+            noSort: true,
+            renderCell: renderIfTank(tank => <Sparkline tank={tank}/>),
+        },
+        {
+            name: 'level',
+            heading: 'Level',
+            width: 110,
+            getValue: getLevel,
+            renderCell: (_, { value }) => <m.ProgressBar value={value as number} aria-label="Level"/>,
+        },
+        {
+            name: 'volume',
+            heading: 'Volume',
+            width: 140,
+            getValue: getVolume,
+            renderCell: ({ item }, { value }) => 'tanks' in item ? (
+                <m.Span>{liters.format(value as number)}</m.Span>
+            ) : (
+                <e.NumberBox
+                    label="Volume" labelPlacement="none" value={item.volume}
+                    unit={liters} min={0} max={item.capacity} step={0.05}
+                />
+            ),
+        },
+        {
+            name: 'product',
+            heading: 'Product',
+            width: 150,
+            getSortableValue: ({ item }) => 'tanks' in item ? '' : item.product.get(),
+            renderCell: renderIfTank(tank => (
+                <e.Select
+                    label="Product" labelPlacement="none" value={tank.product}
+                    options={['Canola oil', 'Diesel', 'Molasses', 'Water']}
+                />
+            )),
+        },
+        {
+            name: 'pump',
+            heading: 'Pump',
+            width: 80,
+            noSort: true,
+            renderCell: renderIfTank(tank => <e.Switch label="Pump" labelPlacement="none" value={tank.pump}/>),
+        },
     ];
     for (const column of columns)
         column.noResize = !isHtml; // it drags with DOM events

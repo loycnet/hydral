@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react';
+import { act, fireEvent } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import type { MountDemo } from '../heads/demoHost';
@@ -44,6 +44,28 @@ test.each(headNames)('a third-party table is made of widgets in the %s head if i
 function A() { return <DataTable list={[{ name: 'Tank 7' }]} columns={[{ name: 'name' }]}/>; }`, () => {});
     await vi.waitFor(() => expect(element.textContent).toContain('Tank 7'));
     expect(!!element.querySelector('table')).toBe(head !== 'native' && head !== 'terminal');
+    demo.unmount();
+});
+
+test("the tank table's cells follow the holders that they show", async () => {
+    vi.resetModules();
+    const { mountDemo } = await heads['../heads/html.tsx']();
+    const { code } = examples.find(example => findComponentName(example.code) === 'TankTable')!;
+    const { element, demo } = await show(mountDemo, code, () => {});
+    const getRow = (name: string) => [...element.querySelectorAll('tr')].find(row => row.textContent!.includes(name))!;
+    const getLevel = (name: string) => getRow(name).querySelector('[aria-label=Level]')!.outerHTML;
+    await vi.waitFor(() => expect(getRow('Tank 1')).toBeTruthy());
+    const levels = ['Tank 1', 'North field', 'Tank 2'].map(getLevel), siteText = getRow('North field').textContent;
+    const input = getRow('Tank 1').querySelector('input[aria-label=Volume]')!;
+    await act(async () => {
+        fireEvent.focus(input);
+        fireEvent.change(input, { target: { value: '100' } });
+        fireEvent.blur(input);
+    });
+    expect(getLevel('Tank 1')).not.toBe(levels[0]);
+    expect(getLevel('North field')).not.toBe(levels[1]);
+    expect(getLevel('Tank 2')).toBe(levels[2]);
+    expect(getRow('North field').textContent).not.toBe(siteText);
     demo.unmount();
 });
 
