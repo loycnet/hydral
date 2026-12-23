@@ -67,7 +67,7 @@
     white-space: pre-wrap;
 }
 
-.code {
+.result:not([hidden]) + .code {
     border-top: 1px solid var(--ifm-color-emphasis-300);
 }
 
@@ -90,20 +90,7 @@
 
 /* Side by side, with the editor first, where there is room */
 @media (min-width: 997px) {
-    .split .panes {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-
-    .split .code {
-        display: flex;
-        flex-direction: column;
-        order: -1;
-        border-top: none;
-        border-right: 1px solid var(--ifm-color-emphasis-300);
-    }
-
-    .full {
+    .split {
         flex: 1;
         display: flex;
         flex-direction: column;
@@ -112,7 +99,17 @@
         border-radius: 0;
     }
 
-    .full .panes {
+    .split .panes {
         flex: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .split .result + .code {
+        display: flex;
+        flex-direction: column;
+        order: -1;
+        border-top: none;
+        border-right: 1px solid var(--ifm-color-emphasis-300);
     }
 }

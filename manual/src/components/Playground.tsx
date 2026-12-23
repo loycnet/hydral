@@ -11,8 +11,8 @@ export interface PlaygroundProps {
     /** The module to show at first (see `expandExample`). */
     code: string;
     /** 'tabs' (the default) has a tab per head and a "Code below" checkbox, which chooses between
-     *  the code below the result and an "Edit code" tab. 'split' always has the editor beside the
-     *  result. */
+     *  the code below the result and an "Edit code" tab, which shows the code instead of the
+     *  result. 'split' always has the editor beside the result. */
     layout?: 'tabs' | 'split';
     /** Whether "Code below" is checked at first (default false). */
     codeBelow?: boolean;
@@ -29,7 +29,6 @@ export function Playground(p: PlaygroundProps): ReactNode {
     const [codeBelow, setCodeBelow] = useState(p.codeBelow ?? false);
     const isCodeBelow = layout === 'tabs' && codeBelow;
     const isEditing = layout === 'tabs' && !isCodeBelow && isEditTab;
-    const isSplit = layout === 'split' || isEditing;
     const [error, setError] = useState<string>();
     const panelId = useId(), labelPlacement = useLabelPlacement();
     const header = (
@@ -51,11 +50,11 @@ export function Playground(p: PlaygroundProps): ReactNode {
         </div>
     );
     return (
-        <div className={`${styles.playground} ${isSplit ? styles.split : ''} ${layout === 'split' ? styles.full : ''}`}>
+        <div className={`${styles.playground} ${layout === 'split' ? styles.split : ''}`}>
             {layout === 'tabs' && header}
-            {/* The result keeps its place in React's tree, and so its state, when the code moves */}
+            {/* The result stays in React's tree, and so keeps its state, when the code moves or hides it */}
             <div className={styles.panes} {...layout === 'tabs' && { id: panelId, role: 'tabpanel' }}>
-                <div className={styles.result}>
+                <div className={styles.result} hidden={isEditing}>
                     {layout === 'split' && header}
                     <div {...layout === 'split' && { id: panelId, role: 'tabpanel' }}>
                         <HeadDemo key={head} head={head} code={code} name={findComponentName(initialCode) ?? ''}
@@ -63,7 +62,7 @@ export function Playground(p: PlaygroundProps): ReactNode {
                                   onError={setError}/>
                     </div>
                 </div>
-                {(isCodeBelow || isSplit) &&
+                {(isCodeBelow || isEditing || layout === 'split') &&
                     <div className={styles.code}>
                         {/* Below each example, an editor that takes the Tab key would trap the keyboard */}
                         <CodeEditor code={code} onChange={setCode} takesTab={!isCodeBelow}/>

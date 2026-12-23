@@ -786,7 +786,9 @@ The manual is generated from the doc comments, so that no documentation is writt
   [...] for 'Code below'. Could we then make the code below editable and remove the 'Edit code' tab
   when this is checked?" And: "I'd make that checkbox _unchecked_ by default except for that intro
   example; I'd like the manual to have gallery pages with lots of widgets without code cluttering
-  it up." So each example has its own checkbox, and checking one does not move the others.
+  it up." So each example has its own checkbox, and checking one does not move the others. The
+  "Edit code" tab shows the code alone: "there should not be a preview pane (that's what Code below is
+  for)".
 - **The playground** is the same component, for bigger examples: "the full-screen playground component
   is better as a side-by-side view for immediate feedback."
 - **Components** have a section of their own, above the API reference: "In the top-level Components tree
