@@ -1,4 +1,4 @@
-import { blendOver, defaultColor, toColor } from '../ansi/colors.js';
+import { blendOver, defaultColor, getChannels, toColor } from '../ansi/colors.js';
 import { down, left, packArms, right, up, Weight } from '../cells/boxDrawing.js';
 import { Attr, intersect, isInside, type CellBuffer, type Rect } from '../cells/buffer.js';
 import { getPlacedLines } from './layout.js';
@@ -138,17 +138,22 @@ function paintBackground(owner: Owner, box: Rect, p: Painter, clip: Rect): void 
     const leftHalf = isHalf('Left', cellWidth) ? 1 : 0, rightHalf = isHalf('Right', cellWidth) ? 1 : 0;
     const full: Rect = { x: box.x + leftHalf, y: box.y + top, width: box.width - leftHalf - rightHalf,
                          height: box.height - top - bottom };
-    // Under the borders, lines drawn already stay (the borders of a box before, sharing a row with
-    // this box's, which they join)
+    // Under the borders, lines drawn already stay, for this box's borders to join: those of a box
+    // before, which shares a row with this box, and those of the page under a popup, if they look like
+    // one line. But an opaque popup hides the part of such a line that leads into it.
     const inside = insetBox(node, full, false), content = insetBox(node, box, true);
     const isTranslucent = color >>> 24 > 0;
     forEachCell(full, clip, buffer, (x, y) => {
-        const cell = buffer.get(x, y)!;
-        if (cell.arms && !isInside(x, y, inside))
-            cell.bg = blendOver(color, cell.bg, background);
-        else {
+        const cell = buffer.get(x, y)!, bg = blendOver(color, cell.bg, background);
+        const isOfPage = !getClaim(p, x, y);
+        if (cell.arms && !isInside(x, y, inside) && (!isOfPage || getSidesAt(x, y, inside).some(side =>
+            isBorderSimilar(node, side, cell.fg, bg, background)))) {
+            if (isOfPage && !isTranslucent)
+                buffer.removeArms(x, y, (nextX, nextY) => isInside(nextX, nextY, full));
+            cell.bg = bg;
+        } else {
             buffer.cover(x, y, color, background);
-            setClaim(p, x, y, !isInside(x, y, content) ? makeClaim(owner, getSideAt(x, y, content), 8)
+            setClaim(p, x, y, !isInside(x, y, content) ? makeClaim(owner, getSidesAt(x, y, content)[0], 8)
                 : isTranslucent ? makeClaim(owner, undefined, 0) : undefined);
         }
     });
@@ -178,6 +183,18 @@ function paintBackground(owner: Owner, box: Rect, p: Painter, clip: Rect): void 
     }
 }
 
+/** Checks whether the border on a side of `node`, drawn on `bg`, looks like it continues a line of
+ *  the color `fg`. (The color of a line behind a dialog's backdrop is too different.) */
+function isBorderSimilar(node: HostNode, side: string, fg: number, bg: number, background: number): boolean {
+    const color = blendOver(getBorderColor(node, side), bg, background);
+    if (!isBorderVisible(node, side) || node.style[`border${side}Style`] === 'tight')
+        return false;
+    if (fg === defaultColor || color === defaultColor)
+        return fg === color;
+    const channels = getChannels(color);
+    return getChannels(fg).every((channel, i) => Math.abs(channel - channels[i]) <= 32);
+}
+
 /** The block that faces each half block from the other side of its cell. */
 const facingBlocks: Record<string, string> = { '▄': '▀', '▀': '▄', '▐': '▌', '▌': '▐' };
 /** The characters made of two eighth blocks, by the two blocks. */
@@ -195,17 +212,20 @@ function paintBorders(owner: Owner, box: Rect, p: Painter, clip: Rect): void {
     const has = (side: string) => (c[`border${side}Width`] ?? 0) > 0 && isBorderVisible(node, side);
     drawRing(owner, box, sides.map(side => has(side) ? {
         style: String(node.style[`border${side}Style`]), px: getBorderPixels(node, side),
-        color: toColor(node.style[`border${side}Color`] ?? node.style.color),
+        color: getBorderColor(node, side),
     } : undefined), p, clip);
     // A visible border that got no cells underlines or overlines the box's edge rows
     const edgeRows = [['Bottom', Attr.Underline, box.y + box.height - 1], ['Top', Attr.Overline, box.y]] as const;
     for (const [side, attr, y] of edgeRows) {
         if (!has(side) && getBorderPixels(node, side) && isBorderVisible(node, side)) {
-            const color = toColor(node.style[`border${side}Color`] ?? node.style.color);
             p.buffer.addAttributes({ x: box.x, y, width: box.width, height: 1 }, attr, clip,
-                                   blendOver(color, defaultColor, p.background));
+                                   blendOver(getBorderColor(node, side), defaultColor, p.background));
         }
     }
+}
+
+function getBorderColor(node: HostNode, side: string): number | undefined {
+    return toColor(node.style[`border${side}Color`] ?? node.style.color);
 }
 
 /** Queues a node's outline, if it has one, for `paintOutlines`: a ring of lines like a border's in
@@ -492,9 +512,11 @@ function getStrokeColor(stroke: Stroke, p: Painter, x: number, y: number): numbe
     return blendOver(stroke.color, p.buffer.get(x, y)?.bg ?? defaultColor, p.background);
 }
 
-/** Gets the side of a box's content box that the cell at (x, y), outside it, lies on. */
-function getSideAt(x: number, y: number, content: Rect): string {
-    return y < content.y ? 'Top' : y >= content.y + content.height ? 'Bottom' : x < content.x ? 'Left' : 'Right';
+/** Gets the sides of a box's content box (or padding box) that the cell at (x, y) lies on: none
+ *  inside it, and two at a corner. */
+function getSidesAt(x: number, y: number, content: Rect): string[] {
+    const isOn = [y < content.y, y >= content.y + content.height, x < content.x, x >= content.x + content.width];
+    return ['Top', 'Bottom', 'Left', 'Right'].filter((_, i) => isOn[i]);
 }
 
 function isAncestor(node: HostNode, of: HostNode): boolean {

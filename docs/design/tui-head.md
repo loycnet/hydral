@@ -312,6 +312,25 @@ Volume   │1,500              L│
          └────────────────────┘
 ```
 
+A popup or dialog can also land on lines of the page. There, its border joins them if they would look
+joined in a browser too:
+
+- An opaque popup hides the part of a line that leads into it, so a line that passes under a popup
+  gives `┴` in its top border, not `┼`.
+- The line and the border (either one, at a corner) must have similar colors (each channel within 32),
+  so the border does not join a focused field's frame, or lines that a dialog's backdrop darkened.
+
+```
+┌───────┐
+│ ┌─┴─┐ │
+│ │x  │ │
+│ └─┬─┘ │
+└───────┘
+```
+
+Boxes in the same layer join whatever their colors, since the quantizer makes them share cells: a
+focused field's frame stays part of the grid around it.
+
 Lines are not the only edges that share a cell: facing half blocks and eighth blocks of one color
 do too, and where two edges cannot share, one of them owns the cell (S4.2).
 

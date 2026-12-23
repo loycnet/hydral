@@ -1,7 +1,7 @@
 import { getOpacity, isLightColor, mixColors } from '@loyc/hydra';
 
 import { defaultColor } from '../ansi/colors.js';
-import { getBoxGlyph, mergeArms } from './boxDrawing.js';
+import { down, getBoxGlyph, left, mergeArms, right, up } from './boxDrawing.js';
 import { getGraphemeWidth, splitGraphemes } from './width.js';
 
 // A screen's worth of cells, which the painter draws into and the differ turns into escape
@@ -157,6 +157,17 @@ export class CellBuffer {
         cell.fg = fg;
         cell.attrs = 0;
         cell.link = '';
+    }
+
+    /** Removes the arms of a cell's line that lead to a cell for which `isHidden`. */
+    removeArms(x: number, y: number, isHidden: (x: number, y: number) => boolean): void {
+        const cell = this.cells[y * this.width + x], oldArms = cell.arms;
+        for (const [direction, dx, dy] of [[up, 0, -1], [down, 0, 1], [left, -1, 0], [right, 1, 0]]) {
+            if (isHidden(x + dx, y + dy))
+                cell.arms &= ~(3 << direction);
+        }
+        if (cell.arms !== oldArms)
+            cell.ch = getBoxGlyph(cell.arms);
     }
 
     /** Draws a character whose shape splits the cell between the foreground and the background,
