@@ -5,8 +5,9 @@ import {
 } from '@loyc/hydra/react';
 import { Fragment, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 
+import { menuCss } from './css.js';
 import { isRtl } from './measuring.js';
-import { joinClasses, partClass, mergeProps, useWidgetStyle } from './styling.js';
+import { installCss, joinClasses, mergeProps, partClass, useWidgetStyle } from './styling.js';
 
 /** A popup menu. Inside its `c.Popup` is an element with the class `h-Menu` and the role
  *  `menu`, whose parts are `separator` and `item` (with the states `disabled`, `checked` and
@@ -20,6 +21,7 @@ export const Menu = reactive(function Menu(p: FullMenuProps) {
 /** A button that opens a menu under it, with the class `h-MenuButton` besides `h-Button`, and a
  *  part `arrow` after its content. ArrowDown and ArrowUp open the menu, too. */
 export const MenuButton = reactive(function MenuButton(p: FullMenuButtonProps) {
+    installCss(menuCss);
     const open = useHeldState(false);
     const button = useRef<HTMLButtonElement>(null);
     const { items, ...buttonProps } = p;
@@ -51,6 +53,7 @@ export const MenuButton = reactive(function MenuButton(p: FullMenuButtonProps) {
  *  it does not affect the layout. */
 export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps) {
     const at = useHeldState<PopupAnchor>();
+    installCss(menuCss);
     const root = useWidgetStyle('ContextMenu', p);
     const open = {
         get: () => at.get() !== undefined,
@@ -93,6 +96,7 @@ function MenuPopup(p: MenuListProps) {
 
 /** The items of an open menu, and the submenu of one of them. */
 const MenuList = reactive(function MenuList(p: MenuListProps) {
+    installCss(menuCss);
     const root = useWidgetStyle('Menu', p);
     const menu = useMenuItems(p);
     return (

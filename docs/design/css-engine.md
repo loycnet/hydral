@@ -27,7 +27,12 @@ A head describes each widget or part of a widget as a `StyledNode`: its `type` (
 
 Heads that render with a browser do not need the engine: `compileStyleSheets()` and
 `compileNodeStyle()`, also in `@loyc/hydra/css`, turn style sheets and node styles into CSS
-whose cascade matches the engine's (see `compile.ts` and widgets.md).
+whose cascade matches the engine's (see `compile.ts` and widgets.md). The HTML head compiles its own
+style sheet in advance (`npm run css -w @loyc/hydra-html` writes `css.ts` from `defaults.ts`), in one
+chunk per widget, so that apps bundle only the CSS of their widgets. Each chunk has a number, which
+fixes the order of the chunks on the page whichever widget renders first. Themes and nested styles
+are compiled in the browser by code that apps can leave out (`htmlStyles` in `themes.ts`). When a
+theme extends a name of the head, `extendCss` changes the selectors of the head's CSS.
 
 ## The style language
 

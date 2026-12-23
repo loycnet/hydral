@@ -5,8 +5,9 @@ import {
 import { useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
 
 import { getGroupAttributes } from './Choices.js';
+import { listBoxCss } from './css.js';
 import { getFieldFrameProps } from './Field.js';
-import { partClass } from './styling.js';
+import { installCss, partClass } from './styling.js';
 import { useVirtualRows } from './virtualRows.js';
 
 /** The height assumed for rows that a virtualized list has not measured yet. */
@@ -19,6 +20,7 @@ const defaultRowHeight = 24;
  *  `aria-activedescendant` names the row of the cursor, whose id is
  *  `getListOptionId(listId, index)`. */
 export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T> | MultiListBoxProps<T>) {
+    installCss(listBoxCss);
     const listBox = useListBox(p, defaultRowHeight);
     return (
         <m.Field {...getFieldFrameProps('ListBox', p, listBox.field)}>

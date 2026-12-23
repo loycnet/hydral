@@ -848,3 +848,22 @@ in place of `react/jsx-runtime`. What that needed:
   since it'll need lots of cells)".
 - The manual's tests share one Vite server, so there `jsxRuntimeForTests.ts` chooses datatable-tree's
   runtime by head at run time; the heads' bundles use the plugin that the page shows.
+
+## 2026-12-22: Small bundles, and preparing for server-side rendering
+
+"I want to minimize normal bundle size for apps specialized to one head, or only HTML heads [...] I want
+the library to be perceived as slim and something people would like to use everywhere". The manual's
+page about bundle size shows measured sizes; `manual/src/bundleSizes.json` records them in each commit.
+
+- **The style compiler** is needed only for themes and nested styles. "User can provide their own styles
+  so can we really elide the compiler?" So `htmlHead` keeps it ("OK, And we'll need to explain how to
+  avoid the compiler for anyone trying to save space, probably on the same page as we talk about sizes of
+  specific example bundles"), and an app that picks its widgets adds `htmlStyles` if it needs it.
+- **CSS compiled in advance** makes a form with its own choice of widgets about 5 KiB smaller, and
+  `htmlHead` about 2 KiB bigger, since CSS text repeats selectors that the style sheet's objects nest.
+  Native CSS nesting would win back only 0.2 KiB.
+- **Server-side rendering**: "I don't need to support server side rendering right now, but would like to
+  adjust things so that it's possible in the future." So classes of nested styles are named by a hash,
+  all CSS goes through `setStyle` (hydra-html/src/styling.ts), which a server could redirect, and
+  `serverRendering.test.tsx` renders each widget without a DOM and hydrates it. What is missing: the
+  styles in the server's HTML, and a language per request, since `setLanguage` is global.

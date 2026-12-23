@@ -1,7 +1,8 @@
 import { toCssGridColumns } from '@loyc/hydra/css';
 import { countGridColumns, reactive, type FullGridProps, type FullGridRowProps } from '@loyc/hydra/react';
 
-import { mergeProps, useWidgetStyle } from './styling.js';
+import { gridCss } from './css.js';
+import { installCss, mergeProps, useWidgetStyle } from './styling.js';
 
 /** A CSS grid. Without `columns` or `style.gridTemplateColumns`, it gives itself as many `auto`
  *  columns as its widest GridRow has cells, through `--h-grid-columns`, which the default style
@@ -12,6 +13,7 @@ export const Grid = reactive(function Grid(p: FullGridProps) {
     // An inline style goes to the browser as it is, so 1fr must become minmax(0, 1fr) here
     const style = columns !== undefined ? { ...p.style, gridTemplateColumns: toCssGridColumns(String(columns)) }
         : { ...p.style, '--h-grid-columns': `repeat(${Math.max(1, count)}, auto)` };
+    installCss(gridCss);
     const root = useWidgetStyle('Grid', { ...p, style });
     return <div {...mergeProps(p.htmlDiv, root)} id={p.id}>{p.children}</div>;
 });

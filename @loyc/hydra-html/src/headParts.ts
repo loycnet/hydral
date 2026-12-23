@@ -20,10 +20,10 @@ import { NumberBox, Slider, StepperButtons } from './NumberBox.js';
 import { Popup } from './Popup.js';
 import { HScrollBar, Scroller, VScrollBar } from './Scroller.js';
 import { SplitPane } from './SplitPane.js';
-import { installTheme } from './styling.js';
 import { htmlSvg, Svg } from './Svg.js';
 import { TabPanels, Tabs, TabStrip } from './Tabs.js';
 import { TextArea, TextBox } from './TextBox.js';
+import { htmlStyles } from './themes.js';
 
 /** The widgets of the HTML head that a head for a design system (such as `htmlMuiHead`) can
  *  borrow without bundling the HTML head's controls: layout (including grids), scrolling,
@@ -34,9 +34,10 @@ export const htmlStructureHead = {
     e: { Stepper },
     c: { FlexRow, FlexCol, Div, Grid, GridRow, Tabs, TabPanels, SplitPane, Scroller, Html },
     m: { Span, Heading, Svg, Icon, Image, MenuButton, ContextMenu, Draggable, HScrollBar, VScrollBar,
-         installTheme },
+         ...htmlStyles.m },
     rendersHtml: true,
     useClipboard: useBrowserClipboard,
+    setUp: htmlStyles.setUp,
 } satisfies Head;
 
 /** The controls of the HTML head: the widgets that a head for a design system replaces with its

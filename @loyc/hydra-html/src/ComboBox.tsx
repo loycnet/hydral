@@ -4,9 +4,10 @@ import {
 } from '@loyc/hydra/react';
 import { useRef, type MouseEvent } from 'react';
 
+import { comboBoxCss, dropDownCss, framedEditorCss } from './css.js';
 import { useDropDown } from './dropDown.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
-import { partClass } from './styling.js';
+import { installCss, partClass } from './styling.js';
 import { getTextEvents } from './TextBox.js';
 
 /** A text box whose options are suggestions. Typing stores the text as a TextBox does, and lists
@@ -16,6 +17,7 @@ import { getTextEvents } from './TextBox.js';
  *  closes the list (and then, as in a TextBox, reverts unsaved text). The focus stays in the text
  *  box, whose `aria-activedescendant` names the suggestion of the cursor. */
 export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<T>) {
+    installCss(framedEditorCss, comboBoxCss, dropDownCss);
     const comboBox = useComboBox(p);
     const field = comboBox.field;
     return (

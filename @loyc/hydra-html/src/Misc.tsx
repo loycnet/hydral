@@ -2,12 +2,14 @@ import {
     getProgress, reactive, type FullImageProps, type FullLinkProps, type FullProgressBarProps,
 } from '@loyc/hydra/react';
 
-import { mergeProps, partClass, useWidgetStyle } from './styling.js';
+import { imageCss, linkCss, progressBarCss } from './css.js';
+import { installCss, mergeProps, partClass, useWidgetStyle } from './styling.js';
 
 /** A bar that fills as a task progresses: a `<div>` with the role `progressbar` (see `getProgress`)
  *  holding the part `fill`, whose width is the part of the task done. Styled `<div>`s, rather than
  *  a `<progress>`, take the style sheet's rules alike in every browser. */
 export const ProgressBar = reactive(function ProgressBar(p: FullProgressBarProps) {
+    installCss(progressBarCss);
     const progress = getProgress(p);
     return (
         <div {...mergeProps(p.htmlDiv, useWidgetStyle('ProgressBar', p))} id={p.id} {...progress.attributes}>
@@ -18,6 +20,7 @@ export const ProgressBar = reactive(function ProgressBar(p: FullProgressBarProps
 
 /** A picture: an `<img>`, whose `object-fit` is the `fit` prop. */
 export const Image = reactive(function Image(p: FullImageProps) {
+    installCss(imageCss);
     const root = mergeProps(p.htmlImg, useWidgetStyle('Image', p));
     return <img {...root} id={p.id} src={p.src} alt={p.alt}
                 style={p.fit ? { ...root.style, objectFit: p.fit } : root.style}/>;
@@ -26,6 +29,7 @@ export const Image = reactive(function Image(p: FullImageProps) {
 /** A link: an `<a href>`, so that the browser's ways to open and copy links work. `newTab` opens
  *  it in a new tab (`target="_blank"`). */
 export const Link = reactive(function Link(p: FullLinkProps) {
+    installCss(linkCss);
     return (
         <a {...mergeProps(p.htmlAnchor, useWidgetStyle('Link', p))} id={p.id} href={p.href}
            {...p.newTab && { target: '_blank', rel: 'noopener' }}>

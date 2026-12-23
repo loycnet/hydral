@@ -2,8 +2,8 @@ import {
     reactive, type FullDivProps, type FullFlexProps, type FullGroupBoxProps,
 } from '@loyc/hydra/react';
 import {
-    assignRef, Div as HtmlDiv, FlexCol as HtmlFlexCol, FlexRow as HtmlFlexRow, joinClasses, partClass,
-    useWidgetStyle,
+    assignRef, Div as HtmlDiv, FlexCol as HtmlFlexCol, FlexRow as HtmlFlexRow, groupBoxCss, installCss, joinClasses,
+    partClass, useWidgetStyle,
 } from '@loyc/hydra-html';
 import { useRef, type CSSProperties } from 'react';
 
@@ -22,6 +22,7 @@ export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
     useSurface3d(rootRef, surface);
     const hasSurface = Boolean(stage && surface);
     // The title is a heading, not a tooltip (`WidgetProps.title`)
+    installCss(groupBoxCss);
     const root = useWidgetStyle('GroupBox', { ...p, title: undefined });
     const style: CSSProperties | undefined = hasSurface || p.gap !== undefined
         ? { ...hasSurface ? { backgroundColor: 'transparent' } : undefined, ...root.style,

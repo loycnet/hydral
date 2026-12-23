@@ -3,12 +3,14 @@ import {
 } from '@loyc/hydra/react';
 import { createElement, useImperativeHandle, useRef, type JSXElementConstructor } from 'react';
 
-import { addPointerFields, partClass, useWidgetStyle } from './styling.js';
+import { svgCss } from './css.js';
+import { addPointerFields, installCss, partClass, useWidgetStyle } from './styling.js';
 
 /** Only the surface needs widget styling. Shapes are ordinary SVG elements, even in large drawings;
  *  a shape that names a part gets the part's class (`h-<part>`) and `data-state`, so that the
  *  style sheet colors it. */
 export const Svg = reactiveWithRef(function Svg(p: SvgProps & { forwardedRef?: SvgProps['ref'] }) {
+    installCss(svgCss);
     const { class: _, fallback: _f, forwardedRef, ...attrs } = p;
     const root = useRef<SVGSVGElement>(null);
     useImperativeHandle(forwardedRef, () => createWebSvgDrawing(() => root.current), []);

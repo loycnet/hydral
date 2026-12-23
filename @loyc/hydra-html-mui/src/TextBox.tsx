@@ -2,7 +2,9 @@ import {
     m, reactive, useField, useNumberEditing, usePasswordReveal, useTextEditing, type NumberBoxProps, type SliderProps,
     type TextAreaProps, type TextBoxProps,
 } from '@loyc/hydra/react';
-import { getControlAttributes, getFieldFrameProps, getTextEvents, getTextInputAttributes } from '@loyc/hydra-html';
+import {
+    getControlAttributes, getFieldFrameProps, getTextEvents, getTextInputAttributes, installCss, noRevealButtonCss,
+} from '@loyc/hydra-html';
 import InputAdornment from '@mui/material/InputAdornment';
 import MuiSlider from '@mui/material/Slider';
 import Typography from '@mui/material/Typography';
@@ -16,6 +18,7 @@ import { Input } from './Input.js';
  *  a themed `Input`, whose `unit` follows the text in an end adornment, and a password box's
  *  button that shows its text follows `atEnd` (see `usePasswordReveal`). */
 export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>) {
+    installCss(noRevealButtonCss);
     const editing = useTextEditing(p);
     const field = useField(p, editing.error);
     const reveal = usePasswordReveal(p);

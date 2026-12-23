@@ -34,8 +34,26 @@ rendering throws an error that names it, such as "m.Field is missing". The most 
 | `Menu`, `MenuButton`, `ContextMenu` | `c.Popup`, `m.Button`, `m.Menu` |
 | `Scroller` | `m.HScrollBar`, `m.VScrollBar`, `m.Draggable` |
 
+## Leaving out the style compiler
+
+A compiler in the head turns themes (`m.installTheme`) and styles with nested rules, such as
+`style={{ '&:hover': { opacity: 0.9 } }}`, into CSS. It takes about 2 KiB. `htmlHead` always includes it. An app
+that picks its widgets does not, so there is nothing to turn off; if you need it, add `htmlStyles`:
+
+```tsx
+import { htmlStyles } from '@loyc/hydra-html';
+
+initUi({ heads: [widgets, htmlStyles], reactivity: simpleReactivityAdapter });
+```
+
+Without it, a nested style throws an error that says so, and `m.installTheme` is missing. You can still use flat
+styles, such as `style={{ color: 'red' }}`, and your own CSS files (see
+[Styling](guides/styling.md#styling-the-html-head-with-plain-css)).
+
+## Icons, dates and colors
+
 Icons are separate modules, so an app contains only those it imports, and date and color editors are
-[separate modules](getting-started.md) too.
+separate modules too, such as `@loyc/hydra/react/dateBox`.
 
 ## The examples
 

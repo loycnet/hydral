@@ -1,6 +1,4 @@
-import {
-    compileNodeStyle, compileStyleSheets, type LayeredStyleSheet, type StyleProperties, type StyleSheet,
-} from '@loyc/hydra/css';
+import type { StyleProperties } from '@loyc/hydra/css';
 import {
     getClassNames, pickAccessibilityProps, pickWidgetEvents, type WidgetAccessibilityProps, type WidgetEvents,
     type WidgetProps,
@@ -8,15 +6,14 @@ import {
 import type { CSSProperties, MouseEventHandler } from 'react';
 
 import { focusAddedControlsInPreactOnce } from './autoFocus.js';
-import { defaultSheet } from './defaults.js';
 import { handleLongPressesOnce } from './longPress.js';
 
 export { mergeProps } from '@loyc/hydra/react';
 
-// How the HTML head styles its widgets. The head's default style sheet and the app's themes are
-// compiled to CSS (see `compileStyleSheets`) and put in a <style> element the first time a widget
-// renders. A widget's own flat CSS properties become an inline style (unless overridden by a
-// nested rule on the node itself); nested rules and `extends` are compiled into a generated class.
+// How the HTML head styles its widgets. Its style sheet (defaults.ts) is compiled to CSS in advance
+// (css.ts), in chunks that go in <style> elements when a widget that needs them renders. A widget's
+// own flat CSS properties become an inline style. Themes and nested styles need a compiler, which
+// is in themes.ts so that apps without them can leave it out of their bundles.
 
 /** What `useWidgetStyle` gives a widget's root element: its class, style and state, and the user's
  *  event handlers and accessibility props. */
@@ -26,27 +23,70 @@ export interface RootProps extends Omit<WidgetEvents, ContextMenuName>, ContextM
     'data-state'?: string;
 }
 
-const themes: LayeredStyleSheet[] = [];
-const nodeClasses = new Map<string, { className: string; extraClasses: string }>();
-let nextThemeId = 0, nextNodeClassId = 0;
-let sheetElement: HTMLStyleElement | undefined, nodeStyleElement: HTMLStyleElement | undefined;
-/** The start of the names of `getNodeClasses`, which differs in each copy of this module on a page
- *  (but not on a server, so pages that render several copies there can get mismatched classes). */
-let nodeClassPrefix = 'h_';
+/** A chunk of the head's CSS (see css.ts), and its place among the others. */
+export type HeadCss = readonly [order: number, css: string];
+const installed = new Set<HeadCss>();
+let adaptHeadCss = (css: string) => css;
 
-/** Adds a theme: a style sheet whose rules beat the head's defaults (and earlier themes)
- *  regardless of specificity. Returns a function that removes the theme. */
-export function installTheme(sheet: StyleSheet): () => void {
-    const layered = { layer: `hydra-theme-${++nextThemeId}`, sheet };
-    themes.push(layered);
-    updateSheetElement();
-    return () => {
-        const index = themes.indexOf(layered);
-        if (index >= 0) {
-            themes.splice(index, 1);
-            updateSheetElement();
+/** Puts chunks of the head's CSS on the page, unless they are there. A widget calls this whenever it
+ *  renders. */
+export function installCss(...chunks: readonly HeadCss[]): void {
+    for (const chunk of chunks) {
+        if (!installed.has(chunk)) {
+            installed.add(chunk);
+            setHeadStyle(chunk);
         }
-    };
+    }
+}
+
+/** Sets a function that changes the head's CSS before it goes on the page. */
+export function setHeadCssAdapter(adapt: (css: string) => string): void {
+    adaptHeadCss = adapt;
+    installed.forEach(setHeadStyle);
+}
+
+function setHeadStyle([order, css]: HeadCss): void {
+    setStyle(order, `@layer hydra-head{${adaptHeadCss(css)}}`);
+}
+
+/** The places after the head's CSS. */
+export const themesOrder = 1000, nestedStylesOrder = 1001;
+/** The <style> elements by place. */
+const styleElements: HTMLStyleElement[] = [];
+
+/** Sets the CSS at a place on the page. All of the head's CSS goes through this function, which does
+ *  nothing on a server; to render styles there, it could collect them. */
+export function setStyle(order: number, css: string): void {
+    if (typeof document !== 'undefined') {
+        let element = styleElements[order];
+        if (!element) {
+            element = document.createElement('style');
+            const next = styleElements.find((other, i) => other && i > order);
+            if (next)
+                next.before(element);
+            else
+                document.head.append(element);
+            styleElements[order] = element;
+        }
+        element.textContent = css;
+    }
+}
+
+/** What becomes of a widget's `style` that has nested rules or `extends`. */
+export interface NestedStyle {
+    /** The properties to set on the element. */
+    inline?: CSSProperties;
+    /** Classes with the rest of the style. */
+    classes: string;
+}
+let compileNestedStyle = (style: StyleProperties): NestedStyle => {
+    throw new Error('A style with nested rules or `extends` needs `htmlStyles`, as in '
+                    + '`initUi({ heads: [widgets, htmlStyles] })`: ' + JSON.stringify(style));
+};
+
+/** Sets the function that compiles nested styles, which `htmlStyles` does. */
+export function setNestedStyleCompiler(compile: typeof compileNestedStyle): void {
+    compileNestedStyle = compile;
 }
 
 /** Computes the class, style and `data-state` of a widget's root: `h-<type>` (and `h-<other>` for
@@ -55,24 +95,16 @@ export function installTheme(sheet: StyleSheet): () => void {
  *  Draggable's `onClick`, and the accessibility props in `p` (`role`, `title`, `aria-*`). */
 export function useWidgetStyle(types: string | readonly string[], p: WidgetProps, states?: readonly string[],
     ownEvents?: readonly (keyof WidgetEvents)[]): RootProps {
-    installSheetsOnce();
     handleLongPressesOnce();
     focusAddedControlsInPreactOnce();
     const typeClasses = typeof types === 'string' ? 'h-' + types : types.map(type => 'h-' + type).join(' ');
-    let style: CSSProperties | undefined, styleClasses = '';
-    if (p.style) {
-        const split = splitNodeStyle(p.style);
-        style = split.inline;
-        if (split.nested) {
-            const compiled = getNodeClasses(split.nested);
-            styleClasses = joinClasses(compiled.className, compiled.extraClasses);
-        }
-    }
+    const { inline, classes }: NestedStyle = p.style && Object.entries(p.style).some(isNested)
+        ? compileNestedStyle(p.style) : { inline: p.style as CSSProperties | undefined, classes: '' };
     return {
         ...addPointerFields(pickWidgetEvents(p, ownEvents) ?? {}),
         ...pickAccessibilityProps(p),
-        className: joinClasses(typeClasses, styleClasses, getClassNames(p)),
-        style,
+        className: joinClasses(typeClasses, classes, getClassNames(p)),
+        style: inline,
         'data-state': states?.length ? states.join(' ') : undefined,
     };
 }
@@ -121,130 +153,7 @@ export function partClass(part: string): string {
     return 'h-' + part;
 }
 
-/** Separates flat CSS properties that can go directly on the element's inline `style` from nested
- *  rules, `extends`, and flat properties that a nested self-rule (such as `&:hover`) may
- *  override. */
-function splitNodeStyle(style: StyleProperties): { inline?: CSSProperties; nested?: StyleProperties } {
-    const rawEntries = Object.entries(style);
-    const entries = rawEntries.filter(([, value]) => value !== undefined);
-    const hasNested = entries.some(([key, value]) =>
-        key === 'extends' || (typeof value === 'object' && value !== null));
-    if (!hasNested) {
-        return entries.length === rawEntries.length ? { inline: style as CSSProperties }
-            : entries.length ? { inline: Object.fromEntries(entries) as CSSProperties } : {};
-    }
-    const selfProps = new Set<string>();
-    collectSelfRuleProps(style, false, selfProps);
-    const selfFamilies = new Set<string>();
-    for (const prop of selfProps) {
-        if (!prop.startsWith('--'))
-            selfFamilies.add(getPropertyFamily(prop));
-    }
-    const inline: Record<string, unknown> = {}, nested: Record<string, unknown> = {};
-    let hasInline = false;
-    for (const [key, value] of entries) {
-        const isNested = key === 'extends' || (typeof value === 'object' && value !== null);
-        const conflicts = !isNested && (selfProps.has(key) || selfProps.has('all')
-            || (!key.startsWith('--') && selfFamilies.has(getPropertyFamily(key))));
-        if (isNested || conflicts) {
-            nested[key] = value;
-        } else {
-            inline[key] = value;
-            hasInline = true;
-        }
-    }
-    return { inline: hasInline ? inline as CSSProperties : undefined, nested: nested as StyleProperties };
-}
-
-function collectSelfRuleProps(obj: object, inSelfRule: boolean, out: Set<string>): void {
-    for (const [key, value] of Object.entries(obj)) {
-        if (key === 'extends' && Array.isArray(value)) {
-            for (const item of value) {
-                if (typeof item === 'object' && item !== null)
-                    collectSelfRuleProps(item, inSelfRule, out);
-            }
-        } else if (typeof value === 'object' && value !== null) {
-            if (targetsSelf(key))
-                collectSelfRuleProps(value, true, out);
-        } else if (inSelfRule) {
-            out.add(key);
-        }
-    }
-}
-
-/** True if any comma-separated selector targets this node (its last compound contains `&`). */
-function targetsSelf(selectorKey: string): boolean {
-    return selectorKey.replace(/\([^)]*\)/g, '').split(',').some(part => {
-        const compounds = part.trim().split(/[\s>]+/);
-        return compounds[compounds.length - 1].includes('&');
-    });
-}
-
-const familyPrefixes = ['background', 'border', 'margin', 'padding', 'font', 'flex', 'outline', 'overflow',
-                        'textDecoration', 'grid', 'place', 'animation', 'transition', 'inset'];
-const specialFamilies: Record<string, string> = {
-    top: 'inset', right: 'inset', bottom: 'inset', left: 'inset',
-    gap: 'gap', rowGap: 'gap', columnGap: 'gap',
-};
-
-function getPropertyFamily(prop: string): string {
-    if (prop in specialFamilies)
-        return specialFamilies[prop];
-    for (const prefix of familyPrefixes) {
-        if (prop === prefix || (prop.startsWith(prefix) && prop[prefix.length] >= 'A' && prop[prefix.length] <= 'Z'))
-            return prefix;
-    }
-    return prop;
-}
-
-/** Compiles a node style into a class, once per distinct style. */
-function getNodeClasses(style: StyleProperties): { className: string; extraClasses: string } {
-    const key = JSON.stringify(style);
-    let classes = nodeClasses.get(key);
-    if (!classes) {
-        if (!nodeStyleElement && typeof document !== 'undefined') {
-            const copies = document.querySelectorAll('style#hydra-node-styles').length;
-            nodeClassPrefix = `h${copies || ''}_`;
-            nodeStyleElement = createStyleElement('hydra-node-styles');
-        }
-        const provisional = nodeClassPrefix + (nextNodeClassId + 1).toString(36);
-        const compiled = compileNodeStyle(style, provisional, { onWarning: warn });
-        let className = '';
-        if (compiled.css) {
-            nextNodeClassId++;
-            className = provisional;
-        }
-        classes = { className, extraClasses: compiled.classNames.join(' ') };
-        nodeClasses.set(key, classes);
-        if (compiled.css)
-            nodeStyleElement?.appendChild(document.createTextNode(compiled.css));
-    }
-    return classes;
-}
-
-function installSheetsOnce(): void {
-    if (!sheetElement && typeof document !== 'undefined')
-        updateSheetElement();
-}
-
-function updateSheetElement(): void {
-    if (typeof document !== 'undefined') {
-        sheetElement ??= createStyleElement('hydra-sheets');
-        sheetElement.textContent = compileStyleSheets([{ layer: 'hydra-head', sheet: defaultSheet }, ...themes],
-                                                      { onWarning: warn })
-            // Edge's own reveal button would bypass `alwaysHide` and duplicate Hydra's button.
-            // Pseudo-elements are outside the shared style language.
-            + '\n.h-TextBox input::-ms-reveal, .h-MuiTextBox input::-ms-reveal { display: none; }';
-    }
-}
-
-function createStyleElement(id: string): HTMLStyleElement {
-    const element = document.createElement('style');
-    element.id = id;
-    document.head.appendChild(element);
-    return element;
-}
-
-function warn(message: string): void {
-    console.warn(`@loyc/hydra-html: ${message}`);
+/** Whether an entry of a style is not a flat CSS property. */
+export function isNested([key, value]: [string, unknown]): boolean {
+    return value !== undefined && (key === 'extends' || typeof value === 'object' && value !== null);
 }

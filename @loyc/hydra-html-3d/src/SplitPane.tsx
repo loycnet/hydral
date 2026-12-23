@@ -2,7 +2,7 @@ import {
     getPaneLayout, getSeparatorPosition, m, reactive, useSplitPane,
     type FullSplitPaneProps, type PaneIndex, type SplitPaneState,
 } from '@loyc/hydra/react';
-import { joinClasses, useMeasurement, useWidgetStyle } from '@loyc/hydra-html';
+import { installCss, joinClasses, splitPaneCss, useMeasurement, useWidgetStyle } from '@loyc/hydra-html';
 import {
     useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject,
 } from 'react';
@@ -31,6 +31,7 @@ export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
     const split = useSplitPane(p, available);
     const { horizontal, overlap } = split;
     const sideNames = horizontal ? ['left', 'right'] : ['top', 'bottom'];
+    installCss(splitPaneCss);
     const root = useWidgetStyle('SplitPane', p, [
         horizontal ? 'horizontal' : 'vertical',
         ...overlap?.overlapping ? ['overlapping'] : [],

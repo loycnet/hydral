@@ -4,12 +4,14 @@ import {
 } from '@loyc/hydra/react';
 import { useRef, type KeyboardEvent } from 'react';
 
+import { checkCss, framedEditorCss, segmentedCss, selectCss } from './css.js';
 import { DropDownSelect, getSelectRowText } from './DropDownSelect.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
-import { partClass } from './styling.js';
+import { installCss, partClass } from './styling.js';
 
 /** Radio buttons, one per option, each in a `<label>` with the class `h-option`. */
 export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>) {
+    installCss(checkCss);
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     const choice = getChoice(p);
@@ -33,6 +35,7 @@ export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>)
 /** A row of joined push buttons of which one is pressed, like radio buttons. Arrow keys move
  *  the choice. Each button has the class `h-option`. */
 export const SegmentedControl = reactive(function SegmentedControl<T>(p: SegmentedControlProps<T>) {
+    installCss(segmentedCss);
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     const choice = getChoice(p);
@@ -77,6 +80,7 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
 /** A native `<select>`. Its options are the rows of `getSelectRows`, so if the value is not among
  *  the options, it is shown as an extra option, and the stored value is never hidden. */
 export const NativeSelect = reactive(function NativeSelect<T>(p: SelectProps<T>) {
+    installCss(framedEditorCss, selectCss);
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     const rows = getSelectRows(p, '');

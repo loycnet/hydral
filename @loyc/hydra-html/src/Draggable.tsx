@@ -1,7 +1,8 @@
 import { reactive, useDragging, type FullDraggableProps } from '@loyc/hydra/react';
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 
-import { mergeProps, useWidgetStyle } from './styling.js';
+import { draggableCss } from './css.js';
+import { installCss, mergeProps, useWidgetStyle } from './styling.js';
 
 /** A `<div>` that the pointer drags to change `xValue` and `yValue`. It captures the pointer
  *  while its button is down, and Escape cancels a drag, restoring the values. Its states are
@@ -13,6 +14,7 @@ export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
     const pointer = useRef<{ element: HTMLDivElement; id: number } | undefined>(undefined);
     const removeEscapeListener = useRef<() => void>(undefined);
     useEffect(() => () => removeEscapeListener.current?.(), []);
+    installCss(draggableCss);
     const root = useWidgetStyle('Draggable', p, dragging.states, ['onClick']);
     const html = p.htmlDiv;
     return (

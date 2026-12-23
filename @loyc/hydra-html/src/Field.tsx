@@ -1,6 +1,7 @@
 import { m, reactive, type FieldState, type FullFieldFrameProps, type UntypedEditorProps } from '@loyc/hydra/react';
 
-import { partClass, useWidgetStyle } from './styling.js';
+import { fieldCss } from './css.js';
+import { installCss, partClass, useWidgetStyle } from './styling.js';
 
 /** The frame around an editor's control: the label, the adornments (`atStart`, `atEnd`) in a
  *  frame around the control, the tooltip, and the message. The root has the classes `h-Field`
@@ -9,6 +10,7 @@ import { partClass, useWidgetStyle } from './styling.js';
  *  With `labelPlacement="border"`, the label is in `control` too, before the frame, and editors
  *  whose frame has a border draw it through the label's middle (see defaults.ts). */
 export const Field = reactive(function Field(p: FullFieldFrameProps) {
+    installCss(fieldCss);
     const placement = p.labelPlacement ?? 'left';
     const tooltipIsTitle = p.tooltipMode === 'title' && typeof p.tooltip === 'string';
     const root = useWidgetStyle(['Field', p.type], p, [...p.states ?? [], 'label-' + placement]);

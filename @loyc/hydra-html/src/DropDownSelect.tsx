@@ -6,9 +6,10 @@ import {
 } from '@loyc/hydra/react';
 import { useRef, type ReactNode } from 'react';
 
+import { dropDownCss, framedEditorCss, selectCss, selectPickerCss } from './css.js';
 import { useDropDown } from './dropDown.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
-import { partClass } from './styling.js';
+import { installCss, partClass } from './styling.js';
 
 /** A Select whose options appear in a drop-down list, under a button (part `picker`) that shows
  *  the chosen option and keeps the focus (see `useSelectPopup`). The list is an `e.ListBox` in a
@@ -18,6 +19,7 @@ import { partClass } from './styling.js';
  *  the row, and Escape closes the list. The list's height is capped to the room below the field,
  *  or above it if there is more room there. */
 export const DropDownSelect = reactive(function DropDownSelect<T>(p: SelectProps<T>) {
+    installCss(framedEditorCss, selectCss, selectPickerCss, dropDownCss);
     const select = useDropDownSelect(p);
     return (
         <m.Field {...select.frameProps}>

@@ -5,13 +5,15 @@ import {
 } from '@loyc/hydra/react';
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 
+import { tabPanelsCss, tabStripCss, tabsCss } from './css.js';
 import { isRtl } from './measuring.js';
-import { partClass, mergeProps, useWidgetStyle } from './styling.js';
+import { installCss, mergeProps, partClass, useWidgetStyle } from './styling.js';
 
 /** An `m.TabStrip` followed by the `c.TabPanels` of its tabs, in an element with the class
  *  `h-Tabs` and, if `vertical`, the state `vertical` (which puts the strip on the left). */
 export const Tabs = reactive(function Tabs(p: FullTabsProps) {
     const idPrefix = useId();
+    installCss(tabsCss);
     const root = useWidgetStyle('Tabs', p, p.vertical ? ['vertical'] : undefined);
     return (
         <div {...mergeProps(p.htmlDiv, root)} id={p.id}>
@@ -28,6 +30,7 @@ export const Tabs = reactive(function Tabs(p: FullTabsProps) {
  *  `close`. Selection follows the focus, and only the selected tab is in the tab order. */
 export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
     const [accessibility, rest] = splitAccessibilityProps(p);
+    installCss(tabStripCss);
     const root = useWidgetStyle('TabStrip', rest, p.vertical ? ['vertical'] : undefined);
     const tabElements = useRef<Array<HTMLButtonElement | null>>([]);
     const selected = p.selected.get();
@@ -83,6 +86,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
 /** The panels of tabs: an element with the part `panel` for the selected tab, or for every tab
  *  if `keepMounted` (with `hidden` on the others). */
 export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
+    installCss(tabPanelsCss);
     const root = useWidgetStyle('TabPanels', p);
     const selected = p.selected.get();
     return (

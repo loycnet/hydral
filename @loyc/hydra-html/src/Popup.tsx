@@ -3,9 +3,10 @@ import {
 } from '@loyc/hydra/react';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
+import { popupCss } from './css.js';
 import { useOverlay } from './overlays.js';
 import { hasPopoverApi, hidePopover, placePopover, showPopover } from './placePopover.js';
-import { mergeProps, useWidgetStyle } from './styling.js';
+import { installCss, mergeProps, useWidgetStyle } from './styling.js';
 
 export { getAnchorRect } from '@loyc/hydra/react';
 
@@ -18,6 +19,7 @@ export const Popup = reactive(function Popup(p: FullPopupProps) {
 
 function OpenPopup(p: FullPopupProps) {
     const ref = useRef<HTMLDivElement>(null);
+    installCss(popupCss);
     const root = useWidgetStyle('Popup', p);
     const isShown = usePopup(p, ref);
     return (

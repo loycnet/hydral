@@ -3,20 +3,20 @@
   "datatableTree": 11193,
   "examples": {
     "SignUpForm": {
-      "widgets": 15015,
-      "htmlHead": 36855
+      "widgets": 9425,
+      "htmlHead": 38882
     },
     "HydraForm": {
-      "widgets": 17499,
-      "htmlHead": 37029
+      "widgets": 12146,
+      "htmlHead": 39057
     },
     "TankPanel": {
-      "widgets": 25704,
-      "htmlHead": 37484
+      "widgets": 25131,
+      "htmlHead": 39531
     },
     "TankTable": {
-      "widgets": 36205,
-      "htmlHead": 42818
+      "widgets": 32746,
+      "htmlHead": 44896
     }
   }
 }

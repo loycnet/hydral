@@ -6,7 +6,7 @@ export * from './CheckBox.js';
 export * from './Choices.js';
 export * from './clipboard.js';
 export * from './ComboBox.js';
-export { defaultSheet } from './defaults.js';
+export * from './css.js';
 export * from './Draggable.js';
 export * from './DropDownSelect.js';
 export * from './dropDown.js';
@@ -29,8 +29,11 @@ export * from './placePopover.js';
 export * from './Popup.js';
 export * from './Scroller.js';
 export * from './SplitPane.js';
-export * from './styling.js';
+export {
+    addPointerFields, installCss, joinClasses, mergeProps, partClass, useWidgetStyle, type HeadCss, type RootProps,
+} from './styling.js';
 export * from './Svg.js';
 export * from './Tabs.js';
 export * from './TextBox.js';
+export { htmlStyles, installTheme } from './themes.js';
 export * from './virtualRows.js';

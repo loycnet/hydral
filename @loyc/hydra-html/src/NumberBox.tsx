@@ -4,14 +4,16 @@ import {
 } from '@loyc/hydra/react';
 import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type KeyboardEvent } from 'react';
 
+import { framedEditorCss, numberBoxCss, sliderCss, stepperCss } from './css.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
-import { mergeProps, partClass, useWidgetStyle } from './styling.js';
+import { installCss, mergeProps, partClass, useWidgetStyle } from './styling.js';
 import { getTextEvents, renderUnit } from './TextBox.js';
 
 /** A text box for numbers. Arrow keys step the value, and so does an `m.StepperButtons` after the
  *  box when `step` or `displayRange.step` is given. The unit, if any, follows the `<input>` in a
  *  part named `unit`. */
 export const NumberBox = reactive(function NumberBox<T extends number | undefined = number>(p: NumberBoxProps<T>) {
+    installCss(framedEditorCss, numberBoxCss);
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
     return (
@@ -32,6 +34,7 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
  *  leaves the focus where it was (or focuses it, as a control), so that pressing it does not end
  *  the editing of a NumberBox's text. */
 export const StepperButtons = reactive(function StepperButtons(p: FullStepperButtonsProps) {
+    installCss(stepperCss);
     const root = useWidgetStyle('StepperButtons', p, p.disabled ? ['disabled'] : undefined);
     const c = p.control, isFocusable = !!c && !p.disabled;
     const controlAttributes = c ? {
@@ -66,6 +69,7 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
 /** A slider for numbers between `min` (0 by default) and `max` (100 by default), followed by the
  *  value as text in a part named `value`. Escape cancels a drag. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
+    installCss(sliderCss);
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
     const drag = useRangeDrag(editing, !!p.preview);

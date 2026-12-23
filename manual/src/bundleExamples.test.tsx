@@ -13,8 +13,10 @@ test.each(Object.keys(bundleExamples) as BundleExampleName[])('%s needs no widge
     // Gives the example registries that no other test has filled
     vi.resetModules();
     const { box, initUi, simpleReactivityAdapter } = await import('@loyc/hydra/react');
-    const { htmlHead, htmlSvg } = await import('@loyc/hydra-html');
-    const { e, c, m }: { e: readonly string[]; c: readonly string[]; m: readonly string[] } = bundleExamples[name];
+    const { htmlHead, htmlStyles, htmlSvg } = await import('@loyc/hydra-html');
+    const { e, c, m, hasNestedStyles }: Record<'e' | 'c' | 'm', readonly string[]> & { hasNestedStyles?: boolean }
+        = bundleExamples[name];
+    initUi({ heads: hasNestedStyles ? htmlStyles : [] });
     initUi({ heads: { e: pick(htmlHead.e, e), c: pick(htmlHead.c, c), m: pick(htmlHead.m, m), s: htmlSvg,
                       rendersHtml: true }, reactivity: simpleReactivityAdapter });
     const code = name === 'HydraForm' ? formCode

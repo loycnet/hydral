@@ -1,8 +1,9 @@
 import { m, mergeRefs, reactive, type FullModalProps } from '@loyc/hydra/react';
 import { useId, useRef, type MouseEvent, type SyntheticEvent } from 'react';
 
+import { modalCss } from './css.js';
 import { useOverlay } from './overlays.js';
-import { partClass, mergeProps, useWidgetStyle } from './styling.js';
+import { installCss, mergeProps, partClass, useWidgetStyle } from './styling.js';
 
 /** A modal dialog: a `<dialog>` shown with `showModal()`, which keeps the focus inside it and
  *  makes the rest of the page inert (where `showModal` is missing, as in jsdom, it is merely
@@ -13,6 +14,7 @@ export const Modal = reactive(function Modal(p: FullModalProps) {
 });
 
 function OpenModal(p: FullModalProps) {
+    installCss(modalCss);
     const ref = useRef<HTMLDialogElement>(null);
     const titleId = useId();
     const isPressOnBackdrop = useRef(false);

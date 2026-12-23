@@ -3,8 +3,9 @@ import {
 } from '@loyc/hydra/react';
 import { useRef } from 'react';
 
+import { splitPaneCss } from './css.js';
 import { useMeasurement } from './measuring.js';
-import { joinClasses, useWidgetStyle } from './styling.js';
+import { installCss, joinClasses, useWidgetStyle } from './styling.js';
 
 /** Two panes and a separator between them. The panes are parts named `pane`, which also have the
  *  part name of their side (`left`, `right`, `top` or `bottom`). The separator is an `m.Draggable`
@@ -19,6 +20,7 @@ export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
     const split = useSplitPane(p, available);
     const { horizontal, overlap } = split;
     const sideNames = horizontal ? ['left', 'right'] : ['top', 'bottom'];
+    installCss(splitPaneCss);
     const root = useWidgetStyle('SplitPane', p, [horizontal ? 'horizontal' : 'vertical',
                                                  ...overlap?.overlapping ? ['overlapping'] : []]);
     const paneRoots = [useWidgetStyle(['pane', sideNames[0], 'split-pane'], split.sides[0] ?? {}, getPaneStates(0)),

@@ -8,9 +8,10 @@ import {
     useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject,
 } from 'react';
 
+import { scrollBarCss, scrollerCss } from './css.js';
 import { getHoldEvents } from './holding.js';
 import { assignRef, useMeasurement } from './measuring.js';
-import { joinClasses, mergeProps, partClass, useWidgetStyle } from './styling.js';
+import { installCss, joinClasses, mergeProps, partClass, useWidgetStyle } from './styling.js';
 
 /** What a Scroller measures after rendering, scrolling and resizing. */
 interface ScrollerMeasurement {
@@ -56,6 +57,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
         }
     }, [wantedX, wantedY, padding]);
     useWheelForwarding(rootRef, viewRef);
+    installCss(scrollerCss);
     const root = useWidgetStyle('Scroller', p, getScrollerStates(p));
     const info: ScrollerInfo = { x: measured.x, y: measured.y, viewId, scrollTo };
     const html = p.htmlViewport;
@@ -145,6 +147,7 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     const thumb = bar.getThumb(trackLength);
     const back = useRepeatWhileHeld(count => bar.scrollByLines(-count));
     const forward = useRepeatWhileHeld(count => bar.scrollByLines(count));
+    installCss(scrollBarCss);
     const root = useWidgetStyle(type, p, bar.canScroll ? undefined : ['disabled']);
     const style = { '--h-scrollbar-length': `${bar.length}px`, ...root.style };
     return (

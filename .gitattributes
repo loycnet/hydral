@@ -3,3 +3,5 @@
 @loyc/hydra-icons*/src/icons/** linguist-generated
 @loyc/hydra-icons*/names.txt linguist-generated
 @loyc/hydra/src/react/icons.ts linguist-generated
+# Written by @loyc/hydra-html/scripts/writeCss.mts
+@loyc/hydra-html/src/css.ts linguist-generated

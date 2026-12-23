@@ -42,6 +42,7 @@
   "scripts": {
     "build": "node ../../scripts/build-package.mjs",
     "typecheck": "tsc --noEmit",
+    "css": "tsx scripts/writeCss.mts",
     "demo": "vite demo",
     "prepack": "npm run build"
   },

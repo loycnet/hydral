@@ -531,6 +531,8 @@ export interface Head {
     /** Gets the clipboard for `useClipboard()`: a hook, since one terminal-head process serves many
      *  terminals, each with its own clipboard. */
     useClipboard?(): TextClipboard;
+    /** Prepares what the head's widgets need. `initUi` calls it. */
+    setUp?(): void;
 }
 
 /** The text of the clipboard of the user's machine, from `useClipboard()`. */
@@ -649,6 +651,7 @@ export function initUi(settings: UiSettings): void {
         Object.assign(s, head.s);
         rendersHtml = head.rendersHtml ?? rendersHtml;
         useHeadClipboard = head.useClipboard ?? useHeadClipboard;
+        head.setUp?.();
     }
     if (settings.reactivity)
         installReactivityAdapter(settings.reactivity);

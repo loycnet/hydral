@@ -3,8 +3,9 @@ import { reactive, type FullInfoTipProps } from '@loyc/hydra/react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 
+import { infoTipCss } from './css.js';
 import { hasPopoverApi, hidePopover, placePopover, showPopover } from './placePopover.js';
-import { partClass, useWidgetStyle } from './styling.js';
+import { installCss, partClass, useWidgetStyle } from './styling.js';
 
 /** How long the bubble stays after the pointer leaves, so that it can move into the bubble. */
 const hideDelayMs = 150;
@@ -22,6 +23,7 @@ export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
     const active = useRef({ hovered: false, focused: false });
     const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const [open, setOpen] = useState(false);
+    installCss(infoTipCss);
     const root = useWidgetStyle('InfoTip', p);
     useEffect(() => () => clearTimeout(hideTimer.current), []);
 

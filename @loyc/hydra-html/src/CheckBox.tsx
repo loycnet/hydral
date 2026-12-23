@@ -3,12 +3,14 @@ import {
 } from '@loyc/hydra/react';
 import type { ReactNode } from 'react';
 
+import { checkCss, switchCss } from './css.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
-import { partClass } from './styling.js';
+import { installCss, partClass } from './styling.js';
 
 /** A check box. Its label goes in the label column like other editors' labels, or after the box,
  *  inside a `<label>` with the class `h-check`, if `labelAfter`. */
 export const CheckBox = reactive(function CheckBox(p: CheckBoxProps) {
+    installCss(checkCss);
     const { editing, field, checked } = useBoolEditor(p);
     return renderBoolField('CheckBox', p, field, checked,
         <input type="checkbox" {...p.htmlInput} {...getControlAttributes(p, field)}
@@ -19,6 +21,7 @@ export const CheckBox = reactive(function CheckBox(p: CheckBoxProps) {
 /** An on/off switch: a `<button role="switch">` with the class `h-input`, containing a part
  *  named `thumb`. Its label goes where a CheckBox's goes. */
 export const Switch = reactive(function Switch(p: SwitchProps) {
+    installCss(checkCss, switchCss);
     const { editing, field, checked } = useBoolEditor(p);
     return renderBoolField('Switch', p, field, checked,
         <button type="button" role="switch" {...p.htmlButton} {...getControlAttributes(p, field)}

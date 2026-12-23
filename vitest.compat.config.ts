@@ -34,8 +34,9 @@ export default defineConfig({
             '@loyc/hydra-html-3d/src/**/*.test.{ts,tsx}',
             ...isPreact ? [] : ['@loyc/hydra-html-mui/src/**/*.test.{ts,tsx}'],
         ],
-        // globallyReplaceElementCreation is for heads that do not render HTML, which need React itself
-        exclude: isPreact ? ['**/jsx/global.test.ts'] : [],
+        // globallyReplaceElementCreation is for heads that do not render HTML, which need React itself,
+        // and rendering on a server with Preact needs another package
+        exclude: isPreact ? ['**/jsx/global.test.ts', '**/serverRendering.test.tsx'] : [],
     },
 });
 

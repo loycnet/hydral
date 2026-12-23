@@ -4,13 +4,15 @@ import {
 } from '@loyc/hydra/react';
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
 
+import { framedEditorCss, noRevealButtonCss, revealCss, textAreaCss } from './css.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
-import { partClass } from './styling.js';
+import { installCss, partClass } from './styling.js';
 
 /** A one-line text box for a holder of any type; non-strings need `parse` (and maybe `stringify`).
  *  Its `<input>` has the class `h-input`, and its `unit`, if any, follows in a part named `unit`.
  *  A password box (`isPassword`) has the type `password` while its text is hidden. */
 export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>) {
+    installCss(framedEditorCss, revealCss, noRevealButtonCss);
     const editing = useTextEditing(p);
     const field = useField(p, editing.error);
     const reveal = usePasswordReveal(p);
@@ -48,6 +50,7 @@ export function renderUnit(text: string | undefined) {
 
 /** A multi-line text box. Its `<textarea>` has the class `h-input`. */
 export const TextArea = reactive(function TextArea<T = string>(p: TextAreaProps<T>) {
+    installCss(framedEditorCss, textAreaCss);
     const editing = useTextEditing(p, { multiline: true });
     const field = useField(p, editing.error);
     const textArea = p.htmlTextArea;

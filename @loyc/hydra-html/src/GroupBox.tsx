@@ -3,12 +3,14 @@ import {
 } from '@loyc/hydra/react';
 import { useId, type CSSProperties } from 'react';
 
-import { partClass, useWidgetStyle } from './styling.js';
+import { expanderCss, groupBoxCss, separatorCss } from './css.js';
+import { installCss, partClass, useWidgetStyle } from './styling.js';
 
 /** A `<fieldset>` around its children, which form a column, with its title in a `<legend>`
  *  (part `title`) in the top border. */
 export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
     // The title is a heading, not a tooltip (`WidgetProps.title`)
+    installCss(groupBoxCss);
     const root = useWidgetStyle('GroupBox', { ...p, title: undefined });
     return (
         <fieldset {...root} id={p.id} style={addGap(root.style, p.gap)}>
@@ -25,6 +27,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
     const contentId = useId();
     const open = useHeldStateIfNotHolder(p.open ?? false);
     const isOpen = open.get();
+    installCss(expanderCss);
     const root = useWidgetStyle('Expander', { ...p, title: undefined }, isOpen ? ['open'] : undefined);
     return (
         <div {...root} id={p.id}>
@@ -42,6 +45,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
 
 /** A line across a column, or down a row, between widgets. */
 export const Separator = reactive(function Separator(p: FullSeparatorProps) {
+    installCss(separatorCss);
     const root = useWidgetStyle('Separator', p);
     return <div role="separator" {...root} id={p.id}/>;
 });

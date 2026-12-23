@@ -5,13 +5,15 @@ import {
 import { useRef, useState, type KeyboardEvent } from 'react';
 
 import { getGroupAttributes } from './Choices.js';
+import { checkCss, segmentedCss } from './css.js';
 import { getFieldFrameProps } from './Field.js';
 import { isRtl } from './measuring.js';
-import { partClass } from './styling.js';
+import { installCss, partClass } from './styling.js';
 
 /** Check boxes, one per option, each in a `<label>` with the class `h-option` and, if checked,
  *  the state `checked`. It looks like a RadioGroup. */
 export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroupProps<T>) {
+    installCss(checkCss);
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     const choice = getMultiChoice(p);
@@ -35,6 +37,7 @@ export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroup
  *  pressed. It looks like a SegmentedControl. Only one button is in the tab order; arrow keys move
  *  the focus between them, and Space or Enter presses or releases one. */
 export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtonsProps<T>) {
+    installCss(segmentedCss);
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     const choice = getMultiChoice(p);

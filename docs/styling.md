@@ -3,9 +3,9 @@
 Hydra styles widgets in every head with one TypeScript-checked style language defined in
 `@loyc/hydra/css`.
 
-- Browser heads (`@loyc/hydra-html`, and the experimental `@loyc/hydra-html-3d`) compile the
-  default style sheet and installed themes into native CSS `@layer` rules, so web bundles never
-  include `StyleEngine`.
+- Browser heads (`@loyc/hydra-html`, and the experimental `@loyc/hydra-html-3d`) come with their
+  default style sheet compiled to CSS, and compile themes to CSS in the browser, so web bundles
+  never include `StyleEngine`.
 - `@loyc/hydra-html-mui` styles its Material UI widgets through MUI's `ThemeProvider` while
   keeping Hydra's CSS rules for the structural widgets it inherits from `htmlStructureHead`.
 - Non-browser heads (`@loyc/hydra-native`, `@loyc/hydra-tui`) evaluate the same style sheets with
@@ -39,6 +39,20 @@ const removeTheme = m.installTheme({
 Each head also exports `installTheme` itself (e.g. from `@loyc/hydra-tui`), for a theme that suits
 only that head.
 
+## Styling the HTML head with plain CSS
+
+The rules of the HTML head are in a cascade layer, so the CSS files of your app beat them, whatever
+their specificity. The class of a widget is its name after `h-`, and so is that of a part:
+
+```css
+:root { --h-accent: #0a66c2; }
+.h-Button:hover { opacity: 0.9; }
+.h-TextBox .h-label { font-weight: bold; }
+```
+
+An app that styles its widgets only so, and with flat `style` props, can leave the style compiler
+out of its bundle: see [Bundle size](https://hydra.loyc.net/bundle-size#leaving-out-the-style-compiler).
+
 ## Style language highlights
 
 - **CamelCase properties:** properties use React's camelCase names (`backgroundColor`,
@@ -51,9 +65,11 @@ only that head.
 - **Custom properties (`--h-*`):** define variables on `'*'` or any container and read them with
   `var(--h-accent)`. For example, `--h-icon-faint` controls the opacity of two-tone icons in
   `m.Icon`.
-- **`extends`:** share rules or mixins between selectors without repeating declarations.
+- **`extends`:** share rules or mixins between selectors without repeating declarations. (In the HTML
+  head, an app that gives `initUi` its own choice of widgets gets a widget's rules when that widget
+  first renders, so a style can extend only widgets that have rendered.)
 - **Cascade layers:** each `m.installTheme()` call creates a new cascade layer that beats the head's
-  `defaultSheet` and all earlier themes regardless of selector specificity. A widget's own `style`
+  default styles and all earlier themes regardless of selector specificity. A widget's own `style`
   prop always beats all themes.
 
 ## Inline widget styles

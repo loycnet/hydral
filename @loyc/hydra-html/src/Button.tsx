@@ -5,11 +5,13 @@ import {
 } from '@loyc/hydra/react';
 import { useContext, type MouseEvent, type Ref } from 'react';
 
-import { mergeProps, useWidgetStyle } from './styling.js';
+import { buttonCss, divCss, flexCss, headingCss, spanCss } from './css.js';
+import { type HeadCss, installCss, mergeProps, useWidgetStyle } from './styling.js';
 
 /** A push button, colored by its `color` set (see `getButtonStyle`). A `primary` button has the
  *  state `primary`. Its tooltip is an InfoTip after the button, or its `title`. */
 export const Button = reactiveWithRef(function Button(p: ButtonPropsWithRef) {
+    installCss(buttonCss);
     const tooltipModeContext = useContext(TooltipModeContext);
     const tooltipMode = p.tooltipMode ?? tooltipModeContext;
     const states = [...p.primary ? ['primary'] : [], ...p.disabled ? ['disabled'] : []];
@@ -34,28 +36,30 @@ export const unfocusable = { tabIndex: -1, onMouseDown: (e: MouseEvent) => e.pre
 
 /** Arranges its children in a row. */
 export const FlexRow = reactive(function FlexRow(p: FullFlexProps) {
-    return renderFlex('FlexRow', p);
+    return renderFlex('FlexRow', p, flexCss);
 });
 
 /** A container whose inline children flow in paragraphs, as in an HTML `<div>` (`display: block`). */
 export const Div = reactive(function Div(p: FullDivProps) {
-    return renderFlex('Div', p);
+    return renderFlex('Div', p, divCss);
 });
 
 /** Arranges its children in a column. */
 export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
-    return renderFlex('FlexCol', p);
+    return renderFlex('FlexCol', p, flexCss);
 });
 
 /** A run of text, as a `<span>`, or as the HTML text element that its class names, such as `<b>`
  *  for `<m.Span class="b">` (see `getSpanTag`). */
 export const Span = reactive(function Span(p: FullSpanProps) {
+    installCss(spanCss);
     const Tag = getSpanTag(p) ?? 'span';
     return <Tag {...p.htmlSpan} {...useWidgetStyle('Span', p)} id={p.id}>{p.children}</Tag>;
 });
 
 /** The heading of a section, as an `<h1>`...`<h6>` element. */
 export const Heading = reactive(function Heading(p: FullHeadingProps) {
+    installCss(headingCss);
     const Tag = `h${p.level}` as const;
     return <Tag {...p.htmlHeading} {...useWidgetStyle('Heading', addHeadingClass(p))} id={p.id}>{p.children}</Tag>;
 });
@@ -66,7 +70,8 @@ export function Html(p: FullHtmlProps) {
 }
 
 // Called unconditionally by FlexRow and FlexCol, so it may use hooks
-function renderFlex(type: string, p: FullFlexProps) {
+function renderFlex(type: string, p: FullFlexProps, css: HeadCss) {
+    installCss(css);
     const root = useWidgetStyle(type, p);
     const gap = typeof p.gap === 'number' ? `${p.gap}px` : p.gap;
     return (

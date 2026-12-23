@@ -32,8 +32,8 @@ describe('T79 HTML head: c.Grid and c.GridRow', () => {
 
     test('rows are subgrids that span the grid, and fr compiles to minmax(0, fr) in style sheets', () => {
         render(<c.Grid style={{ '&:hover': { gridTemplateColumns: '1fr auto' } }}><c.GridRow/></c.Grid>);
-        const css = document.getElementById('hydra-sheets')!.textContent!;
-        expect(css).toMatch(/\.h-GridRow \{[^}]*grid-column: 1 \/ -1;[^}]*grid-template-columns: subgrid;/);
+        const css = document.head.textContent!;
+        expect(css).toMatch(/\.h-GridRow\{[^}]*grid-column:1 \/ -1;[^}]*grid-template-columns:subgrid/);
         expect(document.head.textContent).toContain('grid-template-columns: minmax(0, 1fr) auto');
     });
 

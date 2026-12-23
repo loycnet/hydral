@@ -8,7 +8,7 @@ import { logEdits } from '../../../test-kit/editLog.js';
 import { describeHeadConformance, WithHeld } from '../../../test-kit/headConformance.js';
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
 import { htmlHead } from './head.js';
-import { installTheme } from './styling.js';
+import { installTheme } from './themes.js';
 
 describeHeadConformance('HTML head', htmlHead);
 describeSvgConformance(htmlHead);
@@ -96,8 +96,7 @@ describe('HTML head', () => {
         const svg = container.querySelector('svg')!;
         expect([svg.getAttribute('role'), svg.getAttribute('class')]).toEqual(['img', 'h-Svg icon']);
         expect([...svg.querySelectorAll('path')].map(path => path.getAttribute('class'))).toEqual(['h-faint', null]);
-        expect(document.getElementById('hydra-sheets')!.textContent)
-            .toContain('.h-Svg.icon .h-faint {\n  opacity: var(--h-icon-faint, 0.3);');
+        expect(document.head.textContent).toContain('.h-Svg.icon .h-faint{opacity:var(--h-icon-faint, 0.3)}');
     });
 
     test('T16: replacing m.Field changes the frame of every editor', () => {
@@ -128,8 +127,7 @@ describe('HTML head', () => {
         </>);
         expect(container.firstElementChild!.className).toBe('h-Field h-TextBox wide tall');
         expect(screen.getByText('Bold').className).toBe('h-Span b');
-        expect(document.getElementById('hydra-sheets')!.textContent)
-            .toMatch(/\.h-Span\.b[^{]*\{\s*font-weight: (bold|700)/);
+        expect(document.head.textContent).toContain('.h-Span.b{font-weight:bold}');
     });
 
     test('a flat style is inline; a style with nested rules becomes a generated class', () => {
@@ -143,14 +141,15 @@ describe('HTML head', () => {
         expect(nested.style.color).toBe('');
         const generated = nested.className.split(' ')[1];
         expect(generated).toMatch(/^h_/);
-        expect(document.getElementById('hydra-node-styles')!.textContent)
+        expect(document.head.textContent)
             .toContain(`.${generated}:hover {\n  color: blue;\n}`);
     });
 
-    test('two copies of the head on a page (in separate bundles) generate different classes', async () => {
+    test('a nested style has the same class in two copies of the head, such as a server and a browser', async () => {
         const getClass = async (color: string) => {
             vi.resetModules();
-            const { useWidgetStyle } = await import('./styling.js');
+            const { htmlStyles } = await import('./themes.js'), { useWidgetStyle } = await import('./styling.js');
+            htmlStyles.setUp();
             let className = '';
             function Probe() {
                 className = useWidgetStyle('Probe', { style: { '&:hover': { color } } }).className;
@@ -159,8 +158,8 @@ describe('HTML head', () => {
             render(<Probe/>);
             return className;
         };
-        // (testpack's CommonJS variant loads one copy, whose two styles get different classes anyway)
-        expect(await getClass('red')).not.toBe(await getClass('blue'));
+        const red = await getClass('red');
+        expect([await getClass('blue') === red, await getClass('red') === red]).toEqual([false, true]);
     });
 
     test('non-conflicting flat properties go inline so dynamic values share one compiled class', () => {
@@ -189,12 +188,12 @@ describe('HTML head', () => {
     test('the default sheet and themes are compiled into layers', () => {
         render(<m.Button>Go</m.Button>);
         const uninstall = m.installTheme({ Button: { color: 'green' } });
-        const css = document.getElementById('hydra-sheets')!.textContent!;
-        const layer = css.match(/^@layer hydra-head, (hydra-theme-\d+);/)?.[1];
+        const css = document.head.textContent!;
+        const layer = css.match(/@layer hydra-head, (hydra-theme-\d+);/)?.[1];
         expect(layer).toBeTruthy();
         expect(css).toContain(`@layer ${layer} {\n.h-Button {\n  color: green;`);
         uninstall();
-        expect(document.getElementById('hydra-sheets')!.textContent).not.toContain(layer);
+        expect(document.head.textContent).not.toContain(layer);
     });
 
     test('Regression_2026_12_ThemeRemovalPreservesIndependentLayers', () => {
@@ -202,11 +201,11 @@ describe('HTML head', () => {
         const removeSecond = installTheme({ Button: { color: 'blue' } });
         removeFirst();
         const removeThird = installTheme({ Button: { color: 'green' } });
-        const css = document.getElementById('hydra-sheets')!.textContent!;
+        const css = document.head.textContent!;
         const layers = [...css.matchAll(/@layer (hydra-theme-\d+) \{/g)].map(match => match[1]);
         expect(new Set(layers).size).toBe(2);
         removeFirst();
-        expect(document.getElementById('hydra-sheets')!.textContent).toContain('color: green;');
+        expect(document.head.textContent).toContain('color: green;');
         removeSecond();
         removeThird();
     });

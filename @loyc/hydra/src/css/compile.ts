@@ -47,11 +47,21 @@ const simpleNamePattern = /^(\.[\w-]+|[A-Z][\w-]*)$/;
 export function compileStyleSheets(sheets: readonly LayeredStyleSheet[], options: CssCompileOptions = {}): string {
     const warn = options.onWarning ?? (() => {});
     const flatSheets = sheets.map(({ layer, sheet }) => ({ layer, rules: flattenStyleSheet(sheet, warn) }));
-    const extenders = findExtenders(flatSheets.flatMap(sheet => sheet.rules), warn);
-    const compiler = new SelectorCompiler(options.classPrefix ?? 'h-', extenders, undefined, warn);
+    const extend = makeSelectorExtender(flatSheets.flatMap(sheet => sheet.rules), options.classPrefix ?? 'h-', warn);
+    const compiler = new SelectorCompiler(options.classPrefix ?? 'h-', undefined, warn);
     const layerOrder = sheets.length ? `@layer ${sheets.map(sheet => sheet.layer).join(', ')};\n` : '';
     return layerOrder + flatSheets.map(({ layer, rules }) =>
-        `@layer ${layer} {\n${rules.map(rule => compileRule(rule, compiler)).join('')}}\n`).join('');
+        `@layer ${layer} {\n${rules.map(rule => compileRule(rule, compiler, extend)).join('')}}\n`).join('');
+}
+
+/** Makes CSS that `compileStyleSheets` made earlier, such as a head's, apply to the names that
+ *  extend its names in `sheets`: if `.big` extends `Button` there, `.h-Button` becomes
+ *  `:is(.h-Button, .big)`. */
+export function extendCss(css: string, sheets: readonly StyleSheet[], options: CssCompileOptions = {}): string {
+    const warn = options.onWarning ?? (() => {});
+    const rules = sheets.flatMap(sheet => flattenStyleSheet(sheet, () => {}));
+    const extend = makeSelectorExtender(rules, options.classPrefix ?? 'h-', warn);
+    return css.replace(/[^{}]+(?=\{)/g, extend);
 }
 
 /** Compiles a node's own style into rules for the class `className`, which the head gives the
@@ -62,7 +72,7 @@ export function compileNodeStyle(style: StyleProperties, className: string, opti
     const warn = options.onWarning ?? (() => {});
     const prefix = options.classPrefix ?? 'h-';
     const rules = flattenNodeStyle(style, warn);
-    const compiler = new SelectorCompiler(prefix, new Map(), className, warn);
+    const compiler = new SelectorCompiler(prefix, className, warn);
     const extended = rules.filter(rule => rule.selectors.length === 1 && rule.selectors[0] === '&')
                           .flatMap(rule => rule.extendsNames);
     return {
@@ -89,19 +99,16 @@ export function toCssDeclaration(property: string, value: StyleValue): string {
     return `${name}: ${isPixels ? `${value}px` : css}`;
 }
 
-function compileRule(rule: FlatRule, compiler: SelectorCompiler): string {
+function compileRule(rule: FlatRule, compiler: SelectorCompiler, extend = (selector: string) => selector): string {
     const declarations = rule.declarations.map(([property, value]) => `  ${toCssDeclaration(property, value)};\n`);
     const selectors = declarations.length ? rule.selectors.map(text => compiler.compile(text)) : [];
     return selectors.length && selectors.every(s => s !== undefined)
-        ? `${selectors.join(',\n')} {\n${declarations.join('')}}\n` : '';
+        ? `${extend(selectors.join(',\n'))} {\n${declarations.join('')}}\n` : '';
 }
 
 /** Translates selectors of the style language into CSS selectors. */
 class SelectorCompiler {
-    constructor(private readonly prefix: string,
-                /** Maps a name to the names that extend it, directly or indirectly. */
-                private readonly extenders: ReadonlyMap<string, readonly string[]>,
-                private readonly scopeClass: string | undefined,
+    constructor(private readonly prefix: string, private readonly scopeClass: string | undefined,
                 private readonly warn: (message: string) => void) {}
 
     /** Returns undefined, after a warning, if the selector is invalid. */
@@ -120,21 +127,24 @@ class SelectorCompiler {
     private compileCompound(c: CompoundSelector): string {
         const parts = [
             c.isScope ? (this.scopeClass ? '.' + this.scopeClass : ':scope') : '',
-            c.type ? this.extendName(c.type, `.${this.prefix}${c.type}`) : '',
+            c.type ? `.${this.prefix}${c.type}` : '',
             c.part ? `.${this.prefix}${c.part}` : '',
-            ...c.classNames.map(name => this.extendName(name, name)),
+            ...c.classNames,
             ...c.states.map(compileState),
             ...c.absentStates.map(state => `:not(${compileState(state)})`),
         ];
         return parts.join('') || '*';
     }
+}
 
-    /** Turns a type or class into `:is()` of it and the names that extend it. */
-    private extendName(name: string, css: string): string {
-        const extenders = this.extenders.get(name);
-        return extenders?.length
-            ? `:is(${[css, ...extenders.map(n => n.startsWith('.') ? n : `.${this.prefix}${n}`)].join(', ')})` : css;
-    }
+/** Makes a function that turns each class in a CSS selector into `:is()` of it and the classes of the
+ *  names that extend it in `rules`. */
+function makeSelectorExtender(rules: readonly FlatRule[], prefix: string, warn: (message: string) => void)
+    : (selector: string) => string {
+    const toClass = (name: string) => name.startsWith('.') ? name : `.${prefix}${name}`;
+    const extenders = new Map([...findExtenders(rules, warn)].map(([name, names]) =>
+        [toClass(name), `:is(${[name, ...names].map(toClass).join(', ')})`]));
+    return selector => selector.replace(/\.[\w-]+/g, name => extenders.get(name) ?? name);
 }
 
 function compileState(state: string): string {

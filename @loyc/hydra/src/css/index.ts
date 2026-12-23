@@ -4,7 +4,7 @@ export type { Combinator, CompoundSelector, NamesOf, Selector } from './selector
 export { parseColor } from './values.js';
 export type { ComputedLonghands, LonghandName, PropertyName, ShorthandName } from './properties.js';
 export type * from './types.js';
-export { compileNodeStyle, compileStyleSheets, toCssDeclaration } from './compile.js';
+export { compileNodeStyle, compileStyleSheets, extendCss, toCssDeclaration } from './compile.js';
 export type { CompiledNodeStyle, CssCompileOptions, LayeredStyleSheet } from './compile.js';
 export { computeGridColumns, getGridContentWidths, getGridSpan, parseGridColumns, toCssGridColumns } from './grid.js';
 export type { GridTrack, GridTrackSize, MeasuredGridCell } from './grid.js';
