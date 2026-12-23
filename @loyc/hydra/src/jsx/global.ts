@@ -4,52 +4,36 @@ import * as reactJsxRuntime from 'react/jsx-runtime';
 
 import { convertCreateElementTags, convertJsxTagsToWidgets } from './index.js';
 
-// What `initUi({ globallyReplaceElementCreation })` does: it replaces React's own element creation
-// functions, so that the lowercase tags of `@loyc/hydra/jsx` become widgets in every element
-// that the app creates, including those of libraries. See `UiSettings` for its pitfalls.
-
-/** React's functions that make elements. */
-interface ElementCreation {
-    createElement: typeof react.createElement;
-    jsx: typeof reactJsxRuntime.jsx;
-    jsxs: typeof reactJsxRuntime.jsxs;
-    /** Undefined in production builds of React. */
-    jsxDEV: typeof reactJsxDevRuntime.jsxDEV | undefined;
-}
-
-/** React's functions as they were before `replaceElementCreation(true)`. */
-let originals: ElementCreation | undefined;
+// What `initUi({ globallyReplaceElementCreation: replaceElementCreation })` does: it replaces
+// React's own element creation functions, so that the lowercase tags of `@loyc/hydra/jsx` become
+// widgets in every element that the app creates, including those of libraries. See `UiSettings`
+// for its pitfalls. Apps pass the function to `initUi`, rather than `true`, so that only those that
+// use it bundle this folder.
 
 /** Replaces React's `createElement`, `jsx`, `jsxs` and `jsxDEV` with functions that convert the
- *  lowercase tags of `@loyc/hydra/jsx` to widgets, or (if `replace` is false) puts the originals
- *  back. Does nothing if they are already replaced, or already the originals. */
-export function replaceElementCreation(replace: boolean): void {
+ *  lowercase tags of `@loyc/hydra/jsx` to widgets. Give it to `initUi` as the setting
+ *  `globallyReplaceElementCreation`, whose comment lists its pitfalls, instead of calling it.
+ *  Returns a function that puts the originals back. */
+export function replaceElementCreation(): () => void {
     const exports = getModuleObjects();
-    if (replace && !originals) {
-        const was: ElementCreation = {
-            createElement: exports.react.createElement, jsx: exports.jsxRuntime.jsx,
-            jsxs: exports.jsxRuntime.jsxs, jsxDEV: exports.jsxDevRuntime.jsxDEV,
-        };
-        // The app cannot fix a library's props, so leave unsupported props unchecked.
-        const runtime = convertJsxTagsToWidgets({ ...was, Fragment: react.Fragment }, { checkProps: false });
-        try {
-            Object.assign(exports.react, { createElement: convertCreateElementTags(was.createElement) });
-            Object.assign(exports.jsxRuntime, { jsx: runtime.jsx, jsxs: runtime.jsxs });
-            if (was.jsxDEV)
-                Object.assign(exports.jsxDevRuntime, { jsxDEV: runtime.jsxDEV });
-        } catch (error) {
-            restore(was);
-            throw new Error('globallyReplaceElementCreation cannot change React\'s exports, which are read-only '
-                            + `in this environment (${String(error)})`);
-        }
-        originals = was;
-    } else if (!replace && originals) {
-        restore(originals);
-        originals = undefined;
+    const { createElement } = exports.react, { jsx, jsxs } = exports.jsxRuntime;
+    // Undefined in production builds of React
+    const jsxDEV = exports.jsxDevRuntime.jsxDEV as typeof reactJsxDevRuntime.jsxDEV | undefined;
+    // The app cannot fix a library's props, so leave unsupported props unchecked.
+    const runtime = convertJsxTagsToWidgets({ jsx, jsxs, jsxDEV, Fragment: react.Fragment }, { checkProps: false });
+    try {
+        Object.assign(exports.react, { createElement: convertCreateElementTags(createElement) });
+        Object.assign(exports.jsxRuntime, { jsx: runtime.jsx, jsxs: runtime.jsxs });
+        if (jsxDEV)
+            Object.assign(exports.jsxDevRuntime, { jsxDEV: runtime.jsxDEV });
+    } catch (error) {
+        restore();
+        throw new Error('globallyReplaceElementCreation cannot change React\'s exports, which are read-only '
+                        + `in this environment (${String(error)})`);
     }
+    return restore;
 
-    function restore(functions: ElementCreation) {
-        const { createElement, jsx, jsxs, jsxDEV } = functions;
+    function restore() {
         restoreIfChanged(exports.react, 'createElement', createElement);
         restoreIfChanged(exports.jsxRuntime, 'jsx', jsx);
         restoreIfChanged(exports.jsxRuntime, 'jsxs', jsxs);
@@ -62,11 +46,6 @@ export function replaceElementCreation(replace: boolean): void {
         if (module[name] !== original)
             module[name] = original;
     }
-}
-
-/** Reports whether `initUi` must reject a head that renders HTML. */
-export function isElementCreationReplaced(): boolean {
-    return originals !== undefined;
 }
 
 /** Gets React's CommonJS `module.exports` objects. Interop namespace wrappers retain these as

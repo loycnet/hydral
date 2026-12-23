@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { compileNodeStyle, compileStyleSheets, toCssDeclaration } from './compile.js';
+import { areNumbersPixels, expandShorthand, isShorthandName, longhands, shorthands } from './properties.js';
 import type { StyleSheet } from './types.js';
 
 describe('T19 compileStyleSheets', () => {
@@ -63,6 +64,19 @@ describe('T19 compileNodeStyle', () => {
 });
 
 describe('toCssDeclaration', () => {
+    test('takes a number as pixels in the same properties as StyleEngine', () => {
+        const context = { fontSize: 16, rootFontSize: 16, viewportWidth: 0, viewportHeight: 0 };
+        for (const [name, { kind }] of Object.entries(longhands)) {
+            // Only in these kinds of properties can a number be valid
+            if (typeof kind === 'string' && kind !== 'raw' && kind !== 'color')
+                expect([name, toCssDeclaration(name, 1).endsWith('1px')]).toEqual([name, areNumbersPixels(name)]);
+        }
+        for (const name of Object.keys(shorthands).filter(isShorthandName)) {
+            if (expandShorthand(name, '1px', context) || expandShorthand(name, '1', context))
+                expect([name, toCssDeclaration(name, 1).endsWith('1px')]).toEqual([name, areNumbersPixels(name)]);
+        }
+    });
+
     test('Regression_2026_12_9: tight line styles preserve custom property names and other values', () => {
         expect(toCssDeclaration('outline', '1px tight var(--tight-color)'))
             .toBe('outline: 1px solid var(--tight-color)');

@@ -105,9 +105,14 @@ builds). If your app uses another JSX runtime such as Emotion, `@loyc/hydra/jsx`
 by third-party libraries or `React.createElement`. To convert those of a library, have your bundler
 give it `@loyc/hydra/jsx/jsx-runtime` in place of `react/jsx-runtime`; see
 [Third-party components](https://hydra.loyc.net/third-party-components), which also says which
-components that works for. Failing that, on non-HTML heads, passing
-`initUi({ heads: nativeHead, globallyReplaceElementCreation: true })` patches React's element
-creation functions globally to convert the same tag subset.
+components that works for. Failing that, on non-HTML heads, `initUi` can patch React's element
+creation functions globally to convert the same tag subset:
+
+```ts
+import { replaceElementCreation } from '@loyc/hydra/jsx';
+
+initUi({ heads: nativeHead, globallyReplaceElementCreation: replaceElementCreation });
+```
 
 Use it only as a last resort on non-HTML heads: `initUi()` rejects it when an HTML head is active,
 it breaks `react-native-web` (whose `View` renders `<div>`), it leaves unsupported props unchecked,

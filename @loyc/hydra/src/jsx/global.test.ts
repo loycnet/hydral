@@ -4,7 +4,9 @@ import * as reactJsxRuntime from 'react/jsx-runtime';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 import { initUi, isHtmlHead } from '../react/registry.js';
-import { convertCreateElementTags, convertJsxTagsToWidgets, createElement } from './index.js';
+import {
+    convertCreateElementTags, convertJsxTagsToWidgets, createElement, replaceElementCreation,
+} from './index.js';
 
 function Span() { return null; }
 function Component() { return null; }
@@ -18,8 +20,8 @@ describe('T76 initUi({ globallyReplaceElementCreation })', () => {
     afterEach(() => initUi({ globallyReplaceElementCreation: false }));
 
     test('converts the tags of every element creation function of React, until turned off', () => {
-        initUi({ globallyReplaceElementCreation: true });
-        initUi({ globallyReplaceElementCreation: true });
+        initUi({ globallyReplaceElementCreation: replaceElementCreation });
+        initUi({ globallyReplaceElementCreation: replaceElementCreation });
         const elements = [
             React.createElement('b', { href: 'x' }, 'text'), jsxRuntime.jsx('b', { href: 'x' }),
             jsxRuntime.jsxs('b', { children: [] }), jsxDevRuntime.jsxDEV('b', { href: 'x' }, undefined, false),
@@ -34,14 +36,14 @@ describe('T76 initUi({ globallyReplaceElementCreation })', () => {
     });
 
     test('throws, leaving React alone, if the head renders HTML', () => {
-        expect(() => initUi({ heads: { rendersHtml: true }, globallyReplaceElementCreation: true }))
+        expect(() => initUi({ heads: { rendersHtml: true }, globallyReplaceElementCreation: replaceElementCreation }))
             .toThrow('only for heads that do not render HTML');
         expect(React.createElement('b').type).toBe('b');
         expect(isHtmlHead()).toBe(false);
     });
 
     test('Regression_2026_12_5: rejects an HTML head while replacement stays enabled', () => {
-        initUi({ globallyReplaceElementCreation: true });
+        initUi({ globallyReplaceElementCreation: replaceElementCreation });
         expect(() => initUi({ heads: { rendersHtml: true } }))
             .toThrow('only for heads that do not render HTML');
         expect(isHtmlHead()).toBe(false);
@@ -58,7 +60,7 @@ describe('T76 initUi({ globallyReplaceElementCreation })', () => {
             const descriptor = Object.getOwnPropertyDescriptor(module, name)!;
             Object.defineProperty(module, name, { ...descriptor, writable: false });
             try {
-                expect(() => initUi({ globallyReplaceElementCreation: true }))
+                expect(() => initUi({ globallyReplaceElementCreation: replaceElementCreation }))
                     .toThrow('globallyReplaceElementCreation cannot change React\'s exports');
                 expect([React.createElement, jsxRuntime.jsx, jsxRuntime.jsxs, jsxDevRuntime.jsxDEV])
                     .toEqual(originals);
@@ -66,12 +68,12 @@ describe('T76 initUi({ globallyReplaceElementCreation })', () => {
                 Object.defineProperty(module, name, descriptor);
             }
         }
-        initUi({ globallyReplaceElementCreation: true });
+        initUi({ globallyReplaceElementCreation: replaceElementCreation });
         expect(React.createElement('b').type).toBe(Span);
     });
 
     test('converts once when the Hydra runtimes wrap the replaced functions', () => {
-        initUi({ globallyReplaceElementCreation: true });
+        initUi({ globallyReplaceElementCreation: replaceElementCreation });
         const runtime = convertJsxTagsToWidgets(jsxRuntime), devRuntime = convertJsxTagsToWidgets(jsxDevRuntime);
         const create = convertCreateElementTags(React.createElement);
         expect([
@@ -80,7 +82,7 @@ describe('T76 initUi({ globallyReplaceElementCreation })', () => {
         ].map(getTypeAndClass)).toEqual(Array.from({ length: 5 }, () => [Span, 'b']));
         expect(() => devRuntime.jsxDEV('b', { href: 'x' }, undefined, false)).toThrow("<b> has no prop 'href'");
         initUi({ globallyReplaceElementCreation: false });
-        initUi({ globallyReplaceElementCreation: true });
+        initUi({ globallyReplaceElementCreation: replaceElementCreation });
         expect(getTypeAndClass(React.createElement('b'))).toEqual([Span, 'b']);
     });
 });

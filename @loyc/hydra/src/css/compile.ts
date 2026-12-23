@@ -1,5 +1,4 @@
 import { toCssGridColumns } from './grid.js';
-import { areNumbersPixels, isLonghandName, isShorthandName } from './properties.js';
 import { parseSelector, type CompoundSelector, type Selector } from './selectors.js';
 import { flattenNodeStyle, flattenStyleSheet, type FlatRule } from './sheet.js';
 import type { StyleProperties, StyleSheet, StyleValue } from './types.js';
@@ -80,9 +79,7 @@ export function toCssDeclaration(property: string, value: StyleValue): string {
     const name = isCustom ? property
         : property.replace(/^(Webkit|Moz|ms)(?=[A-Z])/, prefix => '-' + prefix.toLowerCase())
                   .replace(/[A-Z]/g, ch => '-' + ch.toLowerCase()).toLowerCase();
-    const isPixels = typeof value === 'number' && value !== 0 && !isCustom
-        && (isLonghandName(property) || isShorthandName(property) ? areNumbersPixels(property)
-            : !unitlessProperties.has(property));
+    const isPixels = typeof value === 'number' && value !== 0 && !isCustom && !unitlessProperties.has(property);
     // In the style language, `1fr` is CSS's `minmax(0, 1fr)` (see grid.ts), and the `tight` line
     // style (see properties.ts) is CSS's `solid`
     const css = typeof value !== 'string' ? value
@@ -172,7 +169,8 @@ function findExtenders(rules: readonly FlatRule[], warn: (message: string) => vo
     }
 }
 
-// Properties outside the engine's tables in which a number is not a length (as in React)
+// Properties in which a number is not a length, as in React. The engine's tables (properties.ts) know
+// this too, but are much bigger, and browsers' apps need nothing else of them.
 const unitlessProperties = new Set([
     'animationIterationCount', 'aspectRatio', 'borderImageOutset', 'borderImageSlice', 'borderImageWidth',
     'columnCount', 'columns', 'fillOpacity', 'flex', 'flexGrow', 'flexShrink', 'fontWeight', 'gridArea',

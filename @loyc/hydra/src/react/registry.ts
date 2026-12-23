@@ -1,7 +1,6 @@
 import { createElement, lazy, Suspense, type ReactNode } from 'react';
 
 import type { StyleSheet } from '../css/types.js';
-import { isElementCreationReplaced, replaceElementCreation } from '../jsx/global.js';
 import { setLanguage, setTranslators, type Translator } from '../translation.js';
 import { installReactivityAdapter, type AnyComponent, type ReactivityAdapter } from './reactivity.js';
 
@@ -571,6 +570,8 @@ export const s: SvgElements = makeRegistry('s', [
 let rendersHtml = false;
 /** The `useClipboard` of the last head given to `initUi` that has one. */
 let useHeadClipboard = (): TextClipboard => noClipboard;
+/** Undoes `globallyReplaceElementCreation` while it is on. */
+let restoreElementCreation: (() => void) | undefined;
 const noClipboard: TextClipboard = { writeText() {}, readText: async () => undefined };
 
 /** What `initUi` sets up. Each setting left out stays as it was. */
@@ -586,7 +587,8 @@ export interface UiSettings {
     /** The translators that `t` asks, in order, replacing those installed before (see
      *  `setTranslators`). */
     translators?: readonly Translator[];
-    /** Replaces React's `createElement`, `jsx`, `jsxs` and `jsxDEV`, for the whole app, with
+    /** `replaceElementCreation` (from `@loyc/hydra/jsx`; apps that leave this out do not bundle it)
+     *  replaces React's `createElement`, `jsx`, `jsxs` and `jsxDEV`, for the whole app, with
      *  functions that turn the lowercase tags of `@loyc/hydra/jsx` (`<b>`, `<div>`, `<br/>`...)
      *  into widgets, so that HTML-like elements work in heads that cannot render HTML even where
      *  libraries create them; false puts React's functions back. Only for heads that do not render
@@ -614,7 +616,7 @@ export interface UiSettings {
      *  8. Only the tags of `JSX.IntrinsicElements` become widgets. Other HTML tags still cannot
      *     render in a native head, and widgets do not reproduce DOM refs or every HTML prop,
      *     style or event behavior. Unsupported props are passed through, not removed. */
-    globallyReplaceElementCreation?: boolean;
+    globallyReplaceElementCreation?: (() => () => void) | false;
 }
 
 /** Sets up the widgets: puts the widgets of heads in the registries and installs a reactivity
@@ -631,10 +633,15 @@ export interface UiSettings {
 export function initUi(settings: UiSettings): void {
     const heads = [settings.heads ?? []].flat();
     const nextRendersHtml = heads.reduce((value, head) => head.rendersHtml ?? value, rendersHtml);
-    if ((settings.globallyReplaceElementCreation ?? isElementCreationReplaced()) && nextRendersHtml)
+    const replaceElementCreation = settings.globallyReplaceElementCreation;
+    if ((replaceElementCreation ?? restoreElementCreation) && nextRendersHtml)
         throw new Error('globallyReplaceElementCreation is only for heads that do not render HTML');
-    if (settings.globallyReplaceElementCreation !== undefined)
-        replaceElementCreation(settings.globallyReplaceElementCreation);
+    if (replaceElementCreation !== undefined) {
+        restoreElementCreation?.();
+        restoreElementCreation = undefined;
+        if (replaceElementCreation)
+            restoreElementCreation = replaceElementCreation();
+    }
     for (const head of heads) {
         Object.assign(e, head.e);
         Object.assign(c, head.c);

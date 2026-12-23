@@ -442,8 +442,8 @@ accidental use of these props.
   `jsxImportSource` (see the function's comment). `@loyc/hydra/jsx` also exports
   `createElement`, which compiled JSX calls when a `key` follows a spread (`<b {...p} key="k"/>`),
   so it must be the import source rather than `@loyc/hydra`, which does not import React.
-  In heads that do not render HTML, `initUi({ globallyReplaceElementCreation: true })` goes
-  further: it replaces React's `createElement`, `jsx`, `jsxs` and `jsxDEV` for the whole app, so
+  In heads that do not render HTML,
+  `initUi({ globallyReplaceElementCreation: replaceElementCreation })` goes further: it replaces React's `createElement`, `jsx`, `jsxs` and `jsxDEV` for the whole app, so
   that the same tags become widgets even where libraries create them (without checking props).
   `UiSettings.globallyReplaceElementCreation` lists its pitfalls, such as code that inspects
   `element.type` and code that copied React's functions before `initUi` ran.

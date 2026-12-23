@@ -13,6 +13,8 @@ import { widgetEventNames } from '../react/events.js';
 import { c, isHtmlHead, m } from '../react/registry.js';
 import { spanTags, type SpanTag } from '../react/styling.js';
 
+export { replaceElementCreation } from './global.js';
+
 // HTML-like JSX, an optional feature: files compiled with `"jsxImportSource": "@loyc/hydra/jsx"`
 // (or the comment `/** @jsxImportSource @loyc/hydra/jsx */`) can write `<b>`, `<div>`, `<br/>`
 // and a few other lowercase tags, which become widgets of the registries (see `IntrinsicElements`

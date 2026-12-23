@@ -9,6 +9,7 @@ import {
     c, e, initUi, isSameColor, LabelPlacementContext, m, MessageBoxProvider, ReadOnlyContext, s, showYesNoQuestion,
     useHeldState, useMessageBox, type Codec, type LabelPlacement, type MenuItem, type TabInfo,
 } from '@loyc/hydra/react';
+import { replaceElementCreation } from '@loyc/hydra/jsx';
 import { nativeHead } from '@loyc/hydra-native';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StatusBar, View } from 'react-native';
@@ -17,7 +18,7 @@ import { Benchmark } from './Benchmark';
 import { HtmlLikeSection } from './HtmlLike';
 
 // globallyReplaceElementCreation lets libraries' HTML-like elements render (see HtmlLike.tsx)
-initUi({ heads: nativeHead, globallyReplaceElementCreation: true });
+initUi({ heads: nativeHead, globallyReplaceElementCreation: replaceElementCreation });
 
 const liters = new Unit('L', 1000, { decimals: 1 });
 /** Keeps colors as numbers (0xTTRRGGBB), even after the holder held undefined */
