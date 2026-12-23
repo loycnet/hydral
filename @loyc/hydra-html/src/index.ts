@@ -1,3 +1,5 @@
+// The widgets of htmlHead that core has, so that apps can import every widget of the head from here
+export { Icon, Stepper } from '@loyc/hydra/react';
 export * from './Button.js';
 export * from './ButtonBar.js';
 export * from './CheckBox.js';
@@ -10,6 +12,7 @@ export * from './DropDownSelect.js';
 export * from './dropDown.js';
 export type * from './extras.js';
 export * from './Field.js';
+export * from './Grid.js';
 export * from './GroupBox.js';
 export * from './head.js';
 export * from './headParts.js';

@@ -1,0 +1,120 @@
+---
+title: Bundle size
+---
+
+import BundleSizes, { MainModule } from '@site/src/components/BundleSizes';
+
+# Bundle size
+
+Your app bundles only what it imports. These are the sizes of three small apps that use the HTML head, minified
+and gzipped, without React. A test measures them again whenever Hydra changes, so they are current:
+
+<BundleSizes/>
+
+The head is most of the difference between the columns: `htmlHead` includes every widget, whether or not the app
+uses it. The core and the other heads cost nothing: an app contains the code of the heads that it imports.
+
+## Bundling only the widgets you use
+
+`initUi` accepts any set of widgets in place of `htmlHead`. This is the main module of the sign-up form below:
+
+<MainModule name="SignUpForm"/>
+
+`rendersHtml` tells the core that the browser can show HTML elements (see `isHtmlHead`).
+
+List the widgets that your components use, and also those that these widgets use in turn. If one is missing,
+rendering throws an error that names it, such as "m.Field is missing". The most common ones are:
+
+| Widgets | Need |
+|---|---|
+| All editors (`e`) | `m.Field`, and `m.InfoTip` if they have a `tooltip` |
+| `NumberBox` with a `step`, `Stepper` | `m.StepperButtons`, `m.Svg` and `s: htmlSvg` |
+| `Select` with more than 20 options or `searchable`, `ComboBox` | `c.Popup`, `e.ListBox`, `e.TextBox` |
+| `Tabs` | `m.TabStrip`, `c.TabPanels` |
+| `Menu`, `MenuButton`, `ContextMenu` | `c.Popup`, `m.Button`, `m.Menu` |
+| `Scroller` | `m.HScrollBar`, `m.VScrollBar`, `m.Draggable` |
+
+Icons are separate modules, so an app contains only those it imports, and date and color editors are
+[separate modules](getting-started.md) too.
+
+## The examples
+
+### Sign-up form
+
+```tsx demo code-below
+function SignUpForm() {
+    const name = useHeldState(''), agree = useHeldState(false), sent = useHeldState(false);
+    return (
+        <c.FlexCol gap={10}>
+            <e.TextBox label="Name" value={name}/>
+            <e.CheckBox label="I agree to the terms" value={agree}/>
+            <m.Button primary disabled={!name.get() || !agree.get()} onClick={() => sent.set(true)}>
+                {sent.get() ? 'Welcome!' : 'Sign up'}
+            </m.Button>
+        </c.FlexCol>
+    );
+}
+```
+
+### Tank panel
+
+A panel with tabs, units, a chart and styles of its own:
+
+```tsx demo
+import { Unit } from '@loyc/hydra';
+import { s } from '@loyc/hydra/react';
+
+const liters = new Unit('L', 1000, { decimals: 0 }), celsius = new Unit('°C', 1, { offset: -273.15, decimals: 1 });
+const levels = [0.62, 0.7, 0.66, 0.5, 0.42, 0.95, 0.9, 0.81, 0.76, 0.72];
+
+const card = {
+    maxWidth: 440, padding: 16, borderRadius: 12, border: '1px solid var(--h-line, #afb8c1)',
+    boxShadow: '0 6px 20px rgb(0 0 0 / 0.15)', '&:hover': { borderColor: 'var(--h-accent, #0b63c5)' },
+};
+
+function TankPanel() {
+    const name = useHeldState('Tank 7'), capacity = useHeldState(2), temperature = useHeldState(293.15);
+    const level = useHeldState(72), product = useHeldState('Diesel'), shape = useHeldState('Cylinder');
+    const alarms = useHeldState(true), tab = useHeldState('contents');
+    const points = levels.map((value, i) => `${i * 45},${60 - value * 60}`).join(' ');
+    return (
+        <c.FlexCol gap={12} style={card}>
+            <c.FlexRow gap={12}>
+                <m.Span style={{ fontSize: 20, fontWeight: 600, flex: '1 1 0' }}>{name.get()}</m.Span>
+                <m.Span>{liters.format(capacity.get() * level.get() / 100)}</m.Span>
+            </c.FlexRow>
+            <m.ProgressBar value={level.get() / 100} aria-label="Level"/>
+            <c.Tabs selected={tab} tabs={[
+                { id: 'contents', label: 'Contents', content: (
+                    <c.FlexCol gap={10}>
+                        <e.Select label="Product" value={product} options={['Canola oil', 'Diesel', 'Water']}/>
+                        <e.Slider label="Level" value={level} min={0} max={100} unit="%"/>
+                        <e.NumberBox label="Temperature" value={temperature} unit={celsius} step={0.5}
+                                     tooltip="Measured at the outlet"/>
+                    </c.FlexCol>
+                ) },
+                { id: 'tank', label: 'Tank', content: (
+                    <c.FlexCol gap={10}>
+                        <e.TextBox label="Name" value={name}/>
+                        <e.NumberBox label="Capacity" value={capacity} unit={liters} min={0}/>
+                        <e.SegmentedControl label="Shape" value={shape} options={['Cylinder', 'Sphere', 'Box']}/>
+                        <e.Switch label="Alarms" value={alarms}/>
+                    </c.FlexCol>
+                ) },
+            ]}/>
+            <c.GroupBox title="Last 10 days">
+                <m.Svg width="100%" height={60} viewBox="0 0 405 60" aria-label="Level by day">
+                    <s.Polyline points={points} fill="none" stroke="#0b63c5" strokeWidth={3}/>
+                </m.Svg>
+            </c.GroupBox>
+            <m.Button primary onClick={() => level.set(100)}>Fill the tank</m.Button>
+        </c.FlexCol>
+    );
+}
+```
+
+### Tank table
+
+This is the table of tanks in [Third-party components](third-party-components.md). Its rows and columns come from
+the npm package datatable-tree, whose size is listed separately, and its cells hold Hydra's widgets, among them a
+color picker.

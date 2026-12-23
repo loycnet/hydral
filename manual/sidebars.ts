@@ -9,6 +9,7 @@ export default {
         'index',
         'getting-started',
         'third-party-components',
+        'bundle-size',
         { type: 'category', label: 'Components', collapsed: false, items: components },
         { type: 'category', label: 'Guides', items: guides },
         { type: 'category', label: 'Functions', items: functions },

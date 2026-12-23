@@ -6,6 +6,8 @@ import CodeBlock from '@theme/CodeBlock';
 import Layout from '@theme/Layout';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import sizes from '../bundleSizes.json';
+import { formatKiB } from '../components/BundleSizes';
 import { headLabels, headNames, type HeadName } from '../heads';
 import { Band } from '../home/Band';
 import { formCode, sharedCode } from '../home/formCode';
@@ -79,7 +81,10 @@ function CodeSection(): ReactNode {
     return (
         <section className={styles.section}>
             <h2>Write Once, Run Anywhere</h2>
-            <p className={styles.lede}>It doesn’t need to know it’s running in a terminal.</p>
+            <p className={styles.lede}>
+                It doesn’t need to know it’s running in a terminal. And this example is
+                just {formatKiB(sizes.examples.HydraForm.widgets)} minified and gzipped*!
+            </p>
             <dl className={styles.legend}>
                 {[['e', 'editors'], ['c', 'containers'], ['m', 'miscellaneous']].map(([letter, meaning]) =>
                     <div key={letter}><dt><code>{letter}</code></dt><dd>{meaning}</dd></div>)}
@@ -102,6 +107,10 @@ function CodeSection(): ReactNode {
                     {note && <p className={styles.note}>{note}</p>}
                 </div>
             </div>
+            <p className={styles.note}>
+                * The HTML-only version with the widgets that it uses, not counting React.
+                See <Link to="/bundle-size">Bundle size</Link>.
+            </p>
         </section>
     );
 }

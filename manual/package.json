@@ -8,6 +8,7 @@
     "start": "npm run generate && docusaurus start",
     "build:site": "npm run generate && docusaurus build",
     "serve": "docusaurus serve",
+    "sizes": "tsx scripts/writeBundleSizes.mts",
     "typecheck": "tsx scripts/extractExamples.mts && tsc --noEmit"
   },
   "browserslist": [
