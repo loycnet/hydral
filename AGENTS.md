@@ -101,6 +101,7 @@ to push it. If your tool does not list the skill, find it with a Grep for `^desc
 
 - Use subagents more often when your task is large and context exceeds 100K tokens
 - Unless you're on a dedicated temporary worktree, other agents may be working in the same tree so prefer not to stash and never switch branches when the user didn't explicitly ask for it
+- When fixing/preventing an error from 3rd-party software, include a comment quoting verbatim the error that is being fixed and what triggers it. Consider quoting it in the commit message too.
 
 ## Communication
 

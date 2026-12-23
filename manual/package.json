@@ -5,7 +5,7 @@
   "description": "The reference manual of the @loyc/hydral* packages: a Docusaurus site with live examples from their doc comments",
   "scripts": {
     "generate": "tsx scripts/buildHeads.mts && tsx scripts/generatePages.mts",
-    "start": "npm run generate && docusaurus start",
+    "start": "npm run generate && tsx scripts/docusaurus.mts start",
     "build:site": "npm run generate && docusaurus build",
     "serve": "docusaurus serve",
     "sizes": "tsx scripts/writeBundleSizes.mts",
