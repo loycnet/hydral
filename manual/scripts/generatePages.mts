@@ -1,9 +1,11 @@
 // Writes the pages and the sidebar sections that are not written by hand:
 // - docs/components: a page of the aliases (such as `e.Number`), a gallery of each registry's widgets,
 //   and a page for each widget, with live examples and a props table, from the packages' doc comments
+// - the code of examples/ in the pages that show it (see includeExamples)
 // - generated/sidebar.json: the sidebar's items for those, and for functions by topic (see sidebars.ts)
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 
+import { includeExamples } from './includeExamples.js';
 import { readWidgets, type ApiSymbol, type WidgetInfo } from './readWidgets.js';
 
 const manual = new URL('..', import.meta.url);
@@ -29,6 +31,7 @@ const topics: Record<string, string[]> = {
     [defaultTopic]: [],
 };
 
+includeExamples();
 const { widgets, aliases, api } = readWidgets();
 const pages = new Map(api.map(symbol => [symbol.name, symbol.page]));
 

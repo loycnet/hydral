@@ -7,9 +7,9 @@ import { Playground } from '../../components/Playground';
 import { PropsTable } from '../../components/PropsTable';
 import { expandExample } from '../../exampleCode';
 
-/** Shows a code block marked `tsx demo` as a live example, and others as usual. Two options can
- *  follow `demo`: `height=300` for the least height of the result, in pixels, and `code-below` to
- *  show the code at first. */
+/** Shows a code block marked `tsx demo` as a live example, and others as usual. These options can
+ *  follow `demo`: `height=300` for the least height of the result, in pixels, `code-below` to
+ *  show the code at first, and `file`, which only scripts/includeExamples.ts uses. */
 export default function DemoOrCodeBlock(p: Props): ReactNode {
     // scripts/generatePages.mts writes these two
     if (p.metastring === 'label-placement')

@@ -22,5 +22,5 @@
       "@loyc/hydral-tui": ["../@loyc/hydral-tui/src/index.ts"]
     }
   },
-  "include": ["*.ts", "src", "heads", "scripts", "generated/examples", "../@loyc/hydral/src/timers.d.ts"]
+  "include": ["*.ts", "src", "heads", "scripts", "examples", "generated/examples", "../@loyc/hydral/src/timers.d.ts"]
 }

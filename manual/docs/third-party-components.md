@@ -9,7 +9,8 @@ is a `DataTable` from [datatable-tree](https://www.npmjs.com/package/datatable-t
 `<table>`, `<tr>` and `<td>` and knows nothing about Hydral. It runs unmodified in every head, with Hydral widgets
 in its cells:
 
-```tsx demo height=420
+```tsx demo height=420 file=examples/TankTable.tsx
+import { c, e, m, useHeldState } from '@loyc/hydral/react';
 import '@loyc/hydral/react/colorSelect';
 import ChevronRight from '@loyc/hydral-icons/ChevronRight';
 import ExpandMore from '@loyc/hydral-icons/ExpandMore';

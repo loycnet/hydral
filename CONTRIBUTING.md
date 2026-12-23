@@ -49,6 +49,13 @@ imports in the example. Two options can follow `demo`: `code-below` shows the co
 `npm test` renders them in every head. After you change a package's source, including its doc
 comments, restart `npm run manual`.
 
+Write a long example in a file of its own, such as `manual/examples/TankTable.tsx`, so that your editor
+checks it as you type. The file is a complete module that starts with
+`import { c, e, m, useHeldState } from '@loyc/hydral/react';`, exports nothing and has the same name as its
+component. To show it in a page of `manual/docs`, put an empty block there that starts with
+```` ```tsx demo file=examples/TankTable.tsx ````. `npm run manual`, `npm run manual:build` and
+`npm run typecheck` copy the file into the block, so do not edit the copy.
+
 ## Running the demos
 
 Every demo runs directly from the packages' TypeScript sources, so no `npm run build` is needed
