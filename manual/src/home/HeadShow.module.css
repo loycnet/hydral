@@ -20,7 +20,7 @@
     border-radius: 10px;
     box-shadow: 0 30px 80px rgb(0 0 0 / 0.55), 0 2px 0 rgb(255 255 255 / 0.08) inset;
     background: #15181b;
-    /* What Hydra's HTML heads inherit from a page */
+    /* What Hydral's HTML heads inherit from a page */
     color: #1c1f22;
     font-family: system-ui, sans-serif;
     font-size: 16px;

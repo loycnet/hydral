@@ -12,8 +12,8 @@ afterEach(cleanup);
 test.each(Object.keys(bundleExamples) as BundleExampleName[])('%s needs no widgets but those listed', async name => {
     // Gives the example registries that no other test has filled
     vi.resetModules();
-    const { box, initUi, simpleReactivityAdapter } = await import('@loyc/hydra/react');
-    const { htmlHead, htmlStyles, htmlSvg } = await import('@loyc/hydra-html');
+    const { box, initUi, simpleReactivityAdapter } = await import('@loyc/hydral/react');
+    const { htmlHead, htmlStyles, htmlSvg } = await import('@loyc/hydral-html');
     const { e, c, m, hasNestedStyles }: Record<'e' | 'c' | 'm', readonly string[]> & { hasNestedStyles?: boolean }
         = bundleExamples[name];
     initUi({ heads: hasNestedStyles ? htmlStyles : [] });

@@ -16,8 +16,8 @@ describe('expandExample', () => {
     });
 
     test('wraps statements, and puts their imports after the default one', () => {
-        expect(expandExample(`import { Unit } from '@loyc/hydra';\n\nconst x = 1;\nreturn <e.Slider value={x}/>;`)).toBe(
-            `${defaultImport}\nimport { Unit } from '@loyc/hydra';\n\n`
+        expect(expandExample(`import { Unit } from '@loyc/hydral';\n\nconst x = 1;\nreturn <e.Slider value={x}/>;`)).toBe(
+            `${defaultImport}\nimport { Unit } from '@loyc/hydral';\n\n`
             + 'function SliderExample() {\n    const x = 1;\n    return <e.Slider value={x}/>;\n}\n');
     });
 
@@ -27,7 +27,7 @@ describe('expandExample', () => {
     });
 
     test('leaves a complete module as it is', () => {
-        const code = expandExample(`import { Unit } from '@loyc/hydra';\nreturn <e.A/>;`);
+        const code = expandExample(`import { Unit } from '@loyc/hydral';\nreturn <e.A/>;`);
         expect(expandExample(code)).toBe(code);
     });
 

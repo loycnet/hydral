@@ -32,7 +32,7 @@ Follow these steps when you've been asked to review code that was just written.
    convenience for developers, deleting back-compat code ― including changes that depart from the user's instructions or
    approved plan. Report your suggestions to the parent agent to judge.
 6. Follow the style and other directives from AGENTS.md. Lower-level packages never import higher ones: a head such
-   as `@loyc/hydra-html` may import `@loyc/hydra`, never the reverse.
+   as `@loyc/hydral-html` may import `@loyc/hydral`, never the reverse.
 7. Rename things whose changed behavior invalidates their name.
 8. Check if you can see any bugs.
 9. If something weird is done justifiably (e.g. violating common programming principles like information hiding,

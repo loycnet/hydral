@@ -1,4 +1,4 @@
-import { nativeHead } from '@loyc/hydra-native';
+import { nativeHead } from '@loyc/hydral-native';
 
 import { setUpHead } from './demoHost.js';
 
@@ -7,6 +7,6 @@ export const mountDemo = setUpHead(nativeHead, (example, { isDark, size }) => (
     // The native head's default styles are for light backgrounds only
     <div style={size ? { ...size, background: '#ffffff' } : isDark ? { padding: 12, borderRadius: 6, background: '#ffffff' } : undefined}>{example}</div>
 ), {
-    '@loyc/hydra-native': () => import('@loyc/hydra-native'),
+    '@loyc/hydral-native': () => import('@loyc/hydral-native'),
     'react-native': () => import('react-native'),
 });

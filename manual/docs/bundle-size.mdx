@@ -7,7 +7,7 @@ import BundleSizes, { MainModule } from '@site/src/components/BundleSizes';
 # Bundle size
 
 Your app bundles only what it imports. These are the sizes of three small apps that use the HTML head, minified
-and gzipped, without React. A test measures them again whenever Hydra changes, so they are current:
+and gzipped, without React. A test measures them again whenever Hydral changes, so they are current:
 
 <BundleSizes/>
 
@@ -21,7 +21,7 @@ forms are made of. The others (lists, tabs, menus, popups, dialogs, scrollers...
 request:
 
 ```tsx
-import { htmlLazyHead } from '@loyc/hydra-html';
+import { htmlLazyHead } from '@loyc/hydral-html';
 
 initUi({ heads: htmlLazyHead, reactivity: simpleReactivityAdapter });
 ```
@@ -55,7 +55,7 @@ A compiler in the head turns themes (`m.installTheme`) and styles with nested ru
 that picks its widgets does not, so there is nothing to turn off; if you need it, add `htmlStyles`:
 
 ```tsx
-import { htmlStyles } from '@loyc/hydra-html';
+import { htmlStyles } from '@loyc/hydral-html';
 
 initUi({ heads: [widgets, htmlStyles], reactivity: simpleReactivityAdapter });
 ```
@@ -67,7 +67,7 @@ styles, such as `style={{ color: 'red' }}`, and your own CSS files (see
 ## Icons, dates and colors
 
 Icons are separate modules, so an app contains only those it imports, and date and color editors are
-separate modules too, such as `@loyc/hydra/react/dateBox`.
+separate modules too, such as `@loyc/hydral/react/dateBox`.
 
 ## The examples
 
@@ -93,8 +93,8 @@ function SignUpForm() {
 A panel with tabs, units, a chart and styles of its own:
 
 ```tsx demo
-import { Unit } from '@loyc/hydra';
-import { s } from '@loyc/hydra/react';
+import { Unit } from '@loyc/hydral';
+import { s } from '@loyc/hydral/react';
 
 const liters = new Unit('L', 1000, { decimals: 0 }), celsius = new Unit('°C', 1, { offset: -273.15, decimals: 1 });
 const levels = [0.62, 0.7, 0.66, 0.5, 0.42, 0.95, 0.9, 0.81, 0.76, 0.72];
@@ -148,5 +148,5 @@ function TankPanel() {
 ### Tank table
 
 This is the table of tanks in [Third-party components](third-party-components.md). Its rows and columns come from
-the npm package datatable-tree, whose size is listed separately, and its cells hold Hydra's widgets, among them a
+the npm package datatable-tree, whose size is listed separately, and its cells hold Hydral's widgets, among them a
 color picker.

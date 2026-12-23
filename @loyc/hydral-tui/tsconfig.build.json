@@ -1,0 +1,13 @@
+{
+  // Used by scripts/build-package.mjs, which adds the output settings.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // For src/browser; `npm run typecheck` checks that the rest does not use the DOM.
+    "lib": ["es2022", "dom", "dom.iterable"],
+    // Resolve @loyc/hydral to its built declarations so tsc does not include core's sources,
+    // which are outside this package's rootDir.
+    "paths": {}
+  },
+  "include": ["src", "../hydral/src/timers.d.ts"],
+  "exclude": ["src/**/*.test.*"]
+}

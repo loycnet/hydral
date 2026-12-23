@@ -1,0 +1,77 @@
+import {
+    getListAxis, getMultiChoice, getOptionKey, getRovingIndex, m, reactive, useEditorAction, useField,
+    type CheckBoxGroupProps, type ToggleButtonsProps,
+} from '@loyc/hydral/react';
+import { useRef, useState, type KeyboardEvent } from 'react';
+
+import { getGroupAttributes } from './Choices.js';
+import { checkCss, segmentedCss } from './css.js';
+import { getFieldFrameProps } from './Field.js';
+import { isRtl } from './measuring.js';
+import { installCss, partClass } from './styling.js';
+
+/** Check boxes, one per option, each in a `<label>` with the class `h-option` and, if checked,
+ *  the state `checked`. It looks like a RadioGroup. */
+export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroupProps<T>) {
+    installCss(checkCss);
+    const editing = useEditorAction(p);
+    const field = useField(p, editing.error);
+    const choice = getMultiChoice(p);
+    return (
+        <m.Field {...getFieldFrameProps('CheckBoxGroup', p, field)}>
+            <div role="group" {...getGroupAttributes(p, field)} className={partClass('options')}>
+                {p.options.map((option, i) =>
+                    <label key={getOptionKey(p, i)} className={partClass('option')}
+                           data-state={choice.isChosen(i) ? 'checked' : undefined}>
+                        <input type="checkbox" className={partClass('input')} checked={choice.isChosen(i)}
+                               disabled={!field.editable} autoFocus={p.autoFocus && i === 0}
+                               onChange={() => editing.change(() => choice.toggle(i))}/>
+                        <span className={partClass('text')}>{choice.getLabel(option)}</span>
+                    </label>)}
+            </div>
+        </m.Field>
+    );
+});
+
+/** A row of joined push buttons (each with the class `h-option`), of which any number can be
+ *  pressed. It looks like a SegmentedControl. Only one button is in the tab order; arrow keys move
+ *  the focus between them, and Space or Enter presses or releases one. */
+export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtonsProps<T>) {
+    installCss(segmentedCss);
+    const editing = useEditorAction(p);
+    const field = useField(p, editing.error);
+    const choice = getMultiChoice(p);
+    const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+    const [focusedIndex, setFocusedIndex] = useState(0);
+    const focusable = Math.min(focusedIndex, p.options.length - 1);
+    return (
+        <m.Field {...getFieldFrameProps('ToggleButtons', p, field)}>
+            <div role="group" {...getGroupAttributes(p, field)} className={partClass('options')} onKeyDown={onKeyDown}>
+                {p.options.map((option, i) =>
+                    <button key={getOptionKey(p, i)} type="button" ref={b => { buttons.current[i] = b; }}
+                            className={partClass('option')} aria-pressed={choice.isChosen(i)}
+                            data-state={choice.isChosen(i) ? 'checked' : undefined}
+                            tabIndex={i === focusable ? 0 : -1} disabled={!field.editable}
+                            autoFocus={p.autoFocus && i === focusable} onFocus={() => setFocusedIndex(i)}
+                            onClick={() => editing.change(() => choice.toggle(i))}>
+                        {choice.getLabel(option)}
+                    </button>)}
+            </div>
+        </m.Field>
+    );
+
+    function onKeyDown(e: KeyboardEvent) {
+        const target = getWrappingRowIndex(e, focusable, p.options.length);
+        if (target !== undefined) {
+            e.preventDefault();
+            buttons.current[target]?.focus();
+        }
+    }
+});
+
+/** Finds the index that a key moves the focus to among `count` items in a row that may wrap onto
+ *  more lines, where arrow keys of both axes move it (see `getRovingIndex`). */
+export function getWrappingRowIndex(e: KeyboardEvent, index: number, count: number): number | undefined {
+    return getRovingIndex(e.key, index, count, getListAxis(false, isRtl(e.currentTarget)))
+        ?? getRovingIndex(e.key, index, count, 'vertical');
+}

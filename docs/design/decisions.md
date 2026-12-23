@@ -1,9 +1,9 @@
 # Design decisions
 
-## 2026-12-16: the workspace layout, and `holders` starting over as `@loyc/hydra`
+## 2026-12-16: the workspace layout, and `holders` starting over as `@loyc/hydral`
 
 The repo became an npm workspace so that one repository can hold the renderer-neutral core and
-the "heads" that render widgets with it (`@loyc/hydra-html`, later `@loyc/hydra-mui`).
+the "heads" that render widgets with it (`@loyc/hydral-html`, later `@loyc/hydral-mui`).
 
 > **D1.** Where do the packages go?
 >
@@ -26,15 +26,15 @@ the "heads" that render widgets with it (`@loyc/hydra-html`, later `@loyc/hydra-
 
 As a result:
 
-- `holders` 5.0.1 (git tag `v5.0.1`) is the last release of `holders`. `@loyc/hydra` starts at
+- `holders` 5.0.1 (git tag `v5.0.1`) is the last release of `holders`. `@loyc/hydral` starts at
   1.0.0.
-- Each package's folder is named after the package: `@loyc/hydra`, `@loyc/hydra-html`.
+- Each package's folder is named after the package: `@loyc/hydral`, `@loyc/hydral-html`.
 - `scripts/build-package.mjs` compiles each package twice, into `dist/esm` and `dist/cjs`; nothing
   is written next to the sources.
 - D6 (decided without asking; revisit if wrong): `basic-forms.tsx` and its demo went to
-  `@loyc/hydra-html` rather than `@loyc/hydra`, because the core is meant to be renderer-neutral.
-  `@loyc/hydra-html` starts at 0.1.0 because its contents will be replaced.
-- `@loyc/hydra-html` uses React's automatic JSX runtime, which requires React 16.14 or later.
+  `@loyc/hydral-html` rather than `@loyc/hydral`, because the core is meant to be renderer-neutral.
+  `@loyc/hydral-html` starts at 0.1.0 because its contents will be replaced.
+- `@loyc/hydral-html` uses React's automatic JSX runtime, which requires React 16.14 or later.
 - The build uses TypeScript 5.9 with `moduleResolution: node10` for CommonJS output, because
   TypeScript 5.9 rejects bundler resolution with CommonJS output. TypeScript 7.0 is out, but it
   has removed node10 and accepts bundler instead (tested with 7.0.2), so upgrading means changing
@@ -117,7 +117,7 @@ Also settled in the same discussion:
 - `decimals` on a `Unit` means what Barreleye's `roundToDisplay` means, including fractional
   values.
 - Decided without asking (revisit if wrong): push buttons of which one is pressed are a
-  `SegmentedControl`, distinct from `RadioGroup`; `@loyc/hydra/react` and the heads require
+  `SegmentedControl`, distinct from `RadioGroup`; `@loyc/hydral/react` and the heads require
   React 18 or later, for `useId`.
 
 ## 2026-12-16: lists, searchable selects, combo boxes and multiple choices (M4)
@@ -182,8 +182,8 @@ Also settled:
 - Long-press should open a `ContextMenu` on touch screens, including in the HTML head, and a
   tooltip should appear on long-press (or on a tap, for widgets whose tap does nothing). This
   belongs to the work on events, so the React Native head does not have it yet.
-- Decided without asking (revisit if wrong): the package is `@loyc/hydra-native`; its demo is a
-  workspace (`@loyc/hydra-native/demo`) so that the repository has one copy of React, which is
+- Decided without asking (revisit if wrong): the package is `@loyc/hydral-native`; its demo is a
+  workspace (`@loyc/hydral-native/demo`) so that the repository has one copy of React, which is
   pinned to the exact version that React Native requires (19.3.0 for React Native 0.89); its tests
   run with react-native-web in jsdom.
 
@@ -218,7 +218,7 @@ Also settled:
   (P14), while the HTML head keeps real floats.
 - Decided without asking (revisit if wrong): `display` gained only `block`, not `inline`, since
   `m.Span` is the inline element and a native View cannot flow inside text.
-- Pending: P9, a JSX runtime (`jsxImportSource: '@loyc/hydra-native'`) that turns `<span>`, `<b>`,
+- Pending: P9, a JSX runtime (`jsxImportSource: '@loyc/hydral-native'`) that turns `<span>`, `<b>`,
   `<div>` and the like into `m.Span` and containers, so that code written as HTML runs on native.
 
 ## 2026-12-18: API refinements after design review
@@ -265,7 +265,7 @@ Also settled:
 
 As a result:
 
-- `Holder.name` and `HolderGet.name` are renamed to `$name` across `@loyc/hydra` and
+- `Holder.name` and `HolderGet.name` are renamed to `$name` across `@loyc/hydral` and
   `IssuesContext` lookup (`useField`).
 - `holdTree(model, options?)` returns a Proxy whose root exposes child `HeldTreeNode` proxies (the
   root itself is not a `Holder`) and whose nested object nodes are both a `Holder<T>` and a parent
@@ -368,11 +368,11 @@ So widgets take the DOM's touch events (`onTouchStart`... with `touches`, `targe
 >
 > "Call it initUi instead of installHolders." (So: `initUi(settings: UiSettings)`.)
 
-## 2026-12-19: `@loyc/hydra-html-3d` — 3D-backdrop + HTML-foreground head (Phase 1)
+## 2026-12-19: `@loyc/hydral-html-3d` — 3D-backdrop + HTML-foreground head (Phase 1)
 
 For non-game web apps, pure WebGL UI (`@react-three/uikit`) loses native OS text, copy-paste,
 Ctrl+F, and accessibility and duplicates all 38 widgets. We chose the synced 3-layer hybrid
-(`@loyc/hydra-html-3d` composing with `@loyc/hydra-html`, originally prototyped as `@loyc/hydra-three`) in
+(`@loyc/hydral-html-3d` composing with `@loyc/hydral-html`, originally prototyped as `@loyc/hydral-three`) in
 two phases. Questions are condensed; answers are quoted.
 
 > **D1.** Pure WebGL 3D (`three` + `@react-three/fiber` + `@react-three/uikit`) or a synced 3D
@@ -403,7 +403,7 @@ two phases. Questions are condensed; answers are quoted.
 
 As a result:
 
-- `@loyc/hydra-html-3d` composes with `@loyc/hydra-html` (`html3dHead` extends `htmlHead` with 3D-aware
+- `@loyc/hydral-html-3d` composes with `@loyc/hydral-html` (`html3dHead` extends `htmlHead` with 3D-aware
   `SplitPane`, `Scroller`, `GroupBox`, `FlexRow`, `FlexCol`, `Div`, and `ListBox`) and depends only
   on `three` (no `@react-three/fiber` or `@react-three/uikit`).
 - `<Stage3d>` mounts three synchronized layers sharing one off-axis camera projection (matching
@@ -452,15 +452,15 @@ widget, in every head. Decided without the user (who was asleep); revisit if wro
   take (`toNativeAccessibilityProps`), turning `'true'` and `'false'` into booleans, and ignores
   `title` (a TODO: show it on a long press).
 
-## 2026-12-20: `@loyc/hydra-html-mui`, the MUI head
+## 2026-12-20: `@loyc/hydral-html-mui`, the MUI head
 
 The user asked for a head for the newest MUI (9.6), "probably called html-mui", built
 autonomously. Decided without asking (revisit if wrong):
 
-- **D1.** The head extends `htmlHead`, as `@loyc/hydra-html-3d` does, replacing the widgets for which
+- **D1.** The head extends `htmlHead`, as `@loyc/hydral-html-3d` does, replacing the widgets for which
   MUI has components (see widgets.md) and keeping the HTML head's other widgets. A head written
   from scratch would have duplicated the layout widgets, which MUI has no counterparts for.
-- **D2.** To share behavior rather than copy it, `@loyc/hydra-html` exports hooks that its widgets
+- **D2.** To share behavior rather than copy it, `@loyc/hydral-html` exports hooks that its widgets
   now use, for heads built on it: `usePopup`, `useOverlay` (which now reads its element when it
   needs it, since MUI's portals render a render late), `closeLastOverlay`, `useMenuItems`,
   `useListBox`, `useComboBox`, `useDropDownSelect`, `useDropDown`, `useVirtualRows` and
@@ -512,7 +512,7 @@ wrong): the MUI and 3D heads borrow the HTML head's Heading (MUI's `Typography` 
 larger, e.g. h1 is 96px), and default headings keep the browser's margins, which do not collapse
 in React Native or in flex containers.
 
-## 2026-12-20: HTML-like JSX (`@loyc/hydra/jsx`)
+## 2026-12-20: HTML-like JSX (`@loyc/hydral/jsx`)
 
 P9 (a JSX runtime that turns lowercase tags into widgets) and P16 (wrapping any JSX runtime, so
 that it composes with others such as Emotion's) became one feature. Questions are condensed;
@@ -539,7 +539,7 @@ also owns its `props` object; nothing is allocated per element. Only `jsxDEV` ch
 
 Decided without asking (revisit if wrong):
 
-- The import source is `@loyc/hydra/jsx`, not `@loyc/hydra`: TypeScript and Babel import
+- The import source is `@loyc/hydral/jsx`, not `@loyc/hydral`: TypeScript and Babel import
   `createElement` from the import source itself when a `key` follows a spread, and the core's
   root does not depend on React.
 - The tags are `span`, the `spanTagSheet` text elements, `div`, `p` (a `c.Div` with the class
@@ -551,7 +551,7 @@ Decided without asking (revisit if wrong):
 
 ## 2026-12-20: `globallyReplaceElementCreation`
 
-`@loyc/hydra/jsx` converts only the JSX of files that opt in, so elements that libraries create
+`@loyc/hydral/jsx` converts only the JSX of files that opt in, so elements that libraries create
 with lowercase tags still crash heads that cannot render HTML. Questions are condensed; answers
 are quoted.
 
@@ -570,7 +570,7 @@ reads them from at each call; false restores them. Its doc comment lists the pit
 without asking (revisit if wrong): `initUi` throws if the head renders HTML (pitfall 2), and the
 replaced `jsxDEV` ignores props that a widget lacks instead of throwing, since the app cannot fix
 a library's elements. `convertCreateElementTags` became public, so a custom import source can
-also convert its `createElement` fallback (F4 of the review of `@loyc/hydra/jsx`).
+also convert its `createElement` fallback (F4 of the review of `@loyc/hydral/jsx`).
 
 ## 2026-12-20: Grids (`c.Grid`, `c.GridRow`)
 
@@ -615,10 +615,10 @@ So:
 - Decided without asking (revisit if wrong): a grid without columns gets one `auto` column per
   cell of its widest GridRow, so that `<table>` works without them; the native head re-measures
   `auto` columns when the Grid renders, not when a cell renders alone; it reads spans from cells'
-  own `style` props only. `@loyc/hydra/jsx` maps `table`, `tr`, `td`, `th` (bold, through
+  own `style` props only. `@loyc/hydral/jsx` maps `table`, `tr`, `td`, `th` (bold, through
   `blockTagSheet`, formerly `paragraphSheet`), `thead`, `tbody` and `tfoot`.
 
-## 2026-12-20: `@loyc/hydra-tui`, the terminal head
+## 2026-12-20: `@loyc/hydral-tui`, the terminal head
 
 The user asked for a head for text terminals that works in Node.js 24 over SSH, with one "pixel"
 per character for text but layouts in pixels (10px by 20px per character), between-widget rows
@@ -663,12 +663,12 @@ wrong):
 ## 2026-12-20: `@holders/*` becomes `@loyc/hydra*`
 
 The design is now less about `Holder` than about swappable heads, so the packages took a
-many-headed name, in the npm scope `@loyc` (after loyc.net). Earlier entries use the new names.
+many-headed name, in the npm scope `@loyc` (after loyc.net). (On 2026-12-22 `hydra` became `hydral`;
+see the last entry. This entry keeps the names of its time.)
 
 - `@holders/core` became `@loyc/hydra`, because apps import from it directly (`@loyc/hydra/react`
   reads better than `@loyc/hydra-core/react`). Every other `@holders/X` became `@loyc/hydra-X`,
-  e.g. `@loyc/hydra-html`, and its folder moved with it. `scripts/rename-to-hydra.mjs` did the
-  rename, and can redo it on branches that still use the old names.
+  e.g. `@loyc/hydra-html`, and its folder moved with it.
 - The `Holder` API keeps its names: `Holder<T>`, `holdValue`, `holders.ts` and so on.
 - The native demo app became `HydraDemo`, with the reverse-domain id `net.loyc.hydra.demo` (after
   hydra.loyc.net), and the HTML head's CSS names (`holders-head`, `holders-theme-N`...) became
@@ -736,10 +736,10 @@ As a result:
   opacity) and `e.PresetColors` (a choice editor whose option labels are tooltips), with
   `noneLabel`, `noneValue` and `noneColor` for a "default color".
 
-## 2026-12-22: icons (`@loyc/hydra-icons`, `-more`, `m.Icon`)
+## 2026-12-22: icons (`@loyc/hydral-icons`, `-more`, `m.Icon`)
 
 No package exported Material icons, including two-tone ones, as plain path data under a clear
-license (`@mdi/js` is close but stale, with icons of unstated licenses), so hydra generates its own.
+license (`@mdi/js` is close but stale, with icons of unstated licenses), so Hydral generates its own.
 
 > "I prefer path data over svgs though (smaller, don't need to parse them) so if Haiku can't find
 > anything I'd go back to making our own package"
@@ -759,7 +759,7 @@ license (`@mdi/js` is close but stale, with icons of unstated licenses), so hydr
 > because a missing glyph can't be detected.
 >
 > Size: "I am a little concerned people might look at the total size of our libraries and go "no
-> I want something lightweight"" — so the 1000 most popular icons are in `@loyc/hydra-icons` and
+> I want something lightweight"" — so the 1000 most popular icons are in `@loyc/hydral-icons` and
 > the rest in `-more`, and core keeps copies of its few icons ("we just duplicate the icons we use
 > in core") instead of depending on either package.
 
@@ -808,7 +808,7 @@ The manual is generated from the doc comments, so that no documentation is writt
   one entry of the registries that is not a widget; the heads' exports remain, for themes that suit
   one head.
 - **`atStart` and `atEnd` of `TabStrip` and `Tabs`** came from the check box beside an example's tabs:
-  Hydra's Tabs should have a prop for filling the leftover space. They have the names that `FieldProps`
+  Hydral's Tabs should have a prop for filling the leftover space. They have the names that `FieldProps`
   uses. Since a `tablist` may hold tabs only, they are outside it, in the strip's root.
 
 ## 2026-12-22: Preact and React 18
@@ -821,7 +821,7 @@ and 11. What it took:
 - **`ref`:** React 18 and Preact 10 pass it only through `forwardRef`, so `m.Button` ignored its `ref`
   there. `reactiveWithRef` makes such widgets; `m.Svg` uses it too.
 - **`autoFocus`:** Preact only sets the attribute, so in Preact the HTML head watches for controls
-  that are added with it, and focuses them (`hydra-html/src/autoFocus.ts`), a moment later than React.
+  that are added with it, and focuses them (`hydral-html/src/autoFocus.ts`), a moment later than React.
 - **Events are the browser's own** in Preact: their fields are read-only (`addPointerFields`), and they
   do not pass from a portal to the component that rendered it (`InfoTip`).
 - **MUI's head** fails about 100 tests with Preact; whether MUI, Emotion or the test setup is at fault
@@ -832,7 +832,7 @@ and 11. What it took:
 
 "It should be possible to use datatable-tree in hydra with no changes. [...] ensure there is a prominent
 page in the manual about the possibility of 3rd-party react components, using datatable-tree running on
-that page on all heads". It works through `@loyc/hydra/jsx/jsx-runtime`, which a bundler gives the package
+that page on all heads". It works through `@loyc/hydral/jsx/jsx-runtime`, which a bundler gives the package
 in place of `react/jsx-runtime`. What that needed:
 
 - **`GridProps.rowsOnly`**, which `<table>` sets. Table libraries render rows in components, which a
@@ -864,7 +864,7 @@ page about bundle size shows measured sizes; `manual/src/bundleSizes.json` recor
   Native CSS nesting would win back only 0.2 KiB.
 - **Server-side rendering**: "I don't need to support server side rendering right now, but would like to
   adjust things so that it's possible in the future." So classes of nested styles are named by a hash,
-  all CSS goes through `setStyle` (hydra-html/src/styling.ts), which a server could redirect, and
+  all CSS goes through `setStyle` (hydral-html/src/styling.ts), which a server could redirect, and
   `serverRendering.test.tsx` renders each widget without a DOM and hydrates it. What is missing: the
   styles in the server's HTML, and a language per request, since `setLanguage` is global.
 
@@ -895,8 +895,23 @@ could be NumberBox or Slider, [...] and then code could say something like `<e.B
   for rare users avoiding use of the CSS compiler". React would take the number for pixels, and the
   browser would ignore the property. In fact flat styles bypass the compiler in every HTML app, so
   `useWidgetStyle` converts them itself (0.1 KiB), and the compiler makes no difference. Styles that
-  Hydra never sees, those of plain elements, have React's types, which reject such numbers.
+  Hydral never sees, those of plain elements, have React's types, which reject such numbers.
 - **A popup's border joining lines of the page**: "I'm not sure it's a bug. Seems like it should happen if
   it would be a near-join in HTML too (with the lines lining up closely and the colors similar enough)".
   See S4.3 in tui-head.md. Lines "line up closely" if they are in the same cell, since the terminal
   places popups by whole cells.
+
+## 2026-12-22: Hydra becomes Hydral
+
+A search of trademark registers found that Saber Interactive registered HYDRA in the US in 2026 for
+software development kits and tools in general, not only for games, and that other React component
+libraries call themselves Hydra or Hydra UI. "I like hydra though. Maybe an off-by-one-letter name,
+like... hydral?" No live US mark for software is exactly "Hydral". In TMview, the only registered one
+whose goods include software is an electrical contractor's in Poland, which lists nearly everything.
+
+- The packages, folders, CSS layers, app id, site and repositories take the new name:
+  `@loyc/hydral`, `@loyc/hydral-html`, `hydral-head`, `net.loyc.hydral.demo`, hydral.loyc.net,
+  loycnet/hydral. Entries above use the new names, except the one about `@holders/*` and quotes.
+- The name is "Hydral" alone, not "Hydral UI".
+- The creature on the homepage is still a hydra, so its code keeps the name: `hydra3d/`,
+  `HydraScene`, `hydraState`, `HydraForm`.

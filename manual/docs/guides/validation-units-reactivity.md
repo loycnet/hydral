@@ -2,11 +2,11 @@
 
 ## Units and numbers
 
-`Unit` (from `@loyc/hydra`) converts linearly between a base unit stored in your model and the unit
+`Unit` (from `@loyc/hydral`) converts linearly between a base unit stored in your model and the unit
 displayed to the user: `display = base * factor + offset`.
 
 ```ts
-import { Unit } from '@loyc/hydra';
+import { Unit } from '@loyc/hydral';
 
 const cubicMeters = new Unit('m³', 1, { decimals: 2 });
 const liters = new Unit('L', 1000, { decimals: 0 });
@@ -38,8 +38,8 @@ An editor shows its own `parse` / `set` error first, or else the most severe `Me
 `'Warning'`, `'Note'`, `'Info'`, `'Debug'`), preferring `shortMessage` when present.
 
 ```tsx
-import { holdProps, Message, type ValidationIssues } from '@loyc/hydra';
-import { c, e, IssuesContext, IssueScope } from '@loyc/hydra/react';
+import { holdProps, Message, type ValidationIssues } from '@loyc/hydral';
+import { c, e, IssuesContext, IssueScope } from '@loyc/hydral/react';
 
 const tank = { name: 'Tank 7', fillPercent: 95 };
 const issues: ValidationIssues = new Map([
@@ -71,25 +71,25 @@ errors appear while typing before blur.
 
 ## Reactivity
 
-Heads wrap every widget in `reactive()` from `@loyc/hydra/react`. How `reactive()`, `box()`,
+Heads wrap every widget in `reactive()` from `@loyc/hydral/react`. How `reactive()`, `box()`,
 `makeReactiveState()`, `runInAction()`, `Observer`, and `useComputed()` behave depends on the
 installed `ReactivityAdapter`:
 
 | Adapter | Where it comes from | Behavior |
 |---|---|---|
-| `dummyReactivityAdapter` *(default)* | `@loyc/hydra/react` | No reactivity beyond React's own (`useHeldState` / `useState`). `reactive()` is a pass-through and `box()` returns a plain `holdValue()`. |
-| `simpleReactivityAdapter` | `@loyc/hydra/react` | Lightweight, zero-dependency tracker: `reactive()` components re-render when a `box()` or `makeReactiveState()` field they read changes, and `runInAction()` batches invalidations. |
-| `mobxReactivityAdapter` | `@loyc/hydra/mobx` | Connects Hydra widgets to MobX and `mobx-react-lite`: widgets observe MobX observables automatically, `box()` creates MobX boxes, `useComputed()` memoizes with MobX `computed()`, and edits run in MobX actions. |
+| `dummyReactivityAdapter` *(default)* | `@loyc/hydral/react` | No reactivity beyond React's own (`useHeldState` / `useState`). `reactive()` is a pass-through and `box()` returns a plain `holdValue()`. |
+| `simpleReactivityAdapter` | `@loyc/hydral/react` | Lightweight, zero-dependency tracker: `reactive()` components re-render when a `box()` or `makeReactiveState()` field they read changes, and `runInAction()` batches invalidations. |
+| `mobxReactivityAdapter` | `@loyc/hydral/mobx` | Connects Hydral widgets to MobX and `mobx-react-lite`: widgets observe MobX observables automatically, `box()` creates MobX boxes, `useComputed()` memoizes with MobX `computed()`, and edits run in MobX actions. |
 
 Install an adapter once at startup via `initUi({ reactivity: ... })` (or
 `installReactivityAdapter(...)`), before rendering or creating boxes:
 
 ```tsx
 import { makeAutoObservable } from 'mobx';
-import { holdProps } from '@loyc/hydra';
-import { mobxReactivityAdapter } from '@loyc/hydra/mobx';
-import { e, initUi, reactive } from '@loyc/hydra/react';
-import { htmlHead } from '@loyc/hydra-html';
+import { holdProps } from '@loyc/hydral';
+import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
+import { e, initUi, reactive } from '@loyc/hydral/react';
+import { htmlHead } from '@loyc/hydral-html';
 
 initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter });
 

@@ -21,11 +21,11 @@ test('props are in groups: own ones, those of heads, then those of ever more com
     const { own, groups, links } = getProps('Select');
     expect(own.map(prop => prop.name)).toEqual(['searchable?']);
     const names = groups.map(group => group.from ?? group.head!.packageName);
-    expect(names.slice(0, 4)).toEqual(['@loyc/hydra-html', '@loyc/hydra-tui', 'NoneOptionProps', 'ChoiceEditorProps']);
+    expect(names.slice(0, 4)).toEqual(['@loyc/hydral-html', '@loyc/hydral-tui', 'NoneOptionProps', 'ChoiceEditorProps']);
     expect(names.slice(-3)).toEqual(['WidgetProps', 'WidgetAccessibilityProps', 'WidgetEvents']);
     expect(groups.filter(group => group.head).every(group => group.isCollapsed)).toBe(true);
     expect(groups.find(group => group.from === 'EditorProps')).toMatchObject({ isCollapsed: false });
-    expect(links.ChoiceEditorProps).toBe('/api/@loyc/hydra/react/interfaces/ChoiceEditorProps');
+    expect(links.ChoiceEditorProps).toBe('/api/@loyc/hydral/react/interfaces/ChoiceEditorProps');
 });
 
 test('reads the type and description of a prop', () => {

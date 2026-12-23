@@ -1,16 +1,16 @@
-import '@loyc/hydra/react/colorSelect';
-import '@loyc/hydra/react/dateTimeBox';
+import '@loyc/hydral/react/colorSelect';
+import '@loyc/hydral/react/dateTimeBox';
 
 import {
     formatTime, getLanguage, holdProps, holdValue, makeTranslator, Message, setLanguage, setTranslators, Unit,
     widgetTranslations,
     type Holder,
-} from '@loyc/hydra';
+} from '@loyc/hydral';
 import {
     c, e, initUi, IssuesContext, m, MessageBox, MessageBoxProvider, ReadOnlyContext, showOkCancelQuestion,
     showYesNoQuestion, TooltipModeContext, useHeldState, useMessageBox, type Head, type Measurable, type MenuItem,
     type MessageBoxRef,
-} from '@loyc/hydra/react';
+} from '@loyc/hydral/react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef, StrictMode, type ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';

@@ -3,9 +3,9 @@ title: Introduction
 slug: /introduction
 ---
 
-# Hydra
+# Hydral
 
-Hydra is a React UI toolkit in which you write a component once, and a **head** renders it: as HTML,
+Hydral is a React UI toolkit in which you write a component once, and a **head** renders it: as HTML,
 as Material UI, with a 3D backdrop, in React Native, or in a text terminal.
 
 The examples in this manual are live. Pick a tab to see one in another head, or edit its code.
@@ -24,15 +24,15 @@ return (
 
 Next, [get started](getting-started.md), look up a widget in the
 [API reference](api/index.md), or try something bigger in the [playground](/playground).
-You can also use [React components that were not made for Hydra](third-party-components.md), in every head.
+You can also use [React components that were not made for Hydral](third-party-components.md), in every head.
 
 ## The registries
 
-`initUi({ heads })` populates four registries exported from `@loyc/hydra/react`:
+`initUi({ heads })` populates four registries exported from `@loyc/hydral/react`:
 
 | Registry | Role | Examples |
 |---|---|---|
-| `e` (editors) | Value editors bound to `Holder<T>` | `TextBox`, `NumberBox`, `Slider`, `Select`, `ListBox`, `ComboBox`, plus plain date/color widgets (`@loyc/hydra/react/plain`) |
+| `e` (editors) | Value editors bound to `Holder<T>` | `TextBox`, `NumberBox`, `Slider`, `Select`, `ListBox`, `ComboBox`, plus plain date/color widgets (`@loyc/hydral/react/plain`) |
 | `c` (containers) | Layout, overlays, and HTML escape hatch | `FlexRow`, `FlexCol`, `Div`, `Grid`, `GridRow`, `SplitPane`, `Scroller`, `Tabs`, `Modal`, `Popup`, `Html` |
 | `m` (misc) | Buttons, text, menus, icons, and drawing surfaces | `Button`, `Field`, `Span`, `Heading`, `Icon`, `Svg`, `Menu`, `Link`, `Image`, `ProgressBar` |
 | `s` (SVG) | Portable vector elements inside `<m.Svg>` | `G`, `Path`, `Circle`, `Rect`, `Text`, `LinearGradient`, `ClipPath` |
@@ -41,19 +41,19 @@ Widgets share data-oriented prop contracts (so editors for the same type, such a
 `e.Slider`, are interchangeable), non-colliding head-specific `*Extras` props (such as `htmlInput`
 or `nativeTextInput`), standard `role` / `aria-*` accessibility props, head-neutral dialogs
 (`useMessageBox()`), and subtree contexts (`LabelPlacementContext`, `TooltipModeContext`,
-`ReadOnlyContext`, `IssuesContext`). See [the design notes](https://github.com/loycnet/hydra/blob/master/docs/design/widgets.md) for the
+`ReadOnlyContext`, `IssuesContext`). See [the design notes](https://github.com/loycnet/hydral/blob/master/docs/design/widgets.md) for the
 full catalog.
 
-## Why Hydra?
+## Why Hydral?
 
 - **vs `react-native-web` and Tamagui:** those toolkits start from React Native layout primitives
-  (`View`, `Text`) and emulate them in the browser. Hydra starts from high-level, data-oriented
+  (`View`, `Text`) and emulate them in the browser. Hydral starts from high-level, data-oriented
   widgets — two-way `Holder<T>` bindings, locale-aware numeric editors with units, validation
   contexts, searchable selects, virtualized lists, split panes, and SVG drawings — and renders
   them natively as HTML, Material UI, React Native, or a text terminal.
 - **vs plain MUI (or web-only component libraries):** Material UI is web-only and uses separate
-  `value` + `onChange` props on every control. Hydra includes MUI as one swappable head
-  (`@loyc/hydra-html-mui`) so the same component code can also run as lightweight HTML, on mobile
+  `value` + `onChange` props on every control. Hydral includes MUI as one swappable head
+  (`@loyc/hydral-html-mui`) so the same component code can also run as lightweight HTML, on mobile
   with React Native, or over SSH in a terminal, while keeping form code terse with holders.
 - **Size:** an app contains only what it imports. A small form with its head takes less than 10 KiB
   (see [Bundle size](bundle-size.mdx)).

@@ -27,7 +27,7 @@ interface ApiCategory {
 }
 
 function getModuleRank({ label }: ApiCategory): number {
-    return ['@loyc/hydra/react', '@loyc/hydra'].indexOf(label) >>> 0;
+    return ['@loyc/hydral/react', '@loyc/hydral'].indexOf(label) >>> 0;
 }
 
 /** Removes the types that only let heads add props, such as `ButtonExtras` and `FullButtonProps`. */

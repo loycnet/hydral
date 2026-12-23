@@ -1,4 +1,4 @@
-# The CSS engine (`@loyc/hydra/css`)
+# The CSS engine (`@loyc/hydral/css`)
 
 Widgets are styled with CSS-like style objects in every head. The HTML head can hand those styles
 to the browser, but a head that renders some other way (canvas, WebGL, native widgets) needs
@@ -6,7 +6,7 @@ something to decide which rules apply to each node and what the resulting values
 `StyleEngine`. It is a separate entry point, so that apps using only HTML heads never load it.
 
 ```ts
-import { StyleEngine } from '@loyc/hydra/css';
+import { StyleEngine } from '@loyc/hydral/css';
 
 const engine = new StyleEngine([headDefaults, theme], { viewport: { width, height }, onWarning: console.warn });
 const style = engine.computeStyle(node, parentStyle); // style.width, style.color, ...
@@ -26,9 +26,9 @@ A head describes each widget or part of a widget as a `StyledNode`: its `type` (
 `invalid`...), its own `style`, and its `parent`.
 
 Heads that render with a browser do not need the engine: `compileStyleSheets()` and
-`compileNodeStyle()`, also in `@loyc/hydra/css`, turn style sheets and node styles into CSS
+`compileNodeStyle()`, also in `@loyc/hydral/css`, turn style sheets and node styles into CSS
 whose cascade matches the engine's (see `compile.ts` and widgets.md). The HTML head compiles its own
-style sheet in advance (`npm run css -w @loyc/hydra-html` writes `css.ts` from `defaults.ts`), in one
+style sheet in advance (`npm run css -w @loyc/hydral-html` writes `css.ts` from `defaults.ts`), in one
 chunk per widget, so that apps bundle only the CSS of their widgets. Each chunk has a number, which
 fixes the order of the chunks on the page whichever widget renders first. Themes and nested styles
 are compiled in the browser by code that apps can leave out (`htmlStyles` in `themes.ts`). When a
@@ -67,7 +67,7 @@ theme extends a name of the head, `extendCss` changes the selectors of the head'
 - **Colors:** # codes, `rgb()`, `rgba()`, `hsl()`, `hsla()` (with commas or spaces),
   `color-mix(in srgb, ...)`, `transparent`, `black`, `white` and `currentColor`. The other named colors
   take 1.3 KiB, so they are in a module of their own, which registers them when an app imports it:
-  `import '@loyc/hydra/css/namedColors'`. A computed color is a number 0xTTRRGGBB whose top byte is
+  `import '@loyc/hydral/css/namedColors'`. A computed color is a number 0xTTRRGGBB whose top byte is
   transparency (0 is opaque), as in the color editors (`src/colors.ts`). Since other computed values
   are numbers too, `isColorProperty(name)` tells which properties hold colors. A style object can use
   such numbers in properties whose names end in `color`; `formatIfColor` turns them into # codes in the
@@ -92,7 +92,7 @@ theme extends a name of the head, `extendCss` changes the selectors of the head'
   longhands. An invalid selector invalidates its entire comma-separated rule. Unknown properties
   are reported but passed through as text. A head declares the extra properties it supports twice:
   at run time in the `extraProperties` option, and for TypeScript by augmenting the
-  `ExtraStyleProps` interface of `@loyc/hydra/css`.
+  `ExtraStyleProps` interface of `@loyc/hydral/css`.
 
 Not supported yet: `@media`, `@container`, `calc()`, transitions, sibling combinators, `:has()`,
 attribute selectors and `!important`. Shadows, transforms and filters pass through as text, with

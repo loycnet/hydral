@@ -3,13 +3,13 @@ import type { Config } from '@docusaurus/types';
 import { themes } from 'prism-react-renderer';
 
 export default {
-    title: 'Hydra UI',
+    title: 'Hydral',
     tagline: 'A multi-headed React UI toolkit',
     favicon: 'favicon.svg',
-    url: 'https://hydra.loyc.net',
+    url: 'https://hydral.loyc.net',
     baseUrl: '/',
     organizationName: 'loycnet',
-    projectName: 'hydra',
+    projectName: 'hydral',
     onBrokenLinks: 'throw',
     future: {
         // Among other things, this puts the site's rules in CSS layers that come before the heads', so
@@ -26,8 +26,8 @@ export default {
         theme: { customCss: './src/css/custom.css' },
     } satisfies PresetOptions]],
     plugins: [['docusaurus-plugin-typedoc', {
-        entryPoints: ['index', 'react/index', 'css/index', 'mobx'].map(name => `../@loyc/hydra/src/${name}.ts`),
-        tsconfig: '../@loyc/hydra/tsconfig.json',
+        entryPoints: ['index', 'react/index', 'css/index', 'mobx'].map(name => `../@loyc/hydral/src/${name}.ts`),
+        tsconfig: '../@loyc/hydral/tsconfig.json',
         plugin: ['./scripts/nameModules.mjs'],
         out: 'docs/api',
         readme: 'none',
@@ -47,11 +47,11 @@ export default {
         image: 'social.png',
         colorMode: { respectPrefersColorScheme: true },
         navbar: {
-            title: 'Hydra',
+            title: 'Hydral',
             items: [
                 { type: 'docSidebar', sidebarId: 'manual', label: 'Manual' },
                 { to: '/playground', label: 'Playground' },
-                { href: 'https://github.com/loycnet/hydra', label: 'GitHub', position: 'right' },
+                { href: 'https://github.com/loycnet/hydral', label: 'GitHub', position: 'right' },
             ],
         },
         prism: { theme: themes.github, darkTheme: themes.vsDark },

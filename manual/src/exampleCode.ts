@@ -3,7 +3,7 @@
 // `expandExample` adds the rest of the module that the reader sees, edits and runs.
 
 /** The import that every example starts with. */
-export const defaultImport = `import { c, e, m, useHeldState } from '@loyc/hydra/react';`;
+export const defaultImport = `import { c, e, m, useHeldState } from '@loyc/hydral/react';`;
 
 /** Turns an example into a complete module: puts `defaultImport` before its own imports, and wraps
  *  its code in a component unless it has one already. The code is a JSX expression, or statements

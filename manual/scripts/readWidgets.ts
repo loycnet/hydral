@@ -21,25 +21,25 @@ export interface WidgetInfo {
 /** An entry of `e` named after a type of value, whose props are those of other widgets. */
 export type AliasInfo = Omit<WidgetInfo, 'props'>;
 
-/** A symbol that `@loyc/hydra` or one of its subpaths exports. */
+/** A symbol that `@loyc/hydral` or one of its subpaths exports. */
 export interface ApiSymbol {
     name: string;
-    /** Its page in the API reference, such as `api/@loyc/hydra/classes/Unit`. */
+    /** Its page in the API reference, such as `api/@loyc/hydral/classes/Unit`. */
     page: string;
     /** The name of the file that declares it, such as `units`. */
     file: string;
 }
 
 const root = join(fileURLToPath(import.meta.url), '../../../').replaceAll('\\', '/');
-const core = root + '@loyc/hydra/src/';
+const core = root + '@loyc/hydral/src/';
 const registries = { e: 'Editors', c: 'Containers', m: 'Misc' } as const;
 /** The heads whose props the tables show, by package, with the files that declare those props. */
 const heads = {
-    'hydra-html': { label: 'HTML', file: 'src/extras.ts' },
-    'hydra-html-mui': { label: 'MUI', file: 'src/extras.ts' },
-    'hydra-html-3d': { label: '3D', file: 'src/extras.ts' },
-    'hydra-native': { label: 'Native', file: 'src/extras.ts' },
-    'hydra-tui': { label: 'Terminal', file: 'src/widgets/extras.ts' },
+    'hydral-html': { label: 'HTML', file: 'src/extras.ts' },
+    'hydral-html-mui': { label: 'MUI', file: 'src/extras.ts' },
+    'hydral-html-3d': { label: '3D', file: 'src/extras.ts' },
+    'hydral-native': { label: 'Native', file: 'src/extras.ts' },
+    'hydral-tui': { label: 'Terminal', file: 'src/widgets/extras.ts' },
 };
 type HeadPackage = keyof typeof heads;
 /** The interfaces of every widget's props, which come last. */
@@ -112,7 +112,7 @@ export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; ap
                 : flags & ts.SymbolFlags.TypeAlias ? 'type-aliases' : flags & ts.SymbolFlags.Function ? 'functions'
                 : flags & ts.SymbolFlags.Enum ? 'enumerations' : 'variables';
             return {
-                name: symbol.name, page: ['api/@loyc/hydra', subpath, kind, symbol.name].filter(Boolean).join('/'),
+                name: symbol.name, page: ['api/@loyc/hydral', subpath, kind, symbol.name].filter(Boolean).join('/'),
                 file: /([^/]+)\.tsx?$/.exec(declarations![0].getSourceFile().fileName)![1],
             };
         });

@@ -1,6 +1,6 @@
-# Contributing to Hydra
+# Contributing to Hydral
 
-This repository is an npm workspace containing the `@loyc/hydra*` packages.
+This repository is an npm workspace containing the `@loyc/hydral*` packages.
 
 ## Setup, build, and checks
 
@@ -57,9 +57,9 @@ first.
 ### Browser demos (HTML, MUI, and 3D)
 
 ```sh
-npm run demo       # @loyc/hydra-html (plain HTML head)
-npm run demo:mui   # @loyc/hydra-html-mui (Material UI head)
-npm run demo:3d    # @loyc/hydra-html-3d (experimental 3D backdrop head)
+npm run demo       # @loyc/hydral-html (plain HTML head)
+npm run demo:mui   # @loyc/hydral-html-mui (Material UI head)
+npm run demo:3d    # @loyc/hydral-html-3d (experimental 3D backdrop head)
 ```
 
 For the plain HTML demo, you can also double-click `Run-demo.cmd` on Windows or run `./Run-demo.sh`
@@ -68,7 +68,7 @@ on macOS or Linux. Open the URL that Vite prints (usually `http://localhost:5173
 ### Terminal demo (TUI)
 
 ```sh
-npm run demo:tui   # @loyc/hydra-tui (runs in the current terminal with tsx)
+npm run demo:tui   # @loyc/hydral-tui (runs in the current terminal with tsx)
 ```
 
 Requires Node.js 22.12 or later.
@@ -80,20 +80,20 @@ the repository root on Windows, macOS, or Linux (Node 22.18 or later):
 
 ```sh
 npm run android                  # debug app with Metro, which reloads as you edit
-npm run android -- --release     # release APK in @loyc/hydra-native/demo/hydra-demo.apk
+npm run android -- --release     # release APK in @loyc/hydral-native/demo/hydral-demo.apk
 npm run android -- --avd Pixel_9 # start a specific emulator
 ```
 
 Unless a device is already connected, `npm run android` starts an emulator (prompting if you have
 several AVDs and omitted `--avd`). Unless you pass `--release`, it then prompts whether to build a
 release APK; after 10 seconds with no answer, it picks the first AVD and a debug build. The script
-(`@loyc/hydra-native/demo/scripts/android.mts`) locates the Android SDK via `ANDROID_HOME` or
+(`@loyc/hydral-native/demo/scripts/android.mts`) locates the Android SDK via `ANDROID_HOME` or
 Android Studio's default folder, and Java via `JAVA_HOME` or Android Studio's bundled JDK. You can
 also double-click `Run-demo-Android.cmd` on Windows or run `./Run-demo-Android.sh` on macOS or
 Linux. Metro stays in the same terminal and automatically picks the next free port when port 8081
 is already in use.
 
-For iOS, run `npx react-native run-ios` inside `@loyc/hydra-native/demo` on macOS.
+For iOS, run `npx react-native run-ios` inside `@loyc/hydral-native/demo` on macOS.
 
 #### Testing on a physical Android phone
 
@@ -104,11 +104,11 @@ judge real performance, use `--release` on a phone:
   Settings > System > Developer options > USB debugging), connect the phone, close any running
   emulator (or set `ANDROID_SERIAL` to the phone's serial from `adb devices`), and run
   `npm run android -- --release` to build, install, and launch the APK.
-- **Manual install:** copy `@loyc/hydra-native/demo/hydra-demo.apk` to the phone and open it there,
+- **Manual install:** copy `@loyc/hydral-native/demo/hydral-demo.apk` to the phone and open it there,
   allowing the app you open it with to install unknown apps.
 
 ## Material icons
 
-`@loyc/hydra-icons` and `@loyc/hydra-icons-more` are in another repository,
-[loycnet/hydra-icons](https://github.com/loycnet/hydra-icons), which also generates the core's own icons
-(`@loyc/hydra/src/react/icons.ts`); its AGENTS.md says how.
+`@loyc/hydral-icons` and `@loyc/hydral-icons-more` are in another repository,
+[loycnet/hydral-icons](https://github.com/loycnet/hydral-icons), which also generates the core's own icons
+(`@loyc/hydral/src/react/icons.ts`); its AGENTS.md says how.

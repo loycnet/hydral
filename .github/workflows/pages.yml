@@ -1,4 +1,4 @@
-# Builds the homepage and the manual (manual/), and deploys them to hydra.loyc.net with GitHub Pages.
+# Builds the homepage and the manual (manual/), and deploys them to hydral.loyc.net with GitHub Pages.
 name: Deploy site
 
 on:

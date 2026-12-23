@@ -9,17 +9,17 @@ export default defineConfig({
         // react-native-svg's web components import resolveAssetUri without a platform suffix.
         extensions: ['.web.js', '.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],
         alias: [
-            // @loyc/hydra-native's tests run in jsdom, where react-native-web stands in for React Native
+            // @loyc/hydral-native's tests run in jsdom, where react-native-web stands in for React Native
             { find: /^react-native$/, replacement: 'react-native-web' },
             { find: /^react-native-svg$/, replacement: 'react-native-svg/lib/module/elements.web.js' },
         ],
     },
     test: {
         // Vite must resolve the imports of react-native-svg and of the installed
-        // packages (such as `react-native` in @loyc/hydra-native) with the aliases and
+        // packages (such as `react-native` in @loyc/hydral-native) with the aliases and
         // extensions above.
-        server: { deps: { inline: ['react-native-svg', /@loyc\/hydra/] } },
+        server: { deps: { inline: ['react-native-svg', /@loyc\/hydral/] } },
         environment: 'jsdom',
-        include: ['@loyc/hydra*/src/**/*.test.{ts,tsx}'],
+        include: ['@loyc/hydral*/src/**/*.test.{ts,tsx}'],
     },
 });

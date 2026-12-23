@@ -30,9 +30,9 @@ export default defineConfig({
         // The cached modules import the packages of one target
         fsModuleCachePath: `${folder}/.vitest-cache`,
         include: [
-            '@loyc/hydra/src/**/*.test.{ts,tsx}', '@loyc/hydra-html/src/**/*.test.{ts,tsx}',
-            '@loyc/hydra-html-3d/src/**/*.test.{ts,tsx}',
-            ...isPreact ? [] : ['@loyc/hydra-html-mui/src/**/*.test.{ts,tsx}'],
+            '@loyc/hydral/src/**/*.test.{ts,tsx}', '@loyc/hydral-html/src/**/*.test.{ts,tsx}',
+            '@loyc/hydral-html-3d/src/**/*.test.{ts,tsx}',
+            ...isPreact ? [] : ['@loyc/hydral-html-mui/src/**/*.test.{ts,tsx}'],
         ],
         // globallyReplaceElementCreation is for heads that do not render HTML, which need React itself,
         // and rendering on a server with Preact needs another package

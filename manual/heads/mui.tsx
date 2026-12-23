@@ -1,4 +1,4 @@
-import { getHtmlHeadColors, htmlMuiHead } from '@loyc/hydra-html-mui';
+import { getHtmlHeadColors, htmlMuiHead } from '@loyc/hydral-html-mui';
 import { createTheme, ThemeProvider, type ThemeOptions } from '@mui/material/styles';
 import type { CSSProperties } from 'react';
 
@@ -30,6 +30,6 @@ export const mountDemo = setUpHead(htmlMuiHead, (example, { isDark, size }) => {
         </ThemeProvider>
     );
 }, {
-    '@loyc/hydra-html-mui': () => import('@loyc/hydra-html-mui'),
+    '@loyc/hydral-html-mui': () => import('@loyc/hydral-html-mui'),
     '@mui/material': () => import('@mui/material'),
 });

@@ -1,6 +1,6 @@
 import {
     initUi, linearGradient, m, radialGradient, s, SvgGradients, type DrawingHandle, type Head,
-} from '@loyc/hydra/react';
+} from '@loyc/hydral/react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';

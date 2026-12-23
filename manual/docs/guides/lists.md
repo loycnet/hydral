@@ -1,6 +1,6 @@
 # Lists, Searchable Selects, ComboBox, and Multi-Choice Editors
 
-Hydra shares data-oriented contracts across its choice widgets, so switching between a radio group,
+Hydral shares data-oriented contracts across its choice widgets, so switching between a radio group,
 a dropdown, and a list box usually means changing only the widget name.
 
 ## Virtualized `e.ListBox`
@@ -21,7 +21,7 @@ options (`multiple`, taking `HolderGet<readonly T[], T[]>`):
   toggle rows instead.
 
 ```tsx
-import { e, useHeldState } from '@loyc/hydra/react';
+import { e, useHeldState } from '@loyc/hydral/react';
 
 const items = Array.from({ length: 5000 }, (_, i) => `Sensor ${i + 1}`);
 
@@ -49,7 +49,7 @@ keyboard activation:
   `options`, `e.Select` displays it in the list so it is never silently lost.
 
 ```tsx
-import { e, useHeldState } from '@loyc/hydra/react';
+import { e, useHeldState } from '@loyc/hydral/react';
 
 const cities = ['Calgary', 'Edmonton', 'Vancouver', 'Toronto', 'Montreal'];
 
@@ -70,7 +70,7 @@ function CityPicker() {
   `optionLabel` when display labels differ from the formatted value.
 
 ```tsx
-import { e, useHeldState } from '@loyc/hydra/react';
+import { e, useHeldState } from '@loyc/hydral/react';
 
 function FluidInput() {
   const fluid = useHeldState('water');
@@ -88,7 +88,7 @@ For small sets of options where a scrolling list is unnecessary, swap `e.ListBox
 share `MultiChoiceEditorProps<T>`:
 
 ```tsx
-import { e, useHeldState } from '@loyc/hydra/react';
+import { e, useHeldState } from '@loyc/hydral/react';
 
 function AlertChannels() {
   const channels = useHeldState<string[]>(['email']);

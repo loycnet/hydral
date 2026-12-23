@@ -6,18 +6,18 @@ export type ModuleLoaders = Record<string, () => Promise<object>>;
 
 const coreModules: ModuleLoaders = {
     react: async () => React,
-    '@loyc/hydra': () => import('@loyc/hydra'),
-    '@loyc/hydra/css': () => import('@loyc/hydra/css'),
-    '@loyc/hydra/react': () => import('@loyc/hydra/react'),
-    '@loyc/hydra/react/plain': () => import('@loyc/hydra/react/plain'),
-    ...makeLoaders('@loyc/hydra/react/', import.meta.glob([
-        '../../@loyc/hydra/src/react/{date,time,dateTime}Box.tsx',
-        '../../@loyc/hydra/src/react/{presetColors,colorWheel,colorBar,colorChoice,colorSelect}.tsx',
+    '@loyc/hydral': () => import('@loyc/hydral'),
+    '@loyc/hydral/css': () => import('@loyc/hydral/css'),
+    '@loyc/hydral/react': () => import('@loyc/hydral/react'),
+    '@loyc/hydral/react/plain': () => import('@loyc/hydral/react/plain'),
+    ...makeLoaders('@loyc/hydral/react/', import.meta.glob([
+        '../../@loyc/hydral/src/react/{date,time,dateTime}Box.tsx',
+        '../../@loyc/hydral/src/react/{presetColors,colorWheel,colorBar,colorChoice,colorSelect}.tsx',
     ])),
     // A few icons, since each would be a file in each head's bundle
-    ...makeLoaders('@loyc/hydra-icons/', import.meta.glob(
-        '../../node_modules/@loyc/hydra-icons/src/icons/{CheckCircle,ChevronRight,Delete,ExpandMore,Home,Save,Search,Settings,Warning}.js')),
-    '@loyc/hydra/mobx': () => import('@loyc/hydra/mobx'),
+    ...makeLoaders('@loyc/hydral-icons/', import.meta.glob(
+        '../../node_modules/@loyc/hydral-icons/src/icons/{CheckCircle,ChevronRight,Delete,ExpandMore,Home,Save,Search,Settings,Warning}.js')),
+    '@loyc/hydral/mobx': () => import('@loyc/hydral/mobx'),
     mobx: () => import('mobx'),
     'datatable-tree': () => import('datatable-tree'),
     // The homepage's panel

@@ -1,27 +1,28 @@
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-/** Vite aliases that point workspace package names (`@loyc/hydra`, its subpaths,
- *  `@loyc/hydra-html`) at their sources, so tests and demos import them by name, as consumers do,
+/** Vite aliases that point workspace package names (`@loyc/hydral`, its subpaths,
+ *  `@loyc/hydral-html`) at their sources, so tests and demos import them by name, as consumers do,
  *  without depending on a build. They match whole names, because a plain string alias would also
- *  rewrite the start of '@loyc/hydra/css'. The paths are real paths (e.g. on D: when C:\Dev
+ *  rewrite the start of '@loyc/hydral/css'. The paths are real paths (e.g. on D: when C:\Dev
  *  links to D:), as Vite uses for its own paths, so modules don't load twice under two names,
  *  with two copies of React. */
 export const workspaceSourceAliases = [
-    { find: /^@loyc\/hydra$/, replacement: getPackageSourcePath('hydra/src/index.ts') },
-    { find: /^@loyc\/hydra\/css$/, replacement: getPackageSourcePath('hydra/src/css/index.ts') },
-    { find: /^@loyc\/hydra\/css\/namedColors$/, replacement: getPackageSourcePath('hydra/src/css/namedColors.ts') },
-    { find: /^@loyc\/hydra\/react$/, replacement: getPackageSourcePath('hydra/src/react/index.ts') },
-    // The modules of plain widgets, such as @loyc/hydra/react/dateBox
-    { find: /^@loyc\/hydra\/react\/(\w+)$/, replacement: getPackageSourcePath('hydra/src/react') + '/$1.tsx' },
-    { find: /^@loyc\/hydra\/mobx$/, replacement: getPackageSourcePath('hydra/src/mobx.ts') },
-    { find: /^@loyc\/hydra\/jsx$/, replacement: getPackageSourcePath('hydra/src/jsx/index.ts') },
-    { find: /^@loyc\/hydra\/jsx\/jsx-runtime$/, replacement: getPackageSourcePath('hydra/src/jsx/jsx-runtime.ts') },
-    { find: /^@loyc\/hydra\/jsx\/jsx-dev-runtime$/,
-      replacement: getPackageSourcePath('hydra/src/jsx/jsx-dev-runtime.ts') },
-    { find: /^@loyc\/hydra-tui\/browser$/, replacement: getPackageSourcePath('hydra-tui/src/browser/index.ts') },
-    // The heads, such as @loyc/hydra-html and @loyc/hydra-html-mui
-    { find: /^@loyc\/(hydra-(?:html(?:-\w+)?|native|tui))$/, replacement: getPackageSourcePath('') + '/$1/src/index.ts' },
+    { find: /^@loyc\/hydral$/, replacement: getPackageSourcePath('hydral/src/index.ts') },
+    { find: /^@loyc\/hydral\/css$/, replacement: getPackageSourcePath('hydral/src/css/index.ts') },
+    { find: /^@loyc\/hydral\/css\/namedColors$/, replacement: getPackageSourcePath('hydral/src/css/namedColors.ts') },
+    { find: /^@loyc\/hydral\/react$/, replacement: getPackageSourcePath('hydral/src/react/index.ts') },
+    // The modules of plain widgets, such as @loyc/hydral/react/dateBox
+    { find: /^@loyc\/hydral\/react\/(\w+)$/, replacement: getPackageSourcePath('hydral/src/react') + '/$1.tsx' },
+    { find: /^@loyc\/hydral\/mobx$/, replacement: getPackageSourcePath('hydral/src/mobx.ts') },
+    { find: /^@loyc\/hydral\/jsx$/, replacement: getPackageSourcePath('hydral/src/jsx/index.ts') },
+    { find: /^@loyc\/hydral\/jsx\/jsx-runtime$/, replacement: getPackageSourcePath('hydral/src/jsx/jsx-runtime.ts') },
+    { find: /^@loyc\/hydral\/jsx\/jsx-dev-runtime$/,
+      replacement: getPackageSourcePath('hydral/src/jsx/jsx-dev-runtime.ts') },
+    { find: /^@loyc\/hydral-tui\/browser$/, replacement: getPackageSourcePath('hydral-tui/src/browser/index.ts') },
+    // The heads, such as @loyc/hydral-html and @loyc/hydral-html-mui
+    { find: /^@loyc\/(hydral-(?:html(?:-\w+)?|native|tui))$/,
+      replacement: getPackageSourcePath('') + '/$1/src/index.ts' },
 ];
 
 function getPackageSourcePath(path: string) {

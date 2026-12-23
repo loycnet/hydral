@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Typechecks against core's and html's sources, so this works before they are built.
+    "paths": {
+      "@loyc/hydral": ["../hydral/src/index.ts"],
+      "@loyc/hydral/css": ["../hydral/src/css/index.ts"],
+      "@loyc/hydral/react": ["../hydral/src/react/index.ts"],
+      // The modules of plain widgets, such as @loyc/hydral/react/dateBox
+      "@loyc/hydral/react/*": ["../hydral/src/react/*.tsx"],
+      "@loyc/hydral/mobx": ["../hydral/src/mobx.ts"],
+      "@loyc/hydral-html": ["../hydral-html/src/index.ts"]
+    }
+  },
+  "include": ["src", "demo"]
+}

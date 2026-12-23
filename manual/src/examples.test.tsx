@@ -15,7 +15,7 @@ const missingWidgets: Record<string, string[]> = {};
 afterEach(() => document.body.replaceChildren());
 
 test.each(headNames)('every example renders in the %s head', async head => {
-    // Gives the head its own copy of @loyc/hydra, as its bundle has
+    // Gives the head its own copy of @loyc/hydral, as its bundle has
     vi.resetModules();
     const { mountDemo } = await heads[`../heads/${head}.tsx`]();
     const problems: string[] = [], missing = new Set<string>();
@@ -91,8 +91,8 @@ test('reports code that does not compile, a renamed component, an unavailable im
     for (const [code, message] of [
         ['function A() { return <; }', /end of input/],
         ['function B() { return "b"; }', "Can't find the component A. Did you rename it?"],
-        ["import { tuiHead } from '@loyc/hydra-tui'; function A() { return tuiHead.toString(); }",
-         "This code imports '@loyc/hydra-tui', which is not available in this tab."],
+        ["import { tuiHead } from '@loyc/hydral-tui'; function A() { return tuiHead.toString(); }",
+         "This code imports '@loyc/hydral-tui', which is not available in this tab."],
     ] as const) {
         await act(() => demo.show(code, 'A', { isDark: false }));
         expect(onError).toHaveBeenLastCalledWith(typeof message === 'string' ? message : expect.stringMatching(message));

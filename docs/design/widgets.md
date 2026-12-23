@@ -1,14 +1,14 @@
 # Widgets and heads
 
-`@loyc/hydra` defines what widgets do; a *head* such as `@loyc/hydra-html` renders them. Code
+`@loyc/hydral` defines what widgets do; a *head* such as `@loyc/hydral-html` renders them. Code
 that should work with any head (agentic-react-chat, for example) renders widgets through the
-registries in `@loyc/hydra/react`; an app that uses one head can import that head's widgets
+registries in `@loyc/hydral/react`; an app that uses one head can import that head's widgets
 directly.
 
 ```tsx
-import { holdProps } from '@loyc/hydra';
-import { e, initUi } from '@loyc/hydra/react';
-import { htmlHead } from '@loyc/hydra-html';
+import { holdProps } from '@loyc/hydral';
+import { e, initUi } from '@loyc/hydral/react';
+import { htmlHead } from '@loyc/hydral-html';
 
 initUi({ heads: htmlHead });
 const t = holdProps(tank, ['name', 'volume']);
@@ -18,17 +18,17 @@ const t = holdProps(tank, ['name', 'volume']);
 
 ## What goes where
 
-- **`@loyc/hydra`** (does not import React): `Holder` and the `hold*` functions, `Message` and
+- **`@loyc/hydral`** (does not import React): `Holder` and the `hold*` functions, `Message` and
   `ValidationIssues`, `Unit`, number parsing (`parseTypedNumber`, `formatNumber`), dates and
   times as text (`parseTypedDate`, `formatTime`, `combineDateAndTime`...; see "Dates and times"),
   colors as numbers and # codes (`parseColorCode`, `convertHslaToColor`...; see "Colors"), and
   translation (`t`, `makeTranslator`, `widgetTranslations`; see translation.md).
-- **`@loyc/hydra/react`**: the widget contracts (props types), the registries, the contexts,
+- **`@loyc/hydral/react`**: the widget contracts (props types), the registries, the contexts,
   hooks such as `useHeldState`, the reactivity adapter, and the head-neutral behavior of editors
   (`useTextEditing`, `useNumberEditing`, `useField`, `usePasswordReveal`, `getChoice`). React is an
-  optional peer dependency of `@loyc/hydra`: this subpath, `/jsx`, `/mobx` and all heads need it.
-- **`@loyc/hydra/mobx`**: `mobxReactivityAdapter`.
-- **`@loyc/hydra/css`** (does not import React): the style language, `StyleEngine` for heads that
+  optional peer dependency of `@loyc/hydral`: this subpath, `/jsx`, `/mobx` and all heads need it.
+- **`@loyc/hydral/mobx`**: `mobxReactivityAdapter`.
+- **`@loyc/hydral/css`** (does not import React): the style language, `StyleEngine` for heads that
   do not render with a browser, and `compileStyleSheets` for heads that do (see css-engine.md).
 - **A head** renders: it calls the core's hooks, forwards platform events to them, measures, and
   styles. Behavior that every head needs belongs in the core.
@@ -69,7 +69,7 @@ The modules of plain widgets declare the aliases of their types (`e.Date` comes 
 
 **Plain widgets** are made only of registry widgets (`e.TextBox`, `c.Popup`, `m.Button`,
 `e.ListBox`...), so they work in every head without head code. Each has a module of
-`@loyc/hydra/react` that registers it when imported, as `import '@loyc/hydra/react/dateBox'` does
+`@loyc/hydral/react` that registers it when imported, as `import '@loyc/hydral/react/dateBox'` does
 for `e.DateBox`. Importing the module
 
 1. puts its widget (`PlainDateBox`) in the registry with `setRegistryDefaults(head)`, as a default
@@ -82,7 +82,7 @@ for `e.DateBox`. Importing the module
 
 So an app bundles only the plain widgets that it imports. (Registering them all by default would
 put every one in every app, since React Native's Metro bundles every module that a registry could
-load, even through `import()`.) `import '@loyc/hydra/react/plain'` registers every plain widget,
+load, even through `import()`.) `import '@loyc/hydral/react/plain'` registers every plain widget,
 each loaded when it first renders (`lazyWidget(load, fallback?)` wraps React's `lazy` in a
 `Suspense`), so that web bundlers put each one in a chunk of its own; in React Native, import each
 widget's module instead. The package's `sideEffects` field lists these modules, so that bundlers
@@ -94,7 +94,7 @@ pickers, and so registers them too), and `presetColors`, `colorWheel`, `colorBar
 
 `c.Html` is the escape hatch for HTML features that the widgets lack, such as floats, iframes,
 terminals, raw `<svg>` markup and DOM refs. Heads that render to the DOM (the HTML head and
-`@loyc/hydra-html-3d`) render its `children`, which may hold HTML elements; other heads, such as React
+`@loyc/hydral-html-3d`) render its `children`, which may hold HTML elements; other heads, such as React
 Native's, render its `fallback`, which must be head-neutral (in React Native, a bare string in it
 needs a text ancestor, as for any component). It adds no element of its own.
 
@@ -159,7 +159,7 @@ touches, with `pointerType` 'touch', which tells them from a mouse's or pen's:
 - In the React Native head, an unhandled tap hovers until the next touch on any widget with handlers.
   A tap counts as handled if an element on its path has an `onClick` or `onClickCapture` handler,
   or a widget handles the tap itself, such as a CheckBox, an Expander's header or a list option.
-  A custom widget's Pressable can count its taps as handled with `claimTap(onPress)` from `@loyc/hydra-native`.
+  A custom widget's Pressable can count its taps as handled with `claimTap(onPress)` from `@loyc/hydral-native`.
 - Browsers already send hover events (with `pointerType` 'touch') whenever a finger touches an
   element, so the HTML head adds only the context menu request, which Safari on iOS does not send
   (`longPress.ts`).
@@ -184,7 +184,7 @@ use the `s` registry and the same attributes you would write in React's inline S
 this tank toggles between two levels when you tap the water or the empty space above it.
 
 ```tsx
-import { linearGradient, m, s, useHeldState } from '@loyc/hydra/react';
+import { linearGradient, m, s, useHeldState } from '@loyc/hydral/react';
 
 const water = linearGradient('#0369a1', '#38bdf8', '#0369a1');
 
@@ -239,7 +239,7 @@ shares one definition within a drawing. Each instance of the drawing gets its ow
 To keep the HTML tags lightweight, `m.Svg` looks for gradients in the JSX you pass it, including
 arrays, fragments and nested groups. It can only see gradients passed as `fill` or `stroke`.
 If a component creates a gradient or receives it through another prop, wrap the shapes it
-returns in `SvgGradients` from `@loyc/hydra/react` so they get their own definitions.
+returns in `SvgGradients` from `@loyc/hydral/react` so they get their own definitions.
 
 ```tsx
 function Lamp() {
@@ -274,7 +274,7 @@ Use coordinates in the root `viewBox`. For example, the center of this drawing i
 regardless of the displayed width.
 
 ```tsx
-import { m, s, type DrawingHandle } from '@loyc/hydra/react';
+import { m, s, type DrawingHandle } from '@loyc/hydral/react';
 import { useRef } from 'react';
 
 function Diagram() {
@@ -381,7 +381,7 @@ its own value may win. The HTML head passes them all; the React Native head pass
 (`TextBoxExtras`...). A head augments it with props whose names start with the head's name, such
 as `htmlInput={{ autoComplete: 'off' }}`, so that other heads ignore them and names cannot
 collide. A prop that other heads may support later can go without the prefix. The augmentations
-are types only, so `import type { HtmlInputProps } from '@loyc/hydra-html'` enables them without
+are types only, so `import type { HtmlInputProps } from '@loyc/hydral-html'` enables them without
 bundling the head. Head-neutral libraries should typecheck without any head installed, to catch
 accidental use of these props.
 
@@ -426,8 +426,8 @@ accidental use of these props.
   bold, with the browser's font size and vertical margins for that level (`Heading.h2` in a
   theme restyles it). The HTML head renders `<h1>`...`<h6>`; the React Native head renders a
   `<Text role="heading">`, since React Native does not tell screen readers a heading's level.
-- **HTML-like JSX** (optional): files compiled with `"jsxImportSource": "@loyc/hydra/jsx"` in
-  tsconfig (or Babel), or with the comment `/** @jsxImportSource @loyc/hydra/jsx */` at the
+- **HTML-like JSX** (optional): files compiled with `"jsxImportSource": "@loyc/hydral/jsx"` in
+  tsconfig (or Babel), or with the comment `/** @jsxImportSource @loyc/hydral/jsx */` at the
   top, can write a few lowercase tags, which become widgets: `<span>` an `m.Span`; `<b>`,
   `<strong>`, `<i>`, `<em>`, `<u>`, `<s>`, `<code>`, `<small>` and `<mark>` an `m.Span` with the
   tag as its first class; `<div>` a `c.Div`, and `<p>` a `c.Div` with the class `p`
@@ -444,12 +444,12 @@ accidental use of these props.
   and `jsxDEV` throws if a converted tag has another prop. Other lowercase tags reach the head
   unchanged, so `c.Html`'s HTML children need `React.createElement` or a file without the
   feature. Only the JSX of those files changes: elements that libraries or `createElement` from
-  `react` make still reach the head as they are. `@loyc/hydra/jsx/jsx-runtime` and
+  `react` make still reach the head as they are. `@loyc/hydral/jsx/jsx-runtime` and
   `jsx-dev-runtime` wrap React's runtimes with `convertJsxTagsToWidgets(runtime)`, which an app
   can apply to another runtime, such as Emotion's, in a folder of its own that it names in
-  `jsxImportSource` (see the function's comment). `@loyc/hydra/jsx` also exports
+  `jsxImportSource` (see the function's comment). `@loyc/hydral/jsx` also exports
   `createElement`, which compiled JSX calls when a `key` follows a spread (`<b {...p} key="k"/>`),
-  so it must be the import source rather than `@loyc/hydra`, which does not import React.
+  so it must be the import source rather than `@loyc/hydral`, which does not import React.
   In heads that do not render HTML,
   `initUi({ globallyReplaceElementCreation: replaceElementCreation })` goes further: it replaces React's `createElement`, `jsx`, `jsxs` and `jsxDEV` for the whole app, so
   that the same tags become widgets even where libraries create them (without checking props).
@@ -535,7 +535,7 @@ accidental use of these props.
   `h-adornment`, `h-message`, `h-input`. A root's `data-state` lists its states, such as
   `read-only`, `disabled`, `invalid`, `warning`, `checked`, `primary` and `label-left`.
 - **Styles:** the head's look is a style sheet in the core's style language (`defaults.ts`),
-  compiled to CSS in the layer `hydra-head` the first time a widget renders. `m.installTheme(
+  compiled to CSS in the layer `hydral-head` the first time a widget renders. `m.installTheme(
   sheet)`, which every head provides, adds a later layer. In a theme, `TextBox` means `.h-TextBox`, `label` means `.h-label`,
   and `:invalid` means `[data-state~="invalid"]` (see `compile.ts` for the full mapping).
 - **A widget's own `style`:** flat CSS properties become an inline style (unless overridden by a
@@ -558,7 +558,7 @@ accidental use of these props.
 
 ## The React Native head
 
-`@loyc/hydra-native` renders the widgets with React Native 0.82 or later (the New Architecture, whose
+`@loyc/hydral-native` renders the widgets with React Native 0.82 or later (the New Architecture, whose
 refs have `getBoundingClientRect()`). It has every widget of the registries, and `m.Span`.
 `demo/` is a React Native app that shows them, from the packages' sources; `npm run android` in
 the repository root starts an emulator if needed and runs it there.
@@ -604,7 +604,7 @@ the repository root starts an emulator if needed and runs it there.
   `ReactFeatureFlags.dispatchPointerEvents = true` (`com.facebook.react.config`) in
   `MainApplication.onCreate()` before React Native loads; on iOS, call
   `RCTSetDispatchW3CPointerEvents(YES)` (untested); then call `setW3CPointerEvents(true)` from
-  `@loyc/hydra-native` before rendering. Long presses of touches are still emulated, and SVG shapes
+  `@loyc/hydral-native` before rendering. Long presses of touches are still emulated, and SVG shapes
   get no enter and leave events in that mode.
 - **Popup** is a transparent `Modal` (React Native's way to draw above everything else) with a
   backdrop that closes it when pressed; Android's back button closes it too. It measures its
@@ -695,7 +695,7 @@ the repository root starts an emulator if needed and runs it there.
 
 ## The MUI head
 
-`@loyc/hydra-html-mui` renders the widgets with Material UI 9 (`@mui/material` and Emotion). Its
+`@loyc/hydral-html-mui` renders the widgets with Material UI 9 (`@mui/material` and Emotion). Its
 `htmlMuiHead` is like `htmlHead`, with the widgets that MUI has replaced: the editors, `m.Field`,
 `m.Button`, `c.ButtonBar` (a `ButtonGroup`), `c.Popup` (a `Paper`), `c.Modal` (a `Dialog`), `m.Menu`
 (a `MenuList` of `MenuItem`s), `m.TabStrip` (MUI's `Tabs`), `c.GroupBox` (an outlined `Paper`
@@ -714,8 +714,8 @@ quickly to a label's start; the core's keys add the rest (Delete closing a tab, 
 Escape).
 
 ```tsx
-import { initUi } from '@loyc/hydra/react';
-import { HtmlHeadColors, htmlMuiHead } from '@loyc/hydra-html-mui';
+import { initUi } from '@loyc/hydral/react';
+import { HtmlHeadColors, htmlMuiHead } from '@loyc/hydral-html-mui';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 initUi({ heads: htmlMuiHead });
@@ -758,13 +758,13 @@ initUi({ heads: htmlMuiHead });
 
 ## The terminal head
 
-`@loyc/hydra-tui` renders the widgets in a text terminal, from Node.js 22.12 or later, also over SSH
+`@loyc/hydral-tui` renders the widgets in a text terminal, from Node.js 22.12 or later, also over SSH
 (docs/design/tui-head.md has the design). `renderTui` takes any pair of streams, so one process can serve
 many terminals, each a `TuiSession` with its own size, focus and overlays:
 
 ```tsx
-import { initUi } from '@loyc/hydra/react';
-import { renderTui, tuiHead } from '@loyc/hydra-tui';
+import { initUi } from '@loyc/hydral/react';
+import { renderTui, tuiHead } from '@loyc/hydral-tui';
 
 initUi({ heads: tuiHead });
 const app = await renderTui(<App/>, { input: process.stdin, output: process.stdout });
@@ -890,12 +890,12 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
 ## Icons
 
 `m.Icon` draws an `IconData` (`IconProps`: `icon`, and `size`, a number of layout pixels or a CSS
-length) in the color of the text around it. `@loyc/hydra-icons` has the 1000 most popular of
-Google's Material icons, one module per icon, and `@loyc/hydra-icons-more` the 3233 others, with
-the same module names; `@loyc/hydra` depends on neither.
+length) in the color of the text around it. `@loyc/hydral-icons` has the 1000 most popular of
+Google's Material icons, one module per icon, and `@loyc/hydral-icons-more` the 3233 others, with
+the same module names; `@loyc/hydral` depends on neither.
 
 ```tsx
-import CheckCircle from '@loyc/hydra-icons/CheckCircle';
+import CheckCircle from '@loyc/hydral-icons/CheckCircle';
 
 <m.Button aria-label="Done"><m.Icon icon={CheckCircle}/></m.Button>
 <m.Icon icon={CheckCircle} aria-label="Done" size={32}/>
@@ -918,8 +918,8 @@ import CheckCircle from '@loyc/hydra-icons/CheckCircle';
 - **Accessibility:** an icon is hidden from screen readers (`aria-hidden`) unless it has an
   `aria-label`, which makes it an image (role `img`, in heads that pass roles) of that name
   (`getIconAccessibility`). Name the button around an icon, rather than the icon.
-- **Core's own icons:** the widgets of `@loyc/hydra` draw a few Material icons, whose data
-  `@loyc/hydra/src/react/icons.ts` copies (the icon packages' generator writes it): the eye of a
+- **Core's own icons:** the widgets of `@loyc/hydral` draw a few Material icons, whose data
+  `@loyc/hydral/src/react/icons.ts` copies (the icon packages' generator writes it): the eye of a
   password box's reveal button (`visibility`, `visibility_off`), the picker buttons of DateBox
   (`calendar_today`), TimeBox (`schedule`) and ColorSelect (`arrow_drop_down`).
 
@@ -927,11 +927,11 @@ import CheckCircle from '@loyc/hydra-icons/CheckCircle';
 
 | Props | Widgets (all in `e`) | Module |
 |---|---|---|
-| `DateBoxProps<T = Date>` | DateBox | `@loyc/hydra/react/dateBox` |
-| `TimeBoxProps<T = number>` | TimeBox | `@loyc/hydra/react/timeBox` |
-| `DateTimeBoxProps<T = Date>` | DateTimeBox | `@loyc/hydra/react/dateTimeBox` |
+| `DateBoxProps<T = Date>` | DateBox | `@loyc/hydral/react/dateBox` |
+| `TimeBoxProps<T = number>` | TimeBox | `@loyc/hydral/react/timeBox` |
+| `DateTimeBoxProps<T = Date>` | DateTimeBox | `@loyc/hydral/react/dateTimeBox` |
 
-These are plain widgets (see "Registries"): import their modules, or `@loyc/hydra/react/plain`.
+These are plain widgets (see "Registries"): import their modules, or `@loyc/hydral/react/plain`.
 
 - **Values:** a DateBox holds a date as a `Date` at midnight UTC, or as a "YYYY-MM-DD" string, and
   writes back the type that it read (`dateCodec`), or a `Date` if the holder held neither. A
@@ -944,7 +944,7 @@ These are plain widgets (see "Registries"): import their modules, or `@loyc/hydr
   locale's numeric format with the Gregorian calendar and Latin digits: 12/21/2026 and 2:30 PM in
   American English, 21.12.2026 and 14:30 in German. Times have 12 or 24 hours as in the locale, and
   seconds with `precision="second"`. Typed text is read leniently (`parseTypedDate`,
-  `parseTypedTime` and `parseTypedDateTime` in `@loyc/hydra`): ISO dates (2026-12-21); numbers in
+  `parseTypedTime` and `parseTypedDateTime` in `@loyc/hydral`): ISO dates (2026-12-21); numbers in
   the locale's order with any separators, without a year (this year) or with two digits (the year
   within 50 years of now); times such as "14:30", "2:30pm", "2:30 p", "1430", "14.30" and the
   locale's AM and PM ("午後2:30"); and in a DateTimeBox, a date and then a time after a space, a
@@ -970,18 +970,18 @@ These are plain widgets (see "Registries"): import their modules, or `@loyc/hydr
 **Pitfalls.** On a day when daylight saving time starts or ends, `datetime - midnight` is the time
 elapsed since midnight, not the time of day: at 3:00 PM on the day when clocks spring forward, it
 is 14 hours. Conversely, midnight plus a time of day is not always the instant when clocks show
-that time. Convert with the functions of `@loyc/hydra` that use local fields, not with arithmetic:
+that time. Convert with the functions of `@loyc/hydral` that use local fields, not with arithmetic:
 `getTimeOfDay(instant)`, `getLocalDate(instant)` and `combineDateAndTime(date, timeOfDay)`.
 
 ## Colors
 
 | Props | Widgets (all in `e`) | Module |
 |---|---|---|
-| `PresetColorsProps<T>`: `ChoiceEditorProps<T>` and `columns` | PresetColors | `@loyc/hydra/react/presetColors` |
-| `ColorWheelProps<T>`: `ColorEditorProps<T>` | ColorWheel | `@loyc/hydra/react/colorWheel` |
-| `ColorBarProps<T>`: `ColorEditorProps<T>` and `channel` (`ColorChannel`) | ColorBar | `@loyc/hydra/react/colorBar` |
-| `ColorChoiceProps<T>`: `ColorEditorProps<T>`, `NoneOptionProps<T>` and `ColorChoiceOwnProps` (`presets`, `allowTransparent`) | ColorChoice | `@loyc/hydra/react/colorChoice` |
-| `ColorSelectProps<T>`: the same | ColorSelect | `@loyc/hydra/react/colorSelect` |
+| `PresetColorsProps<T>`: `ChoiceEditorProps<T>` and `columns` | PresetColors | `@loyc/hydral/react/presetColors` |
+| `ColorWheelProps<T>`: `ColorEditorProps<T>` | ColorWheel | `@loyc/hydral/react/colorWheel` |
+| `ColorBarProps<T>`: `ColorEditorProps<T>` and `channel` (`ColorChannel`) | ColorBar | `@loyc/hydral/react/colorBar` |
+| `ColorChoiceProps<T>`: `ColorEditorProps<T>`, `NoneOptionProps<T>` and `ColorChoiceOwnProps` (`presets`, `allowTransparent`) | ColorChoice | `@loyc/hydral/react/colorChoice` |
+| `ColorSelectProps<T>`: the same | ColorSelect | `@loyc/hydral/react/colorSelect` |
 
 These are plain widgets (see "Registries"). T is `string`, `number`, null or undefined
 (`HeldColor`).
@@ -1234,7 +1234,7 @@ geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
   max(1, round((t / 500 ms)²)) steps in t ms, so 4 after 1 s and 100 after 5 s), as NumberBox's
   split stepper does. The arrows are squares as thick as the bar, raised like buttons (see
   "Button colors") with rounded outer corners, holding a triangle (`getTriangleStyle` in
-  `@loyc/hydra/css`); screen readers do not see them.
+  `@loyc/hydral/css`); screen readers do not see them.
 
 **How adornments stack** (decided without the user; see `layoutAdornments`). A place names an edge,
 then the end of that edge where its stack starts: `top-left`, `top-center`, `top-right`,

@@ -1,0 +1,59 @@
+{
+  "name": "@loyc/hydral-html-mui",
+  "version": "0.6.0",
+  "description": "The MUI head of @loyc/hydral: widgets bound to holders (TextBox, NumberBox, Select...), rendered with Material UI",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "David Piepgrass",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loycnet/hydral.git",
+    "directory": "@loyc/hydral-html-mui"
+  },
+  "bugs": "https://github.com/loycnet/hydral/issues",
+  "homepage": "https://hydral.loyc.net",
+  "keywords": [
+    "react",
+    "reactive",
+    "forms",
+    "validation",
+    "mui",
+    "material-ui"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "typecheck": "tsc --noEmit",
+    "demo": "vite demo",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@loyc/hydral": "^0.6.0",
+    "@loyc/hydral-html": "^0.6.0"
+  },
+  "peerDependencies": {
+    "@emotion/react": "^11.5.0",
+    "@emotion/styled": "^11.3.0",
+    "@mui/material": "^9.6.0",
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^9.6.0",
+    "react-transition-group": "^4.4.5"
+  }
+}

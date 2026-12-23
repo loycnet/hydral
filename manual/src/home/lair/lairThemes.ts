@@ -1,5 +1,5 @@
-import type { StyleSheet } from '@loyc/hydra/css';
-import { m } from '@loyc/hydra/react';
+import type { StyleSheet } from '@loyc/hydral/css';
+import { m } from '@loyc/hydral/react';
 
 import type { HeadName } from '../../heads';
 

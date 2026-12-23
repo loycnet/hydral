@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Playground } from '../components/Playground';
 import { expandExample } from '../exampleCode';
 
-const code = expandExample(`import { Unit } from '@loyc/hydra';
+const code = expandExample(`import { Unit } from '@loyc/hydral';
 
 const liters = new Unit('L', 1000, { decimals: 0 });
 const cubicMeters = new Unit('m³', 1, { decimals: 2 });
@@ -29,7 +29,7 @@ function TankForm() {
 
 export default function PlaygroundPage(): ReactNode {
     return (
-        <Layout title="Playground" description="Edit a Hydra component and see it in every head" noFooter>
+        <Layout title="Playground" description="Edit a Hydral component and see it in every head" noFooter>
             <Playground code={code} layout="split"/>
         </Layout>
     );

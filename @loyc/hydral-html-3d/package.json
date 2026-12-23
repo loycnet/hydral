@@ -1,0 +1,52 @@
+{
+  "name": "@loyc/hydral-html-3d",
+  "version": "0.6.0",
+  "description": "The 3D-backdrop + HTML-foreground head of @loyc/hydral: Three.js lit bump-mapped backdrops, bezel lights, parallax and leaning SplitPanes over @loyc/hydral-html",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "David Piepgrass",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loycnet/hydral.git",
+    "directory": "@loyc/hydral-html-3d"
+  },
+  "bugs": "https://github.com/loycnet/hydral/issues",
+  "homepage": "https://hydral.loyc.net",
+  "keywords": [
+    "react",
+    "reactive",
+    "forms",
+    "three",
+    "3d",
+    "ui"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "typecheck": "tsc --noEmit",
+    "demo": "vite demo",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@loyc/hydral": "^0.6.0",
+    "@loyc/hydral-html": "^0.6.0",
+    "@types/three": "^0.174.0",
+    "three": "^0.174.0"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  }
+}

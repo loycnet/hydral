@@ -4,18 +4,18 @@ The widgets show a few phrases of their own: the buttons of a `MessageBox` quest
 "Cancel", "Yes", "No"), the "(None)" option of a Select, "Search" and "No matches" in a searchable
 Select, errors of number editors such as "Please enter a number", and names that screen readers
 announce, such as "More information" (an InfoTip) and "Scroll vertically" (a scroll bar). They pass
-each phrase, in English, to `t()` from `@loyc/hydra` when they render, and `t()` asks the
+each phrase, in English, to `t()` from `@loyc/hydral` when they render, and `t()` asks the
 *translators* you installed for it in the user's language.
 
 The translation API has three layers, and you can use any of them without the ones after it:
 
-1. **`t` and translators** work with any translation system: i18next, your app's own, or Hydra's.
+1. **`t` and translators** work with any translation system: i18next, your app's own, or Hydral's.
 2. **Helpers** (`fillPlaceholders`, `choosePlural`, `chooseLanguage`) are useful with any system.
-3. **TranslationMaps** are Hydra's own small translation system, in which `widgetTranslations`
+3. **TranslationMaps** are Hydral's own small translation system, in which `widgetTranslations`
    translates the widgets' phrases into German, Spanish, French, Japanese, Korean, Portuguese,
    Russian and Chinese.
 
-Everything here comes from `@loyc/hydra`, which does not need React.
+Everything here comes from `@loyc/hydral`, which does not need React.
 
 ## 1. `t` and translators
 
@@ -47,7 +47,7 @@ back to English, or to the key, sit anywhere in the chain unchanged: when it doe
 the next translator gets a chance.
 
 Install translators with `setTranslators(...)`, or with the `translators` setting of `initUi()`
-(from `@loyc/hydra/react`), which calls `setTranslators` with them in the order given. Providing
+(from `@loyc/hydral/react`), which calls `setTranslators` with them in the order given. Providing
 `translators` replaces the earlier translators; `translators: []` clears them. Omitting the setting
 keeps the earlier translators.
 
@@ -67,7 +67,7 @@ initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter, language,
 
 A system whose translation function already has the shape of a `Translator` plugs in unchanged.
 For example, Strataq's `t(english, values, key)` falls back to English when it lacks a phrase, so
-it can follow Hydra's map, which then translates the widgets' phrases:
+it can follow Hydral's map, which then translates the widgets' phrases:
 
 ```ts
 initUi({ heads: htmlHead, language: 'de', translators: [makeTranslator(widgetTranslations), strataqT] });
@@ -85,10 +85,10 @@ initUi({ heads: htmlHead, language: i18next.language, translators: [
 
 When i18next lacks a phrase, it returns the untranslated text unchanged (it marks placeholders
 as `{{name}}` by default, so it leaves `{name}` alone), which `t` skips. To write i18next's own
-translations with Hydra's placeholders, set its `interpolation` option's `prefix` and `suffix` to
+translations with Hydral's placeholders, set its `interpolation` option's `prefix` and `suffix` to
 `{` and `}`.
 
-Put Hydra's maps **before** a third-party translator that always answers. Such a translator
+Put Hydral's maps **before** a third-party translator that always answers. Such a translator
 answers even phrases it does not know, typically with the English text, which `t` skips; but if
 it answers in some other way (with a "[missing]" marker, say), the translators after it never get
 a turn.
@@ -188,6 +188,6 @@ const translations = mergeTranslationMaps([widgetTranslations, appTranslations, 
 initUi({ heads: htmlHead, language, translators: [makeTranslator(translations)] });
 ```
 
-`widgetTranslations` translates every phrase that the widgets of `@loyc/hydra`, `@loyc/hydra-html`
-and `@loyc/hydra-native` pass to `t()`, into de, es, fr, ja, ko, pt, ru and zh. A test checks that it
+`widgetTranslations` translates every phrase that the widgets of `@loyc/hydral`, `@loyc/hydral-html`
+and `@loyc/hydral-native` pass to `t()`, into de, es, fr, ja, ko, pt, ru and zh. A test checks that it
 has exactly those phrases, so a widget that shows a new phrase must add it there.

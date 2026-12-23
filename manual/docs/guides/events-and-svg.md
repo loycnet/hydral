@@ -4,7 +4,7 @@
 
 Every widget accepts DOM-style input handlers on its root (`WidgetProps`), and SVG shapes inside
 `m.Svg` accept the pointer handlers. Their names and fields match a portable subset of DOM events:
-HTML heads pass browser events directly, while `@loyc/hydra-native` and `@loyc/hydra-tui` construct
+HTML heads pass browser events directly, while `@loyc/hydral-native` and `@loyc/hydral-tui` construct
 matching events from their platform input.
 
 Supported event groups:
@@ -31,7 +31,7 @@ cannot deliver a particular event (for example, `onTouchStart` in a terminal) si
 handler.
 
 ```tsx
-import { c, type WidgetPointerEvent } from '@loyc/hydra/react';
+import { c, type WidgetPointerEvent } from '@loyc/hydral/react';
 
 function DragSurface() {
   const onDown = (ev: WidgetPointerEvent) => {
@@ -53,7 +53,7 @@ Use `<m.Svg>` as the drawing surface and elements from the `s` registry (`s.G`, 
 `s.TextPath`, `s.Image`, `s.Defs`, `s.Symbol`, `s.Use`, `s.ClipPath`, `s.Mask`, `s.Pattern`,
 `s.LinearGradient`, `s.RadialGradient`, `s.Stop`) inside it. Using `s.*` instead of raw `<svg>` /
 `<path>` tags makes drawings portable across HTML, MUI, and React Native (`react-native-svg`). In
-`@loyc/hydra-tui`, `<m.Svg>` currently renders an empty placeholder box: shapes draw nothing,
+`@loyc/hydral-tui`, `<m.Svg>` currently renders an empty placeholder box: shapes draw nothing,
 `hitTest()` / `hitTestAll()` return no hits, and `getScreenCTM()` returns `null` (for icons in a
 terminal, use `<m.Icon>`, which falls back to `terminalText` or `terminalEmoji`).
 
@@ -65,7 +65,7 @@ surface's `style` prop then supplies its color — including CSS custom properti
 `var(--h-accent)`:
 
 ```tsx
-import { m, s } from '@loyc/hydra/react';
+import { m, s } from '@loyc/hydral/react';
 
 function StatusBadge({ active }: { active: boolean }) {
   return (
@@ -90,7 +90,7 @@ for shapes passed in its JSX; if a custom child component returns shapes using i
 wrap its output in `<SvgGradients>`:
 
 ```tsx
-import { linearGradient, m, s } from '@loyc/hydra/react';
+import { linearGradient, m, s } from '@loyc/hydral/react';
 
 const tankFill = linearGradient('#38bdf8', '#0284c7');
 
@@ -112,7 +112,7 @@ independently of DOM hit testing:
 
 ```tsx
 import { useRef } from 'react';
-import { m, s, type DrawingHandle, type WidgetPointerEvent } from '@loyc/hydra/react';
+import { m, s, type DrawingHandle, type WidgetPointerEvent } from '@loyc/hydral/react';
 
 function InteractiveDiagram() {
   const drawing = useRef<DrawingHandle>(null);
@@ -132,24 +132,24 @@ function InteractiveDiagram() {
 }
 ```
 
-## Icons (`m.Icon` and `@loyc/hydra-icons`)
+## Icons (`m.Icon` and `@loyc/hydral-icons`)
 
 `<m.Icon icon={...}/>` draws an `IconData` object in the color of surrounding text (`currentColor`)
-on HTML, MUI, and React Native, and renders its `terminalText` (or `terminalEmoji`) in `@loyc/hydra-tui`:
+on HTML, MUI, and React Native, and renders its `terminalText` (or `terminalEmoji`) in `@loyc/hydral-tui`:
 
 ```tsx
-import CheckCircle from '@loyc/hydra-icons/CheckCircle';
-import { m } from '@loyc/hydra/react';
+import CheckCircle from '@loyc/hydral-icons/CheckCircle';
+import { m } from '@loyc/hydral/react';
 
 <m.Icon icon={CheckCircle}/>                           // hidden from screen readers
 <m.Icon icon={CheckCircle} aria-label="Done" size={24}/>
 ```
 
-`@loyc/hydra-icons` holds the 1,000 most popular Material Icons and Material Symbols (one module
-per icon so bundlers such as Metro only include icons you import); `@loyc/hydra-icons-more` holds
+`@loyc/hydral-icons` holds the 1,000 most popular Material Icons and Material Symbols (one module
+per icon so bundlers such as Metro only include icons you import); `@loyc/hydral-icons-more` holds
 the remaining 3,233 icons with the same naming convention.
 
 ## Further reading
 
-See [docs/design/widgets.md](https://github.com/loycnet/hydra/blob/master/docs/design/widgets.md) for per-head event delivery details, SVG rendering
+See [docs/design/widgets.md](https://github.com/loycnet/hydral/blob/master/docs/design/widgets.md) for per-head event delivery details, SVG rendering
 notes, and icon styling rules.

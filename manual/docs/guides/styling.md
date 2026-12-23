@@ -1,14 +1,14 @@
 # Cross-Head Styling
 
-Hydra styles widgets in every head with one TypeScript-checked style language defined in
-`@loyc/hydra/css`.
+Hydral styles widgets in every head with one TypeScript-checked style language defined in
+`@loyc/hydral/css`.
 
-- Browser heads (`@loyc/hydra-html`, and the experimental `@loyc/hydra-html-3d`) come with their
+- Browser heads (`@loyc/hydral-html`, and the experimental `@loyc/hydral-html-3d`) come with their
   default style sheet compiled to CSS, and compile themes to CSS in the browser, so web bundles
   never include `StyleEngine`.
-- `@loyc/hydra-html-mui` styles its Material UI widgets through MUI's `ThemeProvider` while
-  keeping Hydra's CSS rules for the structural widgets it inherits from `htmlStructureHead`.
-- Non-browser heads (`@loyc/hydra-native`, `@loyc/hydra-tui`) evaluate the same style sheets with
+- `@loyc/hydral-html-mui` styles its Material UI widgets through MUI's `ThemeProvider` while
+  keeping Hydral's CSS rules for the structural widgets it inherits from `htmlStructureHead`.
+- Non-browser heads (`@loyc/hydral-native`, `@loyc/hydral-tui`) evaluate the same style sheets with
   `StyleEngine` and convert the computed properties into React Native `ViewStyle` / `TextStyle`
   objects or terminal cell attributes.
 
@@ -19,7 +19,7 @@ that removes the theme. Browser heads restyle the page at once; the others resty
 it next renders, so install themes before you render the app.
 
 ```tsx
-import { m } from '@loyc/hydra/react';
+import { m } from '@loyc/hydral/react';
 
 const removeTheme = m.installTheme({
   '*': {
@@ -36,7 +36,7 @@ const removeTheme = m.installTheme({
 });
 ```
 
-Each head also exports `installTheme` itself (e.g. from `@loyc/hydra-tui`), for a theme that suits
+Each head also exports `installTheme` itself (e.g. from `@loyc/hydral-tui`), for a theme that suits
 only that head.
 
 ## Styling the HTML head with plain CSS
@@ -57,7 +57,7 @@ out of its bundle: see [Bundle size](../bundle-size.mdx#leaving-out-the-style-co
 
 - **Colors:** write # codes (`'#ff8000'`), `rgb()`, `hsl()` or `color-mix(in srgb, ...)`. The React
   Native and terminal heads know only `black`, `white` and `transparent` by name, unless the app
-  imports the rest of CSS's named colors: `import '@loyc/hydra/css/namedColors';`. In a property whose
+  imports the rest of CSS's named colors: `import '@loyc/hydral/css/namedColors';`. In a property whose
   name ends in `color`, a number 0xTTRRGGBB also works, as in the color editors: `borderColor: 0xff8000`
   is opaque, since the top byte is transparency. That is so in every widget's `style`, with or without the
   style compiler, but not in the styles of plain elements (`<div style={...}>`, or `htmlDiv` and the like),
@@ -85,7 +85,7 @@ A widget's `style` prop accepts flat properties as well as nested rules targetin
 parts:
 
 ```tsx
-import { m } from '@loyc/hydra/react';
+import { m } from '@loyc/hydral/react';
 
 <m.Button style={{ paddingInline: 16, '&:hover': { opacity: 0.85 } }}>
   Save
@@ -97,5 +97,5 @@ class. On native and TUI heads, `StyleEngine` resolves both against the widget's
 
 ## Further reading
 
-See [docs/design/css-engine.md](https://github.com/loycnet/hydra/blob/master/docs/design/css-engine.md) for the full selector syntax, supported CSS
+See [docs/design/css-engine.md](https://github.com/loycnet/hydral/blob/master/docs/design/css-engine.md) for the full selector syntax, supported CSS
 properties, shorthands, and `StyleEngine` architecture.

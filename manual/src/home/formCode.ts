@@ -1,6 +1,6 @@
 /** The module that the homepage shows, and runs in every head. Its './shared' has the holders of
  *  `hydraState`. */
-export const formCode = `import { c, e, m, reactive } from '@loyc/hydra/react';
+export const formCode = `import { c, e, m, reactive } from '@loyc/hydral/react';
 import { holders as hydra } from './shared';
 
 export const HydraForm = reactive(function HydraForm() {
@@ -33,7 +33,7 @@ function addHeads(count: number) {
 `;
 
 /** The './shared' that an app with one head would have. */
-export const sharedCode = `import { simpleReactivityAdapter } from '@loyc/hydra/react';
+export const sharedCode = `import { simpleReactivityAdapter } from '@loyc/hydral/react';
 
 // The adapter that main.tsx installs, since this runs first
 const { box } = simpleReactivityAdapter;

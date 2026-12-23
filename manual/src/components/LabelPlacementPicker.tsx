@@ -1,4 +1,4 @@
-import type { LabelPlacement } from '@loyc/hydra/react';
+import type { LabelPlacement } from '@loyc/hydral/react';
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 
 import styles from './LabelPlacementPicker.module.css';

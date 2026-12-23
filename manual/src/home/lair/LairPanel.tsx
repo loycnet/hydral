@@ -1,10 +1,10 @@
-import '@loyc/hydra/react/colorSelect';
-import type {} from '@loyc/hydra-html-3d';
-import type {} from '@loyc/hydra-html-mui';
-import ChevronRight from '@loyc/hydra-icons/ChevronRight';
-import ExpandMore from '@loyc/hydra-icons/ExpandMore';
-import { Unit, type Holder } from '@loyc/hydra';
-import { c, e, isHtmlHead, m, Observer, reactive } from '@loyc/hydra/react';
+import '@loyc/hydral/react/colorSelect';
+import type {} from '@loyc/hydral-html-3d';
+import type {} from '@loyc/hydral-html-mui';
+import ChevronRight from '@loyc/hydral-icons/ChevronRight';
+import ExpandMore from '@loyc/hydral-icons/ExpandMore';
+import { Unit, type Holder } from '@loyc/hydral';
+import { c, e, isHtmlHead, m, Observer, reactive } from '@loyc/hydral/react';
 import { DataTable, TableConfig, WatchableSet, type DataTableColumn, type TableTheme } from 'datatable-tree';
 import { useMemo, type ReactNode } from 'react';
 
@@ -137,7 +137,7 @@ const tableTheme: TableTheme = {
 };
 
 /** A tree of the hydra's parts, made with the npm package `datatable-tree`, which is not made for
- *  Hydra (see the manual's page about third-party components). */
+ *  Hydral (see the manual's page about third-party components). */
 const PartTable = reactive(function PartTable({ head, lair }: LairPanelProps) {
     const isHtml = isHtmlHead(), muzzled = lair.muzzled.get(), collapsed = lair.collapsed.get();
     const expanded = useMemo(() => {

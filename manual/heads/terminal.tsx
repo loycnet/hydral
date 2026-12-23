@@ -1,6 +1,6 @@
-import { tuiHead } from '@loyc/hydra-tui';
-import { TuiBrowserHost } from '@loyc/hydra-tui/browser';
-import { c } from '@loyc/hydra/react';
+import { tuiHead } from '@loyc/hydral-tui';
+import { TuiBrowserHost } from '@loyc/hydral-tui/browser';
+import { c } from '@loyc/hydral/react';
 
 import { setUpHead } from './demoHost.js';
 
@@ -21,4 +21,4 @@ export const mountDemo = setUpHead(tuiHead, (example, { isDark, size, labelPlace
             <TuiBrowserHost {...colors} inline rows={30}>{page}</TuiBrowserHost>
         </div>
     );
-}, { '@loyc/hydra-tui': () => import('@loyc/hydra-tui') });
+}, { '@loyc/hydral-tui': () => import('@loyc/hydral-tui') });

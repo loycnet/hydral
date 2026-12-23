@@ -1,4 +1,4 @@
-import { htmlHead } from '@loyc/hydra-html';
+import { htmlHead } from '@loyc/hydral-html';
 import type { CSSProperties } from 'react';
 
 import { setUpHead } from './demoHost.js';
@@ -10,4 +10,4 @@ const darkColors: Record<string, string> = {
 
 export const mountDemo = setUpHead(htmlHead, (example, { isDark }) => (
     <div style={{ colorScheme: isDark ? 'dark' : 'light', ...isDark ? darkColors : {} } as CSSProperties}>{example}</div>
-), { '@loyc/hydra-html': () => import('@loyc/hydra-html') });
+), { '@loyc/hydral-html': () => import('@loyc/hydral-html') });

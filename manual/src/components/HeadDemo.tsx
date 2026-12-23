@@ -3,7 +3,7 @@ import 'datatable-tree/datatable.css';
 
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import { useColorMode } from '@docusaurus/theme-common';
-import type { LabelPlacement } from '@loyc/hydra/react';
+import type { LabelPlacement } from '@loyc/hydral/react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { Demo as MountedDemo, DemoLook, SharedState } from '../../heads/demoHost';

@@ -1,4 +1,4 @@
-import { c, m, s } from '@loyc/hydra/react';
+import { c, m, s } from '@loyc/hydral/react';
 
 import type { Intruder } from './lairState';
 

@@ -1,22 +1,22 @@
 // Loads each built package the way a consumer would, through the "exports" map in its
 // package.json: with `import`, and with `require`, which gives the same ES modules. `npm test` cannot catch a broken "exports" map or build, because vitest compiles the
-// sources directly. Run `npm run build` first. @loyc/hydra-native is not checked: node cannot load
+// sources directly. Run `npm run build` first. @loyc/hydral-native is not checked: node cannot load
 // React Native, which is written in Flow.
 import { strict as assert } from 'node:assert';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const expectedExports = {
-    '@loyc/hydra': [
+    '@loyc/hydral': [
         'hold', 'holdValue', 'holdProp', 'Unit', 'Message', 't', 'setTranslators', 'fillPlaceholders', 'choosePlural',
         'chooseLanguage', 'makeTranslator', 'mergeTranslationMaps', 'widgetTranslations',
         'parseTypedDate', 'formatTime', 'combineDateAndTime', 'parseColorCode', 'convertHslaToColor',
         'colorBlindPresets',
     ],
-    '@loyc/hydra/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets'],
+    '@loyc/hydral/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets'],
     // Registers the names of CSS's colors when imported
-    '@loyc/hydra/css/namedColors': [],
-    '@loyc/hydra/react': [
+    '@loyc/hydral/css/namedColors': [],
+    '@loyc/hydral/react': [
         'initUi', 'e', 'c', 'm', 's', 'reactive', 'useField', 'MessageBox', 'showQuestion', 'showYesNoQuestion',
         'showYesNoCancelQuestion', 'showOkCancelQuestion', 'getMenuKeyAction', 'getTabKeyAction', 'getRovingIndex',
         'runMenuCommand', 'useDragging', 'useHeldStateIfNotHolder', 'useSplitPane', 'computeOverlapSplit',
@@ -24,25 +24,25 @@ const expectedExports = {
         'colorCodec', 'useColorBar',
     ],
     // Plain widgets, which register themselves in the registries when imported
-    '@loyc/hydra/react/plain': [],
-    '@loyc/hydra/react/dateBox': ['PlainDateBox', 'DatePicker', 'dateCodec'],
-    '@loyc/hydra/react/timeBox': ['PlainTimeBox', 'TimePicker'],
-    '@loyc/hydra/react/dateTimeBox': ['PlainDateTimeBox'],
-    '@loyc/hydra/react/presetColors': ['PlainPresetColors'],
-    '@loyc/hydra/react/colorWheel': ['PlainColorWheel'],
-    '@loyc/hydra/react/colorBar': ['PlainColorBar'],
-    '@loyc/hydra/react/colorChoice': ['PlainColorChoice', 'ColorTextBox'],
-    '@loyc/hydra/react/colorSelect': ['PlainColorSelect'],
-    '@loyc/hydra/mobx': ['mobxReactivityAdapter'],
-    '@loyc/hydra/jsx': ['convertJsxTagsToWidgets', 'createElement'],
-    '@loyc/hydra/jsx/jsx-runtime': ['jsx', 'jsxs', 'Fragment'],
-    '@loyc/hydra/jsx/jsx-dev-runtime': ['jsxDEV', 'Fragment'],
-    '@loyc/hydra-html': [
+    '@loyc/hydral/react/plain': [],
+    '@loyc/hydral/react/dateBox': ['PlainDateBox', 'DatePicker', 'dateCodec'],
+    '@loyc/hydral/react/timeBox': ['PlainTimeBox', 'TimePicker'],
+    '@loyc/hydral/react/dateTimeBox': ['PlainDateTimeBox'],
+    '@loyc/hydral/react/presetColors': ['PlainPresetColors'],
+    '@loyc/hydral/react/colorWheel': ['PlainColorWheel'],
+    '@loyc/hydral/react/colorBar': ['PlainColorBar'],
+    '@loyc/hydral/react/colorChoice': ['PlainColorChoice', 'ColorTextBox'],
+    '@loyc/hydral/react/colorSelect': ['PlainColorSelect'],
+    '@loyc/hydral/mobx': ['mobxReactivityAdapter'],
+    '@loyc/hydral/jsx': ['convertJsxTagsToWidgets', 'createElement'],
+    '@loyc/hydral/jsx/jsx-runtime': ['jsx', 'jsxs', 'Fragment'],
+    '@loyc/hydral/jsx/jsx-dev-runtime': ['jsxDEV', 'Fragment'],
+    '@loyc/hydral-html': [
         'TextBox', 'CheckBox', 'htmlHead', 'installTheme', 'Popup', 'Menu', 'MenuButton', 'ContextMenu', 'Modal',
         'Tabs', 'TabStrip', 'TabPanels', 'ButtonBar', 'getAnchorRect', 'Svg', 'htmlSvg',
         'Draggable', 'SplitPane', 'Scroller', 'HScrollBar', 'VScrollBar', 'GroupBox', 'Expander', 'Separator',
     ],
-    '@loyc/hydra-html-3d': [
+    '@loyc/hydral-html-3d': [
         'html3dHead', 'Stage3d', 'Surface3d', 'useSurface3d', 'useStage3d',
         'SplitPane', 'Scroller', 'GroupBox', 'ListBox', 'StageEngine',
         'computeHalfCoveredTilt', 'computeClipInset', 'computeOffAxisFrustum',
@@ -50,18 +50,18 @@ const expectedExports = {
         'getProceduralNormalTexture', 'getProceduralColorTexture', 'createSurfaceMaterial',
         'LIGHTING_PRESETS',
     ],
-    '@loyc/hydra-html-mui': [
+    '@loyc/hydral-html-mui': [
         'htmlMuiHead', 'Field', 'TextBox', 'NumberBox', 'Button', 'Menu', 'Modal', 'Popup', 'TabStrip', 'ListBox',
         'ComboBox', 'DropDownSelect', 'GroupBox', 'Expander',
     ],
-    '@loyc/hydra-tui': ['tuiHead', 'renderTui', 'renderForTest', 'TuiSession', 'Box', 'Text', 'TextInput', 'TextBox'],
-    '@loyc/hydra-tui/browser': ['TuiBrowserHost'],
+    '@loyc/hydral-tui': ['tuiHead', 'renderTui', 'renderForTest', 'TuiSession', 'Box', 'Text', 'TextInput', 'TextBox'],
+    '@loyc/hydral-tui/browser': ['TuiBrowserHost'],
 };
 // Lists, searchable selects, combo boxes and multiple choices
-expectedExports['@loyc/hydra/react'].push('useListEditing', 'planRows', 'RowTreeNode', 'findMatches');
-expectedExports['@loyc/hydra-html'].push('ListBox', 'ComboBox', 'DropDownSelect', 'ToggleButtons', 'CheckBoxGroup');
+expectedExports['@loyc/hydral/react'].push('useListEditing', 'planRows', 'RowTreeNode', 'findMatches');
+expectedExports['@loyc/hydral-html'].push('ListBox', 'ComboBox', 'DropDownSelect', 'ToggleButtons', 'CheckBoxGroup');
 // Hooks that heads built on the HTML head reuse
-expectedExports['@loyc/hydra-html'].push('usePopup', 'useOverlay', 'closeLastOverlay', 'useMenuItems', 'useListBox',
+expectedExports['@loyc/hydral-html'].push('usePopup', 'useOverlay', 'closeLastOverlay', 'useMenuItems', 'useListBox',
                                       'useComboBox', 'useDropDownSelect', 'useDropDown', 'useVirtualRows', 'SelectList');
 
 for (const [packageName, names] of Object.entries(expectedExports)) {
@@ -74,23 +74,23 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
     const plainEntry = plainModule === 'plain' ? 'DateBox'
         : plainModule && plainModule[0].toUpperCase() + plainModule.slice(1);
     if (plainEntry) {
-        const { e } = await import('@loyc/hydra/react');
+        const { e } = await import('@loyc/hydral/react');
         assert.doesNotThrow(() => e[plainEntry]({}), `'${packageName}' should register e.${plainEntry}`);
     }
-    if (packageName === '@loyc/hydra/css/namedColors') {
-        const { parseColor } = await import('@loyc/hydra/css');
+    if (packageName === '@loyc/hydral/css/namedColors') {
+        const { parseColor } = await import('@loyc/hydral/css');
         assert.equal(parseColor('red'), 0xff0000, `'${packageName}' should register red`);
     }
-    if (packageName === '@loyc/hydra-html-mui') {
-        const { e, m, initUi } = await import('@loyc/hydra/react');
+    if (packageName === '@loyc/hydral-html-mui') {
+        const { e, m, initUi } = await import('@loyc/hydral/react');
         initUi({ heads: module.htmlMuiHead });
         assert.equal(e.TextBox, module.TextBox, `The MUI head should install its TextBox`);
         assert.equal(m.Field, module.Field, `The MUI head should install its Field`);
     }
-    if (packageName === '@loyc/hydra-tui') {
+    if (packageName === '@loyc/hydral-tui') {
         // Renders a form in a terminal in memory (which needs Yoga's WebAssembly to load)
-        const { e, initUi } = await import('@loyc/hydra/react');
-        const { holdValue } = await import('@loyc/hydra');
+        const { e, initUi } = await import('@loyc/hydral/react');
+        const { holdValue } = await import('@loyc/hydral');
         const { createElement } = await import('react');
         initUi({ heads: module.tuiHead });
         const terminal = await module.renderForTest(createElement(e.TextBox, { label: 'Name', value: holdValue('Tank') }),
@@ -98,8 +98,8 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
         assert.match(terminal.lines()[0], /^Name +Tank$/, `The terminal head should render a TextBox`);
         terminal.app.exit();
     }
-    if (packageName === '@loyc/hydra-html') {
-        const { e, c, m, s, initUi } = await import('@loyc/hydra/react');
+    if (packageName === '@loyc/hydral-html') {
+        const { e, c, m, s, initUi } = await import('@loyc/hydral/react');
         initUi({ heads: module.htmlHead });
         assert.equal(s.Defs, 'defs', `htmlHead should install the SVG defs tag`);
         assert.equal(typeof s.Path, 'function', `htmlHead should install its SVG path`);

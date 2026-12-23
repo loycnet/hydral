@@ -50,8 +50,8 @@ function Lair(): ReactNode {
                 <div className={styles.page}>
                     <div ref={first} className={styles.content}>
                         <header className={styles.intro}>
-                            <h1>Hydra UI: Grow&nbsp;more&nbsp;heads</h1>
-                            <p>Hydra is a React UI toolkit with interchangeable renderers (“heads”):</p>
+                            <h1>Hydral: Grow&nbsp;more&nbsp;heads</h1>
+                            <p>Hydral is a React UI toolkit with interchangeable renderers (“heads”):</p>
                             <div className={styles.actions}>
                                 <Link className={styles.primary} to="/getting-started">Get started</Link>
                                 <Link className={styles.secondary} to="/playground">Playground</Link>
@@ -162,7 +162,7 @@ function Features(): ReactNode {
             <p className={styles.more}>
                 Also: 4,233 Material icons, translations of the widgets’ phrases in 8 languages, and adapters for
                 MobX or no state library at all. <Link to="/introduction">Read the manual</Link> or{' '}
-                <Link href="https://github.com/loycnet/hydra">see the source on GitHub</Link>. Hydra is free under the
+                <Link href="https://github.com/loycnet/hydral">see the source on GitHub</Link>. Hydral is free under the
                 MIT license.
             </p>
         </section>

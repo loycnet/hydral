@@ -1,4 +1,4 @@
-import { c, linearGradient, m, s } from '@loyc/hydra/react';
+import { c, linearGradient, m, s } from '@loyc/hydral/react';
 
 export interface ChartProps {
     /** From 0 to 1. */

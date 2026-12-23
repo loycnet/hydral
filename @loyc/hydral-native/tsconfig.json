@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Without the "dom" library, since React Native has no DOM. Tests, which run with
+    // react-native-web in jsdom, say `/// <reference lib="dom" />`.
+    "lib": ["es2020"],
+    // Typechecks against core's sources, so this works before @loyc/hydral is built.
+    "paths": {
+      "@loyc/hydral": ["../hydral/src/index.ts"],
+      "@loyc/hydral/css": ["../hydral/src/css/index.ts"],
+      "@loyc/hydral/css/namedColors": ["../hydral/src/css/namedColors.ts"],
+      "@loyc/hydral/react": ["../hydral/src/react/index.ts"],
+      // The modules of plain widgets, such as @loyc/hydral/react/dateBox
+      "@loyc/hydral/react/*": ["../hydral/src/react/*.tsx"],
+      "@loyc/hydral/mobx": ["../hydral/src/mobx.ts"]
+    }
+  },
+  "include": ["src", "../hydral/src/timers.d.ts"]
+}

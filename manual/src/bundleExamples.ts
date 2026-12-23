@@ -1,4 +1,4 @@
-import type { Head } from '@loyc/hydra/react';
+import type { Head } from '@loyc/hydral/react';
 
 // The examples whose bundles scripts/measureBundles.ts measures, and that docs/bundle-size.mdx shows
 
@@ -44,8 +44,8 @@ export function getMainModule(name: BundleExampleName, heads: 'widgets' | 'htmlH
     rendersHtml: true,
 };
 `;
-    return `import { initUi, simpleReactivityAdapter } from '@loyc/hydra/react';
-import { ${imports.sort().join(', ')} } from '@loyc/hydra-html';
+    return `import { initUi, simpleReactivityAdapter } from '@loyc/hydral/react';
+import { ${imports.sort().join(', ')} } from '@loyc/hydral-html';
 import { createRoot } from 'react-dom/client';
 import { ${name} } from './${name}';
 

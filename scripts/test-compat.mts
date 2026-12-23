@@ -5,7 +5,7 @@ import { execSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const { devDependencies } = JSON.parse(readFileSync('package.json', 'utf8'));
-const mui = JSON.parse(readFileSync('@loyc/hydra-html-mui/package.json', 'utf8'));
+const mui = JSON.parse(readFileSync('@loyc/hydral-html-mui/package.json', 'utf8'));
 const shared = {
     '@testing-library/dom': devDependencies['@testing-library/dom'],
     'mobx-react-lite': devDependencies['mobx-react-lite'],

@@ -1,6 +1,6 @@
-import type { JsxFunction, JsxProductionRuntime } from '@loyc/hydra/jsx';
-import * as hydra from '@loyc/hydra/jsx/jsx-runtime';
-import { isHtmlHead } from '@loyc/hydra/react';
+import type { JsxFunction, JsxProductionRuntime } from '@loyc/hydral/jsx';
+import * as hydral from '@loyc/hydral/jsx/jsx-runtime';
+import { isHtmlHead } from '@loyc/hydral/react';
 import * as react from 'react/jsx-runtime';
 
 // The JSX runtime of datatable-tree in tests. scripts/buildHeads.mts builds each head's bundle with
@@ -12,5 +12,5 @@ export const jsx: JsxFunction = (...args) => getRuntime().jsx(...args);
 export const jsxs: JsxFunction = (...args) => getRuntime().jsxs(...args);
 
 function getRuntime(): JsxProductionRuntime {
-    return isHtmlHead() ? react as JsxProductionRuntime : hydra;
+    return isHtmlHead() ? react as JsxProductionRuntime : hydral;
 }

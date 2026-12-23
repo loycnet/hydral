@@ -1,8 +1,8 @@
 # Translation
 
-Hydra widgets display a small set of built-in English phrases — such as `"Cancel"` in `MessageBox`,
+Hydral widgets display a small set of built-in English phrases — such as `"Cancel"` in `MessageBox`,
 `"(None)"` in `e.Select`, `"Please enter a number"` under `e.NumberBox`, and screen-reader labels
-such as `"More information"`. Every phrase goes through `t()` from `@loyc/hydra` when the widget
+such as `"More information"`. Every phrase goes through `t()` from `@loyc/hydral` when the widget
 renders.
 
 The translation API is organized into three layers.
@@ -19,9 +19,9 @@ Because fallback answers are skipped automatically, third-party libraries such a
 directly through `initUi()`:
 
 ```ts
-import { makeTranslator, widgetTranslations, type Translator } from '@loyc/hydra';
-import { initUi } from '@loyc/hydra/react';
-import { htmlHead } from '@loyc/hydra-html';
+import { makeTranslator, widgetTranslations, type Translator } from '@loyc/hydral';
+import { initUi } from '@loyc/hydral/react';
+import { htmlHead } from '@loyc/hydral-html';
 
 // Example adapter for a third-party i18n function (such as i18next.t):
 declare const i18next: { t(key: string, options: Record<string, unknown>): string };
@@ -36,12 +36,12 @@ initUi({
 });
 ```
 
-Put Hydra's `makeTranslator(widgetTranslations)` before a third-party translator that always
+Put Hydral's `makeTranslator(widgetTranslations)` before a third-party translator that always
 returns a string, because `t()` stops at the first translator that gives a real translation.
 
 ## 2. Helpers (for any translation system)
 
-`@loyc/hydra` exports standalone helpers you can use with any translation backend:
+`@loyc/hydral` exports standalone helpers you can use with any translation backend:
 
 - `fillPlaceholders(text, values)` replaces `{name}` placeholders.
 - `choosePlural(language, count, forms)` selects a plural form via `Intl.PluralRules`.
@@ -50,22 +50,22 @@ returns a string, because `t()` stops at the first translator that gives a real 
 
 ## 3. `TranslationMap` and `widgetTranslations`
 
-Hydra's own `TranslationMap` stores translations keyed by phrase and then by language code. Each
+Hydral's own `TranslationMap` stores translations keyed by phrase and then by language code. Each
 entry is either a string or a function of `values`, so translation files are plain TypeScript
 rather than JSON.
 
 - `makeTranslator(map, language?)` creates a `Translator` from a map. Region tags such as
   `'de-AT'` fall back to `'de'`; omitting `language` follows `setLanguage()`.
 - `mergeTranslationMaps([...])` combines multiple maps.
-- `widgetTranslations` translates Hydra's built-in widget phrases into eight languages:
+- `widgetTranslations` translates Hydral's built-in widget phrases into eight languages:
   `de`, `es`, `fr`, `ja`, `ko`, `pt`, `ru`, and `zh`.
 
 ```ts
 import {
   makeTranslator, mergeTranslationMaps, widgetTranslations, type TranslationMap,
-} from '@loyc/hydra';
-import { initUi } from '@loyc/hydra/react';
-import { htmlHead } from '@loyc/hydra-html';
+} from '@loyc/hydral';
+import { initUi } from '@loyc/hydral/react';
+import { htmlHead } from '@loyc/hydral-html';
 
 const appTranslations: TranslationMap = {
   'Delete {n} file(s)?': {
@@ -88,4 +88,4 @@ To switch languages live without remounting, install a reactive adapter (`simple
 or `mobxReactivityAdapter`), keep the active language in a `box()` or MobX observable, and have
 your translator read that observable so `reactive()` widgets re-render when it changes.
 
-See [docs/design/translation.md](https://github.com/loycnet/hydra/blob/master/docs/design/translation.md) for design details and edge cases.
+See [docs/design/translation.md](https://github.com/loycnet/hydral/blob/master/docs/design/translation.md) for design details and edge cases.

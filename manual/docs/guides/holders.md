@@ -12,7 +12,7 @@ export type Holder<T, TSet = T> = {
 };
 ```
 
-- **`HolderGet<T, TSet = T>`** makes `set` optional. Passing a holder without `set` to any Hydra
+- **`HolderGet<T, TSet = T>`** makes `set` optional. Passing a holder without `set` to any Hydral
   editor automatically makes that editor read-only.
 - **`$name`** identifies the held property (such as `'name'` or `'hydraulics.pumpSize'`) so editors
   can look up validation messages in `IssuesContext`.
@@ -20,10 +20,10 @@ export type Holder<T, TSet = T> = {
 
 ## Creating holders
 
-Holders and their helper functions come from `@loyc/hydra` and do not depend on React, so models,
-tests and server code can use them too. `@loyc/hydra/react` adds hooks that wrap React state.
+Holders and their helper functions come from `@loyc/hydral` and do not depend on React, so models,
+tests and server code can use them too. `@loyc/hydral/react` adds hooks that wrap React state.
 
-### React component state (`@loyc/hydra/react`)
+### React component state (`@loyc/hydral/react`)
 
 - **`useHeldState(initial)`** wraps `React.useState(initial)` in a `Holder<S>` whose `set()`
   updates `get()` immediately (so reading `h.get()` on the next line returns the new value) and
@@ -34,7 +34,7 @@ tests and server code can use them too. `@loyc/hydra/react` adds hooks that wrap
   `S`, as `c.SplitPane` does for pane sizes and `c.Expander` does for `open`.
 
 ```tsx
-import { c, e, useHeldState } from '@loyc/hydra/react';
+import { c, e, useHeldState } from '@loyc/hydral/react';
 
 function ThresholdEditor() {
   const limit = useHeldState(10);
@@ -47,7 +47,7 @@ function ThresholdEditor() {
 }
 ```
 
-### Model objects (`@loyc/hydra`)
+### Model objects (`@loyc/hydral`)
 
 - **`hold(value)`** creates a trivial read-only `HolderGet<T>`.
 - **`holdValue(initialValue, onChanging?, delayedWrite?, onChangingThis?)`** creates a mutable
@@ -58,7 +58,7 @@ function ThresholdEditor() {
   `$name` to the property name (prefixed by `options.prefix` when given). `HoldOptions` also
   supports `onChanging` (which can normalize a write by returning a replacement value, or reject it
   by throwing an `Error`) and `delayedWrite`. Set `delayedWrite: true` whenever `onChanging` may
-  throw to reject a value — by default, Hydra assigns the new value to `model` before calling
+  throw to reject a value — by default, Hydral assigns the new value to `model` before calling
   `onChanging`.
 - **`holdStates(component, stateNames, ...)`** wraps properties of a React class component's
   `state`.
@@ -66,7 +66,7 @@ function ThresholdEditor() {
   the model and a display `Unit` (see [Units](validation-units-reactivity.md#units-and-numbers)).
 
 ```ts
-import { holdProps } from '@loyc/hydra';
+import { holdProps } from '@loyc/hydral';
 
 const tank = { name: 'Tank 7', volume: 1.5 };
 const h = holdProps(tank, ['name', 'volume'], {
@@ -87,7 +87,7 @@ object property) returns a cached `Holder` whose `$name` is its dotted path, suc
 `'hydraulics.pumpSize'`.
 
 ```ts
-import { holdTree } from '@loyc/hydra';
+import { holdTree } from '@loyc/hydral';
 
 const plant = { hydraulics: { pumpSize: 42 } };
 const tree = holdTree(plant);

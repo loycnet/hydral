@@ -10,7 +10,7 @@ export default defineConfig({
         extensions: ['.web.js', '.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],
         alias: [
             ...workspaceSourceAliases,
-            // @loyc/hydra-native's tests run in jsdom, where react-native-web stands in for React Native
+            // @loyc/hydral-native's tests run in jsdom, where react-native-web stands in for React Native
             { find: /^react-native$/, replacement: 'react-native-web' },
             { find: /^react-native-svg$/, replacement: 'react-native-svg/lib/module/elements.web.js' },
         ],
@@ -20,6 +20,6 @@ export default defineConfig({
         // datatable-tree's with `convertJsx`.
         server: { deps: { inline: ['react-native-svg', 'datatable-tree'] } },
         environment: 'jsdom',
-        include: ['@loyc/hydra*/src/**/*.test.{ts,tsx}', 'manual/src/**/*.test.{ts,tsx}'],
+        include: ['@loyc/hydral*/src/**/*.test.{ts,tsx}', 'manual/src/**/*.test.{ts,tsx}'],
     },
 });

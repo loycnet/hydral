@@ -1,0 +1,47 @@
+{
+  "name": "@loyc/hydral-native",
+  "version": "0.6.0",
+  "description": "The React Native head of @loyc/hydral: widgets bound to holders (TextBox, NumberBox, Select...), rendered with React Native",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "David Piepgrass",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loycnet/hydral.git",
+    "directory": "@loyc/hydral-native"
+  },
+  "bugs": "https://github.com/loycnet/hydral/issues",
+  "homepage": "https://hydral.loyc.net",
+  "keywords": [
+    "react-native",
+    "reactive",
+    "forms",
+    "validation"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@loyc/hydral": "^0.6.0"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-native": ">=0.82",
+    "react-native-svg": "^15.16.2"
+  }
+}

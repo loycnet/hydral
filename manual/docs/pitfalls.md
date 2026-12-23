@@ -4,22 +4,22 @@ title: Pitfalls
 
 # Pitfalls
 
-Most pitfalls arise when targeting `@loyc/hydra-native`, which has no browser DOM underneath:
+Most pitfalls arise when targeting `@loyc/hydral-native`, which has no browser DOM underneath:
 
-- **Raw HTML elements crash `@loyc/hydra-native`.** Any `<span>`, `<div>`, or `<b>` (including from
-  third-party packages) throws a missing view-config error. Use Hydra widgets (`m.Span`,
-  `m.Heading`, `c.Div`, `c.Grid`) or `@loyc/hydra/jsx`, and wrap DOM-only features in
+- **Raw HTML elements crash `@loyc/hydral-native`.** Any `<span>`, `<div>`, or `<b>` (including from
+  third-party packages) throws a missing view-config error. Use Hydral widgets (`m.Span`,
+  `m.Heading`, `c.Div`, `c.Grid`) or `@loyc/hydral/jsx`, and wrap DOM-only features in
   `<c.Html fallback={...}>` (see [Head-neutral UI](guides/head-neutral.md)). Some third-party
   components can be translated without changing them: see
   [Third-party components](third-party-components.md).
-- **A component returning a bare string needs a text ancestor in `@loyc/hydra-native`.** Containers
+- **A component returning a bare string needs a text ancestor in `@loyc/hydral-native`.** Containers
   wrap direct string children, not strings returned by child components — return `<m.Span>Hi</m.Span>`
   or render inside `m.Span`.
 - **Inline text in flex containers does not merge into one paragraph.** In `c.FlexRow` or
   `c.FlexCol`, `a <m.Span>b</m.Span> c` produces three flex items in every head. Use `<c.Div>`
   (or `display: 'block'`) for flowing text; native joins direct `m.Span` / `<Text>` children
   (including fragments and arrays), not text hidden behind a custom wrapper component.
-- **Unsupported CSS in `@loyc/hydra-native`:** floats, margin collapsing, `display: 'inline'` (use
+- **Unsupported CSS in `@loyc/hydral-native`:** floats, margin collapsing, `display: 'inline'` (use
   `m.Span`), line clamping, and `@media`. Ellipses require both `whiteSpace: 'nowrap'` and
   `textOverflow: 'ellipsis'` on the outermost text or block container; nested `m.Span`s cannot
   truncate independently.

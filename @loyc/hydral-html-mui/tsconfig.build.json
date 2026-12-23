@@ -1,0 +1,11 @@
+{
+  // Used by scripts/build-package.mjs, which adds the output settings.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Resolve @loyc/hydral to its built declarations so tsc does not include core's sources,
+    // which are outside this package's rootDir.
+    "paths": {}
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.*"]
+}

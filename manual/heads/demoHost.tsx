@@ -1,15 +1,15 @@
-import type { Holder } from '@loyc/hydra';
+import type { Holder } from '@loyc/hydral';
 import {
     box, initUi, LabelPlacementContext, MessageBoxProvider, runInAction, simpleReactivityAdapter, type Head,
     type LabelPlacement,
-} from '@loyc/hydra/react';
+} from '@loyc/hydral/react';
 import { Component, useEffect, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { compileExample, type ModuleLoaders } from './compile.js';
 
 // Each head's module in this folder is built into a bundle of its own (scripts/buildHeads.mts), with
-// its own copy of @loyc/hydra. The widget registries (`e`, `c`, `m`) are global within a copy, so
+// its own copy of @loyc/hydral. The widget registries (`e`, `c`, `m`) are global within a copy, so
 // this is what lets one page show examples in several heads.
 
 /** Shows examples in an element. With `shared`, they can import `holders` from './shared'. */
@@ -17,7 +17,7 @@ export type MountDemo = (element: HTMLElement, onError: (message: string | undef
                          shared?: SharedState) => Demo;
 
 /** State that examples in several heads share, by property. It holds plain data only (strings,
- *  numbers...), since each head has its own copy of the classes in @loyc/hydra. */
+ *  numbers...), since each head has its own copy of the classes in @loyc/hydral. */
 export interface SharedState {
     get(): Readonly<Record<string, unknown>>;
     set(name: string, value: unknown): void;
@@ -42,7 +42,7 @@ export interface DemoLook {
     size?: { width: number; height: number };
 }
 
-/** Installs a head in this bundle's copy of @loyc/hydra. `wrap` surrounds each example with what
+/** Installs a head in this bundle's copy of @loyc/hydral. `wrap` surrounds each example with what
  *  the head's apps have at their root, such as a theme; examples can import `modules`. */
 export function setUpHead(head: Head, wrap: (example: ReactNode, look: DemoLook) => ReactNode,
                           modules: ModuleLoaders): MountDemo {
@@ -101,7 +101,7 @@ function ReportShown({ onShown, children }: { onShown?: () => void; children: Re
     return children;
 }
 
-/** Makes a holder for each property of the shared state. This copy of @loyc/hydra tracks the
+/** Makes a holder for each property of the shared state. This copy of @loyc/hydral tracks the
  *  values through boxes of its own, which follow the state. */
 function makeSharedHolders(shared: SharedState) {
     const boxes = Object.entries(shared.get()).map(([name, value]) => [name, box(value)] as const);

@@ -4,17 +4,17 @@ title: Third-party components
 
 # Third-party React components
 
-React components that were not written for Hydra can work in it, and not only in web pages. The table below
+React components that were not written for Hydral can work in it, and not only in web pages. The table below
 is a `DataTable` from [datatable-tree](https://www.npmjs.com/package/datatable-tree), an npm package that renders
-`<table>`, `<tr>` and `<td>` and knows nothing about Hydra. It runs unmodified in every head, with Hydra widgets
+`<table>`, `<tr>` and `<td>` and knows nothing about Hydral. It runs unmodified in every head, with Hydral widgets
 in its cells:
 
 ```tsx demo height=420
-import '@loyc/hydra/react/colorSelect';
-import ChevronRight from '@loyc/hydra-icons/ChevronRight';
-import ExpandMore from '@loyc/hydra-icons/ExpandMore';
-import { Unit, type Holder } from '@loyc/hydra';
-import { box, isHtmlHead, Observer, s } from '@loyc/hydra/react';
+import '@loyc/hydral/react/colorSelect';
+import ChevronRight from '@loyc/hydral-icons/ChevronRight';
+import ExpandMore from '@loyc/hydral-icons/ExpandMore';
+import { Unit, type Holder } from '@loyc/hydral';
+import { box, isHtmlHead, Observer, s } from '@loyc/hydral/react';
 import { DataTable, TableConfig, WatchableSet, type DataTableColumn, type TableTheme } from 'datatable-tree';
 import { useState, type ReactNode } from 'react';
 
@@ -183,7 +183,7 @@ sheet if it has one.
 
 1. A component without elements of its own: a hook, a context, or a component that renders what you give it.
 2. A component made for that platform, such as one for React Native. It works in that head only.
-3. A component whose HTML is simple enough for Hydra to translate, as datatable-tree's is. The rest of this page
+3. A component whose HTML is simple enough for Hydral to translate, as datatable-tree's is. The rest of this page
    is about these.
 
 For anything else, use `c.Html`, which shows its children in the heads that render HTML and a `fallback` in the
@@ -191,10 +191,10 @@ others (see [Writing head-neutral UI](guides/head-neutral.md)).
 
 ## How the translation works
 
-A compiled component calls a JSX runtime, `react/jsx-runtime`, to make its elements. Hydra has a runtime of its
-own, `@loyc/hydra/jsx/jsx-runtime`, which makes widgets of common HTML tags and passes everything else to React:
+A compiled component calls a JSX runtime, `react/jsx-runtime`, to make its elements. Hydral has a runtime of its
+own, `@loyc/hydral/jsx/jsx-runtime`, which makes widgets of common HTML tags and passes everything else to React:
 
-| The component renders | Hydra makes |
+| The component renders | Hydral makes |
 |---|---|
 | `<div>`, `<p>` | `c.Div` |
 | `<span>`, `<b>`, `<i>`, `<code>` and other text tags | `m.Span` |
@@ -202,7 +202,7 @@ own, `@loyc/hydra/jsx/jsx-runtime`, which makes widgets of common HTML tags and 
 | `<table>`, `<tr>`, `<td>`, `<th>` | `c.Grid`, `c.GridRow`, `c.Div` |
 | `<a>`, `<img>`, `<progress>` | `m.Link`, `m.Image`, `m.ProgressBar` |
 
-So you tell your bundler to give the package Hydra's runtime instead of React's. The package itself does not change.
+So you tell your bundler to give the package Hydral's runtime instead of React's. The package itself does not change.
 
 ## Setting it up
 
@@ -223,7 +223,7 @@ module.exports = mergeConfig(getDefaultConfig(__dirname), {
     resolver: {
         resolveRequest(context, name, platform) {
             const isTable = /[\\/]node_modules[\\/]datatable-tree[\\/]/.test(context.originModulePath);
-            const path = isTable && name === 'react/jsx-runtime' ? '@loyc/hydra/jsx/jsx-runtime' : name;
+            const path = isTable && name === 'react/jsx-runtime' ? '@loyc/hydral/jsx/jsx-runtime' : name;
             return context.resolveRequest(context, path, platform);
         },
     },
@@ -231,16 +231,16 @@ module.exports = mergeConfig(getDefaultConfig(__dirname), {
 ```
 
 With **Node.js 22.15+** and no bundler (the terminal head), in a file that you load first, with
-`node --import ./hydra-jsx.mjs app.js`:
+`node --import ./hydral-jsx.mjs app.js`:
 
 ```js
-// hydra-jsx.mjs
+// hydral-jsx.mjs
 import { registerHooks } from 'node:module';
 
 registerHooks({
     resolve(name, context, nextResolve) {
         const isTable = context.parentURL?.includes('/node_modules/datatable-tree/');
-        return nextResolve(isTable && name === 'react/jsx-runtime' ? '@loyc/hydra/jsx/jsx-runtime' : name, context);
+        return nextResolve(isTable && name === 'react/jsx-runtime' ? '@loyc/hydral/jsx/jsx-runtime' : name, context);
     },
 });
 ```
@@ -253,7 +253,7 @@ const convertTableJsx = {
     enforce: 'pre',
     resolveId(id, importer) {
         if (id === 'react/jsx-runtime' && importer?.includes('/node_modules/datatable-tree/'))
-            return this.resolve('@loyc/hydra/jsx/jsx-runtime', importer);
+            return this.resolve('@loyc/hydral/jsx/jsx-runtime', importer);
     },
 };
 ```
@@ -272,13 +272,13 @@ installed by then.
 CSS files have no effect outside browsers, and Metro and Node.js cannot even import them. In a web page, write
 `import 'datatable-tree/datatable.css'`, but only in the code that is specific to that head, such as the file that
 calls `initUi`. For the other heads, write the rules that matter in
-[Hydra's style language](guides/styling.md). Elements keep their class names, so a rule can select
+[Hydral's style language](guides/styling.md). Elements keep their class names, so a rule can select
 `.dtbl-selected`, or `GridRow` for every `<tr>`. The example passes such rules to a container's `style`
 (`styleWithoutCss`); `m.installTheme` would apply them to the whole app.
 
 ### 4. Give tables their column widths
 
-In Hydra, a `<table>` is a `c.Grid`, which cannot count the columns of rows that other components render. So give the
+In Hydral, a `<table>` is a `c.Grid`, which cannot count the columns of rows that other components render. So give the
 table a `gridTemplateColumns` style, such as `'150px 1fr'`. Browsers ignore it on a `<table>`.
 
 ### 5. Wrap text in `m.Span`
@@ -297,7 +297,7 @@ its source code for them.
 | Uses the DOM through a ref or an effect: `ref.current.addEventListener`, `offsetWidth`, `document`, `window` | An error, often only when the user does something | Turn the feature off. datatable-tree resizes columns this way, so the example sets `noResize`. |
 | Relies on `ResizeObserver` or `IntersectionObserver` | Neither exists there | datatable-tree checks for `IntersectionObserver`, and shows every row without it. Many components do not check. |
 | Relies on its CSS file, or a CSS-in-JS library such as Emotion | It appears without styles | Write the rules again (step 3). |
-| Uses CSS that Hydra's style language lacks: `calc()`, `display: inline-block`, `float`, `position: sticky` or `fixed`, `@media` | The declaration is ignored, with a warning in the console | Override the style. For a pinned column, the example moves the cells by the scroll position of the `c.Scroller`. |
+| Uses CSS that Hydral's style language lacks: `calc()`, `display: inline-block`, `float`, `position: sticky` or `fixed`, `@media` | The declaration is ignored, with a warning in the console | Override the style. For a pinned column, the example moves the cells by the scroll position of the `c.Scroller`. |
 | Scrolls with `overflow: auto` | The content is cut off, or overflows | Put the component in a `c.Scroller`. |
 | Uses `createPortal` from `react-dom`, as most dialogs and drop-down lists do | An error | Use `c.Popup`, `c.Modal` or `e.Select`. |
 | Makes elements with `React.createElement('div')`, or was compiled with the older JSX transform, which does the same | The redirected runtime never sees those elements | Compile its source yourself with the newer transform, or try `globallyReplaceElementCreation`. |
@@ -311,6 +311,6 @@ it on a device or an emulator.
 
 ### Does the component re-render?
 
-Hydra's widgets re-render when a holder that they read changes, but a third-party component does not know about
+Hydral's widgets re-render when a holder that they read changes, but a third-party component does not know about
 holders. Wrap the parts that read them in `Observer`, as the example's `observe` function does, or connect the
-library to the same state library as Hydra: datatable-tree has `setReactivityAdapter` for that.
+library to the same state library as Hydral: datatable-tree has `setReactivityAdapter` for that.

@@ -1,0 +1,48 @@
+{
+  "name": "@loyc/hydral-html",
+  "version": "0.6.0",
+  "description": "The HTML head of @loyc/hydral: widgets bound to holders (TextBox, NumberBox, Select...), rendered as HTML. A small form takes less than 10 KiB (minified and gzipped, without React)",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "David Piepgrass",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loycnet/hydral.git",
+    "directory": "@loyc/hydral-html"
+  },
+  "bugs": "https://github.com/loycnet/hydral/issues",
+  "homepage": "https://hydral.loyc.net",
+  "keywords": [
+    "react",
+    "reactive",
+    "forms",
+    "validation"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "typecheck": "tsc --noEmit",
+    "css": "tsx scripts/writeCss.mts",
+    "demo": "vite demo",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@loyc/hydral": "^0.6.0"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  }
+}

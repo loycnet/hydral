@@ -7,14 +7,14 @@ title: Getting started
 Install the core and a head:
 
 ```sh
-npm install @loyc/hydra @loyc/hydra-html
+npm install @loyc/hydral @loyc/hydral-html
 ```
 
 Choose the head once, at startup, before rendering:
 
 ```tsx
-import { initUi } from '@loyc/hydra/react';
-import { htmlHead } from '@loyc/hydra-html';
+import { initUi } from '@loyc/hydral/react';
+import { htmlHead } from '@loyc/hydral-html';
 
 initUi({ heads: htmlHead });
 ```
@@ -41,8 +41,8 @@ return (
 A form for a model object, with units, takes a line or a few for each field:
 
 ```tsx
-import { holdProps, Unit } from '@loyc/hydra';
-import { c, e, m, makeReactiveState, reactive } from '@loyc/hydra/react';
+import { holdProps, Unit } from '@loyc/hydral';
+import { c, e, m, makeReactiveState, reactive } from '@loyc/hydral/react';
 
 const cubicMeters = new Unit('m³', 1, { decimals: 2 });
 const liters = new Unit('L', 1000, { decimals: 0 });
@@ -92,18 +92,18 @@ This one needs a reactivity adapter, so that the form renders again when the mod
 ## The other heads
 
 ```sh
-npm install @loyc/hydra @loyc/hydra-html-mui @mui/material @emotion/react @emotion/styled
-npm install @loyc/hydra @loyc/hydra-html-3d    # experimental
-npm install @loyc/hydra @loyc/hydra-native react-native-svg   # React Native >= 0.82
-npm install @loyc/hydra @loyc/hydra-tui        # terminal, also over SSH (Node.js >= 22.12, React >= 19.3)
+npm install @loyc/hydral @loyc/hydral-html-mui @mui/material @emotion/react @emotion/styled
+npm install @loyc/hydral @loyc/hydral-html-3d    # experimental
+npm install @loyc/hydral @loyc/hydral-native react-native-svg   # React Native >= 0.82
+npm install @loyc/hydral @loyc/hydral-tui        # terminal, also over SSH (Node.js >= 22.12, React >= 19.3)
 ```
 
 Give `initUi` the head `htmlMuiHead`, `html3dHead`, `nativeHead` or `tuiHead`. Then render your component as usual:
 with `createRoot` in a browser, as the root component in React Native, or in a terminal with
 `await renderTui(<TankForm/>, { input: process.stdin, output: process.stdout })`.
 
-Optional packages: `@loyc/hydra-icons` (the 1,000 most popular Material icons), `@loyc/hydra-icons-more` (3,233
-more), and `mobx` with `mobx-react-lite` for `@loyc/hydra/mobx`. [Packages](packages.md) lists every module.
+Optional packages: `@loyc/hydral-icons` (the 1,000 most popular Material icons), `@loyc/hydral-icons-more` (3,233
+more), and `mobx` with `mobx-react-lite` for `@loyc/hydral/mobx`. [Packages](packages.md) lists every module.
 
 ## Modules
 
@@ -132,12 +132,12 @@ Babel's configuration must be in `babel.config.js`, since Babel does not apply a
 
 ## What needs React?
 
-Components do: every head and `@loyc/hydra/react`. Two modules load without React installed, so that
+Components do: every head and `@loyc/hydral/react`. Two modules load without React installed, so that
 models, tests and server code can use them:
 
-- **`@loyc/hydra`**: holders and the `hold*` helpers, units, parsing and formatting of numbers and
+- **`@loyc/hydral`**: holders and the `hold*` helpers, units, parsing and formatting of numbers and
   dates, validation messages, color conversions, and translation.
-- **`@loyc/hydra/css`**: the style language, `StyleEngine`, and the compiler to CSS.
+- **`@loyc/hydral/css`**: the style language, `StyleEngine`, and the compiler to CSS.
 
 The HTML head and the experimental 3D head also work with Preact 10 and 11, if your bundler replaces
 `react` and `react-dom` with `preact/compat`. The other heads need React itself.

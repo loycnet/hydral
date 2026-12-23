@@ -1,16 +1,16 @@
-# The terminal head (`@loyc/hydra-tui`): design
+# The terminal head (`@loyc/hydral-tui`): design
 
 Status (2026-12-21): milestones M1, M2, M3 and M5 are built, and pointer mode (S6.4); the rest of M4
 (the SSH demo server and `m.Svg`) is not. The user chose P1, P5 and the D3 proposal (S10); the rest was decided without
 asking and can be revisited.
 
-`@loyc/hydra-tui` renders the widgets in a text terminal, from Node.js 24, including over SSH. It is a
-fifth head beside `@loyc/hydra-html`, `@loyc/hydra-html-mui`, `@loyc/hydra-html-3d` and `@loyc/hydra-native`:
+`@loyc/hydral-tui` renders the widgets in a text terminal, from Node.js 24, including over SSH. It is a
+fifth head beside `@loyc/hydral-html`, `@loyc/hydral-html-mui`, `@loyc/hydral-html-3d` and `@loyc/hydral-native`:
 head-neutral code (`<e.TextBox label="Name" value={t.name}/>`) shows up in a terminal unchanged.
 
 ```tsx
-import { initUi } from '@loyc/hydra/react';
-import { renderTui, tuiHead } from '@loyc/hydra-tui';
+import { initUi } from '@loyc/hydral/react';
+import { renderTui, tuiHead } from '@loyc/hydral-tui';
 
 initUi({ heads: tuiHead });
 const app = await renderTui(<TankForm/>, { input: process.stdin, output: process.stdout });
@@ -98,9 +98,9 @@ SSH. Alt+arrows drag in every terminal, so pointer mode does not depend on relea
 ## S3. Architecture
 
 The React Native head stands on React Native, which gives it layout, text input, scrolling, focus
-and touch events. A terminal gives none of that, so `@loyc/hydra-tui` has two halves: a **host layer**
+and touch events. A terminal gives none of that, so `@loyc/hydral-tui` has two halves: a **host layer**
 (what React Native is to the native head: a React renderer with a few host components, layout,
-painting, input and focus) and the **widgets** (what `@loyc/hydra-native`'s own files are), which call
+painting, input and focus) and the **widgets** (what `@loyc/hydral-native`'s own files are), which call
 the core's hooks exactly as the other heads do.
 
 ### S3.1 Folders, from low level to high (see the folder-levels convention)
@@ -125,7 +125,7 @@ the core's hooks exactly as the other heads do.
 
 - **Styles** come from the core's `StyleEngine`, as in the native head. **P6 (done):** the half of
   the native head's `styling.tsx` that does not depend on React Native moved into the core as
-  `makeEngineStyler` (`@loyc/hydra/react`), which makes `useWidgetStyle`, `usePart`,
+  `makeEngineStyler` (`@loyc/hydral/react`), which makes `useWidgetStyle`, `usePart`,
   `usePartIfNamed` and `givePositionStates` for a head from its `useEngine()` and its part class.
   The terminal head's `useEngine()` takes the engine for the session's size and darkness from
   `useTuiSession()`.
@@ -633,7 +633,7 @@ up or down half of a stepper). Everything else is meant to be guessable, or show
 that the options of a radio group or a segmented control, the tabs of a tab strip and the items of
 a menu are stops, though Tab reaches only one of each), and a widget's root if the app gave the
 widget pointer handlers (click, context menu, pointer down, up or move, or hover), or if the widget
-says that its own pointer behavior has no keyboard equivalent. Handlers that Hydra adds only for
+says that its own pointer behavior has no keyboard equivalent. Handlers that Hydral adds only for
 `:hover` styles do not count, and neither does pointer behavior that keys already cover (a
 TextBox's caret clicks, a SplitPane's drag, a scroll bar's arrows). Each widget asks a helper of
 the head and sets the host prop `pointerTarget` on its `Box` or `Text`. Of a stop and a stop inside
@@ -783,7 +783,7 @@ Later (M4), `npm run demo:tui -- --ssh 2222` would serve it over SSH with the `s
   `c.Scroller` with `sizing="fit"` scrolls the rest.
 - **M6. Seams for a browser host.** The reference manual shows this head's live demos in a
   browser without a terminal emulator: a browser host (`TuiBrowserHost`, in
-  `@loyc/hydra-tui/browser`) renders each frame's `CellBuffer` as a
+  `@loyc/hydral-tui/browser`) renders each frame's `CellBuffer` as a
   `<pre>` of styled spans, and turns DOM `KeyboardEvent`s and `PointerEvent`s into `KeyInput`s and
   `MouseInput`s itself. For that:
   - **Frames without a stream:** given `TuiOptions.onFrame(frame: TuiFrame)`, the session passes
@@ -864,14 +864,14 @@ menu, and hint mode later. The alternatives were making the focused element hove
 (simple, but every tooltip would pop up while tabbing through a form), or a keyboard-driven
 pointer (arrow keys move a pointer; slow to use).
 
-Decided without asking (revisit if wrong): the package name `@loyc/hydra-tui`; an async `renderTui`
+Decided without asking (revisit if wrong): the package name `@loyc/hydral-tui`; an async `renderTui`
 (S1); one cell = 10×20 layout pixels in public APIs (S3.2); colors from CSS and `--h-*` variables
 with dark and light palettes (S5); the HTML head's keyboard behavior (S7); `double` added to the
 core's border styles (and `hidden`); full-screen (the alternate screen) by default, inline mode as
 an option (M5).
 
 **D5. Selecting and copying the screen's text, and the clipboard** (2026-12-21). On P12, a
-`useClipboard()` in `@loyc/hydra/react` (`writeText(text)`, `readText()` getting undefined where
+`useClipboard()` in `@loyc/hydral/react` (`writeText(text)`, `readText()` getting undefined where
 refused), a hook because one terminal-head process serves many terminals:
 
 > I approve P12.

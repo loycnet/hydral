@@ -12,7 +12,7 @@ const controlIds = new Set<string>();
 const heads = import.meta.glob<{ mountDemo: MountDemo }>('../../heads/*.tsx');
 
 test.each(headNames)("the homepage's form follows and changes the shared state in the %s head", async head => {
-    // Gives the head its own copy of @loyc/hydra, as its bundle has
+    // Gives the head its own copy of @loyc/hydral, as its bundle has
     vi.resetModules();
     const { mountDemo } = await heads[`../../heads/${head}.tsx`]();
     const state = makeSharedState({ name: 'Hydra', heads: 5, mood: 'Alert', fire: false });

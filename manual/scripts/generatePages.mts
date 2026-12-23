@@ -67,7 +67,7 @@ function getAliasesPage(): string {
     return [
         '# Aliases',
         'Use an alias to edit a value of some type without choosing a widget: `e.Boolean` is a Switch, unless the app '
-        + '[changes that default](/guides/extending-hydra#changing-the-default-editor-of-a-type). An alias takes the '
+        + '[changes that default](/guides/extending-hydral#changing-the-default-editor-of-a-type). An alias takes the '
         + 'props of all the standard editors of its type, and the editor that it renders ignores those that it does '
         + 'not support. To get a particular widget, use its own name, such as `e.CheckBox` '
         + '(see [Editors](editors/index.md)).',

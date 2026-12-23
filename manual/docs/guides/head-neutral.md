@@ -1,15 +1,15 @@
 # Writing Head-Neutral UI
 
-Hydra components run on HTML, Material UI, React Native, and text terminals because they render
+Hydral components run on HTML, Material UI, React Native, and text terminals because they render
 through the `e`, `c`, `m`, and `s` widget registries instead of raw DOM tags. Non-HTML heads such
-as `@loyc/hydra-native` and `@loyc/hydra-tui` cannot render HTML elements (`<span>`, `<div>`, `<b>`,
+as `@loyc/hydral-native` and `@loyc/hydral-tui` cannot render HTML elements (`<span>`, `<div>`, `<b>`,
 `<table>`, etc.).
 
 ## Core head-neutral widgets
 
-Replace raw HTML layout and text elements with Hydra widgets:
+Replace raw HTML layout and text elements with Hydral widgets:
 
-| Instead of HTML | Use in Hydra | Notes |
+| Instead of HTML | Use in Hydral | Notes |
 |---|---|---|
 | `<span>`, `<b>`, `<i>`, `<code>` | `<m.Span>`, `<m.Span class="b">` | On HTML heads, `<m.Span class="b">` renders as `<b>`; on native and TUI it applies bold styling. |
 | `<h1>` … `<h6>` | `<m.Heading level={1}>` … `<m.Heading level={6}>` | Heads add class `h1` … `h6` and appropriate accessibility roles. |
@@ -34,7 +34,7 @@ Replace raw HTML layout and text elements with Hydra widgets:
   padding, or click handlers) or explicit row boundaries.
 
 ```tsx
-import { c, m } from '@loyc/hydra/react';
+import { c, m } from '@loyc/hydral/react';
 
 function SpecTable() {
   return (
@@ -52,13 +52,13 @@ function SpecTable() {
 }
 ```
 
-## Optional HTML-like JSX (`@loyc/hydra/jsx`)
+## Optional HTML-like JSX (`@loyc/hydral/jsx`)
 
-If you prefer writing familiar HTML tags in head-neutral components, opt in to Hydra's JSX runtime
-for a project (`"jsxImportSource": "@loyc/hydra/jsx"` in `tsconfig.json`) or per file with a pragma:
+If you prefer writing familiar HTML tags in head-neutral components, opt in to Hydral's JSX runtime
+for a project (`"jsxImportSource": "@loyc/hydral/jsx"` in `tsconfig.json`) or per file with a pragma:
 
 ```tsx
-/** @jsxImportSource @loyc/hydra/jsx */
+/** @jsxImportSource @loyc/hydral/jsx */
 
 function Summary() {
   return (
@@ -79,7 +79,7 @@ function Summary() {
 }
 ```
 
-What `@loyc/hydra/jsx` converts:
+What `@loyc/hydral/jsx` converts:
 
 - `<span>` and inline text tags (`<b>`, `<i>`, `<code>`, `<em>`, `<strong>`, etc.) become `m.Span`
   with the tag name added as a class (for example, `<b class="x">` becomes `<m.Span class="b x">`).
@@ -95,21 +95,21 @@ What `@loyc/hydra/jsx` converts:
 - `<a>` becomes `m.Link`, `<img>` becomes `m.Image`, and `<progress>` becomes `m.ProgressBar`.
 
 TypeScript restricts lowercase tags in those files to the supported subset and checks their props
-against the corresponding Hydra widgets (and `jsxDEV` checks props at runtime in development
-builds). If your app uses another JSX runtime such as Emotion, `@loyc/hydra/jsx` exports
+against the corresponding Hydral widgets (and `jsxDEV` checks props at runtime in development
+builds). If your app uses another JSX runtime such as Emotion, `@loyc/hydral/jsx` exports
 `convertJsxTagsToWidgets()` and `convertCreateElementTags()` to wrap it.
 
 ### Converting third-party elements (`globallyReplaceElementCreation`)
 
-`@loyc/hydra/jsx` only transforms JSX in files compiled with it; it does not affect elements created
+`@loyc/hydral/jsx` only transforms JSX in files compiled with it; it does not affect elements created
 by third-party libraries or `React.createElement`. To convert those of a library, have your bundler
-give it `@loyc/hydra/jsx/jsx-runtime` in place of `react/jsx-runtime`; see
+give it `@loyc/hydral/jsx/jsx-runtime` in place of `react/jsx-runtime`; see
 [Third-party components](../third-party-components.md), which also says which
 components that works for. Failing that, on non-HTML heads, `initUi` can patch React's element
 creation functions globally to convert the same tag subset:
 
 ```ts
-import { replaceElementCreation } from '@loyc/hydra/jsx';
+import { replaceElementCreation } from '@loyc/hydral/jsx';
 
 initUi({ heads: nativeHead, globallyReplaceElementCreation: replaceElementCreation });
 ```
@@ -125,7 +125,7 @@ When a component genuinely needs a browser-only feature — such as CSS floats, 
 or a DOM ref — wrap it in `<c.Html>` with a `fallback` for non-HTML heads:
 
 ```tsx
-import { c, isHtmlHead, m } from '@loyc/hydra/react';
+import { c, isHtmlHead, m } from '@loyc/hydral/react';
 
 function FloatedNote({ text }: { text: string }) {
   return (
