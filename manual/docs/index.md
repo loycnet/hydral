@@ -24,7 +24,7 @@ return (
 
 Next, [get started](getting-started.md), look up a widget in the
 [API reference](api/index.md), or try something bigger in the [playground](/playground).
-You can also use [React components that were not made for Hydral](third-party-components.md), in every head.
+You can also use [React components that were not made for Hydral](third-party-components.mdx), in every head.
 
 ## The registries
 

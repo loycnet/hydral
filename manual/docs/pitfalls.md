@@ -11,7 +11,7 @@ Most pitfalls arise when targeting `@loyc/hydral-native`, which has no browser D
   `m.Heading`, `c.Div`, `c.Grid`) or `@loyc/hydral/jsx`, and wrap DOM-only features in
   `<c.Html fallback={...}>` (see [Head-neutral UI](guides/head-neutral.md)). Some third-party
   components can be translated without changing them: see
-  [Third-party components](third-party-components.md).
+  [Third-party components](third-party-components.mdx).
 - **A component returning a bare string needs a text ancestor in `@loyc/hydral-native`.** Containers
   wrap direct string children, not strings returned by child components — return `<m.Span>Hi</m.Span>`
   or render inside `m.Span`.

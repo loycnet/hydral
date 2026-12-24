@@ -29,6 +29,8 @@ describe('expandExample', () => {
     test('leaves a complete module as it is', () => {
         const code = expandExample(`import { Unit } from '@loyc/hydral';\nreturn <e.A/>;`);
         expect(expandExample(code)).toBe(code);
+        const withRuntime = '/** @jsxImportSource @loyc/hydral/jsx */\n\nfunction A() {\n    return <b>Hi</b>;\n}\n';
+        expect(expandExample(withRuntime)).toBe(withRuntime);
     });
 
     test('keeps a component, with the code around it', () => {

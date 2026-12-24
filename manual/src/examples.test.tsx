@@ -47,6 +47,20 @@ function A() { return <DataTable list={[{ name: 'Tank 7' }]} columns={[{ name: '
     demo.unmount();
 });
 
+test.each(headNames)('the two versions of the table of tags look the same in the %s head', async head => {
+    vi.resetModules();
+    const { mountDemo } = await heads[`../heads/${head}.tsx`]();
+    const results: string[] = [];
+    for (const name of ['TagTable', 'HtmlTagTable']) {
+        const { code } = examples.find(example => findComponentName(example.code) === name)!;
+        const { element, demo } = await show(mountDemo, code, () => {});
+        await vi.waitFor(() => expect(element.textContent).toContain('m.ProgressBar'));
+        results.push(element.innerHTML);
+        demo.unmount();
+    }
+    expect(results[1]).toBe(results[0]);
+});
+
 test("the tank table's cells follow the holders that they show", async () => {
     vi.resetModules();
     const { mountDemo } = await heads['../heads/html.tsx']();

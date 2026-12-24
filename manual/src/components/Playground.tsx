@@ -8,7 +8,8 @@ import { useLabelPlacement } from './LabelPlacementPicker';
 import styles from './Playground.module.css';
 
 export interface PlaygroundProps {
-    /** The module to show at first (see `expandExample`). */
+    /** The module to show until the reader edits it (see `expandExample`). If it changes, the new one
+     *  shows, and the edits return with the old one. */
     code: string;
     /** 'tabs' (the default) has a tab per head and a "Code below" checkbox, which chooses between
      *  the code below the result and an "Edit code" tab, which shows the code instead of the
@@ -23,7 +24,8 @@ export interface PlaygroundProps {
 /** Shows a component in one head at a time, next to its code, which the reader can edit. */
 export function Playground(p: PlaygroundProps): ReactNode {
     const { code: initialCode, layout = 'tabs', height } = p;
-    const [code, setCode] = useState(initialCode);
+    const [edits, setEdits] = useState<Record<string, string>>({});
+    const code = edits[initialCode] ?? initialCode;
     const [head, setHead] = useState<HeadName>('html');
     const [isEditTab, setIsEditTab] = useState(false);
     const [codeBelow, setCodeBelow] = useState(p.codeBelow ?? false);
@@ -77,6 +79,10 @@ export function Playground(p: PlaygroundProps): ReactNode {
             {error && <pre className={styles.error} role="alert">{error}</pre>}
         </div>
     );
+
+    function setCode(edited: string) {
+        setEdits(old => ({ ...old, [initialCode]: edited }));
+    }
 }
 
 /** A row of `Tab`s. The arrow keys, Home and End move the focus between them, and Enter or Space

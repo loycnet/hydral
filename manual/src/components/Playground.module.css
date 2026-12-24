@@ -27,6 +27,13 @@
     cursor: pointer;
 }
 
+.alternative {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+    cursor: pointer;
+}
+
 .tab {
     padding: 0.5rem 0.9rem;
     border: none;

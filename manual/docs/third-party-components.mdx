@@ -2,6 +2,8 @@
 title: Third-party components
 ---
 
+import AlternativeDemos from '@site/src/components/AlternativeDemos';
+
 # Third-party React components
 
 React components that were not written for Hydral can work in it, and not only in web pages. The table below
@@ -247,30 +249,106 @@ others (see [Writing head-neutral UI](guides/head-neutral.md)).
 
 ## How the translation works
 
-A compiled component calls a JSX runtime, `react/jsx-runtime`, to make its elements. Hydral has a runtime of its
-own, `@loyc/hydral/jsx/jsx-runtime`, which makes widgets of common HTML tags and passes everything else to React:
+React components normally call the JSX runtime `react/jsx-runtime` in the `react` package to create elements like
+`<Example/>`. Hydral has its own runtime `@loyc/hydral/jsx/jsx-runtime`, which makes widgets from common HTML
+elements:
 
-| The component renders | Hydral makes |
-|---|---|
-| `<div>`, `<p>` | `c.Div` |
-| `<span>`, `<b>`, `<i>`, `<code>` and other text tags | `m.Span` |
-| `<h1>` to `<h6>` | `m.Heading` |
-| `<table>`, `<tr>`, `<td>`, `<th>` | `c.Grid`, `c.GridRow`, `c.Div` |
-| `<a>`, `<img>`, `<progress>` | `m.Link`, `m.Image`, `m.ProgressBar` |
+<AlternativeDemos label="Render this table with HTML elements, even in React Native and Terminal">
 
-So you tell your bundler to give the package Hydral's runtime instead of React's. The package itself does not change.
+```tsx demo code-below file=examples/TagTable.tsx
+import { c, e, m, useHeldState } from '@loyc/hydral/react';
+
+const rows = [
+    ['<div>, <p>', 'c.Div'],
+    ['<span>, <b>, <strong>, <i>, <em>, <u>, <s>, <code>, <small>, <mark>', 'm.Span'],
+    ['<h1> to <h6>', 'm.Heading'],
+    ['<br>', 'A line break'],
+    ['<table>, <tr>, <td>, <th>', 'c.Grid, c.GridRow, c.Div'],
+    ['<thead>, <tbody>, <tfoot>', 'Nothing: they only group rows'],
+    ['<a>, <img>, <progress>', 'm.Link, m.Image, m.ProgressBar'],
+];
+
+const style = { columnGap: 20, '& GridRow': { borderBottom: '1px solid var(--h-line, #afb8c1)' } };
+
+function TagTable() {
+    return (
+        <c.Grid columns="1fr 1fr" style={style}>
+            <c.GridRow>
+                <c.Div class="th">The component renders</c.Div>
+                <c.Div class="th">Hydral makes</c.Div>
+            </c.GridRow>
+            {rows.map(([tags, widgets]) => (
+                <c.GridRow key={tags}>
+                    <c.Div><m.Span class="code">{tags}</m.Span></c.Div>
+                    <c.Div>{widgets}</c.Div>
+                </c.GridRow>
+            ))}
+        </c.Grid>
+    );
+}
+```
+
+```tsx demo code-below file=examples/HtmlTagTable.tsx
+/** @jsxImportSource @loyc/hydral/jsx */
+
+const rows = [
+    ['<div>, <p>', 'c.Div'],
+    ['<span>, <b>, <strong>, <i>, <em>, <u>, <s>, <code>, <small>, <mark>', 'm.Span'],
+    ['<h1> to <h6>', 'm.Heading'],
+    ['<br>', 'A line break'],
+    ['<table>, <tr>, <td>, <th>', 'c.Grid, c.GridRow, c.Div'],
+    ['<thead>, <tbody>, <tfoot>', 'Nothing: they only group rows'],
+    ['<a>, <img>, <progress>', 'm.Link, m.Image, m.ProgressBar'],
+];
+
+const style = { columnGap: 20, '& GridRow': { borderBottom: '1px solid var(--h-line, #afb8c1)' } };
+
+function HtmlTagTable() {
+    return (
+        <table columns="1fr 1fr" style={style}>
+            <thead>
+                <tr>
+                    <th>The component renders</th>
+                    <th>Hydral makes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map(([tags, widgets]) => (
+                    <tr key={tags}>
+                        <td><code>{tags}</code></td>
+                        <td>{widgets}</td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    );
+}
+```
+
+</AlternativeDemos>
+
+The instructions below explain how to use this runtime instead of React's.
 
 ## Setting it up
 
-These steps are for the native and terminal heads. In the HTML, MUI and 3D heads, you only import the
-package's style sheet (see step 3).
+For third-party npm packages, these steps are for the native and terminal heads. In the HTML, MUI and 3D heads,
+keep React's runtime and import the package's style sheet (see step 3). Your own components can use Hydral's
+runtime in every head, as explained below.
 
-### 1. Redirect the package's JSX runtime
+### 1. Redirect the JSX runtime
 
-Redirect it for the packages that need it, not for the whole app: React Native's own components, for example,
-must keep React's runtime.
+**For your own components**, start each file that uses HTML elements with the comment
+`/** @jsxImportSource @loyc/hydral/jsx */`, as the table above does when you check its checkbox. The comment is
+part of the source code, so it works in every head without any other setup. Skip the rest of this step
+(see [HTML-like JSX](guides/head-neutral.md#optional-html-like-jsx-loychydraljsx)).
 
-With **Metro** (React Native), in `metro.config.js`:
+**For a package from npm**, which is already compiled, change where its import of `react/jsx-runtime` leads. Do
+so only for the packages that need it, not for the whole app: React Native's own components, for example, must
+keep React's runtime. These examples redirect it for `datatable-tree`.
+
+#### In React Native
+
+Put this in `metro.config.js`:
 
 ```js
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
@@ -279,18 +357,19 @@ module.exports = mergeConfig(getDefaultConfig(__dirname), {
     resolver: {
         resolveRequest(context, name, platform) {
             const isTable = /[\\/]node_modules[\\/]datatable-tree[\\/]/.test(context.originModulePath);
-            const path = isTable && name === 'react/jsx-runtime' ? '@loyc/hydral/jsx/jsx-runtime' : name;
+            const path = isTable && platform !== 'web' && name === 'react/jsx-runtime'
+                ? '@loyc/hydral/jsx/jsx-runtime' : name;
             return context.resolveRequest(context, path, platform);
         },
     },
 });
 ```
 
-With **Node.js 22.15+** and no bundler (the terminal head), in a file that you load first, with
-`node --import ./hydral-jsx.mjs app.js`:
+#### In a terminal
+
+With Node.js 22.15+ and no bundler, put this in a file named `hydral-jsx.mjs`:
 
 ```js
-// hydral-jsx.mjs
 import { registerHooks } from 'node:module';
 
 registerHooks({
@@ -301,7 +380,12 @@ registerHooks({
 });
 ```
 
-With **Vite**, as a plugin (this is how this manual builds its Native and Terminal tabs):
+Then load it before your app: `node --import ./hydral-jsx.mjs terminal.js`.
+
+If you bundle the terminal app with Vite instead, use this plugin (this manual builds its React Native and
+Terminal tabs with it). Add `convertTableJsx` to `plugins` in the terminal app's Vite configuration. The plugin
+only affects packages that Vite bundles. A build for Node.js (`build.ssr`) externalizes dependencies installed
+in `node_modules` by default, so also set `ssr.noExternal` to `true`:
 
 ```js
 const convertTableJsx = {
@@ -314,8 +398,42 @@ const convertTableJsx = {
 };
 ```
 
-If you cannot configure a bundler, `initUi` has a last resort, `globallyReplaceElementCreation`, but it cannot
-reach packages that are ES modules, such as datatable-tree
+#### In a web page (HTML, MUI or 3D)
+
+Do not redirect anything. Here React's runtime makes real HTML elements, which is what the package was written for.
+Hydral's runtime would only take things away: the package's refs to its elements, the attributes that
+widgets lack, and the browser's own table layout.
+
+In your own components, though, the comment is useful in web pages if other heads use the same file. It gives
+the elements the same props, styles and theme in every head (for example, `<table columns="1fr 1fr">` and nested
+style rules), and TypeScript rejects elements that the other heads could not show, such as `<button>`. In code
+that only runs in web pages, keep React's runtime unless you want these Hydral props, styles and type checks.
+
+#### In an app with several heads
+
+Each head has its own entry file, which calls `initUi`, and its own build or command. Your components are shared, and
+the redirect is not: it goes in the configuration of the native and terminal heads only. "Web" stands for the
+HTML, MUI or 3D head:
+
+| Your app | Web build (Vite, webpack...) | `metro.config.js` | `hydral-jsx.mjs` |
+|---|---|---|---|
+| Web + terminal | No redirect | | Redirect |
+| Web + React Native | No redirect | Redirect | |
+| Web + terminal + React Native | No redirect | Redirect | Redirect |
+
+Watch out for tools that two heads share:
+
+- **Metro can also build web pages**, as in Expo. That is why the code above checks that `platform` is not `'web'`.
+- **Vite can build both the web page and the terminal app.** Give them separate configuration files, and use the
+  plugin only in the terminal's.
+- **Node.js can run both the terminal app and a server that renders web pages.** Run them as separate processes, and
+  use `--import ./hydral-jsx.mjs` only for the terminal app. This also gives each head its own widget registries
+  (`e`, `c`, `m`): each copy of Hydral uses the head that `initUi` installed.
+
+#### If you cannot configure a bundler
+
+`initUi` has a last resort, `globallyReplaceElementCreation`, but it cannot reach packages that are ES modules, such as
+datatable-tree
 (see [Writing head-neutral UI](guides/head-neutral.md#converting-third-party-elements-globallyreplaceelementcreation)).
 
 ### 2. Call `initUi` before anything renders

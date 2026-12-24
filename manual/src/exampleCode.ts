@@ -5,10 +5,16 @@
 /** The import that every example starts with. */
 export const defaultImport = `import { c, e, m, useHeldState } from '@loyc/hydral/react';`;
 
+/** Matches the comment that chooses a module's JSX runtime, and captures the runtime's folder. */
+export const jsxImportSource = /^\s*\/\*\* @jsxImportSource (\S+) \*\//;
+
 /** Turns an example into a complete module: puts `defaultImport` before its own imports, and wraps
  *  its code in a component unless it has one already. The code is a JSX expression, or statements
- *  that end with `return`. A complete module stays as it is. */
+ *  that end with `return`. A complete module stays as it is, as does one that chooses its JSX
+ *  runtime, in a comment that must come before the imports. */
 export function expandExample(example: string): string {
+    if (jsxImportSource.test(example))
+        return example;
     const [, imports, code] = /^((?:\s*import\b[^;]*;)*)\s*([\s\S]*?)\s*$/.exec(removeIndent(example))!;
     const isJsx = /^(\/\*[\s\S]*?\*\/\s*|\/\/.*\s*)*</.test(code);
     const body = isJsx ? wrapInReturn(code) : code;

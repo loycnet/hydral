@@ -1,12 +1,16 @@
 import * as React from 'react';
 import { transform } from 'sucrase';
 
+import { jsxImportSource } from '../src/exampleCode.js';
+
 /** The modules that an example can import, by name, loaded when one does. */
 export type ModuleLoaders = Record<string, () => Promise<object>>;
 
 const coreModules: ModuleLoaders = {
     react: async () => React,
     '@loyc/hydral': () => import('@loyc/hydral'),
+    '@loyc/hydral/jsx': () => import('@loyc/hydral/jsx'),
+    '@loyc/hydral/jsx/jsx-runtime': () => import('@loyc/hydral/jsx/jsx-runtime'),
     '@loyc/hydral/css': () => import('@loyc/hydral/css'),
     '@loyc/hydral/react': () => import('@loyc/hydral/react'),
     '@loyc/hydral/react/plain': () => import('@loyc/hydral/react/plain'),
@@ -34,7 +38,12 @@ function makeLoaders(prefix: string, loaders: Record<string, () => Promise<unkno
  *  component `name`. Throws an error to show the reader if it cannot. */
 export async function compileExample(code: string, name: string, headModules: ModuleLoaders)
     : Promise<React.ComponentType> {
-    const { code: js } = transform(code, { transforms: ['typescript', 'jsx', 'imports'], production: true });
+    // Sucrase ignores the comment
+    const runtime = jsxImportSource.exec(code)?.[1];
+    const { code: js } = transform(code, {
+        transforms: ['typescript', 'jsx', 'imports'], production: true,
+        ...runtime && { jsxRuntime: 'automatic', jsxImportSource: runtime },
+    });
     const loaders = { ...coreModules, ...headModules }, modules: Record<string, object> = {};
     for (const [, id] of js.matchAll(/\brequire\(['"]([^'"]+)['"]\)/g)) {
         // __esModule makes default imports get the module's default export

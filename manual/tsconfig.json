@@ -13,6 +13,8 @@
       "@loyc/hydral/css/namedColors": ["../@loyc/hydral/src/css/namedColors.ts"],
       "@loyc/hydral/react": ["../@loyc/hydral/src/react/index.ts"],
       "@loyc/hydral/react/*": ["../@loyc/hydral/src/react/*.tsx"],
+      "@loyc/hydral/jsx": ["../@loyc/hydral/src/jsx/index.ts"],
+      "@loyc/hydral/jsx/*": ["../@loyc/hydral/src/jsx/*.ts"],
       "@loyc/hydral/mobx": ["../@loyc/hydral/src/mobx.ts"],
       "@loyc/hydral-tui/browser": ["../@loyc/hydral-tui/src/browser/index.ts"],
       "@loyc/hydral-html": ["../@loyc/hydral-html/src/index.ts"],
