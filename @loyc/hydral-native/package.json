@@ -1,7 +1,7 @@
 {
   "name": "@loyc/hydral-native",
   "version": "0.6.0",
-  "description": "The React Native head of @loyc/hydral: widgets bound to holders (TextBox, NumberBox, Select...), rendered with React Native",
+  "description": "React Native form and UI widgets (text and number boxes, selects, dates, lists, menus, dialogs, tabs...): the React Native head of Hydral, whose components also run in browsers and terminals",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -15,9 +15,15 @@
   "bugs": "https://github.com/loycnet/hydral/issues",
   "homepage": "https://hydral.loyc.net",
   "keywords": [
-    "react-native",
-    "reactive",
+    "react",
+    "ui",
+    "ui-components",
+    "components",
+    "widgets",
     "forms",
+    "react-native",
+    "android",
+    "ios",
     "validation"
   ],
   "type": "module",

@@ -1,7 +1,7 @@
 {
   "name": "@loyc/hydral-html",
   "version": "0.6.0",
-  "description": "The HTML head of @loyc/hydral: widgets bound to holders (TextBox, NumberBox, Select...), rendered as HTML. A small form takes less than 10 KiB (minified and gzipped, without React)",
+  "description": "React form and UI widgets (text and number boxes, selects, dates, lists, menus, dialogs, tabs...) rendered as plain HTML: the HTML head of Hydral. A small form takes less than 10 KiB (minified and gzipped, without React)",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -16,9 +16,14 @@
   "homepage": "https://hydral.loyc.net",
   "keywords": [
     "react",
-    "reactive",
+    "ui",
+    "ui-components",
+    "components",
+    "widgets",
     "forms",
-    "validation"
+    "html",
+    "validation",
+    "typescript"
   ],
   "type": "module",
   "sideEffects": false,

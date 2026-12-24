@@ -1,7 +1,7 @@
 {
   "name": "@loyc/hydral-html-mui",
   "version": "0.6.0",
-  "description": "The MUI head of @loyc/hydral: widgets bound to holders (TextBox, NumberBox, Select...), rendered with Material UI",
+  "description": "React form and UI widgets rendered with Material UI: the MUI head of Hydral, whose components also render as plain HTML, React Native or a text terminal",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -16,11 +16,14 @@
   "homepage": "https://hydral.loyc.net",
   "keywords": [
     "react",
-    "reactive",
+    "ui",
+    "ui-components",
+    "components",
+    "widgets",
     "forms",
-    "validation",
     "mui",
-    "material-ui"
+    "material-ui",
+    "validation"
   ],
   "type": "module",
   "sideEffects": false,

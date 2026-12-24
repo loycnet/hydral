@@ -16,11 +16,15 @@
   "homepage": "https://hydral.loyc.net",
   "keywords": [
     "react",
-    "reactive",
-    "model",
-    "state management",
-    "data flow",
-    "forms"
+    "ui",
+    "ui-components",
+    "components",
+    "widgets",
+    "forms",
+    "cross-platform",
+    "react-native",
+    "tui",
+    "typescript"
   ],
   "type": "module",
   "sideEffects": [

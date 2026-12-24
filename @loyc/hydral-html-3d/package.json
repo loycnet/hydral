@@ -1,7 +1,7 @@
 {
   "name": "@loyc/hydral-html-3d",
   "version": "0.6.0",
-  "description": "The 3D-backdrop + HTML-foreground head of @loyc/hydral: Three.js lit bump-mapped backdrops, bezel lights, parallax and leaning SplitPanes over @loyc/hydral-html",
+  "description": "Experimental React UI widgets on a lit, bump-mapped 3D backdrop made with Three.js: the 3D head of Hydral, whose components also render as plain HTML, Material UI, React Native or a text terminal",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -16,11 +16,14 @@
   "homepage": "https://hydral.loyc.net",
   "keywords": [
     "react",
-    "reactive",
+    "ui",
+    "ui-components",
+    "components",
+    "widgets",
     "forms",
     "three",
-    "3d",
-    "ui"
+    "threejs",
+    "3d"
   ],
   "type": "module",
   "sideEffects": false,
