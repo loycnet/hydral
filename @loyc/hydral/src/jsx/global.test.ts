@@ -1,7 +1,7 @@
 import React, { type ReactElement } from 'react';
 import * as reactJsxDevRuntime from 'react/jsx-dev-runtime';
 import * as reactJsxRuntime from 'react/jsx-runtime';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { initUi, isHtmlHead } from '../react/registry.js';
 import {
@@ -80,7 +80,10 @@ describe('T76 initUi({ globallyReplaceElementCreation })', () => {
             runtime.jsx('b', {}), runtime.jsxs('b', {}), devRuntime.jsxDEV('b', {}, undefined, false),
             create('b'), createElement('b'),
         ].map(getTypeAndClass)).toEqual(Array.from({ length: 5 }, () => [Span, 'b']));
-        expect(() => devRuntime.jsxDEV('b', { href: 'x' }, undefined, false)).toThrow("<b> has no prop 'href'");
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        devRuntime.jsxDEV('b', { href: 'x' }, undefined, false);
+        expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("<b> has no prop 'href'"));
+        warn.mockRestore();
         initUi({ globallyReplaceElementCreation: false });
         initUi({ globallyReplaceElementCreation: replaceElementCreation });
         expect(getTypeAndClass(React.createElement('b'))).toEqual([Span, 'b']);

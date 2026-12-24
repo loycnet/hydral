@@ -331,20 +331,31 @@ The instructions below explain how to use this runtime instead of React's.
 
 ## Setting it up
 
-For third-party npm packages, these steps are for the native and terminal heads. In the HTML, MUI and 3D heads,
-keep React's runtime and import the package's style sheet (see step 3). Your own components can use Hydral's
-runtime in every head, as explained below.
+These steps are for the native and terminal heads. In the HTML, MUI and 3D heads, keep React's runtime and import
+the package's style sheet (see step 3).
+
+They assume that:
+
+- **React Native** apps are bundled by Metro, as they are unless you chose another bundler. (With Expo, get
+  `getDefaultConfig` from `expo/metro-config`.)
+- **Terminal** apps run in Node.js 22.15 or later, either without a bundler, once your JSX is compiled to
+  JavaScript, or bundled by Vite.
+- **JSX is compiled to calls of `react/jsx-runtime`**, in your code and in the packages. This is React's "automatic"
+  runtime, the default in current React Native and Vite projects; in `tsconfig.json`, it is
+  `"jsx": "react-jsx"`. Code that calls `React.createElement` instead is not affected by the redirect.
+
+With another bundler, look for a way to change where an import leads depending on the file that contains it, and
+apply this rule: in every file outside the `@loyc/hydral*` packages, `react/jsx-runtime` leads to
+`@loyc/hydral/jsx/jsx-runtime`, and `react/jsx-dev-runtime` to `@loyc/hydral/jsx/jsx-dev-runtime`. A plain alias
+for the whole app does not work, because Hydral's runtime itself imports React's.
 
 ### 1. Redirect the JSX runtime
 
-**For your own components**, start each file that uses HTML elements with the comment
-`/** @jsxImportSource @loyc/hydral/jsx */`, as the table above does when you check its checkbox. The comment is
-part of the source code, so it works in every head without any other setup. Skip the rest of this step
-(see [HTML-like JSX](guides/head-neutral.md#optional-html-like-jsx-loychydraljsx)).
+Redirect it for all code: yours, and that of every package except Hydral. Then components written with HTML elements
+work without changes to their source, as long as they only use the elements in the table above. Other elements still
+reach React, so React Native's own components keep working.
 
-**For a package from npm**, which is already compiled, change where its import of `react/jsx-runtime` leads. Do
-so only for the packages that need it, not for the whole app: React Native's own components, for example, must
-keep React's runtime. These examples redirect it for `datatable-tree`.
+(To redirect only some code, see [Redirecting only some code](#redirecting-only-some-code).)
 
 #### In React Native
 
@@ -356,9 +367,9 @@ const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
 module.exports = mergeConfig(getDefaultConfig(__dirname), {
     resolver: {
         resolveRequest(context, name, platform) {
-            const isTable = /[\\/]node_modules[\\/]datatable-tree[\\/]/.test(context.originModulePath);
-            const path = isTable && platform !== 'web' && name === 'react/jsx-runtime'
-                ? '@loyc/hydral/jsx/jsx-runtime' : name;
+            const isRedirected = platform !== 'web' && /^react\/jsx(-dev)?-runtime$/.test(name)
+                && !/[\\/]@loyc[\\/]hydral/.test(context.originModulePath);
+            const path = isRedirected ? name.replace('react', '@loyc/hydral/jsx') : name;
             return context.resolveRequest(context, path, platform);
         },
     },
@@ -374,26 +385,25 @@ import { registerHooks } from 'node:module';
 
 registerHooks({
     resolve(name, context, nextResolve) {
-        const isTable = context.parentURL?.includes('/node_modules/datatable-tree/');
-        return nextResolve(isTable && name === 'react/jsx-runtime' ? '@loyc/hydral/jsx/jsx-runtime' : name, context);
+        const isRedirected = /^react\/jsx(-dev)?-runtime$/.test(name) && !/\/@loyc\/hydral/.test(context.parentURL);
+        return nextResolve(isRedirected ? name.replace('react', '@loyc/hydral/jsx') : name, context);
     },
 });
 ```
 
 Then load it before your app: `node --import ./hydral-jsx.mjs terminal.js`.
 
-If you bundle the terminal app with Vite instead, use this plugin (this manual builds its React Native and
-Terminal tabs with it). Add `convertTableJsx` to `plugins` in the terminal app's Vite configuration. The plugin
-only affects packages that Vite bundles. A build for Node.js (`build.ssr`) externalizes dependencies installed
-in `node_modules` by default, so also set `ssr.noExternal` to `true`:
+If you bundle the terminal app with Vite instead, add this plugin to `plugins` in its Vite configuration. Also set
+`ssr.noExternal` to `true`, since a build for Node.js (`build.ssr`) otherwise leaves out the packages in
+`node_modules`, and the plugin only affects code that Vite bundles:
 
 ```js
-const convertTableJsx = {
-    name: 'convert-jsx',
+const redirectJsx = {
+    name: 'redirect-jsx',
     enforce: 'pre',
     resolveId(id, importer) {
-        if (id === 'react/jsx-runtime' && importer?.includes('/node_modules/datatable-tree/'))
-            return this.resolve('@loyc/hydral/jsx/jsx-runtime', importer);
+        if (/^react\/jsx(-dev)?-runtime$/.test(id) && !/\/@loyc\/hydral/.test(importer))
+            return this.resolve(id.replace('react', '@loyc/hydral/jsx'), importer);
     },
 };
 ```
@@ -404,31 +414,54 @@ Do not redirect anything. Here React's runtime makes real HTML elements, which i
 Hydral's runtime would only take things away: the package's refs to its elements, the attributes that
 widgets lack, and the browser's own table layout.
 
-In your own components, though, the comment is useful in web pages if other heads use the same file. It gives
-the elements the same props, styles and theme in every head (for example, `<table columns="1fr 1fr">` and nested
-style rules), and TypeScript rejects elements that the other heads could not show, such as `<button>`. In code
-that only runs in web pages, keep React's runtime unless you want these Hydral props, styles and type checks.
-
 #### In an app with several heads
 
-Each head has its own entry file, which calls `initUi`, and its own build or command. Your components are shared, and
-the redirect is not: it goes in the configuration of the native and terminal heads only. "Web" stands for the
-HTML, MUI or 3D head:
+Redirect the runtime for the native and terminal heads, but not for the web page (which can use the HTML, MUI or 3D
+head):
 
-| Your app | Web build (Vite, webpack...) | `metro.config.js` | `hydral-jsx.mjs` |
+1. Write your components once, in files that every head imports.
+2. Write an entry file for each head, such as `web.tsx`, `terminal.tsx` and `native.tsx`. In each, call `initUi`
+   with that head, then render your components.
+3. Build or run each entry file with its own configuration, and put the redirect only where this table says:
+
+| Your app | Web build (Vite, webpack...) | `metro.config.js` | `hydral-jsx.mjs`, or Vite if it bundles the terminal app |
 |---|---|---|---|
 | Web + terminal | No redirect | | Redirect |
 | Web + React Native | No redirect | Redirect | |
 | Web + terminal + React Native | No redirect | Redirect | Redirect |
 
-Watch out for tools that two heads share:
+If two heads share a tool, keep the redirect away from the web page:
 
-- **Metro can also build web pages**, as in Expo. That is why the code above checks that `platform` is not `'web'`.
-- **Vite can build both the web page and the terminal app.** Give them separate configuration files, and use the
+- **Metro, if it also builds your web page** (as in Expo): keep the check in the code above that `platform` is not
+  `'web'`.
+- **Vite, if it builds both the web page and the terminal app:** give them separate configuration files, and use the
   plugin only in the terminal's.
-- **Node.js can run both the terminal app and a server that renders web pages.** Run them as separate processes, and
-  use `--import ./hydral-jsx.mjs` only for the terminal app. This also gives each head its own widget registries
-  (`e`, `c`, `m`): each copy of Hydral uses the head that `initUi` installed.
+- **Node.js, if it runs both the terminal app and a server that renders web pages:** run them as separate processes,
+  and use `--import ./hydral-jsx.mjs` only for the terminal app. (They could not share a process anyway, unless each
+  had its own copy of Hydral, since `initUi` installs one head per copy.)
+
+#### Redirecting only some code
+
+**Only some packages:** in the code above, replace the test that leaves out Hydral with one that chooses the
+packages. For example, this redirects only `datatable-tree`:
+
+| Where | Test |
+|---|---|
+| Metro | `/[\\/]node_modules[\\/]datatable-tree[\\/]/.test(context.originModulePath)` |
+| Node.js | `/\/node_modules\/datatable-tree\//.test(context.parentURL)` |
+| Vite | `/\/node_modules\/datatable-tree\//.test(importer)` |
+
+**Only some of your own files:** start each of them with this comment, instead of redirecting them. It needs no
+configuration:
+
+```tsx
+/** @jsxImportSource @loyc/hydral/jsx */
+```
+
+The comment also tells TypeScript to check the file's elements as Hydral's, so it accepts Hydral's props, such as
+`<table columns="1fr 1fr">`, and rejects elements that Hydral does not translate, such as `<button>`. If a web page
+uses the file too, it gets Hydral's widgets there as well, so that both work the same way
+(see [HTML-like JSX](guides/head-neutral.md#optional-html-like-jsx-loychydraljsx)).
 
 #### If you cannot configure a bundler
 
@@ -468,6 +501,7 @@ its source code for them.
 | The component... | What happens in the native and terminal heads | What you can do |
 |---|---|---|
 | Renders tags that are not in the table above, such as `<button>`, `<input>`, `<select>`, `<ul>`, `<svg>` or `<canvas>` | React Native throws an error; the terminal shows an empty box, or throws if there is text in it | See if a prop can replace that part. datatable-tree takes `icons` and `renderIconButton`; the example makes its own expand button with `m.Button`. |
+| Gives an element a prop that Hydral's widget lacks, such as `tabIndex` or `data-id` | The widget ignores the prop. In development builds of your own code, Hydral warns about it in the console, once. | If you need what the prop did, use a widget that offers it. |
 | Uses the DOM through a ref or an effect: `ref.current.addEventListener`, `offsetWidth`, `document`, `window` | An error, often only when the user does something | Turn the feature off. datatable-tree resizes columns this way, so the example sets `noResize`. |
 | Relies on `ResizeObserver` or `IntersectionObserver` | Neither exists there | datatable-tree checks for `IntersectionObserver`, and shows every row without it. Many components do not check. |
 | Relies on its CSS file, or a CSS-in-JS library such as Emotion | It appears without styles | Write the rules again (step 3). |

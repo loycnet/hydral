@@ -1,7 +1,7 @@
 /** @jsxImportSource @loyc/hydral/jsx */
 import { initUi, m } from '@loyc/hydral/react';
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { htmlHead } from './head.js';
 
@@ -34,10 +34,17 @@ describe('T74 HTML head: HTML-like JSX (@loyc/hydral/jsx)', () => {
     test('compiles only the supported tags and props', () => {
         // @ts-expect-error: <video> is not a supported tag
         void <video/>;
-        // @ts-expect-error: a widget has no href
-        expect(() => render(<b href="x">link</b>)).toThrow("<b> has no prop 'href'");
         // @ts-expect-error: <br/> has no children
-        expect(() => <br>text</br>).toThrow("<br/> has no prop 'children'");
+        void (() => <br>text</br>);
+    });
+
+    test('a prop that a widget lacks causes a warning, and the element renders without it', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        // @ts-expect-error: a widget has no tabIndex
+        const { container } = render(<b tabIndex={0}>text</b>);
+        expect(container.innerHTML).toBe('<b class="h-Span b">text</b>');
+        expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("<b> has no prop 'tabIndex'"));
+        warn.mockRestore();
     });
 
     test('Regression_2026_12_2: converted tags keep their tag class before className', () => {

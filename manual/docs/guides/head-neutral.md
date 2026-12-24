@@ -95,8 +95,8 @@ What `@loyc/hydral/jsx` converts:
 - `<a>` becomes `m.Link`, `<img>` becomes `m.Image`, and `<progress>` becomes `m.ProgressBar`.
 
 TypeScript restricts lowercase tags in those files to the supported subset and checks their props
-against the corresponding Hydral widgets (and `jsxDEV` checks props at runtime in development
-builds). If your app uses another JSX runtime such as Emotion, `@loyc/hydral/jsx` exports
+against the corresponding Hydral widgets (and development builds warn in the console about props
+that the widgets lack). If your app uses another JSX runtime such as Emotion, `@loyc/hydral/jsx` exports
 `convertJsxTagsToWidgets()` and `convertCreateElementTags()` to wrap it.
 
 ### Converting third-party elements (`globallyReplaceElementCreation`)

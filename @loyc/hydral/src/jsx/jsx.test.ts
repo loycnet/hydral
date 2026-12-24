@@ -1,7 +1,7 @@
 import { Fragment, type Key, type ReactElement } from 'react';
 import * as reactJsxDevRuntime from 'react/jsx-dev-runtime';
 import * as reactJsxRuntime from 'react/jsx-runtime';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { c, initUi } from '../react/registry.js';
 import { jsxDEV as hydralJsxDEV } from './jsx-dev-runtime.js';
@@ -58,9 +58,10 @@ describe('T72 convertJsxTagsToWidgets', () => {
             .toEqual([Div, { style: { color: 'red', gridColumn: 'span 2' } }]);
         expect(getTypeAndProps(jsx('th', {}))).toEqual([Div, { class: 'th' }]);
         expect(['thead', 'tbody', 'tfoot'].map(tag => jsx(tag, {}).type)).toEqual([Fragment, Fragment, Fragment]);
-        expect(() => jsxDEV('td', { colSpan: 2, columns: '1fr' }, undefined, false))
-            .toThrow("<td> has no prop 'columns'");
-        expect(() => jsxDEV('tbody', { id: 'x' }, undefined, false)).toThrow("<tbody> has no prop 'id'");
+        expect(getWarnings(() => jsxDEV('td', { colSpan: 2, columns: '1fr' }, undefined, false)))
+            .toEqual([expect.stringContaining("<td> has no prop 'columns'")]);
+        expect(getWarnings(() => jsxDEV('tbody', { id: 'x' }, undefined, false)))
+            .toEqual([expect.stringContaining("<tbody> has no prop 'id'")]);
     });
 
     test('a <div> or <td> with `display: flex` is a row, as in CSS, unless its style gives a direction', () => {
@@ -82,8 +83,8 @@ describe('T72 convertJsxTagsToWidgets', () => {
         expect(getTypeAndProps(jsxDEV('img', { src: 'a.png', alt: 'A', fit: 'cover' }, undefined, false)))
             .toEqual([Image, { src: 'a.png', alt: 'A', fit: 'cover' }]);
         expect(jsxDEV('progress', { value: 3, max: 4 }, undefined, false).type).toBe(ProgressBar);
-        expect(() => jsxDEV('a', { href: 'x', target: '_blank' }, undefined, false))
-            .toThrow("<a> has no prop 'target'");
+        expect(getWarnings(() => jsxDEV('a', { href: 'x', target: '_blank' }, undefined, false)))
+            .toEqual([expect.stringContaining("<a> has no prop 'target'")]);
     });
 
     test('reads the registries when called, so initUi can run after the runtime loads', () => {
@@ -98,9 +99,13 @@ describe('T72 convertJsxTagsToWidgets', () => {
             'aria-label': 'l', onClick() {}, onKeyDown() {},
         };
         expect(getTypeAndProps(jsxDEV('b', { ...widgetProps }, undefined, false))[0]).toBe(Span);
-        expect(() => jsxDEV('b', { href: 'x' }, undefined, false)).toThrow("<b> has no prop 'href'");
-        expect(() => jsxDEV('h2', { level: 3 }, undefined, false)).toThrow("<h2> has no prop 'level'");
-        expect(() => jsxDEV('br', { id: 'x' }, undefined, false)).toThrow("<br/> has no prop 'id'");
+        expect(getWarnings(() => jsxDEV('b', { href: 'x' }, undefined, false)))
+            .toEqual([expect.stringContaining("<b> has no prop 'href'")]);
+        expect(getWarnings(() => jsxDEV('h2', { level: 3 }, undefined, false)))
+            .toEqual([expect.stringContaining("<h2> has no prop 'level'")]);
+        expect(getWarnings(() => jsxDEV('br', { id: 'x' }, undefined, false)))
+            .toEqual([expect.stringContaining("<br> has no prop 'id'")]);
+        expect(getWarnings(() => jsxDEV('b', { href: 'y' }, undefined, false))).toEqual([]); // only once
         expect(jsxDEV('svg', { href: 'x' }, undefined, false).props).toEqual({ href: 'x' });
         expect(jsx('b', { href: 'x' }).props).toEqual({ href: 'x', class: 'b' });
     });
@@ -163,4 +168,14 @@ function getTypeAndProps(element: ReactElement): unknown[] {
 
 function makeElement(type: JsxType, props: JsxProps, key: Key | undefined): ReactElement {
     return { type, props, key: key === undefined ? null : String(key) };
+}
+
+function getWarnings(action: () => void): string[] {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+        action();
+        return warn.mock.calls.map(([message]) => String(message));
+    } finally {
+        warn.mockRestore();
+    }
 }

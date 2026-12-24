@@ -442,7 +442,7 @@ accidental use of these props.
   (`href`, `newTab`; `src`, `alt`, `fit`; `value`, `max`). Besides these props, converted tags take
   only `WidgetProps` (`class`,
   `style`, `onClick`, `aria-*`...), plus React's `key`; other props and tags are type errors,
-  and `jsxDEV` throws if a converted tag has another prop. Other lowercase tags reach the head
+  and `jsxDEV` warns if a converted tag has another prop. Other lowercase tags reach the head
   unchanged, so `c.Html`'s HTML children need `React.createElement` or a file without the
   feature. Only the JSX of those files changes: elements that libraries or `createElement` from
   `react` make still reach the head as they are. `@loyc/hydral/jsx/jsx-runtime` and

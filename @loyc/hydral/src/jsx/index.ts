@@ -62,7 +62,7 @@ export type CreateElementFunction<Element = ReactElement>
 
 /** Controls development-time validation in `convertJsxTagsToWidgets`. */
 export interface JsxConversionOptions {
-    /** Whether `jsxDEV` throws if a converted tag has a prop that its widget lacks
+    /** Whether `jsxDEV` warns in the console if a converted tag has a prop that its widget lacks
      *  (default: true). */
     checkProps?: boolean;
 }
@@ -71,8 +71,8 @@ export interface JsxConversionOptions {
  *  lowercase tags of `JSX.IntrinsicElements`: they become widgets, such as `m.Span` for `<b>`,
  *  before `underlying` makes the elements. Other types reach `underlying` unchanged. It wraps
  *  the functions that `underlying` has; only `jsxDEV`, which development builds call, checks that
- *  the props of a converted tag are props of its widget, and throws if not (unless
- *  `options.checkProps` is false).
+ *  the props of a converted tag are props of its widget, and warns in the console, once
+ *  per tag and prop, if not (unless `options.checkProps` is false).
  *
  *  `@loyc/hydral/jsx/jsx-runtime` and `jsx-dev-runtime` wrap React's runtimes. An app whose JSX
  *  goes to another runtime, such as Emotion's, can make its own folder for `jsxImportSource`:
@@ -98,7 +98,7 @@ export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>
                                                  { checkProps = true }: JsxConversionOptions = {})
     : JsxRuntime<Element> {
     const { jsx, jsxs, jsxDEV, Fragment } = underlying;
-    const conversions = makeConversions(Fragment);
+    const conversions = makeConversions(Fragment), warned = new Set<string>();
     return {
         Fragment,
         ...jsx && { jsx: convertTagsFor(jsx) },
@@ -119,7 +119,7 @@ export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>
         if (!convert)
             return tag;
         if (checkProps)
-            throwIfNotWidgetProps(tag, props);
+            warnIfNotWidgetProps(tag, props, warned);
         return convert(props);
     }
 }
@@ -275,18 +275,21 @@ function makeConversions(fragment: JsxType): ReadonlyMap<string, Conversion> {
     }
 }
 
-function throwIfNotWidgetProps(tag: string, props: JsxProps) {
+/** Warns about each prop that the widget of a tag lacks, once per tag and prop (kept in `warned`). */
+function warnIfNotWidgetProps(tag: string, props: JsxProps, warned: Set<string>) {
     for (const name in props) {
-        if (name !== 'key') {
-            if (tag === 'br')
-                throw new Error(`<br/> has no prop '${name}': under @loyc/hydral/jsx, it takes no props`);
-            if (groupingTags.has(tag) && name !== 'children')
-                throw new Error(`<${tag}> has no prop '${name}': under @loyc/hydral/jsx, it only groups rows`);
-            if (!(plainWidgetProps.has(name) || name.startsWith('aria-') || widgetEventNames.has(name)
-                  || otherProps.get(tag)?.includes(name))) {
-                throw new Error(`<${tag}> has no prop '${name}': under @loyc/hydral/jsx, it is a widget, `
-                                + 'which takes the props of WidgetProps (see JSX.IntrinsicElements)');
-            }
+        const id = tag + ' ' + name;
+        if (name !== 'key' && !isPropOfTag(tag, name) && !warned.has(id)) {
+            warned.add(id);
+            const reason = tag === 'br' ? 'takes no props' : groupingTags.has(tag) ? 'only groups rows'
+                : 'is a widget, which takes the props of WidgetProps (see JSX.IntrinsicElements)';
+            console.warn(`<${tag}> has no prop '${name}': under @loyc/hydral/jsx, it ${reason}`);
         }
     }
+}
+
+function isPropOfTag(tag: string, name: string): boolean {
+    return tag !== 'br' && (groupingTags.has(tag) ? name === 'children'
+        : plainWidgetProps.has(name) || name.startsWith('aria-') || widgetEventNames.has(name)
+          || !!otherProps.get(tag)?.includes(name));
 }
