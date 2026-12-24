@@ -102,6 +102,10 @@ Give `initUi` the head `htmlMuiHead`, `html3dHead`, `nativeHead` or `tuiHead`. T
 with `createRoot` in a browser, as the root component in React Native, or in a terminal with
 `await renderTui(<TankForm/>, { input: process.stdin, output: process.stdout })`.
 
+To see what a terminal supports, and which keys and mouse events it sends to apps, run the terminal inspector
+there: `npx @loyc/hydral-tui`. With `--colors 16`, it shows how the widgets look in a terminal with 16 colors, and
+`--report` prints what the terminal supports, for a bug report.
+
 Optional packages: `@loyc/hydral-icons` (the 1,000 most popular Material icons), `@loyc/hydral-icons-more` (3,233
 more), and `mobx` with `mobx-react-lite` for `@loyc/hydral/mobx`. [Packages](packages.md) lists every module.
 

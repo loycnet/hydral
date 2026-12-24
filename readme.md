@@ -11,7 +11,11 @@ renders them as plain HTML (`@loyc/hydral-html`), Material UI (`@loyc/hydral-htm
 gzipped, not counting React. An app contains only the head and the widgets that it imports. The manual
 has [measured sizes](https://hydral.loyc.net/bundle-size) of bigger examples.
 
-![Hydral HTML demo](@loyc/hydral-html/demo/demo.png)
+![One panel in two heads: with a 3D backdrop on the left, and in a terminal on the right](manual/static/heads.jpg)
+
+**Try it in your terminal:** `npx @loyc/hydral-tui` (Node.js 22.12 or later) shows the widgets there, and which
+keys, colors and mouse events your terminal supports. **In your browser:** the
+[homepage](https://hydral.loyc.net) shows one panel in every head.
 
 ## Quick start
 

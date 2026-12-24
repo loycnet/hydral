@@ -780,6 +780,11 @@ Later (M4), `npm run demo:tui -- --ssh 2222` would serve it over SSH with the `s
 - **M3. Layout widgets:** Scroller and scroll bars, SplitPane, Draggable, Slider, GroupBox,
   Expander, Separator, Stepper.
 - **M4. Extras:** the SSH demo server, pointer mode (S6.4, built), `m.Svg`.
+- **The terminal inspector** (`src/inspector/`, 2026-12-24), which `npx @loyc/hydral-tui` runs. The user: "rather
+  than just a demo I would think it should help users of hydra-tui in some way while incidentally being a demo".
+  So it shows the input that apps get and what the terminal supports, beside a page of widgets. Its session is a
+  `TuiSession` that logs what its own `dispatchInput` and parser get, so that the log cannot differ
+  from what apps get.
 - **M5 (if wanted). Inline mode:** rendering in the normal screen below the shell prompt (as Ink
   does, for CLI wizards) instead of the alternate screen; the app grows with its content, scrolling
   the screen up, but no taller than the screen (the root gets a `maxHeight`), so that a

@@ -1,7 +1,7 @@
 {
   "name": "@loyc/hydral-tui",
   "version": "0.6.0",
-  "description": "The terminal head of @loyc/hydral: widgets bound to holders (TextBox, NumberBox, Select...), rendered in a text terminal by Node.js, also over SSH",
+  "description": "React UI toolkit for the terminal, with mouse support, also over SSH: text and number boxes, selects, dates, lists, menus, dialogs, tabs... The terminal head of Hydral, whose components also run in browsers. To try it: npx @loyc/hydral-tui",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -15,15 +15,22 @@
   "bugs": "https://github.com/loycnet/hydral/issues",
   "homepage": "https://hydral.loyc.net",
   "keywords": [
+    "react",
+    "ui",
+    "ui-components",
+    "components",
+    "widgets",
+    "forms",
     "tui",
     "terminal",
+    "terminal-ui",
     "cli",
-    "ssh",
-    "react",
-    "forms",
-    "validation"
+    "ssh"
   ],
   "type": "module",
+  "bin": {
+    "hydral-tui": "dist/inspector/main.js"
+  },
   "sideEffects": false,
   "exports": {
     ".": {
@@ -45,6 +52,7 @@
     "build": "node ../../scripts/build-package.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/browser",
     "demo": "tsx --tsconfig demo/tsconfig.json demo/demo.tsx",
+    "inspect": "tsx src/inspector/main.tsx",
     "prepack": "npm run build"
   },
   "dependencies": {

@@ -78,7 +78,8 @@ on macOS or Linux. Open the URL that Vite prints (usually `http://localhost:5173
 npm run demo:tui   # @loyc/hydral-tui (runs in the current terminal with tsx)
 ```
 
-Requires Node.js 22.12 or later.
+Requires Node.js 22.12 or later. `npm run inspect -w @loyc/hydral-tui` runs the terminal inspector, which users get
+with `npx @loyc/hydral-tui`, from sources.
 
 ### React Native demo (Android and iOS)
 

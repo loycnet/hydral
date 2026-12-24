@@ -192,11 +192,20 @@ export function useTuiSession(): TuiSessionInfo {
  *  once the terminal has answered its startup questions and the first frame is drawn. */
 export async function renderTui(element: ReactNode, options: TuiOptions = {}): Promise<TuiApp> {
     await loadLayoutEngine();
-    const session = new TuiSession(options);
-    await session.start();
-    session.render(element);
-    session.flush();
-    return session;
+    return startSession(new TuiSession(options), element);
+}
+
+/** Starts a session and draws its first frame, or if that fails, lets go of the terminal. */
+export async function startSession<S extends TuiSession>(session: S, element: ReactNode): Promise<S> {
+    try {
+        await session.start();
+        session.render(element);
+        session.flush();
+        return session;
+    } catch (error) {
+        session.exit();
+        throw error;
+    }
 }
 
 const defaultKeys: KeyBindings = { hover: ['F1', 'Ctrl+H', 'Alt+H'], contextMenu: ['Shift+F10', 'ContextMenu'], mouse: ['F12'] };
@@ -294,7 +303,7 @@ export class TuiSession implements NodeOwner, TuiApp {
             ?? (!!this.output && isEmojiTerminal(options.env ?? getNodeProcess()?.env ?? {}));
         this.root.owner = this;
         this.info = this.makeInfo();
-        this.parser = new InputParser(input => this.dispatchInput(input));
+        this.parser = new InputParser(input => this.dispatchInput(input), bytes => this.onParsed(bytes));
         this.exited = new Promise(resolve => this.resolveExited = resolve);
         this.container = reconciler.createContainer(this.root, 0, null, false, null, 'tui', reportError, reportError,
                                                     reportError, () => {}, null);
@@ -704,6 +713,10 @@ export class TuiSession implements NodeOwner, TuiApp {
     private readonly onResize = () => {
         this.resize(this.output?.columns ?? this.columns, this.output?.rows ?? this.rows);
     };
+
+    /** Called with the bytes of each key or sequence from the terminal, after `dispatchInput` got its
+     *  input, if the parser knows it: for the terminal inspector. */
+    protected onParsed(_bytes: string): void {}
 
     dispatchInput(input: TerminalInput): void {
         if (this.isExited)

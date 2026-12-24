@@ -51,7 +51,7 @@ export type TerminalInput =
     | { type: 'sgr-state'; parameters: string };
 
 const noModifiers: Modifiers = { shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
-const pasteEnd = '\x1b[201~';
+const pasteStart = '\x1b[200~', pasteEnd = '\x1b[201~';
 
 export class InputParser {
     private buffer = '';
@@ -59,7 +59,10 @@ export class InputParser {
     /** How many cursor position reports are expected (see `expectCursorPosition`). */
     private cursorReports = 0;
 
-    constructor(private readonly emit: (input: TerminalInput) => void) {}
+    /** `onParsed`, if given, gets the bytes of each key, sequence or paste after `emit` got what they
+     *  mean, or without a call of `emit` if the parser ignores them. */
+    constructor(private readonly emit: (input: TerminalInput) => void,
+                private readonly onParsed?: (bytes: string) => void) {}
 
     /** Says that a cursor position report is coming, so that CSI row ; column R is not taken for F3
      *  with modifiers, which has the same form. */
@@ -103,7 +106,9 @@ export class InputParser {
                     i = b.length - pending;
                     break;
                 }
-                this.emit({ type: 'paste', text: (this.paste + b.slice(i, end)).replace(/\r\n?/g, '\n') });
+                const text = this.paste + b.slice(i, end);
+                this.emit({ type: 'paste', text: text.replace(/\r\n?/g, '\n') });
+                this.onParsed?.(pasteStart + text + pasteEnd);
                 this.paste = undefined;
                 i = end + pasteEnd.length;
                 continue;
@@ -111,6 +116,8 @@ export class InputParser {
             const used = b[i] === '\x1b' ? this.parseEscape(b, i, final) : this.parseKey(b, i, noModifiers);
             if (used === 0)
                 break;
+            if (this.paste === undefined)
+                this.onParsed?.(b.slice(i, i + used));
             i += used;
         }
         this.buffer = b.slice(i);

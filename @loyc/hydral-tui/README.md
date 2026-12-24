@@ -6,6 +6,16 @@ Renders Hydral's widgets in a text terminal from Node.js 22.12 or later, includi
 mouse support, hover emulation, and joined box-drawing borders, styled by Hydral's `StyleEngine`
 (`m.installTheme()`). Requires React 19.3 or later.
 
+## Try it, and inspect your terminal
+
+```sh
+npx @loyc/hydral-tui
+```
+
+This opens the terminal inspector, which shows the widgets, the name and bytes of each key and mouse event that
+reaches an app, and what your terminal supports. Use it to choose shortcuts that terminals can send, or ask
+someone whose terminal misbehaves for the output of `npx @loyc/hydral-tui --report`.
+
 ## Install
 
 ```sh
