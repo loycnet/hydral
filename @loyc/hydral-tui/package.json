@@ -51,7 +51,6 @@
   "scripts": {
     "build": "node ../../scripts/build-package.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/browser",
-    "demo": "tsx --tsconfig demo/tsconfig.json demo/demo.tsx",
     "inspect": "tsx src/inspector/main.tsx",
     "prepack": "npm run build"
   },

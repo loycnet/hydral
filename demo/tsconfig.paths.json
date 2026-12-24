@@ -1,0 +1,16 @@
+{
+  // Typechecks against the packages' sources, as the demos run them
+  "compilerOptions": {
+    "paths": {
+      "@loyc/hydral": ["../@loyc/hydral/src/index.ts"],
+      "@loyc/hydral/css": ["../@loyc/hydral/src/css/index.ts"],
+      "@loyc/hydral/css/namedColors": ["../@loyc/hydral/src/css/namedColors.ts"],
+      "@loyc/hydral/react": ["../@loyc/hydral/src/react/index.ts"],
+      // The modules of plain widgets, such as @loyc/hydral/react/dateBox
+      "@loyc/hydral/react/*": ["../@loyc/hydral/src/react/*.tsx"],
+      "@loyc/hydral/mobx": ["../@loyc/hydral/src/mobx.ts"],
+      // The heads
+      "@loyc/*": ["../@loyc/*/src/index.ts"]
+    }
+  }
+}

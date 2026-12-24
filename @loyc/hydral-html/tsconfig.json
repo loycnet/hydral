@@ -11,5 +11,5 @@
       "@loyc/hydral/mobx": ["../hydral/src/mobx.ts"]
     }
   },
-  "include": ["src", "demo"]
+  "include": ["src"]
 }

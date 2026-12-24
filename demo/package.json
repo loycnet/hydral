@@ -1,0 +1,23 @@
+{
+  "name": "hydral-demo",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "The demo of the @loyc/hydral* packages: one page (src) that every head shows, in a web page (web), a terminal (terminal) and a React Native app (native). It runs from the packages' sources.",
+  "scripts": {
+    "web": "vite web",
+    "terminal": "tsx terminal/terminal.tsx",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@loyc/hydral": "^0.6.0",
+    "@loyc/hydral-html": "^0.6.0",
+    "@loyc/hydral-html-3d": "^0.6.0",
+    "@loyc/hydral-html-mui": "^0.6.0",
+    "@loyc/hydral-tui": "^0.6.0",
+    "@mui/material": "^9.6.0",
+    "mobx": "^6.16.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}

@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 15px/1.4 system-ui, sans-serif;
+}
+
+/* The HTML head's page. The MUI and 3D heads have themes of their own. */
+.page {
+  min-height: 100vh;
+  color: var(--h-text, #1f2328);
+  background: var(--h-background);
+  --h-background: #f6f8fa;
+}
+
+.page.dark {
+  color-scheme: dark;
+  --h-text: #e3e3e3;
+  --h-muted: #a8adb5;
+  --h-line: #5a5f68;
+  --h-field: #26282c;
+  --h-background: #1b1b1d;
+  --h-btn-default: #3a3d43;
+  --h-btn-default-text: #e3e3e3;
+}

@@ -7,10 +7,11 @@
     "@loyc/hydral",
     "@loyc/hydral-html",
     "@loyc/hydral-native",
-    "@loyc/hydral-native/demo",
     "@loyc/hydral-html-3d",
     "@loyc/hydral-html-mui",
     "@loyc/hydral-tui",
+    "demo",
+    "demo/native",
     "manual"
   ],
   "scripts": {
@@ -20,11 +21,9 @@
     "test:watch": "vitest",
     "test:compat": "tsx scripts/test-compat.mts",
     "check-load": "node scripts/check-load.mjs",
-    "demo": "npm run demo -w @loyc/hydral-html --",
-    "demo:3d": "npm run demo -w @loyc/hydral-html-3d --",
+    "demo": "npm run web -w hydral-demo --",
     "android": "npm run android -w @loyc/hydral-native-demo --",
-    "demo:mui": "npm run demo -w @loyc/hydral-html-mui --",
-    "demo:tui": "npm run demo -w @loyc/hydral-tui --",
+    "demo:tui": "npm run terminal -w hydral-demo --",
     "sizes": "npm run sizes -w hydral-manual",
     "manual": "npm start -w hydral-manual --",
     "manual:build": "npm run build:site -w hydral-manual",
@@ -75,10 +74,7 @@
     ],
     "nontest": [
       "@loyc/hydral-html/src/compileDefaults.test.ts",
-      "@loyc/hydral-html/src/demo.test.tsx",
-      "@loyc/hydral-html/src/demoBuild.test.ts",
       "@loyc/hydral-html/src/lazyHeadFailure.test.tsx",
-      "@loyc/hydral-native/demo/**",
       "@loyc/hydral/src/sideEffects.test.ts",
       "@loyc/hydral/src/widgetTranslations.test.ts"
     ],

@@ -39,7 +39,6 @@
   "scripts": {
     "build": "node ../../scripts/build-package.mjs",
     "typecheck": "tsc --noEmit",
-    "demo": "vite demo",
     "prepack": "npm run build"
   },
   "dependencies": {

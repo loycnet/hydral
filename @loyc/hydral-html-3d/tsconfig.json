@@ -12,5 +12,5 @@
       "@loyc/hydral-html": ["../hydral-html/src/index.ts"]
     }
   },
-  "include": ["src", "demo"]
+  "include": ["src"]
 }

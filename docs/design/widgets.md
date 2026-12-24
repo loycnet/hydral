@@ -754,8 +754,7 @@ initUi({ heads: htmlMuiHead });
 - **Tests** set react-transition-group's `config.disabled`, since MUI's transitions leave timers
   running after their components unmount. The Modal unmounts its Dialog when it closes, so the
   Dialog fades in but not out.
-- **Demo:** `npm run demo:mui` shows the HTML head's demo page (`DemoPage`) with this head and a
-  light/dark switch.
+- **Demo:** `npm run demo`, then the button "MUI" beside the title.
 
 ## The terminal head
 
@@ -868,7 +867,7 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
 - **Tests** render into an in-memory terminal with `renderForTest` and compare its screen as text,
   without jsdom; `@xterm/headless` checks that the escape sequences produce the same screen. The
   DOM-based conformance kit cannot run against this head.
-- **Demo:** `npm run demo:tui` shows the HTML head's demo page (`DemoPage`) in the current terminal,
+- **Demo:** `npm run demo:tui` shows the demo page of every head (`DemoPage`) in the current terminal,
   after an introduction to the keys; `-- --inline` runs it below the prompt.
 
 ## Progress bars, images and links
@@ -1082,7 +1081,8 @@ These are plain widgets (see "Registries"). T is `string`, `number`, null or und
   both the same `idPrefix`, or give each tab the `panelId` of a panel that the app shows itself.
   `keepMounted` keeps unselected panels mounted (but hidden), for content such as terminals and
   iframes that would lose their state. A closable tab calls `onClose(id)`,
-  from its × or the Delete key; the app removes the tab and selects another.
+  from its × or the Delete key; the app removes the tab (or returns false to keep
+  it), and `closeTab` selects its neighbor if it was selected.
 - **ButtonBar** joins its children, such as `m.Button`s and `m.MenuButton`s, into one bar.
 
 ### Drop-downs of fields
@@ -1207,7 +1207,8 @@ geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
   `bottom`), each pane has a preferred size: when both fit, the pane that had focus when the
   separator was last moved keeps its preferred size and the other takes the space left over, so
   switching focus does not move the separator; when they do not fit, the panes overlap and the
-  pane clicked or focused last is drawn on top, while the other gets the state `covered`; a
+  pane clicked or focused last is drawn on top, while the other gets the state `covered`, and
+  as much of it as its `minSize` (up to a third of the container) stays visible; a
   `focused` holder (0 or 1) lets the caller choose or follow that pane.
   `minSizeLT` is the minimum size of the left or top pane, whichever side's settings it is in.
   The separator is the registered `m.Draggable`; `inSeparator` passes it props, and arrow keys

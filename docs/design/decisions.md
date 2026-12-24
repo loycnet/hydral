@@ -939,3 +939,26 @@ whose goods include software is an electrical contractor's in Poland, which list
 
 So a session on the process's own stdout or stderr sends console calls to `TuiOptions.console`, a
 `ConsoleSink`. See S6.6 in tui-head.md.
+
+## 2026-12-24: one demo for every head
+
+> "There shouldn't be a _separate_ "native demo". I want the demo to have a single set of main source
+> files (viewmodel + UI) used by all versions; in fact I want the HTML version to have a [...]
+> pushlike radio button selector just right of "Holders Demo" for choosing between HTML, MUI and 3D
+> modes; this will keep the same view-model and thus the same state, just swapping out the head."
+> "html-3d/demo would be great to reconcile with the main demo somehow." "But in the demo I wouldn't use
+> html tags."
+
+- `demo/src/` has the page and all its state. `demo/web/`, `demo/terminal/` and `demo/native/` only
+  have what differs: themes, the 3D settings, entry points and build files. native/tsconfig.json
+  checks the page without the DOM's types, so it cannot use HTML elements or props of one head.
+- `initUi` can replace the head while an app runs if the app renders again with another `key`, since a
+  widget is looked up when it renders. State in components is lost, so the demo's is in a model.
+- The 3D demo's chat became the page's example of overlapping panes, and its settings an Expander.
+- "Be on the lookout especially for edge-case handling in demo that we could be handling in the actual
+  holders libraries": these moved into the packages:
+  - Of overlapping panes, the covered one keeps its `minSize` visible, up to a third of the container
+    (`computeOverlapSplit`); a phone could not show it at all.
+  - An editor in another one's `atEnd`, such as a unit picker, has no visible frame of its own.
+  - Closing the selected tab selects its neighbor (`closeTab`), unless `onClose` returns false.
+  - `Stage3d` and `surface3d` compare options by content, so apps need no `useMemo` for them.

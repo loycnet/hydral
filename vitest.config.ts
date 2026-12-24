@@ -20,6 +20,7 @@ export default defineConfig({
         // datatable-tree's with `convertJsx`.
         server: { deps: { inline: ['react-native-svg', 'datatable-tree'] } },
         environment: 'jsdom',
-        include: ['@loyc/hydral*/src/**/*.test.{ts,tsx}', 'manual/{src,scripts}/**/*.test.{ts,tsx}'],
+        include: ['@loyc/hydral*/src/**/*.test.{ts,tsx}', 'demo/{src,web}/**/*.test.{ts,tsx}',
+                  'manual/{src,scripts}/**/*.test.{ts,tsx}'],
     },
 });

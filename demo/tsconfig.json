@@ -1,0 +1,12 @@
+{
+  // For the web and terminal demos; tsx also uses it to run the latter. native/tsconfig.json checks
+  // that src needs neither the DOM nor the types of the HTML heads.
+  "extends": ["../tsconfig.base.json", "./tsconfig.paths.json"],
+  "compilerOptions": {
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "types": ["node"]
+  },
+  // tsx uses the `jsx` setting only for files that are included
+  "include": ["src", "web", "terminal", "../@loyc/hydral/src", "../@loyc/hydral-tui/src"],
+  "exclude": ["../@loyc/**/*.test.*"]
+}
