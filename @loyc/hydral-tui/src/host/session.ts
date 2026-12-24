@@ -10,6 +10,7 @@ import {
     resetStyle, secondaryDeviceAttributesQuery, setClipboard, syncEnd, syncStart, truecolorQuery,
 } from '../ansi/sequences.js';
 import { Attr, CellBuffer, isInside } from '../cells/buffer.js';
+import { hookConsole, holdConsoleOutput, type ConsoleSink } from './console.js';
 import { CopyAid } from './copyAid.js';
 import { diffFrames } from '../cells/diff.js';
 import { dispatchEvent, getPath, hasHandler, makeEvent } from './dispatch.js';
@@ -115,6 +116,11 @@ export interface TuiOptions {
     escapeTimeout?: number;
     /** How long to wait for the terminal's answers (ms): at startup, and to a clipboard read. */
     queryTimeout?: number;
+    /** Where `console` output goes while the session draws on the process's own stdout or stderr,
+     *  where it would scramble the screen: by default `holdConsoleOutput()`, which prints what it
+     *  kept after the session exits. `false` leaves the console alone, as do sessions on other
+     *  streams (an SSH channel) and with `onFrame`. */
+    console?: ConsoleSink | false;
 }
 
 /** What `TuiOptions.onFrame` gets: the screen as cells, after every change. */
@@ -203,7 +209,11 @@ export async function startSession<S extends TuiSession>(session: S, element: Re
         session.flush();
         return session;
     } catch (error) {
-        session.exit();
+        try {
+            session.exit();
+        } catch {
+            // The startup failure is the one to report, not a failure to restore a broken stream
+        }
         throw error;
     }
 }
@@ -242,6 +252,8 @@ export class TuiSession implements NodeOwner, TuiApp {
     /** Cancels the frame that is scheduled, if any. */
     private cancelFrame: (() => void) | undefined;
     private removeExitListener: (() => void) | undefined;
+    /** Gives the console back, while the session holds it (see `TuiOptions.console`). */
+    private releaseConsole: (() => void) | undefined;
     private escapeTimer: ReturnType<typeof setTimeout> | undefined;
     private isStarted = false;
     private isExited = false;
@@ -327,6 +339,8 @@ export class TuiSession implements NodeOwner, TuiApp {
             if (output === nodeProcess?.stdout || output === nodeProcess?.stderr) {
                 nodeProcess.on('exit', this.restoreTerminal);
                 this.removeExitListener = () => nodeProcess.removeListener('exit', this.restoreTerminal);
+                if (this.options.console !== false)
+                    this.releaseConsole = hookConsole(this.options.console ?? holdConsoleOutput());
             }
             let truecolor: boolean | undefined;
             if (this.options.query ?? true) {
@@ -371,31 +385,24 @@ export class TuiSession implements NodeOwner, TuiApp {
     exit(): void {
         if (this.isExited)
             return;
-        // Paint what changed since the last frame (inline mode leaves it on the screen)
-        if (this.cancelFrame) {
-            this.flush();
-            if (this.isExited)
-                return;
+        try {
+            // Paint what changed since the last frame (inline mode leaves it on the screen)
+            if (this.cancelFrame)
+                this.flush();
+        } finally {
+            if (!this.isExited) {
+                try {
+                    this.pointerMode.exit();
+                    this.isExited = true;
+                    this.replies?.done();
+                    reconciler.updateContainerSync(null, this.container, null, null);
+                    reconciler.flushSyncWork();
+                } finally {
+                    this.isExited = true;
+                    this.finishExit();
+                }
+            }
         }
-        this.pointerMode.exit();
-        this.isExited = true;
-        this.replies?.done();
-        reconciler.updateContainerSync(null, this.container, null, null);
-        reconciler.flushSyncWork();
-        this.cancelFrame?.();
-        clearTimeout(this.escapeTimer);
-        clearTimeout(this.press?.timer);
-        clearTimeout(this.copyNotice);
-        for (const read of this.clipboardReads)
-            read();
-        this.restoreTerminal();
-        this.input?.removeListener('data', this.onData);
-        this.output?.removeListener?.('resize', this.onResize);
-        this.removeExitListener?.();
-        if (this.setRaw)
-            this.input?.setRawMode?.(false);
-        this.input?.pause?.();
-        this.resolveExited();
     }
 
     resize(columns: number, rows: number): void {
@@ -687,16 +694,44 @@ export class TuiSession implements NodeOwner, TuiApp {
         return { x, y };
     }
 
+    /** Releases session resources even if terminal output or the console sink throws. */
+    private finishExit(): void {
+        this.cancelFrame?.();
+        clearTimeout(this.escapeTimer);
+        clearTimeout(this.press?.timer);
+        clearTimeout(this.copyNotice);
+        for (const read of this.clipboardReads)
+            read();
+        try {
+            this.restoreTerminal();
+        } finally {
+            this.input?.removeListener('data', this.onData);
+            this.output?.removeListener?.('resize', this.onResize);
+            this.removeExitListener?.();
+            if (this.setRaw)
+                this.input?.setRawMode?.(false);
+            this.input?.pause?.();
+            this.resolveExited();
+        }
+    }
+
     private readonly restoreTerminal = () => {
-        if (!this.isStarted)
-            return;
-        // Inline, the cursor goes to the start of the row below the last frame (a newline scrolls
-        // the screen if the frame ends on the bottom row)
-        const end = !this.options.inline ? alternateScreenOff : !this.regionHeight ? moveTo(this.regionTop, 0)
-            : moveTo(this.regionTop + this.regionHeight - 1, 0) + '\r\n';
-        this.output?.write(resetStyle + (this.hasKitty ? kittyPop : '') + (this.isMouseOn ? mouseOff : '') + pasteOff
-                           + cursorShow + end);
-        this.isStarted = false;
+        try {
+            if (this.isStarted) {
+                this.isStarted = false;
+                // Inline, the cursor goes to the start of the row below the last frame (a newline
+                // scrolls the screen if the frame ends on the bottom row)
+                const end = !this.options.inline ? alternateScreenOff : !this.regionHeight ? moveTo(this.regionTop, 0)
+                    : moveTo(this.regionTop + this.regionHeight - 1, 0) + '\r\n';
+                this.output?.write(resetStyle + (this.hasKitty ? kittyPop : '') + (this.isMouseOn ? mouseOff : '')
+                                   + pasteOff + cursorShow + end);
+            }
+        } finally {
+            // Give the console back even if the stream could not restore terminal modes.
+            const release = this.releaseConsole;
+            this.releaseConsole = undefined;
+            release?.();
+        }
     };
 
     private makeInfo(): TuiSessionInfo {

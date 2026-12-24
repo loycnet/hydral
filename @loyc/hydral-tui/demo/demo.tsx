@@ -10,20 +10,10 @@ import { renderTui, tuiHead } from '../src/index.js';
 // The model is a MobX observable, so widgets and the model display update when it changes
 initUi({ heads: tuiHead, reactivity: mobxReactivityAdapter });
 
-// What is logged while the app draws on the screen would scramble it, so it waits until the app exits
-const logged: unknown[][] = [];
-const consoleMethods = (['log', 'info', 'warn', 'error', 'debug'] as const).map(name => [name, console[name]] as const);
-for (const [name] of consoleMethods)
-    console[name] = (...args: unknown[]) => logged.push(args);
-
 const inline = process.argv.includes('--inline');
 const app = await renderTui(<MessageBoxProvider><TerminalDemo/></MessageBoxProvider>,
                             { input: process.stdin, output: process.stdout, inline });
 await app.exited;
-for (const [name, method] of consoleMethods)
-    console[name] = method;
-for (const args of logged)
-    console.error(...args);
 
 /** An introduction to the terminal's keys, then the page that every head's demo shows, in a
  *  Scroller as tall as the screen (inline too, where the app stops growing at the screen's height). */

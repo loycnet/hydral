@@ -930,3 +930,12 @@ whose goods include software is an electrical contractor's in Poland, which list
 - The name is "Hydral" alone, not "Hydral UI".
 - The creature on the homepage is still a hydra, so its code keeps the name: `hydra3d/`,
   `HydraScene`, `hydraState`, `HydraForm`.
+
+## 2026-12-24: console output while the terminal head draws
+
+> "yes, but what to do with it? It should be hookable or... re-hookable. We'll have a default
+> behavior user can override. Maybe by default we hold a head of some length, which becomes a tail
+> when head is full..."
+
+So a session on the process's own stdout or stderr sends console calls to `TuiOptions.console`, a
+`ConsoleSink`. See S6.6 in tui-head.md.

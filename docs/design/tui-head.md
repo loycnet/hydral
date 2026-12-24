@@ -735,6 +735,20 @@ terminal does (`host/selection.ts`, one selection per `TuiSession`), not as a br
   default) when none comes, as most terminals refuse reads by staying silent, or at once in a host
   without a terminal stream.
 
+### S6.6 Console output
+
+While a session draws on the process's own terminal, whatever `console.log` and its kin print
+there would scramble the screen until the next full repaint. So such a session hooks the console
+(`log`, `info`, `warn`, `error` and `debug`) and sends the calls to a `ConsoleSink`
+(`TuiOptions.console`); on exit, after restoring the terminal, it gives the console back and lets
+the sink print what it kept. The default sink, `holdConsoleOutput({ head: 100, tail: 100 })`,
+keeps the first 100 calls and then the last 100, and prints a line saying how many it left out
+between. An app can pass its own sink (one that also writes to the default's adds to the default
+behavior), or `console: false`. Sessions on other streams, such as an SSH channel, and sessions
+with `onFrame` leave the console alone, since its output cannot reach their screens. A hook that
+someone installs after the session's keeps working when the session exits: the session's hook
+then passes calls on to the previous console methods instead of being removed from under it.
+
 ## S7. Widgets
 
 Each widget follows the core's contract and the HTML head's keyboard behavior (the terminal is
