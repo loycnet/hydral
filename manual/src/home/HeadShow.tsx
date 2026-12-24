@@ -7,8 +7,9 @@ import styles from './HeadShow.module.css';
 import { lairState, measureAgain, panelState } from './lair/lairState';
 
 const order: HeadName[] = ['html', '3d', 'terminal', 'mui', 'native'];
-/** How a head replaces another: classes of HeadShow.module.css, after the wipes of old films. */
-const wipes = ['sweep', 'clock', 'diagonal', 'iris', 'doors'] as const;
+/** How each head of `order` replaces another: classes of HeadShow.module.css, after the wipes of old
+ *  films. The readme's picture shows the 3D head halfway over the terminal head, which needs a straight wipe. */
+const wipes = ['sweep', 'diagonal', 'diagonal', 'iris', 'doors'] as const;
 const secondsPerHead = 5, secondsAfterEdit = 10, preloadSeconds = 2.5, wipeMilliseconds = 1100,
     chosenWipeMilliseconds = wipeMilliseconds / 3;
 

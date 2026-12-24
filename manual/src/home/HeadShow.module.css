@@ -87,15 +87,11 @@
 }
 
 .diagonal {
-    mask-image: linear-gradient(118deg, #000 calc(var(--wipe) * 116% - 16%), transparent calc(var(--wipe) * 116%));
+    mask-image: linear-gradient(118deg, #000 calc(var(--wipe) * 108% - 8%), transparent calc(var(--wipe) * 108%));
 }
 
 .iris {
     mask-image: radial-gradient(circle, #000 calc(var(--wipe) * 114% - 14%), transparent calc(var(--wipe) * 114%));
-}
-
-.clock {
-    mask-image: conic-gradient(#000 calc(var(--wipe) * 1.06turn - 0.06turn), transparent calc(var(--wipe) * 1.06turn));
 }
 
 .doors {
