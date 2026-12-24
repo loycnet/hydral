@@ -157,7 +157,7 @@ describe('T35 native menus, modals and tabs', () => {
         expect(screen.queryByRole('tabpanel', { name: 'Alpha' })).toBeNull();
         fireEvent.click(screen.getByText('×'));
         expect(closed).toEqual(['b']);
-        expect(screen.getByRole('tab', { name: 'Beta' }).getAttribute('aria-selected')).toBe('true');
+        expect(screen.getByRole('tab', { name: 'Gamma' }).getAttribute('aria-selected')).toBe('true');
         fireEvent.keyDown(screen.getByRole('tab', { name: 'Beta' }), { key: 'ArrowRight' });
         expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Gamma' }));
         expect(screen.getByRole('tabpanel', { name: 'Gamma' })).toBeTruthy();

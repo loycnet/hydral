@@ -59,10 +59,10 @@ export const defaultSheet: StyleSheet = {
         '&:label-left > line > label': { width: 'var(--h-label-width, 7.5em)' },
         '& label': { color: muted },
         '& control': { flexDirection: 'row', alignItems: 'center', columnGap: 4 },
-        // Beside a label, the control takes the rest of the row (in a column, `flex` would make
-        // its height 0)
-        '&:label-left > line > control': { flex: '1 1 0' },
-        '& frame': { flexDirection: 'row', alignItems: 'center', flex: '1 1 0', minHeight: touchSize },
+        // Beside a label, the control takes the rest of the row. Bases are `auto`, not 0, which
+        // would give a field that shares a FlexRow or another field's frame no width for its content
+        '&:label-left > line > control': { flex: '1 1 auto' },
+        '& frame': { flexDirection: 'row', alignItems: 'center', flex: '1 1 auto', minHeight: touchSize },
         '& adornment': { flexDirection: 'row', alignItems: 'center', color: muted, paddingLeft: 6, paddingRight: 6 },
         // With `labelPlacement="border"`, the label is above the frame (see the editors with a
         // bordered frame, below)
@@ -79,6 +79,10 @@ export const defaultSheet: StyleSheet = {
         '& unit': { paddingRight: 8, color: muted },
         '&:focus frame': { borderColor: accent },
         '&:invalid frame': { borderColor: error },
+        // An editor in another one's frame, such as a unit picker
+        '& adornment Field frame': { borderColor: 'transparent' },
+        // Yoga gives a box all the room there is, rather than its content's size, if anything in it grows
+        '& adornment Field frame, & adornment Field input, & adornment Field value': { flexGrow: 0 },
         '&:read-only frame, &:disabled frame': { backgroundColor: 'transparent' },
         ...labelOnBorder,
         '&:read-only:label-border label, &:disabled:label-border label': { backgroundColor: background },
@@ -111,8 +115,8 @@ export const defaultSheet: StyleSheet = {
         '& .value': { paddingLeft: 8 },
     },
     Select: {
-        '& input': { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
-        '& value': { flex: '1 1 0', whiteSpace: 'nowrap', textOverflow: 'ellipsis' },
+        '& input': { flex: '1 1 auto', flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
+        '& value': { flex: '1 1 auto', whiteSpace: 'nowrap', textOverflow: 'ellipsis' },
         '& arrow': { paddingLeft: 6, color: muted },
         '& .search': { margin: 4 },
     },
@@ -190,9 +194,10 @@ export const defaultSheet: StyleSheet = {
     // Its boxes look like a CheckBox's
     CheckBoxGroup: { extends: ['CheckBox'], '& option:checked box': { backgroundColor: accent, borderColor: accent } },
     SegmentedControl: {
-        // Options shrink (their text wraps) rather than run off a narrow screen
+        // Options that do not fit in a row go to the next one
         '& options': {
-            flexDirection: 'row', flexShrink: 1, border: `1px solid ${line}`, borderRadius: 6, overflow: 'hidden',
+            flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, border: `1px solid ${line}`, borderRadius: 6,
+            overflow: 'hidden',
         },
         '& option': {
             minHeight: touchSize, minWidth: touchSize, flexShrink: 1, alignItems: 'center', justifyContent: 'center',

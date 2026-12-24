@@ -1,4 +1,4 @@
-import type { MenuCommand, MenuItem, TabInfo } from './contracts.js';
+import type { MenuCommand, MenuItem, TabInfo, TabStripProps } from './contracts.js';
 
 // Head-neutral keyboard behavior of menus and tabs, following the WAI-ARIA menu and tabs
 // patterns, and what choosing a menu item does. Keys are named as in `KeyboardEvent.key`.
@@ -68,6 +68,14 @@ export function getTabKeyAction(tabs: readonly TabInfo[], index: number, key: st
         return tabs[index]?.closable ? { close: index } : undefined;
     const target = axis && getRovingIndex(key, index, tabs.length, axis);
     return target === undefined ? undefined : { select: target };
+}
+
+/** Closes a tab for the user: calls `onClose` and, unless it returns false, selects the tab after
+ *  this one (or else before it) if this one was selected. */
+export function closeTab(p: Pick<TabStripProps, 'tabs' | 'selected' | 'onClose'>, id: string): void {
+    const index = p.tabs.findIndex(tab => tab.id === id), neighbor = p.tabs[index + 1] ?? p.tabs[index - 1];
+    if (p.onClose && p.onClose(id) !== false && p.selected.get() === id && neighbor)
+        p.selected.set(neighbor.id);
 }
 
 /** Gets the axis of a list that runs down if `vertical`, and otherwise in the direction of text. */

@@ -111,6 +111,8 @@ export const defaultSheets = {
             '& > control > frame': { border: `1px solid ${line}`, borderRadius: 3, backgroundColor: field },
             '&:focus > control > frame': { borderColor: accent, boxShadow: `0 0 0 1px ${accent}` },
             '&:invalid > control > frame': { borderColor: error },
+            // An editor in another one's frame, such as a unit picker
+            '& adornment Field > control > frame': { borderColor: 'transparent' },
             '&:read-only > control > frame, &:disabled > control > frame': { backgroundColor: 'transparent' },
             '&:read-only:label-border > control > label, &:disabled:label-border > control > label': {
                 background: `linear-gradient(transparent calc(50% - 2px), ${background} 0)`,

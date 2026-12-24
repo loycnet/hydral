@@ -1,6 +1,6 @@
 import { t } from '@loyc/hydral';
 import {
-    c, getListAxis, getNodeText, getTabId, getTabKeyAction, m, reactive, splitAccessibilityProps,
+    c, closeTab, getListAxis, getNodeText, getTabId, getTabKeyAction, m, reactive, splitAccessibilityProps,
     type FullTabPanelsProps, type FullTabsProps, type FullTabStripProps, type TabInfo,
 } from '@loyc/hydral/react';
 import { useId, useRef, type ReactNode } from 'react';
@@ -51,7 +51,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
                     {tabsPart.provideToView(p.tabs.map((tab, i) =>
                         <Tab key={tab.id} elementRef={element => { tabElements.current[i] = element; }} tab={tab}
                              isSelected={tab.id === selected} nativeID={getTabId(p.idPrefix, 'tab', i)}
-                             onPress={() => p.selected.set(tab.id)} onClose={() => p.onClose?.(tab.id)}
+                             onPress={() => p.selected.set(tab.id)} onClose={() => closeTab(p, tab.id)}
                              onKeyDown={e => onKeyDown(e, i)}/>))}
                 </ScrollView>
                 {renderAdornment(p.atEnd, 'end')}
@@ -69,7 +69,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
         if (action) {
             e.preventDefault();
             if ('close' in action) {
-                p.onClose?.(p.tabs[action.close].id);
+                closeTab(p, p.tabs[action.close].id);
             } else {
                 p.selected.set(p.tabs[action.select].id);
                 tabElements.current[action.select]?.focus();
@@ -78,15 +78,16 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
     }
 });
 
-/** The panels of tabs: a View with the part `panel` for the selected tab, or for every tab if
- *  `keepMounted` (with `display: 'none'` on the others). */
+/** The panels of tabs, which scroll if they are taller than their room: a View with the part `panel`
+ *  for the selected tab, or for every tab if `keepMounted` (with `display: 'none'` on the others). */
 export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
     const root = useWidgetStyle('TabPanels', p);
     const panel = root.part('panel');
     const selected = p.selected.get();
     const events = useWidgetEvents(p);
     return (
-        <View {...events} nativeID={p.id} style={root.view}>
+        <ScrollView {...events} nativeID={p.id} style={root.view} contentContainerStyle={{ flexGrow: 1 }}
+                    nestedScrollEnabled keyboardShouldPersistTaps="handled">
             {p.tabs.map((tab, i) => (p.keepMounted || tab.id === selected) &&
                 // iOS cannot refer to the tab, so the tab's text names the panel
                 <View key={tab.id} role="tabpanel" nativeID={tab.panelId ?? getTabId(p.idPrefix, 'panel', i)}
@@ -94,7 +95,7 @@ export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
                       style={tab.id === selected ? panel.view : [panel.view, { display: 'none' }]}>
                     {panel.provideToView(tab.content)}
                 </View>)}
-        </View>
+        </ScrollView>
     );
 });
 

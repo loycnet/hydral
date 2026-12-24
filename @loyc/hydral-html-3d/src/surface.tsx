@@ -3,7 +3,7 @@ import {
 } from 'react';
 
 import type { SurfaceMaterialOptions } from './materials.js';
-import { PaneTransformContext, useStage3d } from './stage.js';
+import { PaneTransformContext, useStableOptions, useStage3d } from './stage.js';
 import type { SurfaceHandle } from './stageEngine.js';
 
 /** Registers an HTML element as a pixel-locked Layer 1 WebGL bump-mapped backdrop inside the
@@ -13,6 +13,7 @@ export function useSurface3d(
     options: SurfaceMaterialOptions | false | undefined,
     paneChainOverride?: readonly number[],
 ): RefObject<SurfaceHandle | undefined> {
+    options = useStableOptions(options);
     const stage = useStage3d();
     const engine = stage?.engine;
     const inheritedChain = useContext(PaneTransformContext);

@@ -7,7 +7,7 @@ export const html3dDefaultSheet: StyleSheet = {
     'SplitPane:overlapping > pane.h-3d-surface': {
         backgroundColor: 'transparent',
     },
-    'SplitPane:overlapping > pane:not(:covered)': {
+    '.h-3d-stage SplitPane:overlapping > pane:not(:covered)': {
         boxShadow: '0 0 18px rgb(0 0 0 / 0.35)',
     },
     'Scroller.h-3d-surface': {
@@ -19,10 +19,11 @@ export const html3dDefaultSheet: StyleSheet = {
     'ListBox.h-3d-surface > control > frame': {
         backgroundColor: 'transparent',
     },
-    'Field > label, GroupBox > title': {
+    '.h-3d-stage Field > label, .h-3d-stage GroupBox > title': {
         color: 'var(--h-text, #1f2328)',
     },
-    'Button, SegmentedControl option, ListBox option:selected, InfoTip bubble, Popup, Modal': {
+    ['.h-3d-stage Button, .h-3d-stage SegmentedControl option, .h-3d-stage ListBox option:selected, '
+        + '.h-3d-stage InfoTip bubble, .h-3d-stage Popup, .h-3d-stage Modal']: {
         textShadow: 'none',
     },
 };

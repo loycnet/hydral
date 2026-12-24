@@ -476,10 +476,7 @@ function TabsDemo(p: { keepMounted?: boolean }) {
         { id: 'b', label: 'Other', content: <m.Span>Panel B</m.Span>, closable: true },
     ]);
     return <c.Tabs selected={selected} tabs={tabs} keepMounted={p.keepMounted}
-                   onClose={id => {
-                       setTabs(tabs.filter(tab => tab.id !== id));
-                       selected.set('a');
-                   }}/>;
+                   onClose={id => setTabs(tabs.filter(tab => tab.id !== id))}/>;
 }
 
 /** Text that counts the clicks on it. */

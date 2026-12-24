@@ -123,6 +123,8 @@ const labelSx: Record<LabelPlacement, SxProps<Theme>> = {
 };
 const controlSx: SxProps<Theme> = {
     display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0,
+    // An editor in another one's frame, such as a unit picker
+    '.h-adornment & .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' },
     '& > .MuiInputBase-root, & > .MuiSlider-root, & > .h-list': { flex: '1 1 auto', minWidth: 0 },
 };
 const adornmentSx: SxProps<Theme> = { display: 'flex', alignItems: 'center', color: 'text.secondary', px: 0.5 };

@@ -1,6 +1,6 @@
 import { t } from '@loyc/hydral';
 import {
-    getTabId, getTabKeyAction, reactive, splitAccessibilityProps, type FullTabStripProps,
+    closeTab, getTabId, getTabKeyAction, reactive, splitAccessibilityProps, type FullTabStripProps,
 } from '@loyc/hydral/react';
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
@@ -46,7 +46,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
                                       sx={closeSx} onMouseDown={e => e.stopPropagation()}
                                       onClick={e => {
                                           e.stopPropagation(); // does not select the tab
-                                          p.onClose?.(tab.id);
+                                          closeTab(p, tab.id);
                                       }}>
                                      <CloseIcon sx={{ fontSize: 16 }}/>
                                  </Box>}
@@ -66,7 +66,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
         const action = getTabKeyAction(p.tabs, index, e.key);
         if (action && 'close' in action) {
             e.preventDefault();
-            p.onClose?.(p.tabs[action.close].id);
+            closeTab(p, p.tabs[action.close].id);
         }
     }
 });

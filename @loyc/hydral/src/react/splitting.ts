@@ -57,7 +57,8 @@ export function useSplitPane(p: SplitPaneProps, available: number): SplitPaneSta
     const active = overlap ? focused : sides[0] ? 0 : sides[1] ? 1 : undefined;
     const activeSide = active === undefined ? undefined : sides[active];
     const activeMaxSize = active === undefined || available <= 0 ? undefined
-        : Math.max(minSizes[active], overlap ? available : available - minSizes[1 - active]);
+        : overlap ? getMaxOverlapSize(available, minSizes[1 - active])
+        : Math.max(minSizes[active], available - minSizes[1 - active]);
     const activeSize = active === undefined || !activeSide ? undefined
         : holdLimitedSize(holders[active], activeSide, minSizes[active], activeMaxSize,
                           overlap?.sizes[active], overlap ? () => lastResizedPane.set(active) : undefined);
@@ -132,7 +133,7 @@ export function getSeparatorPosition(split: SplitPaneState): SplitPaneLayout | u
 function holdLimitedSize(holder: Holder<number>, side: SplitPaneSide, min: number, max: number | undefined,
                          renderedSize?: number, onResize?: () => void)
     : Holder<number> {
-    const limit = (size: number) => Math.max(min, Math.min(max ?? Infinity, size));
+    const limit = (size: number) => Math.min(max ?? Infinity, Math.max(min, size));
     return {
         get: () => renderedSize ?? limit(holder.get()),
         set(proposed: number) {
@@ -152,11 +153,11 @@ export interface OverlapSplit {
     overlapping: boolean;
 }
 
-/** Computes where the panes of a SplitPane go when both have preferred sizes. A pane never gets
- *  less than its preferred size (nor its minimum) unless the container is smaller. When both
+/** Computes where the panes of a SplitPane go when both have preferred sizes. When both
  *  fit in the `available` space, `lastResized` keeps its preferred size and the other pane takes
  *  the space left over, so switching focus does not move the separator. When they do not fit, each
- *  pane gets its preferred size, capped at the container size even if its minimum is larger, and
+ *  pane gets its preferred size, capped to leave the other pane's minimum visible (up to a third
+ *  of the container), even if its own minimum is larger, and
  *  the panes overlap with `focused` on top. If `available` is 0 (unknown), each pane gets its
  *  preferred size. */
 export function computeOverlapSplit(available: number, preferred: readonly [number, number],
@@ -169,7 +170,15 @@ export function computeOverlapSplit(available: number, preferred: readonly [numb
         const firstSize = lastResized === 0 ? first : available - second;
         return { sizes: [firstSize, available - firstSize], separatorAt: firstSize, overlapping: false };
     } else {
-        const sizes: [number, number] = [Math.min(available, first), Math.min(available, second)];
+        const sizes: [number, number] = [Math.min(getMaxOverlapSize(available, minSizes[1]), first),
+                                         Math.min(getMaxOverlapSize(available, minSizes[0]), second)];
         return { sizes, separatorAt: focused === 0 ? sizes[0] : available - sizes[1], overlapping: true };
     }
+}
+
+/** Gets the largest size of a pane that can overlap the other one: it leaves uncovered as much of
+ *  the other pane as that one's minimum size, so that the user can click it to bring it to the
+ *  front, but no more than a third of the container. */
+function getMaxOverlapSize(available: number, otherMinSize: number): number {
+    return available - Math.min(otherMinSize, available / 3);
 }

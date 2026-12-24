@@ -1,6 +1,6 @@
 import { t } from '@loyc/hydral';
 import {
-    c, getListAxis, getTabId, getTabKeyAction, m, mergeProps, pickAccessibilityProps, reactive,
+    c, closeTab, getListAxis, getTabId, getTabKeyAction, m, mergeProps, pickAccessibilityProps, reactive,
     type FullTabPanelsProps, type FullTabsProps, type FullTabStripProps, type TabInfo, type WidgetKeyEvent,
 } from '@loyc/hydral/react';
 import { Fragment, useId, useRef, type ReactNode } from 'react';
@@ -51,7 +51,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
                                  nodeRef={node => tabNodes.current[i] = node} id={getTabId(p.idPrefix, 'tab', i)}
                                  aria-controls={tab.panelId ?? getTabId(p.idPrefix, 'panel', i)}
                                  tabIndex={i === focusable ? 0 : -1} onClick={() => p.selected.set(tab.id)}
-                                 onClose={() => p.onClose?.(tab.id)} onKeyDown={e => onKeyDown(e, i)}/>
+                                 onClose={() => closeTab(p, tab.id)} onKeyDown={e => onKeyDown(e, i)}/>
                         </Fragment>))}
                 </Box>
                 {renderAdornment(p.atEnd, 'end')}
@@ -69,7 +69,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
         if (action) {
             e.preventDefault();
             if ('close' in action) {
-                p.onClose?.(p.tabs[action.close].id);
+                closeTab(p, p.tabs[action.close].id);
             } else {
                 p.selected.set(p.tabs[action.select].id);
                 tabNodes.current[action.select]?.focus();

@@ -97,7 +97,8 @@ const DEFAULT_CONTAINER_DEFAULTS: Stage3dContainerDefaults = {
  *  visibly mounted sconce lamps). */
 export function Stage3d(p: Stage3dProps) {
     installHtml3dDefaultsOnce();
-    const config = pickStageConfig(p);
+    const config = pickStageConfig({ ...p, stageSurface: useStableOptions(p.stageSurface),
+                                     lights: useStableOptions(p.lights) });
     const stageRef = useRef<HTMLDivElement>(null);
     const htmlLayerRef = useRef<HTMLDivElement>(null);
     const backCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -148,9 +149,7 @@ export function Stage3d(p: Stage3dProps) {
         config.lightIntensityScale, config.stageSurface, config.maxLeanAngle,
     ]);
 
-    const containerDefaults = useMemo<Stage3dContainerDefaults>(
-        () => ({ ...DEFAULT_CONTAINER_DEFAULTS, ...p.containerDefaults }),
-        [p.containerDefaults]);
+    const containerDefaults = useStableOptions({ ...DEFAULT_CONTAINER_DEFAULTS, ...p.containerDefaults });
     const contextValue = useMemo<Stage3dContextValue | undefined>(
         () => (isFallback ? undefined : { engine, containerDefaults }),
         [isFallback, engine, containerDefaults]);
@@ -219,6 +218,13 @@ export function Stage3d(p: Stage3dProps) {
 /** Returns the enclosing `<Stage3d>` context, or `undefined` outside a stage or in fallback mode. */
 export function useStage3d(): Stage3dContextValue | undefined {
     return useContext(Stage3dContext);
+}
+
+/** Gets the options of an earlier render if they have the same content (they are plain data), so
+ *  that an app can write them in its JSX without `useMemo`. */
+export function useStableOptions<T>(options: T): T {
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return useMemo(() => options, [JSON.stringify(options)]);
 }
 
 function pickStageConfig(p: Stage3dProps): StageEngineConfig {

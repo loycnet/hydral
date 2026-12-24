@@ -1,6 +1,6 @@
 import { t } from '@loyc/hydral';
 import {
-    c, getListAxis, getTabId, getTabKeyAction, m, reactive, splitAccessibilityProps, type FullTabPanelsProps,
+    c, closeTab, getListAxis, getTabId, getTabKeyAction, m, reactive, splitAccessibilityProps, type FullTabPanelsProps,
     type FullTabsProps, type FullTabStripProps,
 } from '@loyc/hydral/react';
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
@@ -55,7 +55,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
                             <span className={partClass('close')} aria-hidden="true" title={t('Close')}
                                   onClick={e => {
                                       e.stopPropagation(); // does not select the tab
-                                      p.onClose?.(tab.id);
+                                      closeTab(p, tab.id);
                                   }}>
                                 ×
                             </span>}
@@ -74,7 +74,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
         if (action) {
             e.preventDefault();
             if ('close' in action) {
-                p.onClose?.(p.tabs[action.close].id);
+                closeTab(p, p.tabs[action.close].id);
             } else {
                 p.selected.set(p.tabs[action.select].id);
                 tabElements.current[action.select]?.focus();

@@ -2,7 +2,9 @@ import { describe, expect, test } from 'vitest';
 
 import { holdValue } from '../holders.js';
 import type { MenuItem } from './contracts.js';
-import { getListAxis, getMenuKeyAction, getRovingIndex, getTabKeyAction, runMenuCommand } from './navigation.js';
+import {
+    closeTab, getListAxis, getMenuKeyAction, getRovingIndex, getTabKeyAction, runMenuCommand,
+} from './navigation.js';
 
 describe('T31 getRovingIndex', () => {
     test('arrow keys of the orientation move one step, wrapping around', () => {
@@ -105,4 +107,16 @@ describe('T33 runMenuCommand and getTabKeyAction', () => {
         expect(getTabKeyAction(tabs, 0, 'ArrowRight')).toBeUndefined();
         expect(getTabKeyAction(tabs, 1, 'Delete')).toEqual({ close: 1 });
     });
+});
+
+test('closeTab selects the tab beside a selected tab that closes, unless onClose returns false', () => {
+    const tabs = ['a', 'b', 'c'].map(id => ({ id, label: id }));
+    const close = (selectedId: string, id: string, onClose?: () => unknown) => {
+        const selected = holdValue(selectedId);
+        closeTab({ tabs, selected, onClose }, id);
+        return selected.get();
+    };
+    const accept = () => {};
+    expect([close('b', 'b', accept), close('c', 'c', accept), close('a', 'b', accept)]).toEqual(['c', 'b', 'a']);
+    expect([close('b', 'b', () => false), close('b', 'b')]).toEqual(['b', 'b']);
 });

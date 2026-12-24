@@ -544,9 +544,10 @@ export interface TabStripProps extends WidgetProps {
     /** Shown after the tabs, in an area that fills the rest of the strip, against its far end. Content
      *  that grows (`style={{ flexGrow: 1 }}`) fills the area. */
     atEnd?: ReactNode;
-    /** Called when the user closes a closable tab. The app should remove it from `tabs`, and if
-     *  it was selected, select another. */
-    onClose?(id: string): void;
+    /** Called when the user closes a closable tab. The app should remove it from `tabs`; if it was
+     *  selected, the tab beside it becomes selected. To keep the tab, e.g. until the user answers a
+     *  question, return false. */
+    onClose?(id: string): unknown;
     /** Give a TabStrip and its TabPanels the same `idPrefix` to tell screen readers which panel
      *  belongs to which tab. `Tabs` does this for you. */
     idPrefix?: string;
