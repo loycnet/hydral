@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { addStyleProperties } from './addedProperties.js';
 import { StyleEngine } from './engine.js';
 import './namedColors.js';
 import { addStyleRewrites } from './rewrites.js';
@@ -340,10 +341,10 @@ describe('T10 invalid declarations', () => {
         expect(warnings).toEqual([expect.stringMatching(/colr/)]);
     });
 
-    test('properties declared as extraProperties are not reported', () => {
+    test('properties given to addStyleProperties are not reported', () => {
+        addStyleProperties({ speak: { inherited: true } });
         const warnings: string[] = [];
-        const engine = new StyleEngine([], { onWarning: w => warnings.push(w),
-                                             extraProperties: { speak: { inherited: true } } });
+        const engine = new StyleEngine([], { onWarning: w => warnings.push(w) });
         const node = makeChain([{ style: { speak: 'loud' } }, {}]);
         expect(engine.computeStyle(node).speak).toBe('loud');
         expect(warnings).toEqual([]);
@@ -429,13 +430,13 @@ describe('second-pass regressions', () => {
         expect(computeOne({ flex: '2 10px 3' })).toMatchObject({ flexGrow: 0, flexShrink: 0, flexBasis: 'auto' });
     });
 
-    test('Regression_2026_12_5 (T6): extra properties support CSS-wide keywords and invalid variables', () => {
-        const options = { extraProperties: { speak: { inherited: true }, effect: { inherited: false } } };
+    test('Regression_2026_12_5 (T6): added properties support CSS-wide keywords and invalid variables', () => {
+        addStyleProperties({ speak: { inherited: true }, effect: {} });
         const parent = { style: { speak: 'loud', effect: 'glow' } };
-        expect(computeChain([], [parent, { style: { speak: 'unset', effect: 'inherit' } }], options))
+        expect(computeChain([], [parent, { style: { speak: 'unset', effect: 'inherit' } }]))
             .toMatchObject({ speak: 'loud', effect: 'glow' });
-        expect(computeChain([], [parent, { style: { speak: 'var(--missing)' } }], options).speak).toBe('loud');
-        expect(computeChain([], [parent, { style: { speak: 'initial' } }], options).speak).toBeUndefined();
+        expect(computeChain([], [parent, { style: { speak: 'var(--missing)' } }]).speak).toBe('loud');
+        expect(computeChain([], [parent, { style: { speak: 'initial' } }]).speak).toBeUndefined();
     });
 
     test('Regression_2026_12_6 (T4): node-style source order does not depend on earlier computeStyle calls', () => {

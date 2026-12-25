@@ -82,7 +82,8 @@ out of its bundle: see [Minimizing bundle size](../minimizing-bundle-size.mdx#le
 ## Adding CSS properties
 
 The React Native and terminal heads ignore CSS that `StyleEngine` lacks, with a warning in the console. To teach them
-more, rewrite it as CSS that they know, with `addStyleRewrites`; see
+more, rewrite it as CSS that they know, with `addStyleRewrites`, or in React
+Native, turn it into React Native styles with `addNativeProperties`; see
 [Supporting more HTML and CSS](../third-party-components.mdx#css).
 
 ## Inline widget styles

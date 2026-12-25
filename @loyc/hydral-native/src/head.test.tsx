@@ -17,7 +17,7 @@ import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
 import { setClipboardModule } from './clipboard.js';
 import { toNativeAccessibilityProps } from './events.js';
 import { nativeHead } from './head.js';
-import { installTheme } from './styling.js';
+import { addNativeProperties, installTheme } from './styling.js';
 
 // These tests run the React Native head with react-native-web in jsdom (see vitest.config.ts),
 // which renders Views as <div>s and logs an error for text outside a <Text>, as React Native
@@ -301,6 +301,23 @@ describe('T22 the React Native head', () => {
         expect(getPadding()).toBe('3px');
         remove();
         expect(getPadding()).toBe('5px');
+    });
+
+    test('T83: addNativeProperties turns more CSS properties into styles of Views and Texts', () => {
+        const warn = vi.spyOn(console, 'warn');
+        addNativeProperties({
+            boxOpacity: { toView: value => ({ opacity: parseFloat(value) }) },
+            letterSize: { inherited: true, toText: value => ({ letterSpacing: parseFloat(value) }) },
+        });
+        const theme = { '.box': { '--gap': '3px', boxOpacity: 0.5, letterSize: 'var(--gap)' } };
+        const remove = m.installTheme(theme);
+        render(<c.FlexCol class="box" id="box"><c.Div id="inner"><m.Span>Hi</m.Span></c.Div></c.FlexCol>);
+        expect(getComputedStyle(document.getElementById('box')!).opacity).toBe('0.5');
+        expect(getComputedStyle(document.getElementById('inner')!).opacity).not.toBe('0.5');
+        expect(getComputedStyle(screen.getByText('Hi')).letterSpacing).toBe('3px');
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+        remove();
     });
 
     test('Regression_2026_12_5: a theme styles the stepper of a NumberBox', () => {

@@ -6,8 +6,8 @@ import type { ComputedLonghands, PropertyName } from './properties.js';
  *  (`opacity: 0.5`). */
 export type StyleValue = string | number;
 
-/** Properties that a head supports beyond the built-in ones. A head adds them by augmenting this
- *  interface, and passes them to the engine in `StyleEngineOptions.extraProperties`:
+/** Properties that a head or an app supports beyond the built-in ones. It adds them by augmenting
+ *  this interface, and to `StyleEngine` with `addStyleProperties` or `addStyleRewrites`:
  *
  *      declare module '@loyc/hydral/css' {
  *          interface ExtraStyleProps { transition?: string }
@@ -74,7 +74,4 @@ export interface StyleEngineOptions {
     onWarning?(message: string): void;
     /** Size of the viewport in pixels, for `vw`, `vh`, `dvw` and `dvh`. The default is 0 x 0. */
     viewport?: { width: number; height: number };
-    /** Properties that the head supports beyond the built-in ones. Their values pass through as
-     *  text. Undeclared unknown properties pass through too, but are reported as warnings. */
-    extraProperties?: { readonly [property: string]: { readonly inherited: boolean } };
 }

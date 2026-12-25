@@ -16,7 +16,7 @@ const expectedExports = {
         'colorBlindPresets',
     ],
     '@loyc/hydral/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets', 'addDefaultStyles',
-                          'addStyleRewrites'],
+                          'addStyleRewrites', 'addStyleProperties'],
     // Registers the names of CSS's colors when imported
     '@loyc/hydral/css/namedColors': [],
     '@loyc/hydral/react': [

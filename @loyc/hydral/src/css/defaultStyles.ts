@@ -25,8 +25,8 @@ export function getDefaultStyles(): readonly StyleSheet[] {
     return defaultStyles;
 }
 
-/** Calls `onChange` when `addDefaultStyles` or `addStyleRewrites` changes how nodes are styled, and
- *  now if there are default styles. For heads. */
+/** Calls `onChange` when `addDefaultStyles`, `addStyleRewrites` or `addStyleProperties` changes how
+ *  nodes are styled, and now if there are default styles. For heads. */
 export function watchStyleAdditions(onChange: () => void): void {
     watchers.add(onChange);
     if (defaultStyles.length)

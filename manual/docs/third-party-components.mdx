@@ -583,6 +583,20 @@ addStyleRewrites({
 The value is as written, so it can be a number or contain `var(...)`. Rewrites apply to themes as well as `style`
 props, but only in the native and terminal heads, since browsers understand the original CSS.
 
+In React Native, a property may have no equivalent in Hydral's style language, but one in React Native's own styles.
+`addNativeProperties` (in `@loyc/hydral-native`) turns such a property into those styles. `toView` makes styles for
+boxes, and `toText` for text:
+
+```tsx
+addNativeProperties({
+    elevation: { toView: value => ({ elevation: parseFloat(value) }) },
+    userSelect: { inherited: true, toText: value => ({ userSelect: value as TextStyle['userSelect'] }) },
+});
+```
+
+The value is text, with `var(...)` resolved. The terminal head cannot draw anything new this way, but
+`addStyleProperties` (in `@loyc/hydral/css`) stops its warnings about such properties.
+
 ### Making a component work, step by step
 
 A coding agent can follow these steps too:
@@ -593,7 +607,7 @@ A coding agent can follow these steps too:
    `renderForTest(<Example/>)` from `@loyc/hydral-tui` does that, and `screen()` of its result is the screen as text.
 3. Add a conversion for each tag that Hydral does not translate, and for each prop that matters.
 4. Rewrite the CSS file as a theme (see [step 3 above](#3-replace-the-style-sheet)). Then read the console: it has a warning for each
-   property, value and selector that Hydral ignored. Add rewrites for those that matter.
+   property, value and selector that Hydral ignored. Add rewrites (or native properties) for those that matter.
 5. Check the component in every head that you use, and React Native on a device or an emulator.
 
 ## What breaks components made for HTML

@@ -100,9 +100,10 @@ get values before `var()` substitution, and cannot add kinds of values, such as 
   `onWarning`, as browsers skip invalid CSS. A value that becomes invalid after `var()` substitution
   acts as `unset`, without revealing earlier declarations; an invalid shorthand unsets all its
   longhands. An invalid selector invalidates its entire comma-separated rule. Unknown properties
-  are reported but passed through as text. A head declares the extra properties it supports twice:
-  at run time in the `extraProperties` option, and for TypeScript by augmenting the
-  `ExtraStyleProps` interface of `@loyc/hydral/css`.
+  are reported but passed through as text. Heads and apps declare extra properties twice: at run
+  time with `addStyleProperties` (`addNativeProperties` in the React Native head, which also turns
+  them into React Native styles), and for TypeScript by augmenting the `ExtraStyleProps` interface
+  of `@loyc/hydral/css`.
 
 Not supported yet: `@media`, `@container`, `calc()`, transitions, sibling combinators, `:has()`,
 attribute selectors and `!important`. Shadows, transforms and filters pass through as text, with

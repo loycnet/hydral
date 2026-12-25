@@ -1,4 +1,5 @@
 import { formatIfColor } from '../colors.js';
+import { addedProperties } from './addedProperties.js';
 import {
     areNumbersPixels, expandShorthand, isLonghandName, isShorthandName, longhandNames, longhands,
     parsePropertyValue, shorthands, sides,
@@ -14,7 +15,7 @@ import { getVarReferences, substituteVars, type BoundedLength, type LengthContex
 
 /** One property set by a rule, after shorthands have been split into their longhands. */
 interface Declaration {
-    /** A longhand, custom, extra or unknown property. */
+    /** A longhand, custom, added or unknown property. */
     readonly property: string;
     /** The value as written. If `shorthand` is set, this is the shorthand's whole value. */
     readonly text: string;
@@ -255,15 +256,16 @@ export class StyleEngine {
         }
     }
 
-    /** Adds extra and unknown properties as text, and inherits extra properties that inherit. */
+    /** Adds the properties of `addStyleProperties` and unknown ones as text, and inherits those that
+     *  inherit. */
     private addOtherProperties(env: NodeEnvironment, output: Record<string, ComputedValue | undefined>): void {
-        const properties = new Set([...env.winners.keys(), ...Object.keys(this.options.extraProperties ?? {})]);
+        const properties = new Set([...env.winners.keys(), ...addedProperties.keys()]);
         for (const property of properties) {
             if (!isLonghandName(property) && !property.startsWith('--')) {
                 const declaration = env.winners.get(property)?.declaration;
                 const text = declaration && this.resolveText(declaration, env)?.trim();
                 const keyword = text?.toLowerCase();
-                const inherited = this.options.extraProperties?.[property]?.inherited;
+                const inherited = addedProperties.get(property)?.inherited;
                 output[property] = text !== undefined && !cssWideKeywords.has(keyword!) ? text
                     : keyword === 'inherit' || keyword !== 'initial' && inherited
                         ? env.parentStyle?.[property] : undefined;
@@ -328,7 +330,7 @@ export class StyleEngine {
 
     private isKnownProperty(property: string): boolean {
         return property.startsWith('--') || isLonghandName(property) || isShorthandName(property)
-            || Object.prototype.hasOwnProperty.call(this.options.extraProperties ?? {}, property);
+            || addedProperties.has(property);
     }
 
     private nodeStyleRulesOf(style: StyleProperties): NodeStyleRules {

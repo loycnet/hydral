@@ -10,6 +10,8 @@ export type { CompiledNodeStyle, CssCompileOptions, LayeredStyleSheet } from './
 export { computeGridColumns, getGridContentWidths, getGridSpan, parseGridColumns, toCssGridColumns } from './grid.js';
 export type { GridTrack, GridTrackSize, MeasuredGridCell } from './grid.js';
 export { addDefaultStyles, getDefaultStyles, watchStyleAdditions } from './defaultStyles.js';
+export { addStyleProperties } from './addedProperties.js';
+export type { AddedPropertyInfo } from './addedProperties.js';
 export { addStyleRewrites } from './rewrites.js';
 export type { StyleRewrite } from './rewrites.js';
 export { getTriangleStyle } from './shapes.js';

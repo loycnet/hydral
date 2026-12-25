@@ -1086,4 +1086,7 @@ the heads have a setting for them:
 - **`addTagConversions`** takes functions that return a component, rather than a component per tag, so that
   one function can also change the props of a tag that Hydral converts already.
 - **`addStyleRewrites`** turns CSS into CSS that the engine has. Heads that render HTML ignore it.
+- **`addNativeProperties`** turns other properties into React Native styles. "It's not obvious to me why we
+  wouldn't just do P3 right away." It calls the core's `addStyleProperties`, which replaced the engine's
+  option `extraProperties`, as no head offered that to apps.
 - **Not covered:** the DOM, `calc()`, `@media`, more selectors, and new drawing in the terminal.
