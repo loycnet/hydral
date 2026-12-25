@@ -1,6 +1,8 @@
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
-import { hold, holdProp, holdProps, holdTree, holdValue, mapHolder, type Holder, type HolderGet } from './holders.js';
+import {
+    hold, holdProp, holdProps, holdTree, holdValue, mapHolder, setWriteRunner, type Holder, type HolderGet,
+} from './holders.js';
 
 describe('holders', () => {
     test('mapHolder preserves names, live reads, method receivers and read-only bindings', () => {
@@ -129,15 +131,17 @@ describe('holders', () => {
         expect(onChanging).not.toHaveBeenCalled();
     });
 
-    test('runInAction runs each write of holdProp, holdProps and holdTree, including onChanging', () => {
+    test('setWriteRunner sets what runs each write of holdProp, holdProps and holdTree, including onChanging', () => {
         const model = { count: 0, inner: { count: 0 } }, log: string[] = [];
-        const options = {
-            runInAction(write: () => void) { log.push('start'); write(); log.push('end'); },
-            onChanging() { log.push('change'); },
-        };
+        const options = { onChanging() { log.push('change'); } };
         const holders = [holdProp(model, 'count', options), holdProps(model, ['count'], options).count,
                          holdTree(model, options).inner.count];
-        holders.forEach((held, i) => held.set(i + 1));
+        setWriteRunner(write => { log.push('start'); write(); log.push('end'); });
+        try {
+            holders.forEach((held, i) => held.set(i + 1));
+        } finally {
+            setWriteRunner(write => write());
+        }
         expect(model).toEqual({ count: 2, inner: { count: 3 } });
         expect(log).toEqual(holders.flatMap(() => ['start', 'change', 'end']));
     });

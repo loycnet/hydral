@@ -12,14 +12,13 @@ import { useRepeatWhileHeld } from './repeating.js';
 export const Stepper = reactive(function Stepper<T extends number | undefined = number>(p: StepperProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
-    const valueText = editing.text + (editing.unitText ? ' ' + editing.unitText : '');
     return (
         <m.Field {...getFieldFrameProps('Stepper', p, field)}>
             <m.StepperButtons stepBy={editing.stepBy} onRelease={editing.commit} disabled={!field.editable} control={{
                 id: field.controlId, label: field.labelText, value: editing.getShownValue(), min: editing.min,
-                max: editing.max, valueText, autoFocus: p.autoFocus,
+                max: editing.max, valueText: editing.valueText, autoFocus: p.autoFocus,
             }}/>
-            {!p.hideValue && <m.Span class="value">{valueText}</m.Span>}
+            {!p.hideValue && <m.Span class="value">{editing.valueText}</m.Span>}
         </m.Field>
     );
 });

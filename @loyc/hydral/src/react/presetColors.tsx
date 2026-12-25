@@ -61,7 +61,7 @@ export const PlainPresetColors = reactive(function PlainPresetColors<T extends H
         const autoFocus = i === cursor.index ? cursor.autoFocus
             : !!p.autoFocus && i === Math.max(0, choice.selectedIndex);
         return (
-            <m.Button key={choice.keys[i] + (autoFocus ? '*' : '')} id={getListOptionId(field.controlId, i)}
+            <m.Button key={choice.rows[i].key + (autoFocus ? '*' : '')} id={getListOptionId(field.controlId, i)}
                       autoFocus={autoFocus} disabled={!field.editable}
                       role="radio" aria-checked={isChosen} aria-label={label} title={label}
                       style={{ width: 24, height: 24, minWidth: 0, padding: 0, justifyContent: 'center',
@@ -72,7 +72,7 @@ export const PlainPresetColors = reactive(function PlainPresetColors<T extends H
                           if (i !== cursor.index)
                               setCursor({ index: i, autoFocus });
                       }}
-                      onClick={() => editing.change(() => choice.choose(i))}>
+                      onClick={() => editing.change(choice.rows[i].choose)}>
                 {isChosen ? '✓' : ' '}
             </m.Button>
         );
@@ -87,7 +87,7 @@ export const PlainPresetColors = reactive(function PlainPresetColors<T extends H
         if (target !== undefined && field.editable && !e.altKey && !e.ctrlKey && !e.metaKey) {
             e.preventDefault();
             setCursor({ index: target, autoFocus: true });
-            editing.change(() => choice.choose(target));
+            editing.change(choice.rows[target].choose);
         }
     }
 });

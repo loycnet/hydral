@@ -572,18 +572,26 @@ export const s: SvgElements = makeRegistry('s', [
     'Defs', 'Symbol', 'Use', 'ClipPath', 'Mask', 'Pattern', 'LinearGradient', 'RadialGradient', 'Stop',
 ]);
 
+const registries: Record<RegistryName, object> = { e, c, m, s };
+type RegistryName = 'e' | 'c' | 'm' | 's';
+const registryNames = ['e', 'c', 'm', 's'] as const;
+/** What the registries hold apart from the widgets of heads: aliases, the widgets given to
+ *  `setRegistryDefaults`, and for other names, functions that throw. */
+const registryDefaults = { e: { ...e }, c: { ...c }, m: { ...m }, s: { ...s } };
+
 let rendersHtml = false;
-/** The `useClipboard` of the last head given to `initUi` that has one. */
-let useHeadClipboard = (): TextClipboard => noClipboard;
+/** The `useClipboard` of the installed head. */
+let useHeadClipboard = useNoClipboard;
 /** Undoes `globallyReplaceElementCreation` while it is on. */
 let restoreElementCreation: (() => void) | undefined;
 const noClipboard: TextClipboard = { writeText() {}, readText: async () => undefined };
 
 /** What `initUi` sets up. Each setting left out stays as it was. */
 export interface UiSettings {
-    /** Heads, or sets of add-on widgets or overrides such as `{ e: { TextBox: MyTextBox } }`, put
-     *  in the `e`, `c`, `m` and `s` registries in order, so that later ones replace entries of
-     *  earlier ones. */
+    /** A head, or several to combine: heads and sets of add-on widgets or overrides such as
+     *  `{ e: { TextBox: MyTextBox } }`, of which later ones take priority (see `composeHeads`).
+     *  They replace everything that heads have put in the `e`, `c`, `m` and `s` registries before,
+     *  but not the widgets that modules added with `setRegistryDefaults`. */
     heads?: Head | readonly Head[];
     /** The reactivity adapter, installed with `installReactivityAdapter`. */
     reactivity?: ReactivityAdapter;
@@ -641,7 +649,7 @@ export function composeHeads(...heads: Head[]): Head {
         },
     };
     for (const head of heads) {
-        for (const key of ['e', 'c', 'm', 's'] as const)
+        for (const key of registryNames)
             Object.assign(result[key], head[key]);
         result.rendersHtml = head.rendersHtml ?? result.rendersHtml;
         result.useClipboard = head.useClipboard ?? result.useClipboard;
@@ -661,8 +669,8 @@ export function composeHeads(...heads: Head[]): Head {
  *  keep their text until they re-render. Do not destructure a registry (e.g.
  *  `const { TextBox } = e`) before `initUi()` runs, or you will capture the throwing stubs. */
 export function initUi(settings: UiSettings): void {
-    const head = composeHeads(...[settings.heads ?? []].flat());
-    const nextRendersHtml = head.rendersHtml ?? rendersHtml;
+    const head = settings.heads && composeHeads(registryDefaults, ...[settings.heads].flat());
+    const nextRendersHtml = head ? !!head.rendersHtml : rendersHtml;
     const replaceElementCreation = settings.globallyReplaceElementCreation;
     if ((replaceElementCreation ?? restoreElementCreation) && nextRendersHtml)
         throw new Error('globallyReplaceElementCreation is only for heads that do not render HTML');
@@ -672,13 +680,13 @@ export function initUi(settings: UiSettings): void {
         if (replaceElementCreation)
             restoreElementCreation = replaceElementCreation();
     }
-    Object.assign(e, head.e);
-    Object.assign(c, head.c);
-    Object.assign(m, head.m);
-    Object.assign(s, head.s);
-    rendersHtml = nextRendersHtml;
-    useHeadClipboard = head.useClipboard ?? useHeadClipboard;
-    head.setUp?.();
+    if (head) {
+        for (const key of registryNames)
+            replaceEntries(registries[key], head[key]!);
+        rendersHtml = nextRendersHtml;
+        useHeadClipboard = head.useClipboard ?? useNoClipboard;
+        head.setUp?.();
+    }
     if (settings.reactivity)
         installReactivityAdapter(settings.reactivity);
     if (settings.language !== undefined)
@@ -687,17 +695,33 @@ export function initUi(settings: UiSettings): void {
         setTranslators(...settings.translators);
 }
 
-/** Puts default widgets, such as the plain widgets that work in every head, in the registries:
- *  each where no head (or earlier default) has put a widget, so that heads given to `initUi`
- *  before or after replace them. A plain widget's module calls it when imported. */
-export function setRegistryDefaults(defaults: Head): void {
-    for (const [registry, entries] of [[e, defaults.e], [c, defaults.c], [m, defaults.m], [s, defaults.s]] as const) {
-        for (const [name, widget] of Object.entries(entries ?? {})) {
-            const current = Reflect.get(registry, name);
-            if (current === undefined || stubs.has(current))
-                Reflect.set(registry, name, widget);
+/** Adds default widgets, such as the plain widgets that work in every head, to the registries: each
+ *  where no earlier default has the name. The widgets of the head given to `initUi`, before or
+ *  after, take priority, and replacing the head does not remove the defaults. So a library's module
+ *  can call this when it is imported, as those of the plain widgets do. */
+export function setRegistryDefaults(defaults: Pick<Head, RegistryName>): void {
+    for (const key of registryNames) {
+        for (const [name, widget] of Object.entries(defaults[key] ?? {})) {
+            const earlier = Reflect.get(registryDefaults[key], name);
+            if (earlier === undefined || stubs.has(earlier)) {
+                Reflect.set(registryDefaults[key], name, widget);
+                if (Reflect.get(registries[key], name) === earlier)
+                    Reflect.set(registries[key], name, widget);
+            }
         }
     }
+}
+
+function useNoClipboard(): TextClipboard {
+    return noClipboard;
+}
+
+function replaceEntries(registry: object, entries: object): void {
+    for (const name of Object.keys(registry)) {
+        if (!(name in entries))
+            Reflect.deleteProperty(registry, name);
+    }
+    Object.assign(registry, entries);
 }
 
 /** Makes a widget that loads its component with `load` (e.g. with `import()`, which lets bundlers
@@ -712,9 +736,8 @@ export function lazyWidget<F extends AnyComponent>(load: () => Promise<F>, fallb
     return widget as F;
 }
 
-/** Whether the installed head renders to the DOM, so that `c.Html` renders its children: true
- *  if the last head given to `initUi` that has `rendersHtml` has it true. Head-neutral code can
- *  call it to skip work that only HTML needs. */
+/** Whether the installed head renders to the DOM, so that `c.Html` renders its children (see
+ *  `Head.rendersHtml`). Head-neutral code can call it to skip work that only HTML needs. */
 export function isHtmlHead(): boolean {
     return rendersHtml;
 }

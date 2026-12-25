@@ -170,6 +170,16 @@ describe('T60 MUI head', () => {
         expect(screen.getByRole('button', { name: 'Mon' }).className).toContain('MuiToggleButton-root');
     });
 
+    test('a click at the start of a Slider without a value stores its minimum', () => {
+        const level = holdValue<number | undefined>(undefined);
+        render(<e.Slider label="Level" value={level} min={5}/>);
+        const root = screen.getByLabelText('Level').closest<HTMLElement>('.MuiSlider-root')!;
+        vi.spyOn(root, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 20));
+        fireEvent.pointerDown(root, { pointerId: 1, button: 0, buttons: 1, clientX: 0 });
+        fireEvent.pointerUp(document, { pointerId: 1, button: 0, clientX: 0 });
+        expect(level.get()).toBe(5);
+    });
+
     test('dragging a Slider with preview previews values and stores the last on release; Escape cancels; '
          + 'keys store', () => {
         const { log, ...edits } = logEdits(10);

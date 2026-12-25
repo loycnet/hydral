@@ -15,6 +15,12 @@ import {
  *  duplicate Hydral's. It is CSS because the style language has no pseudo-elements. */
 export const noRevealButton = '.h-TextBox input::-ms-reveal,.h-MuiTextBox input::-ms-reveal{display:none}';
 
+/** A chunk that hides the thumb of a Slider whose value is undefined, and grays its track. Each
+ *  browser has its own pseudo-element, and ignores a rule whose list of selectors has another's. */
+export const blankSlider = '.h-Slider input[data-state=blank]{filter:grayscale(1) opacity(.6)}'
+    + ['-webkit-slider-thumb', '-moz-range-thumb'].map(thumb =>
+        `.h-Slider input[data-state=blank]::${thumb}{visibility:hidden}`).join('');
+
 const text = 'var(--h-text, #1f2328)';
 const muted = 'var(--h-muted, #656d76)';
 const line = 'var(--h-line, #afb8c1)';

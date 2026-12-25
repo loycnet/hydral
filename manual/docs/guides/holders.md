@@ -60,10 +60,8 @@ function ThresholdEditor() {
   Set `delayedWrite: true` whenever `onChanging` may
   throw to reject a value — by default, Hydral assigns the new value to `model` before calling
   `onChanging`.
-  To call `set()` on holders of a MobX model outside an action, pass MobX's `runInAction` as the
-  option `runInAction`, which then runs each write, as in `holdProps(model, names, { runInAction })`.
-  Widgets do not need it: they store what the user enters through the
-  [reactivity adapter](validation-units-reactivity.md#reactivity).
+  With `mobxReactivityAdapter` installed, `set()` works outside a MobX action too, since the
+  [reactivity adapter](validation-units-reactivity.md#reactivity) runs each write in one.
 - **`mapHolder(holder, read, write?)`** adapts a binding in both directions, for example
   `mapHolder(ratio, n => n * 100, n => n / 100)`. Omit the inverse for a read-only view.
 - **`holdWithUnit(holder, unit)`** adapts a numeric holder between a base unit stored in

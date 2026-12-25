@@ -1,8 +1,9 @@
 /// <reference lib="dom" />
 import { act, render, screen } from '@testing-library/react';
-import { observable, runInAction } from 'mobx';
-import { afterEach, describe, expect, test } from 'vitest';
+import { configure, observable, runInAction } from 'mobx';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
+import { holdProp, holdTree } from '../holders.js';
 import { mobxReactivityAdapter } from '../mobx.js';
 import { getLanguage, setLanguage, setTranslators, t, type Translator } from '../translation.js';
 import { makeTranslator } from '../translationMaps.js';
@@ -12,7 +13,9 @@ import {
     runInAction as runInAdapterAction,
 } from './reactivity.js';
 import { simpleReactivityAdapter } from './simpleReactivity.js';
-import { composeHeads, e, initUi, isHtmlHead, m, s, type Editors } from './registry.js';
+import {
+    composeHeads, e, initUi, isHtmlHead, m, s, setRegistryDefaults, useClipboard, type Editors,
+} from './registry.js';
 
 const defaultLanguage = getLanguage();
 
@@ -32,6 +35,30 @@ describe('T16 registry', () => {
         expect(head.rendersHtml).toBe(false);
         initUi({ heads: head });
         expect(calls).toEqual([1, 2]);
+    });
+
+    test('initUi replaces everything that earlier heads provided, but keeps defaults and other settings', () => {
+        const Old = () => 'old', New = () => 'new', Default = () => 'default', { Link } = m;
+        const clipboard = { writeText() {}, readText: async () => undefined };
+        // Variables let TypeScript accept names that MiscComponents does not declare
+        const oldWidgets = { Link: Old, Gauge: Old }, defaults: object = { Gauge: Default, Dial: Default };
+        initUi({ heads: { e: { TextBox: Old }, m: oldWidgets, rendersHtml: true, useClipboard: () => clipboard } });
+        setRegistryDefaults({ m: defaults });
+        expect([Reflect.get(m, 'Gauge'), Reflect.get(m, 'Dial')]).toEqual([Old, Default]);
+        initUi({ language: getLanguage() });
+        expect([e.TextBox, isHtmlHead(), useClipboard()]).toEqual([Old, true, clipboard]);
+        initUi({ heads: { e: { TextBox: New } } });
+        expect([e.TextBox, m.Link, isHtmlHead()]).toEqual([New, Link, false]);
+        expect(useClipboard()).not.toBe(clipboard);
+        expect([Reflect.get(m, 'Gauge'), Reflect.get(m, 'Dial')]).toEqual([Default, Default]);
+    });
+
+    test('a head entry that nothing replaces disappears with its head', () => {
+        const knob = { Link: () => 'link', Knob: () => 'knob' };
+        initUi({ heads: { m: knob } });
+        expect('Knob' in m).toBe(true);
+        initUi({ heads: {} });
+        expect('Knob' in m).toBe(false);
     });
 
     test('entries throw a clear error until a head is installed', () => {
@@ -66,7 +93,7 @@ describe('T16 registry', () => {
                 .toEqual([second, first, mobxReactivityAdapter, 'de']);
             expect([t('Cancel'), t('Yes'), t('No')]).toEqual(['Abbrechen', 'Oui', 'No']);
             // Settings left out stay as they were
-            initUi({ heads: { e: { Switch: second } } });
+            initUi({ heads: { e: { CheckBox: second, Switch: second } } });
             expect([e.Switch, getReactivityAdapter(), getLanguage(), t('Cancel')])
                 .toEqual([second, mobxReactivityAdapter, 'de', 'Abbrechen']);
             initUi({ translators: [french] });
@@ -84,6 +111,23 @@ describe('T16 registry', () => {
 
 describe('T21 reactivity', () => {
     afterEach(() => installReactivityAdapter(dummyReactivityAdapter));
+
+    test('with the MobX adapter, holders of properties can be set outside an action', () => {
+        const model = observable({ name: 'Ann', tank: { volume: 1 } }), warn = vi.spyOn(console, 'warn');
+        configure({ enforceActions: 'always' });
+        try {
+            holdProp(model, 'name').set('Bob');
+            expect(warn).toHaveBeenCalledTimes(1); // MobX's complaint about writes outside actions
+            installReactivityAdapter(mobxReactivityAdapter);
+            holdProp(model, 'name').set('Cid');
+            holdTree(model).tank.volume.set(2);
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(model).toEqual({ name: 'Cid', tank: { volume: 2 } });
+        } finally {
+            configure({ enforceActions: 'observed' });
+            warn.mockRestore();
+        }
+    });
 
     test('dummyReactivityAdapter is the default and does not re-render when a box changes', () => {
         expect(getReactivityAdapter()).toBe(dummyReactivityAdapter);

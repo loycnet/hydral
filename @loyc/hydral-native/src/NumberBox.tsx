@@ -65,22 +65,25 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
         dragging.start(pageX - locationX + thumbAt.get(), pageY, editing.revert);
         dragging.move(pageX, pageY);
     });
-    const valueText = editing.text + (editing.unitText ? ' ' + editing.unitText : '');
     return (
         <m.Field {...getFieldFrameProps('Slider', p, field)}>
             <SliderInput {...responder} {...field.editable && getStepActions(steps => editing.stepBy(steps))}
                          nativeID={field.controlId} role="slider" aria-label={field.labelText}
-                         aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} aria-valuetext={valueText}
+                         aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}
+                         aria-valuetext={editing.valueText || t('(None)')}
                          aria-disabled={!field.editable} onLayout={onLayoutOf(0)}
-                         thumbAt={thumbAt.get()} thumbStates={dragging.isDragging ? ['dragging'] : []}/>
-            <PartText part="value">{valueText}</PartText>
+                         thumbAt={thumbAt.get()} isBlank={editing.isBlank}
+                         thumbStates={dragging.isDragging ? ['dragging'] : []}/>
+            <PartText part="value">{editing.valueText}</PartText>
         </m.Field>
     );
 });
 
 // The track and the thumb ignore touches, so that the input gets them, with locations relative to
 // the input
-function SliderInput({ thumbAt, thumbStates, ...p }: ViewProps & { thumbAt: number; thumbStates: string[] }) {
+function SliderInput({ thumbAt, isBlank, thumbStates, ...p }: ViewProps & {
+    thumbAt: number; isBlank: boolean; thumbStates: string[];
+}) {
     const input = usePart('input'), track = input.part('track'), fill = track.part('fill');
     const thumb = input.part('thumb', thumbStates);
     const thumbWidth = typeof thumb.view.width === 'number' ? thumb.view.width : 0;
@@ -89,7 +92,7 @@ function SliderInput({ thumbAt, thumbStates, ...p }: ViewProps & { thumbAt: numb
             <View style={[track.view, untouchable]}>
                 <View style={[fill.view, { width: thumbAt }]}/>
             </View>
-            <View style={[thumb.view, untouchable, { left: thumbAt - thumbWidth / 2 }]}/>
+            {!isBlank && <View style={[thumb.view, untouchable, { left: thumbAt - thumbWidth / 2 }]}/>}
         </View>
     );
 }

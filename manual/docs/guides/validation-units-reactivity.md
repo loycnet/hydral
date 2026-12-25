@@ -120,8 +120,8 @@ For a large tree of editable objects, we recommend MobX with the adapter above.
 [MobX](https://mobx.js.org/observable-state.html) observes nested plain objects and arrays by
 default. Class instances manage their own observability, often with `makeAutoObservable(this)`.
 The example shares one order. For independent forms, create an order per form and pass it
-as a prop. Hydral runs editor writes in actions. Wrap direct writes from application code in
-MobX actions too.
+as a prop. The adapter runs editors' writes and the `set()` of holders from `holdProp`, `holdProps`
+and `holdTree` in MobX actions. Wrap your own assignments to the model, such as `order.address.city = 'Banff'`, in actions too.
 
 If your app already uses [Legend-State](https://www.legendapp.com/open-source/state/v3/intro/getting-started/),
 subscribe in the component with `useValue` and give the editor a holder. This approach needs no

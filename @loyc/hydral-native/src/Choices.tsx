@@ -1,6 +1,6 @@
 import {
-    getChoice, getFieldFrameProps, getMultiChoice, getOptionKey, m, reactive, useEditorAction, useField,
-    type CheckBoxGroupProps, type ChoiceEditorProps, type FieldState, type RadioGroupProps,
+    getChoice, getFieldFrameProps, getMultiChoice, getMultiChoiceRows, m, reactive, useEditorAction, useField,
+    type CheckBoxGroupProps, type ChoiceRow, type FieldState, type MultiChoiceEditorProps, type RadioGroupProps,
     type SegmentedControlProps, type ToggleButtonsProps, type UntypedEditorProps, type UntypedHolder,
 } from '@loyc/hydral/react';
 import type { ReactNode } from 'react';
@@ -18,53 +18,54 @@ import { claimTap } from './events.js';
 /** Radio buttons, one per option: each option holds a circle (part `radio`, which holds the part
  *  `dot` while checked) and its label (part `text`). */
 export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>) {
-    const choice = getChoice(p);
-    return renderChoices('RadioGroup', p, 'radio', i => i === choice.selectedIndex, choice.choose, choice.getLabel,
-                         checked => <RadioMark checked={checked}/>);
+    return renderChoice('RadioGroup', p, checked => <RadioMark checked={checked}/>);
 });
 
 /** A row of joined buttons of which one is pressed, like radio buttons. */
 export const SegmentedControl = reactive(function SegmentedControl<T>(p: SegmentedControlProps<T>) {
-    const choice = getChoice(p);
-    return renderChoices('SegmentedControl', p, 'radio', i => i === choice.selectedIndex, choice.choose,
-                         choice.getLabel);
+    return renderChoice('SegmentedControl', p);
 });
 
 /** Check boxes, one per option: each option holds a box (part `box`, as in a CheckBox) and its
  *  label (part `text`). It looks like a RadioGroup. */
 export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroupProps<T>) {
-    const choice = getMultiChoice(p);
-    return renderChoices('CheckBoxGroup', p, 'checkbox', choice.isChosen, choice.toggle, choice.getLabel,
-                         checked => <Box checked={checked}/>);
+    return renderMultiChoice('CheckBoxGroup', p, 'checkbox', checked => <Box checked={checked}/>);
 });
 
 /** A row of joined buttons, of which any number can be pressed. It looks like a
  *  SegmentedControl. Screen readers call a pressed button "selected". */
 export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtonsProps<T>) {
-    const choice = getMultiChoice(p);
-    return renderChoices('ToggleButtons', p, 'button', choice.isChosen, choice.toggle, choice.getLabel);
+    return renderMultiChoice('ToggleButtons', p, 'button');
 });
 
 type OptionRole = 'radio' | 'checkbox' | 'button';
+type RenderMark = (checked: boolean) => ReactNode;
+
+function renderChoice<T>(type: string, p: RadioGroupProps<T>, renderMark?: RenderMark) {
+    const { rows, selectedIndex } = getChoice(p);
+    return renderChoices(type, p, 'radio', rows, i => i === selectedIndex, renderMark);
+}
+
+function renderMultiChoice<T>(type: string, p: MultiChoiceEditorProps<T>, role: OptionRole, renderMark?: RenderMark) {
+    const choice = getMultiChoice(p);
+    return renderChoices(type, p, role, getMultiChoiceRows(p, choice), choice.isChosen, renderMark);
+}
 
 // Called unconditionally by the choice editors, so it may use hooks. Without `renderMark`, the
 // options are buttons that show only their labels.
-function renderChoices<T>(type: string,
-                          p: UntypedEditorProps & { value: UntypedHolder }
-                              & Pick<ChoiceEditorProps<T>, 'list' | 'getKey'>,
-                          role: OptionRole, isChosen: (index: number) => boolean, choose: (index: number) => void,
-                          getLabel: (option: T) => ReactNode, renderMark?: (checked: boolean) => ReactNode) {
+function renderChoices(type: string, p: UntypedEditorProps & { value: UntypedHolder }, role: OptionRole,
+                       rows: readonly ChoiceRow[], isChosen: (index: number) => boolean, renderMark?: RenderMark) {
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     return (
         <m.Field {...getFieldFrameProps(type, p, field)}>
             <Options role={role === 'radio' ? 'radiogroup' : 'group'} field={field}>
-                {p.list.map((option, i) =>
-                    <Option key={getOptionKey(p, i)} role={role} checked={isChosen(i)} disabled={!field.editable}
-                            states={getPositionStates(i, p.list.length)}
-                            onPress={() => editing.change(() => choose(i))}>
-                        {renderMark ? <>{renderMark(isChosen(i))}<PartText part="text">{getLabel(option)}</PartText></>
-                            : getLabel(option)}
+                {rows.map((row, i) =>
+                    <Option key={row.key} role={role} checked={isChosen(i)} disabled={!field.editable}
+                            states={getPositionStates(i, rows.length)}
+                            onPress={() => editing.change(row.choose)}>
+                        {renderMark ? <>{renderMark(isChosen(i))}<PartText part="text">{row.label}</PartText></>
+                            : row.label}
                     </Option>)}
             </Options>
         </m.Field>

@@ -1,5 +1,6 @@
 import { initUi, type Head } from '@loyc/hydral/react';
 import { afterEach, beforeAll, describe } from 'vitest';
+import { describeAliases } from './aliasScenarios.js';
 import { describeEditors } from './editorScenarios.js';
 import { describeLayout } from './layoutScenarios.js';
 import { describeLists } from './listScenarios.js';
@@ -13,6 +14,7 @@ export function describeSharedBehavior(head: Head, d: Driver) {
         beforeAll(() => initUi({ heads: head }));
         afterEach(() => d.cleanup());
 
+        describeAliases(head, d);
         describeEditors(d);
         describeOverlays(d);
         describeLayout(d);

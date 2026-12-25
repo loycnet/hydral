@@ -33,7 +33,7 @@ test.each(Object.entries(defaults))('T101 e.%s renders e.%s by default', (alias,
 
 test('T102 an alias passes its props on, and follows the replacement of the widget that it renders', () => {
     expect(getText(<e.Number value={count} max={9}/>)).toBe('NumberBox9');
-    initUi({ heads: { e: { NumberBox: () => 'mine' } } });
+    initUi({ heads: [fakeHead, { e: { NumberBox: () => 'mine' } }] });
     expect(getText(<e.Number value={count}/>)).toBe('mine');
 });
 
@@ -53,10 +53,14 @@ test('T104 an alias takes the props of every standard editor of its type, and no
     const common: NumberEditorProps = { value: count };
     render(<>
         <e.Number {...common} hideValue/>
-        <e.String value={holdValue('')} isPassword/>
+        <e.String value={holdValue('')} placeholder="Name"/>
         <e.Choice value={holdValue('a')} list={['a', 'b']} searchable noneValue=""/>
         <e.Color value={holdValue('#fff')} allowTransparent/>
     </>);
+    // @ts-expect-error A TextArea would show the password
+    <e.String value={holdValue('')} isPassword/>;
+    // @ts-expect-error A TextArea would not show the unit
+    <e.String value={holdValue('')} unit="kg"/>;
     // @ts-expect-error A Switch has no `min`
     <e.Boolean value={flag} min={0}/>;
     // @ts-expect-error `e.Number` does not edit strings

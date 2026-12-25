@@ -349,8 +349,8 @@ export type StepperProps<T extends number | undefined = number> = NumberEditorPr
     & StepperExtras;
 export type CheckBoxProps = BoolEditorProps & CheckBoxExtras;
 export type SwitchProps = BoolEditorProps & SwitchExtras;
-export type RadioGroupProps<T> = ChoiceEditorProps<T> & RadioGroupExtras;
-export type SegmentedControlProps<T> = ChoiceEditorProps<T> & SegmentedControlExtras;
+export type RadioGroupProps<T> = ChoiceEditorProps<T> & NoneOptionProps<T> & RadioGroupExtras;
+export type SegmentedControlProps<T> = ChoiceEditorProps<T> & NoneOptionProps<T> & SegmentedControlExtras;
 export type SelectProps<T> = ChoiceEditorProps<T> & SelectOwnProps & NoneOptionProps<T> & SelectExtras;
 export type FullButtonProps = ButtonProps & ButtonExtras;
 export type FullFlexProps = FlexProps & FlexExtras;

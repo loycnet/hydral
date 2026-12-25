@@ -357,8 +357,12 @@ export interface NumberEditing<T extends number | undefined = number> extends Te
     hasStep: boolean;
     /** Checks a number in the holder's units against `integer`, `min` and `max`, for `store()`. */
     check(value: number): T | Error;
+    /** Whether the value shown is undefined, which a Slider shows by having no thumb. */
+    isBlank: boolean;
     /** The unit's suffix (or the `unit` text), to show after the box; undefined if `hideUnit`. */
     unitText: string | undefined;
+    /** The value as text, with its unit; '' if `isBlank`. */
+    valueText: string;
 }
 
 /** Number editing: parses typed numbers in the user's locale (see `parseTypedNumber`),
@@ -374,6 +378,7 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
     const step = dr?.step !== undefined ? (unit ? dr.step / unit.factor : dr.step)
         : (p.step ?? (unit ? 1 / unit.factor : 1));
     const hasStep = p.step !== undefined || dr?.step !== undefined;
+    const unitText = p.hideUnit ? undefined : unit ? unit.suffix : typeof p.unit === 'string' ? p.unit : undefined;
     const editing = useTextEditing<T>({
         ...p,
         parse: parseNumberText,
@@ -395,7 +400,9 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
         step,
         hasStep,
         check: checkNumber,
-        unitText: p.hideUnit ? undefined : unit ? unit.suffix : typeof p.unit === 'string' ? p.unit : undefined,
+        isBlank: editing.getShownValue() === undefined,
+        unitText,
+        valueText: editing.text && unitText ? editing.text + ' ' + unitText : editing.text,
         onKey(key: string) {
             const steps = getStepsForKey(key);
             if (steps)
@@ -450,29 +457,51 @@ export function getSliderValue(fraction: number, min: number, max: number, step:
     return Math.min(max, Number((min + offset).toPrecision(12)));
 }
 
-/** Helpers for editors that choose among options. */
-export interface Choice<T> {
-    /** Keys of the options, in order. */
-    keys: string[];
-    /** The index of the option equal to the current value, or -1. */
+/** The options of an editor that shows them all and lets the user choose one. */
+export interface Choice {
+    /** What to show, in order: the "(None)" option if there is one (see `NoneOptionProps`), then the
+     *  options in `list`. */
+    rows: ChoiceRow[];
+    /** The index in `rows` of the current value, or -1. */
     selectedIndex: number;
-    getLabel(option: T): ReactNode;
-    /** Stores the option with the given index (see `setEditorValue`). */
-    choose(index: number): void;
 }
 
-/** Gets option keys and labels, finds the selected option, and provides a way to choose another. */
-export function getChoice<T>(p: ChoiceEditorProps<T>): Choice<T> {
+/** An option of an editor that shows them all, or the "(None)" option. */
+export interface ChoiceRow {
+    /** For React, unique among the rows. */
+    key: string;
+    label: ReactNode;
+    /** Stores the option (see `setEditorValue`). */
+    choose(): void;
+}
+
+/** Gets the options to show, and finds the selected one. */
+export function getChoice<T>(p: ChoiceEditorProps<T> & { noneLabel?: ReactNode; noneValue?: T }): Choice {
     const value = p.value.get();
+    // `NoneOptionProps` requires a `noneValue` if T excludes undefined
+    const none = p.noneValue as T, hasNone = hasNoneOption(p);
+    const options = hasNone ? [none, ...p.list] : p.list;
     return {
-        keys: p.list.map((_, i) => getOptionKey(p, i)),
-        selectedIndex: p.list.findIndex(option => areOptionsEqual(p, option, value)),
-        getLabel: option => getOptionLabel(p, option),
-        choose(index: number) {
-            if (index >= 0 && index < p.list.length)
-                setEditorValue(p, p.list[index]);
-        },
+        rows: [
+            ...hasNone ? [getRow('none', getNoneLabel(p), none)] : [],
+            ...p.list.map((option, i) => getRow('option ' + getOptionKey(p, i), getOptionLabel(p, option), option)),
+        ],
+        selectedIndex: options.findIndex(option => areOptionsEqual(p, option, value)),
     };
+
+    function getRow(key: string, label: ReactNode, option: T): ChoiceRow {
+        return { key, label, choose: () => setEditorValue(p, option) };
+    }
+}
+
+/** Whether a list has a "(None)" option (see `NoneOptionProps`). */
+export function hasNoneOption(p: { noneLabel?: ReactNode; noneValue?: unknown }): boolean {
+    return p.noneLabel !== undefined || p.noneValue !== undefined;
+}
+
+/** Gets the label of a "(None)" option (see `NoneOptionProps`). */
+export function getNoneLabel(p: { noneLabel?: ReactNode }): ReactNode {
+    return p.noneLabel ?? t('(None)');
 }
 
 /** Converts a value to text with `stringify`, or else with `String` (null and undefined become ''). */

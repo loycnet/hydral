@@ -32,8 +32,9 @@ describe('T96 plain widgets', () => {
         expect(e.DateBox).toBe(PlainDateBox);
         initUi({ heads: { e: { DateBox: HeadDateBox } } });
         setRegistryDefaults({ e: { DateBox: PlainDateBox } });
-        initUi({ heads: fakeHead });
         expect(e.DateBox).toBe(HeadDateBox);
+        initUi({ heads: fakeHead });
+        expect(e.DateBox).toBe(PlainDateBox);
     });
 
     test('the entry of a plain widget whose module was not imported says which module to import', () => {

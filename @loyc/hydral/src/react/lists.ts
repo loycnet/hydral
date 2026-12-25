@@ -7,7 +7,8 @@ import type {
     ChoiceEditorProps, ComboBoxProps, EditorProps, ListBoxProps, MultiChoiceEditorProps, SelectProps,
 } from './contracts.js';
 import {
-    areOptionsEqual, getOptionKey, getOptionLabel, setEditorValue, stringifyValue, useEditorAction, type TextEditing,
+    areOptionsEqual, getNoneLabel, getOptionKey, getOptionLabel, hasNoneOption, setEditorValue, stringifyValue,
+    useEditorAction, type ChoiceRow, type TextEditing,
 } from './editing.js';
 import {
     getPopupListTarget, useFieldPopup, usePopupContent, type FieldPopup, type KeyPress,
@@ -50,6 +51,12 @@ export function getMultiChoice<T>(p: MultiChoiceEditorProps<T>): MultiChoice<T> 
     }
 }
 
+/** Gets the options to show, each of which toggles itself. */
+export function getMultiChoiceRows<T>(p: MultiChoiceEditorProps<T>, choice: MultiChoice<T>): ChoiceRow[] {
+    return p.list.map((option, i) =>
+        ({ key: getOptionKey(p, i), label: choice.getLabel(option), choose: () => choice.toggle(i) }));
+}
+
 /** Gets the text of an option, for searching or for widgets that show only text: the text of its
  *  label (see `getNodeText`), or the option as a string if a non-string label has no text. */
 export function getOptionText<T>(p: Pick<ChoiceEditorProps<T>, 'getLabel'>, option: T): string {
@@ -89,16 +96,6 @@ export function getSelectRows<T>(p: SelectProps<T>, query: string): SelectRow<T>
         ...indexes.map(index => ({ kind: 'option' as const, value: p.list[index], index })),
         ...isListed || value == null || value === '' ? [] : [{ kind: 'unlisted' as const, value, index: -1 }],
     ];
-}
-
-/** Whether a list has a "(None)" option (see `NoneOptionProps`). */
-export function hasNoneOption(p: { noneLabel?: ReactNode; noneValue?: unknown }): boolean {
-    return p.noneLabel !== undefined || p.noneValue !== undefined;
-}
-
-/** Gets the label of a "(None)" option (see `NoneOptionProps`). */
-export function getNoneLabel(p: { noneLabel?: ReactNode }): ReactNode {
-    return p.noneLabel ?? t('(None)');
 }
 
 /** Gets a key for a row of a Select, unique among its rows. */

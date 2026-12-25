@@ -41,7 +41,9 @@ entries throw an error that says so. `initUi({ heads: [htmlHead, { e: { TextBox:
 installs a head and replaces one of its widgets. `initUi`'s settings (`UiSettings`) also take a
 `ReactivityAdapter`, the user's language and translators, as in `initUi({ heads: htmlHead,
 reactivity: mobxReactivityAdapter, language, translators: [makeTranslator(appTranslations)] })`.
-Each setting left out keeps its current value.
+Each setting left out keeps its current value. `heads` replaces everything that earlier heads
+provided, so that a call gives the same result whatever came before it, except for the widgets that
+modules added with `setRegistryDefaults` when they were imported.
 
 - **Library widgets reach other widgets only through the registries**, so that replacing an
   entry changes every widget that uses it. For example, every editor renders `<m.Field>`.
@@ -64,7 +66,9 @@ Each setting left out keeps its current value.
 another entry (`e.Switch`, `e.NumberBox`), which it looks up when it renders, so that replacing that
 entry changes the alias too; heads do not provide aliases. An alias's props are the intersection of
 those of the standard editors of its type (`NumberProps` is `NumberBoxProps & SliderProps &
-StepperProps`), including the props that heads add; an editor ignores those it does not support.
+StepperProps`), including the props that heads add, except that `e.String` takes neither `isPassword`
+nor `unit`, which a TextArea cannot honor. An editor may ignore a prop only if the user can still see
+and store the same values, as `test-kit/aliasScenarios.tsx` checks.
 The modules of plain widgets declare the aliases of their types (`e.Date` comes with `dateBox`).
 
 **Plain widgets** are made only of registry widgets (`e.TextBox`, `c.Popup`, `m.Button`,
@@ -110,8 +114,9 @@ needs a text ancestor, as for any component). It adds no element of its own.
 
 `isHtmlHead()` says whether the installed head renders HTML, so that head-neutral code can skip
 work that only HTML needs. A head says so with `rendersHtml` (`htmlHead` has `rendersHtml: true`
-and `nativeHead` `rendersHtml: false`); `initUi` keeps the value of the last head that has one,
-so overrides such as `{ e: { TextBox: MyTextBox } }` leave it as it was.
+and `nativeHead` `rendersHtml: false`); of the heads in
+one `initUi({ heads: [...] })`, the last that has it decides, so overrides such as
+`{ e: { TextBox: MyTextBox } }` can leave it out.
 
 ## Events
 
@@ -357,7 +362,7 @@ same type are interchangeable (see `contracts.ts`):
 | `StringEditorProps<T>` (with `parse`, `stringify`; TextBox also takes a `unit` string and `isPassword`) | TextBox, TextArea |
 | `NumberEditorProps<T>` (`min`, `max`, `step`, `displayRange`, `integer`, `unit`, `hideUnit`, `decimals`, `blank`) | NumberBox, Slider, Stepper |
 | `BoolEditorProps` | CheckBox, Switch |
-| `ChoiceEditorProps<T>` (`list`, `getLabel`, `getKey`, `equals`) | RadioGroup, SegmentedControl, Select |
+| `ChoiceEditorProps<T>` (`list`, `getLabel`, `getKey`, `equals`) and `NoneOptionProps<T>` | RadioGroup, SegmentedControl, Select |
 | `DateEditorProps<T>` (`blank`, `placeholder`, `keepBadText`, `showErrorEarly`) and `CodecProps` (`codec`); TimeBox and DateTimeBox also take `TimeEditorOwnProps` (`precision`, `step`) | DateBox, TimeBox, DateTimeBox |
 | `ColorEditorProps<T>` (`codec`, `noneValue`, `noneColor`; see "Colors") | ColorWheel, ColorBar, ColorChoice, ColorSelect |
 

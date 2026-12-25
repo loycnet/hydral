@@ -1,6 +1,6 @@
 import { compileStyleSheets, type LayeredStyleSheet, type StyleSheet } from '@loyc/hydral/css';
 
-import { defaultSheets, noRevealButton } from './defaults.js';
+import { blankSlider, defaultSheets, noRevealButton } from './defaults.js';
 import { headExtends } from './themes.js';
 
 /** Compiles `defaultSheets` into the text of css.ts. */
@@ -10,7 +10,8 @@ export function compileDefaults(): string {
     // Compiles them together, since `headExtends` affects the selectors of all of them
     const css = compileStyleSheets([...sheets, { layer: 'extends', sheet: headExtends }], { onWarning: fail });
     const texts = css.split(/^@layer \w+ \{\n/m).slice(1).map(text => minify(text.replace(/\}\n$/, '')));
-    const chunks = [...sheets.map(({ layer }, i) => [layer, texts[i]]), ['noRevealButton', noRevealButton]];
+    const chunks = [...sheets.map(({ layer }, i) => [layer, texts[i]]), ['noRevealButton', noRevealButton],
+                    ['blankSlider', blankSlider]];
     return `// Generated from defaults.ts by \`npm run css\`. Each constant is a chunk of the head's CSS and its place
 // among the others (see \`installCss\`).
 import type { HeadCss } from './styling.js';

@@ -13,8 +13,9 @@ import type { Editors } from './registry.js';
 export type BooleanProps = SwitchProps & CheckBoxProps;
 /** The props of `e.Number`: those of every standard editor of numbers. */
 export type NumberProps<T extends number | undefined = number> = NumberBoxProps<T> & SliderProps<T> & StepperProps<T>;
-/** The props of `e.String`: those of a TextBox and a TextArea. */
-export type StringProps<T = string> = TextBoxProps<T> & TextAreaProps<T>;
+/** The props of `e.String`: those of a TextBox and a TextArea, except those that a TextArea cannot
+ *  honor: it would show a password, and hide the unit. For those, use an `e.TextBox`. */
+export type StringProps<T = string> = TextBoxProps<T> & TextAreaProps<T> & { isPassword?: never; unit?: never };
 /** The props of `e.Choice`: those of a Select, a SegmentedControl and a RadioGroup. */
 export type ChoiceProps<T> = SelectProps<T> & SegmentedControlProps<T> & RadioGroupProps<T>;
 /** The props of `e.MultiChoice`: those of a ToggleButtons and a CheckBoxGroup. */
@@ -25,10 +26,10 @@ export type MultiChoiceProps<T> = ToggleButtonsProps<T> & CheckBoxGroupProps<T>;
  *
  *      initUi({ heads: [htmlHead, { e: { Boolean: p => <e.CheckBox {...p}/> } }] })
  *
- *  An alias takes the props of all the standard editors of its type, and an editor ignores those
- *  that it does not support: `hideValue` affects an `e.Number` only while that is a Stepper, and
- *  an `e.Choice` has the "(None)" option of `noneLabel` or `noneValue` only while it is a Select or a
- *  ListBox. */
+ *  An alias takes the props of the standard editors of its type. An editor may ignore a prop only if
+ *  the user can still see and store the same values: `hideValue` affects an `e.Number` only while
+ *  that is a Stepper, but every editor that an `e.Choice` can be has the "(None)" option of
+ *  `noneLabel` or `noneValue`. An editor that an app makes for an alias should do the same. */
 export interface GenericEditors {
     /** Edits a boolean: an `e.Switch` by default. Takes `BooleanProps`.
      *  @example

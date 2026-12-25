@@ -1,3 +1,4 @@
+import { t } from '@loyc/hydral';
 import {
     m, reactive, useField, useNumberEditing, usePasswordReveal, useTextEditing, type NumberBoxProps, type SliderProps,
     type TextAreaProps, type TextBoxProps,
@@ -98,21 +99,30 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
                                editing.store(checked);
                            }
                        }}
-                       onChangeCommitted={() => {
+                       onChangeCommitted={(_, value) => {
                            if (drag.current === 'dragging')
                                editing.commit();
+                           // MUI reports no change if the user picks `min`, where a blank slider's thumb is
+                           else if (editing.isBlank && !drag.current)
+                               editing.store(editing.check(Number(value)));
                            drag.current = undefined;
                        }}
                        slotProps={{
                            ...p.muiSlider?.slotProps,
+                           // Not hidden, since the thumb holds the <input> and shows the focus
+                           ...editing.isBlank && {
+                               thumb: mergeSlotProps(p.muiSlider?.slotProps?.thumb,
+                                                     { style: { backgroundColor: 'transparent' } }),
+                           },
                            input: mergeSlotProps(p.muiSlider?.slotProps?.input,
                                                  { ...p.htmlInput, ...getControlAttributes(p, field),
+                                                   ...editing.isBlank && { 'aria-valuetext': t('(None)') },
                                                    autoFocus: p.autoFocus, onKeyDown: cancelDragOnEscape }),
                        }}/>
             <Typography component="span" variant="body2" className="h-value"
                         sx={{ minWidth: '3em', textAlign: 'right', color: 'text.secondary',
                               fontVariantNumeric: 'tabular-nums' }}>
-                {editing.text}{editing.unitText && ' ' + editing.unitText}
+                {editing.valueText}
             </Typography>
         </m.Field>
     );

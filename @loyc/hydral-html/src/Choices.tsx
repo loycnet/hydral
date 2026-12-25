@@ -18,14 +18,14 @@ export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>)
     return (
         <m.Field {...getFieldFrameProps('RadioGroup', p, field)}>
             <div role="radiogroup" {...getGroupAttributes(p, field)} className={partClass('options')}>
-                {p.list.map((option, i) =>
-                    <label key={choice.keys[i]} className={partClass('option')}
+                {choice.rows.map((row, i) =>
+                    <label key={row.key} className={partClass('option')}
                            data-state={i === choice.selectedIndex ? 'checked' : undefined}>
                         <input type="radio" name={field.controlId} className={partClass('input')}
                                checked={i === choice.selectedIndex} disabled={!field.editable}
                                autoFocus={p.autoFocus && i === Math.max(0, choice.selectedIndex)}
-                               onChange={() => editing.change(() => choice.choose(i))}/>
-                        <span className={partClass('text')}>{choice.getLabel(option)}</span>
+                               onChange={() => editing.change(row.choose)}/>
+                        <span className={partClass('text')}>{row.label}</span>
                     </label>)}
             </div>
         </m.Field>
@@ -46,14 +46,14 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
         <m.Field {...getFieldFrameProps('SegmentedControl', p, field)}>
             <div role="radiogroup" {...getGroupAttributes(p, field)} className={partClass('options')}
                  onKeyDown={onKeyDown}>
-                {p.list.map((option, i) =>
-                    <button key={choice.keys[i]} type="button" role="radio" ref={b => { buttons.current[i] = b; }}
+                {choice.rows.map((row, i) =>
+                    <button key={row.key} type="button" role="radio" ref={b => { buttons.current[i] = b; }}
                             className={partClass('option')} aria-checked={i === choice.selectedIndex}
                             data-state={i === choice.selectedIndex ? 'checked' : undefined}
                             tabIndex={i === focusable ? 0 : -1} disabled={!field.editable}
                             autoFocus={p.autoFocus && i === focusable}
-                            onClick={() => editing.change(() => choice.choose(i))}>
-                        {choice.getLabel(option)}
+                            onClick={() => editing.change(row.choose)}>
+                        {row.label}
                     </button>)}
             </div>
         </m.Field>
@@ -62,10 +62,11 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
     function onKeyDown(e: KeyboardEvent) {
         const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1
             : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-        if (delta && field.editable && p.list.length) {
+        const count = choice.rows.length;
+        if (delta && field.editable && count) {
             e.preventDefault();
-            const next = (Math.max(0, choice.selectedIndex) + delta + p.list.length) % p.list.length;
-            editing.change(() => choice.choose(next));
+            const next = (Math.max(0, choice.selectedIndex) + delta + count) % count;
+            editing.change(choice.rows[next].choose);
             buttons.current[next]?.focus();
         }
     }

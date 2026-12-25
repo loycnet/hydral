@@ -1,6 +1,7 @@
 import {
-    getChoice, getFieldFrameProps, getMultiChoice, getRovingIndex, m, reactive, useEditorAction, useField,
-    type CheckBoxGroupProps, type CheckBoxProps, type FieldState, type RadioGroupProps, type SegmentedControlProps,
+    getChoice, getFieldFrameProps, getMultiChoice, getMultiChoiceRows, getRovingIndex, m, reactive, useEditorAction,
+    useField,
+    type CheckBoxGroupProps, type CheckBoxProps, type ChoiceRow, type FieldState, type RadioGroupProps, type SegmentedControlProps,
     type SwitchProps, type ToggleButtonsProps, type UntypedEditorProps, type UntypedHolder, type WidgetKeyEvent,
 } from '@loyc/hydral/react';
 import { useRef, type ReactNode } from 'react';
@@ -48,20 +49,18 @@ function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, role: 'ch
  *  `mark`) and the option's label. Only the chosen option is in the Tab order; arrow keys, Home and
  *  End move the choice, as in a browser. */
 export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>) {
-    const choice = getChoice(p);
+    const { rows, selectedIndex } = getChoice(p);
     return renderOptions('RadioGroup', p, 'radio', 'vertical', {
-        isChosen: i => i === choice.selectedIndex, choose: i => choice.choose(i), labels: p.list.map(choice.getLabel),
-        keys: choice.keys, mark: ['(', '•', ')'],
+        isChosen: i => i === selectedIndex, rows, mark: ['(', '•', ')'],
     });
 });
 
 /** Joined buttons, one per option (part `option`, with the state `checked`), of which one is
  *  chosen. Only the chosen option is in the Tab order; arrow keys move the choice. */
 export const SegmentedControl = reactive(function SegmentedControl<T>(p: SegmentedControlProps<T>) {
-    const choice = getChoice(p);
+    const { rows, selectedIndex } = getChoice(p);
     return renderOptions('SegmentedControl', p, 'radio', 'ltr', {
-        isChosen: i => i === choice.selectedIndex, choose: i => choice.choose(i), labels: p.list.map(choice.getLabel),
-        keys: choice.keys,
+        isChosen: i => i === selectedIndex, rows,
     });
 });
 
@@ -70,8 +69,7 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
 export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtonsProps<T>) {
     const choice = getMultiChoice(p);
     return renderOptions('ToggleButtons', p, 'button', 'ltr', {
-        isChosen: choice.isChosen, choose: choice.toggle, labels: p.list.map(choice.getLabel),
-        keys: p.list.map((option, i) => p.getKey?.(option, i) ?? String(i)),
+        isChosen: choice.isChosen, rows: getMultiChoiceRows(p, choice),
     });
 });
 
@@ -80,17 +78,14 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
 export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroupProps<T>) {
     const choice = getMultiChoice(p);
     return renderOptions('CheckBoxGroup', p, 'checkbox', 'vertical', {
-        isChosen: choice.isChosen, choose: choice.toggle, labels: p.list.map(choice.getLabel),
-        keys: p.list.map((option, i) => p.getKey?.(option, i) ?? String(i)),
+        isChosen: choice.isChosen, rows: getMultiChoiceRows(p, choice),
         mark: ['[', 'x', ']'],
     });
 });
 
 interface OptionsInfo {
     isChosen(index: number): boolean;
-    choose(index: number): void;
-    labels: ReactNode[];
-    keys: string[];
+    rows: ChoiceRow[];
     /** The mark before the label: [before, chosen, after]; none for buttons. */
     mark?: [string, string, string];
 }
@@ -102,30 +97,30 @@ function renderOptions(type: string, p: UntypedEditorProps & { value: UntypedHol
     const field = useField(p, editing.error);
     const nodes = useRef<Array<HostNode | null>>([]);
     const isSingle = role === 'radio';
-    const chosen = info.labels.findIndex((_, i) => info.isChosen(i));
+    const chosen = info.rows.findIndex((_, i) => info.isChosen(i));
     // In a single choice, only the chosen option (or the first) is in the Tab order
     const tabStop = Math.max(0, chosen);
     const onKeyDown = (e: WidgetKeyEvent) => {
         const current = nodes.current.findIndex(node => node?.isFocused());
-        const next = getRovingIndex(e.key, current < 0 ? tabStop : current, info.labels.length, axis);
+        const next = getRovingIndex(e.key, current < 0 ? tabStop : current, info.rows.length, axis);
         if (next !== undefined && next !== current) {
             e.preventDefault();
             nodes.current[next]?.focus();
             if (isSingle && field.editable)
-                editing.change(() => info.choose(next));
+                editing.change(info.rows[next].choose);
         }
     };
     return (
         <m.Field {...getFieldFrameProps(type, p, field)} onKeyDown={onKeyDown}>
-            {info.labels.map((label, i) =>
-                <Choice key={info.keys[i]} part="option" role={role} checked={info.isChosen(i)} field={field}
+            {info.rows.map((row, i) =>
+                <Choice key={row.key} part="option" role={role} checked={info.isChosen(i)} field={field}
                         id={i === tabStop ? field.controlId : undefined} nodeRef={node => nodes.current[i] = node}
                         tabIndex={isSingle && i !== tabStop ? -1 : 0} autoFocus={p.autoFocus && i === tabStop}
-                        onChoose={() => editing.change(() => info.choose(i))}>
+                        onChoose={() => editing.change(row.choose)}>
                     {info.mark && <MarkText before={info.mark[0]} after={info.mark[2]}>
                         {info.isChosen(i) ? info.mark[1] : ' '}
                     </MarkText>}
-                    {label}
+                    {row.label}
                 </Choice>)}
         </m.Field>
     );

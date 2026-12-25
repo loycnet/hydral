@@ -24,6 +24,10 @@ function MonospaceTextBox<T = string>(props: TextBoxProps<T>) {
 initUi({ heads: [htmlHead, { e: { TextBox: MonospaceTextBox } }] });
 ```
 
+Calling `initUi({ heads })` again replaces everything that earlier heads provided, so list all the heads
+each time. Widgets that a library added with `setRegistryDefaults` stay (see
+[Guidelines for library authors](library-author-guidelines.md)).
+
 Do not destructure a registry (`const { TextBox } = e`) before `initUi()` runs, or you will capture
 the uninitialized stubs that throw when rendered.
 

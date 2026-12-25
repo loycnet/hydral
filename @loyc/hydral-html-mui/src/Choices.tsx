@@ -66,10 +66,10 @@ export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>)
         <m.Field {...getFieldFrameProps('RadioGroup', p, field)}>
             <MuiRadioGroup row {...getGroupAttributes(p, field)} name={field.controlId} className="h-options"
                            value={choice.selectedIndex >= 0 ? String(choice.selectedIndex) : ''}
-                           onChange={e => editing.change(() => choice.choose(Number(e.target.value)))}>
-                {p.list.map((option, i) =>
-                    <FormControlLabel key={choice.keys[i]} value={String(i)} className="h-option"
-                                      label={choice.getLabel(option)} disabled={!field.editable}
+                           onChange={e => editing.change(choice.rows[Number(e.target.value)].choose)}>
+                {choice.rows.map((row, i) =>
+                    <FormControlLabel key={row.key} value={String(i)} className="h-option"
+                                      label={row.label} disabled={!field.editable}
                                       control={<Radio size="small"
                                                       autoFocus={p.autoFocus && i === Math.max(0, choice.selectedIndex)}/>}/>)}
             </MuiRadioGroup>
@@ -90,13 +90,13 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
         <m.Field {...getFieldFrameProps('SegmentedControl', p, field)}>
             <ToggleButtonGroup exclusive size="small" role="radiogroup" {...getGroupAttributes(p, field)}
                                className="h-options" disabled={!field.editable} onKeyDown={onKeyDown}>
-                {p.list.map((option, i) =>
-                    <ToggleButton key={choice.keys[i]} value={i} ref={b => { buttons.current[i] = b; }}
+                {choice.rows.map((row, i) =>
+                    <ToggleButton key={row.key} value={i} ref={b => { buttons.current[i] = b; }}
                                   className="h-option" role="radio" aria-pressed={undefined}
                                   aria-checked={i === choice.selectedIndex} selected={i === choice.selectedIndex}
                                   tabIndex={i === focusable ? 0 : -1} autoFocus={p.autoFocus && i === focusable}
-                                  onClick={() => editing.change(() => choice.choose(i))}>
-                        {choice.getLabel(option)}
+                                  onClick={() => editing.change(row.choose)}>
+                        {row.label}
                     </ToggleButton>)}
             </ToggleButtonGroup>
         </m.Field>
@@ -105,10 +105,11 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
     function onKeyDown(e: KeyboardEvent) {
         const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1
             : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-        if (delta && field.editable && p.list.length) {
+        const count = choice.rows.length;
+        if (delta && field.editable && count) {
             e.preventDefault();
-            const next = (Math.max(0, choice.selectedIndex) + delta + p.list.length) % p.list.length;
-            editing.change(() => choice.choose(next));
+            const next = (Math.max(0, choice.selectedIndex) + delta + count) % count;
+            editing.change(choice.rows[next].choose);
             buttons.current[next]?.focus();
         }
     }

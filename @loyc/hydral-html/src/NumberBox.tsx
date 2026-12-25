@@ -1,10 +1,11 @@
+import { t } from '@loyc/hydral';
 import {
     getStepsForKey, m, reactive, StepperDrawing, useField, useNumberEditing, type FullStepperButtonsProps,
     type NumberBoxProps, type NumberEditing, type SliderProps,
 } from '@loyc/hydral/react';
 import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type KeyboardEvent } from 'react';
 
-import { framedEditorCss, numberBoxCss, sliderCss, stepperCss } from './css.js';
+import { blankSliderCss, framedEditorCss, numberBoxCss, sliderCss, stepperCss } from './css.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
 import { installCss, mergeProps, partClass, useWidgetStyle } from './styling.js';
 import { getTextEvents, renderUnit } from './TextBox.js';
@@ -69,18 +70,19 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
 /** A slider for numbers between `min` (0 by default) and `max` (100 by default), followed by the
  *  value as text in a part named `value`. Escape cancels a drag. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
-    installCss(sliderCss);
+    installCss(sliderCss, blankSliderCss);
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
-    const drag = useRangeDrag(editing, !!p.preview);
-    const value = editing.getShownValue();
     const min = editing.min ?? 0, max = editing.max ?? 100;
+    const drag = useRangeDrag(editing, min, !!p.preview);
     return (
         <m.Field {...getFieldFrameProps('Slider', p, field)}>
             <input type="range" {...mergeProps(p.htmlInput, {}, drag)} {...getControlAttributes(p, field)}
-                   className={partClass('input')} min={min} max={max} step={editing.step} value={value ?? min}
+                   className={partClass('input')} min={min} max={max} step={editing.step}
+                   value={editing.getShownValue() ?? min} data-state={editing.isBlank ? 'blank' : undefined}
+                   aria-valuetext={editing.isBlank ? t('(None)') : undefined}
                    disabled={!field.editable} autoFocus={p.autoFocus}/>
-            <span className={partClass('value')}>{editing.text}{editing.unitText && ' ' + editing.unitText}</span>
+            <span className={partClass('value')}>{editing.valueText}</span>
         </m.Field>
     );
 });
@@ -88,11 +90,11 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
 /** Handlers for a range `<input>`: the values that it reports while the pointer is down are
  *  previewed (see `NumberEditing.preview`) and stored when the pointer comes up, anywhere; Escape
  *  or a `pointercancel` cancels the drag. Other values, as from arrow keys, are stored at once. */
-function useRangeDrag<T extends number | undefined>(editing: NumberEditing<T>, hasPreview: boolean) {
+function useRangeDrag<T extends number | undefined>(editing: NumberEditing<T>, min: number, hasPreview: boolean) {
     /** A drag in progress, which Escape may have cancelled. */
     const drag = useRef<'dragging' | 'cancelled' | undefined>(undefined);
-    const latest = useRef({ editing, hasPreview });
-    latest.current = { editing, hasPreview };
+    const latest = useRef({ editing, min, hasPreview });
+    latest.current = { editing, min, hasPreview };
     const end = useRef(endDrag).current;
     useEffect(() => () => end(), [end]);
     return {
@@ -123,10 +125,14 @@ function useRangeDrag<T extends number | undefined>(editing: NumberEditing<T>, h
         for (const type of endEvents)
             window.removeEventListener(type, end);
         if (drag.current === 'dragging') {
-            if (e?.type === 'pointerup')
-                latest.current.editing.commit();
-            else if (e || latest.current.hasPreview)
-                latest.current.editing.revert();
+            const { editing, min, hasPreview } = latest.current;
+            // The browser reports no change if the user picks `min`, where a blank input's thumb is
+            if (e?.type === 'pointerup' && editing.isBlank)
+                editing.store(editing.check(min));
+            else if (e?.type === 'pointerup')
+                editing.commit();
+            else if (e || hasPreview)
+                editing.revert();
         }
         drag.current = undefined;
     }

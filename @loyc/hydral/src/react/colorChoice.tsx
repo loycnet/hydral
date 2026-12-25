@@ -12,8 +12,8 @@ import type { HolderGet } from '../holders.js';
 import type {
     Codec, ColorChoiceOwnProps, ColorChoiceProps, ColorEditorProps, HeldColor, PresetColor,
 } from './contracts.js';
-import { getFieldFrameProps, useField } from './editing.js';
-import { getListOptionId, hasNoneOption } from './lists.js';
+import { getFieldFrameProps, hasNoneOption, useField } from './editing.js';
+import { getListOptionId } from './lists.js';
 import { reactive } from './reactivity.js';
 import { c, e, m, setRegistryDefaults } from './registry.js';
 import { getNodeText } from './text.js';

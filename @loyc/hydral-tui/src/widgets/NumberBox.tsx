@@ -1,3 +1,4 @@
+import { t } from '@loyc/hydral';
 import {
     getFieldFrameProps, getSliderValue, getStepsForKey, m, mergeProps, reactive, useField,
     useNumberEditing, useRepeatWhileHeld, type FullStepperButtonsProps, type NumberBoxProps, type SliderProps,
@@ -93,8 +94,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const value = editing.getShownValue() ?? min;
     const fraction = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
     const [width, setWidth] = useState(0);
-    const valueText = editing.text + (editing.unitText ? ' ' + editing.unitText : '');
-    const thumbAt = Math.round(fraction * Math.max(0, width - 1));
+    const thumbAt = editing.isBlank ? undefined : Math.round(fraction * Math.max(0, width - 1));
     const moveTo = (e: WidgetPointerEvent) => {
         const box = input.current!.getContentBox();
         const x = Math.floor(e.clientX / cellWidth) - box.x;
@@ -106,7 +106,8 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
         <m.Field {...getFieldFrameProps('Slider', p, field)}>
             <SliderInput nodeRef={input} autoFocus={p.autoFocus} id={field.controlId}
                          aria-label={field.labelText} role="slider"
-                         aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} aria-valuetext={valueText}
+                         aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}
+                         aria-valuetext={editing.valueText || t('(None)')}
                          aria-disabled={!field.editable} tabIndex={field.editable ? 0 : undefined}
                          focused={focused} width={width} thumbAt={thumbAt} dragging={dragging}
                          onLayout={() => setWidth(input.current?.getContentBox().width ?? 0)}
@@ -140,21 +141,23 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
                              setDragging(false);
                              editing.commit();
                          }}/>
-            <PartText part="value">{valueText}</PartText>
+            <PartText part="value">{editing.valueText}</PartText>
         </m.Field>
     );
 });
 
 function SliderInput({ nodeRef, focused, width, thumbAt, dragging, ...p }: Parameters<typeof Box>[0] & {
-    nodeRef: RefObject<HostNode | null>; focused: boolean; width: number; thumbAt: number; dragging: boolean;
+    nodeRef: RefObject<HostNode | null>; focused: boolean; width: number; thumbAt?: number; dragging: boolean;
 }) {
     const input = usePart('input', focused ? ['focus'] : undefined);
     return (
         <Box {...p} ref={nodeRef} style={input.style}>
             <Text style={{ whiteSpace: 'nowrap' }}>
-                <Text style={input.part('fill').style}>{'━'.repeat(thumbAt)}</Text>
-                <Text style={input.part('thumb', dragging ? ['dragging'] : undefined).style}>●</Text>
-                <Text style={input.part('track').style}>{'─'.repeat(Math.max(0, width - thumbAt - 1))}</Text>
+                {thumbAt !== undefined && <>
+                    <Text style={input.part('fill').style}>{'━'.repeat(thumbAt)}</Text>
+                    <Text style={input.part('thumb', dragging ? ['dragging'] : undefined).style}>●</Text>
+                </>}
+                <Text style={input.part('track').style}>{'─'.repeat(Math.max(0, width - (thumbAt ?? -1) - 1))}</Text>
             </Text>
         </Box>
     );

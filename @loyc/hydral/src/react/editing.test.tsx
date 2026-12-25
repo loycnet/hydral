@@ -233,9 +233,21 @@ describe('getChoice', () => {
     test('finds the selected option and stores chosen options', () => {
         const value = holdValue('b');
         const choice = getChoice({ value, list: ['a', 'b'], getLabel: o => o.toUpperCase() });
-        expect([choice.selectedIndex, choice.keys, choice.getLabel('a')]).toEqual([1, ['0', '1'], 'A']);
-        choice.choose(0);
+        expect([choice.selectedIndex, choice.rows.map(row => row.label)]).toEqual([1, ['A', 'B']]);
+        choice.rows[0].choose();
         expect(value.get()).toBe('a');
+    });
+
+    test('puts the "(None)" option first', () => {
+        const value = holdValue<string | undefined>(undefined);
+        const getRows = () => getChoice({ value, list: ['a', 'none'], getKey: o => o ?? '', noneLabel: '(Any)' });
+        const { rows, selectedIndex } = getRows();
+        expect([selectedIndex, rows.map(row => row.label)]).toEqual([0, ['(Any)', 'a', 'none']]);
+        expect(new Set(rows.map(row => row.key)).size).toBe(3);
+        rows[2].choose();
+        expect([value.get(), getRows().selectedIndex]).toEqual(['none', 2]);
+        rows[0].choose();
+        expect(value.get()).toBeUndefined();
     });
 
     test('uses equals to match non-identical option objects', () => {
@@ -376,7 +388,7 @@ describe('T82 preview', () => {
         const { result } = renderHook(() => useEditorAction({ value, preview }));
         act(() => result.current.set('b'));
         act(() => result.current.preview('c'));
-        getChoice({ value, preview, list: ['a', 'd'] }).choose(1);
+        getChoice({ value, preview, list: ['a', 'd'] }).rows[1].choose();
         expect(log).toEqual([['b', true], ['set', 'b'], ['c', false], ['d', true], ['set', 'd']]);
         const readOnly = renderHook(() => useEditorAction({ value, preview, readOnly: true }));
         act(() => readOnly.result.current.set('e'));

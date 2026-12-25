@@ -2,7 +2,7 @@ import {
     createElement, forwardRef, Fragment, useMemo, type FunctionComponent, type ReactNode, type Ref,
 } from 'react';
 
-import { holdValue, type Holder } from '../holders.js';
+import { holdValue, setWriteRunner, type Holder } from '../holders.js';
 
 /** Any function component, generic or not. */
 export type AnyComponent = (props: never) => ReactNode;
@@ -32,12 +32,13 @@ export const dummyReactivityAdapter: ReactivityAdapter = {
 
 let adapter = dummyReactivityAdapter;
 
-/** Installs the reactivity adapter used by `reactive()`, `runInAction()`, `box()` and
- *  `useComputed()`. Call once at startup, before rendering or making state with `box()`: state
- *  keeps the adapter it was made with, and changing the adapter after a `reactive()` widget has
+/** Installs the reactivity adapter used by `reactive()`, `runInAction()`, `box()`, `useComputed()`
+ *  and the `set()` of holders of properties (see `setWriteRunner`). Call once at startup, before
+ *  rendering or making state with `box()`: state keeps the adapter it was made with, and changing the adapter after a `reactive()` widget has
  *  rendered replaces the wrapped component and resets its subtree's state. */
 export function installReactivityAdapter(next: ReactivityAdapter): void {
     adapter = next;
+    setWriteRunner(write => next.runInAction(write));
 }
 
 export function getReactivityAdapter(): ReactivityAdapter {

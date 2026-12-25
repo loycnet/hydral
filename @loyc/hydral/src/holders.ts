@@ -103,10 +103,6 @@ export interface HoldOptions<This, T, Name> {
   delayedWrite?: boolean;
   /** The value of `this` inside `onChanging` (the model by default). */
   onChangingThis?: This;
-  /** Runs each `set()`, including `onChanging`; it must call `write` once before it returns. For a MobX model, pass MobX's `runInAction` to call
-   *  `set()` outside an action without a warning. Widgets do not need it, since they store values
-   *  through the `ReactivityAdapter`. */
-  runInAction?: (write: () => void) => void;
 }
 
 // Save memory by storing the `delayedWrite` bit on the prototype, not each instance
@@ -175,6 +171,16 @@ export function holdValue<T, This>(initialValue: T,
     : new EagerValueHolder(initialValue, onChanging, onChangingThis));
 }
 
+let runWrite = (write: () => void) => write();
+
+/** Sets a function that runs every `set()` (and its `onChanging`) of the holders from `holdProp`,
+ *  `holdProps` and `holdTree`. It must call `write` once before it returns.
+ *  `installReactivityAdapter` passes the adapter's `runInAction`, so that `set()` works anywhere on
+ *  a MobX model; call this only to use such holders without `@loyc/hydral/react`. */
+export function setWriteRunner(run: (write: () => void) => void): void {
+  runWrite = run;
+}
+
 /** What holders of the property `attr` of `model` have in common. `Name` is the type of the name
  *  that `onChanging` gets. */
 abstract class PropWriter<M, P extends keyof M, This, Name> {
@@ -186,9 +192,9 @@ abstract class PropWriter<M, P extends keyof M, This, Name> {
    *  method because class bodies are always strict code, in which writing to a read-only property
    *  throws, even in a script that a bundler made of this module. */
   protected writeProp(newValue: M[P], name: Name, defaultThis: unknown): void {
-    const { attr, options: { onChanging, delayedWrite, onChangingThis, runInAction } } = this;
+    const { attr, options: { onChanging, delayedWrite, onChangingThis } } = this;
     // Reads `this.model` each time, since `onChanging` may replace objects in a tree
-    const write = () => {
+    runWrite(() => {
       const oldValue = this.model[attr];
       if (onChanging) {
         if (!delayedWrite)
@@ -201,11 +207,7 @@ abstract class PropWriter<M, P extends keyof M, This, Name> {
       }
       if (this.model[attr] !== newValue)
         this.model[attr] = newValue;
-    };
-    if (runInAction)
-      runInAction(write);
-    else
-      write();
+    });
   }
 }
 

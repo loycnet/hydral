@@ -998,9 +998,11 @@ So a session on the process's own stdout or stderr sends console calls to `TuiOp
   | `holdProps`: make and read | 3.9 µs, 2.2 KB | 0.7 µs, 1.2 KB |
   | one `holdProp` | 2.4 µs, 1.4 KB | 0.01 µs, 57 bytes |
 
-- **`HoldOptions.runInAction`** runs each write of a holder. It does not replace
-  `ReactivityAdapter.runInAction`, through which editors store values, since the adapter's also covers
-  holders that an app writes by hand, and everything that an editor changes at once.
+  With 100,000 properties, one call of the earlier `holdProps` took 14% less memory than now, since its
+  holders had one field instead of three; below about 90 properties, the class cost more than that.
+- **`runInAction`**: "why not just call it from holdTree without a `{ runInAction }` option?" So
+  `installReactivityAdapter` passes the adapter's to `setWriteRunner` in holders.ts, which must not
+  import `@loyc/hydral/react`, since it works without React.
 
 ## 2026-12-25: translations that apps opt out of
 
@@ -1018,3 +1020,21 @@ library's map: "this part is ugly, I wonder if libraries can/should independentl
 - **Names of registry entries** that libraries add: "call it m.Gauge if its type is in some sense
   standardized so that another library might want to offer an equivalent; if users want something
   that can't be replaced they can import the widget from the library".
+
+## 2026-12-25: `initUi` replaces heads, and what editors may ignore
+
+- **Replacing or adding widgets**: users may want "incremental installation, eg a common idiom might be: a
+  UI library (not app) that depends on hydral offers a bunch of widgets and when an app imports its main
+  module, they thenceforth exist on `e/m/c/s`. I don't see how to allow that while `initUi` provides
+  'complete, predictable configuration'". So there are two layers: `setRegistryDefaults` adds widgets that
+  stay, and `initUi({ heads })` replaces all that earlier heads provided. "sgtm". A library cannot
+  replace a head's widget by being imported; the app lists the library's head after its own.
+- **An editor may ignore a prop only if the user can still see and store the same values.** An app may
+  change the widget of an alias such as `e.Choice`, so every standard editor must honor the props that
+  matter: a RadioGroup and a SegmentedControl have the "(None)" option too, and `e.String` takes neither
+  `isPassword`, which a TextArea would show, nor `unit`. `searchable` and `hideValue` are hints.
+  `test-kit/aliasScenarios.tsx` checks each standard editor of each alias in every head.
+- **A Slider whose value is undefined has no thumb**, like a ColorBar without a color, and tells screen
+  readers "(None)". It cannot store undefined again.
+- **Performance budgets** (`renderCounts.test.tsx`) "count operations rather than time them", with
+  little code.
