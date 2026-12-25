@@ -25,8 +25,22 @@ export function addStyleRewrites(added: { readonly [property: string]: StyleRewr
     notifyStyleWatchers();
 }
 
-/** Gets the declarations that replace a declaration, or the same one if no rewrite applies. */
-export function rewriteDeclaration(property: string, value: StyleValue): Array<[string, StyleValue]> {
-    const style = rewrites.get(property)?.(value);
-    return style ? Object.entries(style).filter(([, value]) => value !== undefined) : [[property, value]];
+/** Gets the declarations that replace `pairs`, or `pairs` itself if no rewrites are registered. */
+export function rewriteDeclarations(pairs: ReadonlyArray<readonly [string, StyleValue]>)
+    : ReadonlyArray<readonly [string, StyleValue]> {
+    if (!rewrites.size)
+        return pairs;
+    const result: Array<readonly [string, StyleValue]> = [];
+    for (const pair of pairs) {
+        const style = rewrites.get(pair[0])?.(pair[1]);
+        if (style) {
+            for (const [property, value] of Object.entries(style)) {
+                if (value !== undefined)
+                    result.push([property, value]);
+            }
+        } else {
+            result.push(pair);
+        }
+    }
+    return result;
 }

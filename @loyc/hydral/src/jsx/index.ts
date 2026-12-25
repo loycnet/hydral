@@ -156,7 +156,8 @@ export function convertCreateElementTags<Element>(create: CreateElementFunction<
  *          div: (props, convert) => {
  *              if (props.hidden)
  *                  props.style = { ...props.style, display: 'none' };
- *              return convert(props);
+ *              delete props.hidden;
+ *              return convert();
  *          },
  *      });
  *
@@ -169,16 +170,17 @@ export function addTagConversions(added: { readonly [tag: string]: TagConversion
     for (const [tag, convertTag] of Object.entries(added)) {
         const previous = conversions.get(tag);
         conversions.set(tag, (props, fragment) =>
-            convertTag(props, props => previous ? previous(props, fragment) : tag));
+            convertTag(props, () => previous ? previous(props, fragment) : tag));
         customTags.add(tag);
     }
 }
 
 /** Changes the props of an element with a certain tag, in place, to those of the component that it
- *  returns, which replaces the tag. `convert` does what would happen without this conversion. It runs
+ *  returns, which replaces the tag. `convert` does to the same `props` what would happen without this
+ *  conversion, and returns the component. A conversion runs
  *  whenever an element is created, so it cannot use hooks, but the component can. If the element was
  *  made by `createElement`, `props` lacks its children, so let the component handle those. */
-export type TagConversion = (props: TagProps, convert: (props: TagProps) => JsxType) => JsxType;
+export type TagConversion = (props: TagProps, convert: () => JsxType) => JsxType;
 
 /** The props of an element whose tag is being converted. */
 export type TagProps = JsxProps & { style?: StyleProperties; class?: string; className?: string };

@@ -343,6 +343,7 @@ describe('T10 invalid declarations', () => {
 
     test('properties given to addStyleProperties are not reported', () => {
         addStyleProperties({ speak: { inherited: true } });
+        addStyleProperties({ speak: {} }); // keeps `inherited`
         const warnings: string[] = [];
         const engine = new StyleEngine([], { onWarning: w => warnings.push(w) });
         const node = makeChain([{ style: { speak: 'loud' } }, {}]);

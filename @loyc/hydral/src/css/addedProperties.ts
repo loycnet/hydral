@@ -11,12 +11,12 @@ export const addedProperties = new Map<string, AddedPropertyInfo>();
 
 /** Declares CSS properties that `StyleEngine` lacks, so that it computes them (as text, with `var()`
  *  resolved) without a warning, for widgets that read them from their computed style. To give them
- *  to React Native, call `addNativeProperties` of `@loyc/hydral-native` instead. For TypeScript, also
- *  add them to `ExtraStyleProps`.
+ *  to React Native, call `addNativeProperties` of `@loyc/hydral-native` instead. Adding a property
+ *  again keeps what the new info leaves out. For TypeScript, also add them to `ExtraStyleProps`.
  *  @example
  *      addStyleProperties({ elevation: {}, userSelect: { inherited: true } }); */
 export function addStyleProperties(added: { readonly [property: string]: AddedPropertyInfo }): void {
     for (const [property, info] of Object.entries(added))
-        addedProperties.set(property, info);
+        addedProperties.set(property, { ...addedProperties.get(property), ...info });
     notifyStyleWatchers();
 }

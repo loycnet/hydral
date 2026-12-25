@@ -67,9 +67,9 @@ export function installTheme(sheet: StyleSheet): () => void {
  *  computed value as text, and run only on nodes that have one. */
 export interface NativePropertyInfo extends AddedPropertyInfo {
     /** Makes styles for the View (or Text) of a node. */
-    toView?(value: string): ViewStyle;
+    toView?(value: string): ViewStyle | undefined;
     /** Makes styles for text. Text that inherits the property needs `inherited` too. */
-    toText?(value: string): TextStyle;
+    toText?(value: string): TextStyle | undefined;
 }
 
 const nativeProperties = new Map<string, NativePropertyInfo>();
@@ -86,16 +86,6 @@ export function addNativeProperties(added: { readonly [property: string]: Native
     for (const [property, info] of Object.entries(added))
         nativeProperties.set(property, info);
     addStyleProperties(added);
-}
-
-/** Makes the styles of `c`'s properties that were given to `addNativeProperties`. */
-function convertNativeProperties(c: ComputedStyle, method: 'toView' | 'toText'): ViewStyle | TextStyle {
-    const style: ViewStyle | TextStyle = {};
-    for (const [property, info] of nativeProperties) {
-        if (c[property] !== undefined)
-            Object.assign(style, info[method]?.(String(c[property])));
-    }
-    return style;
 }
 
 /** Gets the style engine, creating it when the style sheets or the window's size have changed. */
@@ -177,7 +167,7 @@ export function toViewStyle(c: ComputedStyle): ViewStyle {
         else if (typeof value === 'string')
             style[name] = replaceColorMixes(value);
     }
-    return Object.assign(style as ViewStyle, convertNativeProperties(c, 'toView'));
+    return addNativeStyles(style as ViewStyle, c, 'toView');
 }
 
 /** Turns supported computed text properties into a React Native Text style. In nested Text,
@@ -201,7 +191,16 @@ export function toTextStyle(c: ComputedStyle): TextStyle {
         style.textAlign = c.textAlign as TextStyle['textAlign'];
     if (c.textDecorationLine !== undefined && c.textDecorationLine !== 'none')
         style.textDecorationLine = c.textDecorationLine as TextStyle['textDecorationLine'];
-    return Object.assign(style, convertNativeProperties(c, 'toText'));
+    return addNativeStyles(style, c, 'toText');
+}
+
+/** Adds the styles of `c`'s properties that were given to `addNativeProperties` to `style`. */
+function addNativeStyles<S extends ViewStyle | TextStyle>(style: S, c: ComputedStyle, method: 'toView' | 'toText'): S {
+    for (const [property, info] of nativeProperties) {
+        if (c[property] !== undefined)
+            Object.assign(style, info[method]?.(String(c[property])));
+    }
+    return style;
 }
 
 /** Turns `whiteSpace: 'nowrap'` into props that keep an outermost Text on one line, ending with an

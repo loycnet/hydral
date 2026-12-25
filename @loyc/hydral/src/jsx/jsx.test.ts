@@ -184,18 +184,18 @@ describe('T80 addTagConversions', () => {
             if (props.hidden)
                 props.style = { ...props.style, display: 'none' };
             delete props.hidden;
-            return convert(props);
+            return convert();
         } });
-        addTagConversions({ td: (props, convert) => convert({ ...props }) === Div ? Component : 'td' });
+        addTagConversions({ td: (_, convert) => convert() === Div ? Component : 'td' });
         addTagConversions({ td: (props, convert) => {
             props.class = 'cell';
-            return convert(props);
+            return convert();
         } });
         expect(getTypeAndProps(jsx('td', {}))).toEqual([Component, { class: 'cell' }]);
         addTagConversions({ th: (props, convert) => {
             props.style = { ...props.style, color: 'red' };
-            return convert(props);
-        }, video: (_, convert) => convert({}), br: (props, convert) => convert(props) });
+            return convert();
+        }, video: (_, convert) => convert(), br: (_, convert) => convert() });
         expect(getTypeAndProps(jsx('th', { colSpan: 2 })))
             .toEqual([Div, { class: 'th', style: { color: 'red', gridColumn: 'span 2' } }]);
         expect(jsx('video', {}).type).toBe('video');

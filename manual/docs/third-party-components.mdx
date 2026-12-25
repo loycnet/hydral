@@ -563,7 +563,8 @@ addTagConversions({
     div: (props, convert) => {
         if (props.hidden)
             props.style = { ...props.style, display: 'none' };
-        return convert(props);
+        delete props.hidden;
+        return convert();
     },
 });
 ```
