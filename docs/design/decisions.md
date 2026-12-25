@@ -984,3 +984,20 @@ So a session on the process's own stdout or stderr sends console calls to `TuiOp
 - **Several heads at once**: "Keep the fast global implementation as the default. Investigate an
   optional multi-head entry point that supplies context-dispatched registry components only to
   applications that explicitly request them": "sgtm". Not done yet.
+
+## 2026-12-25: faster holders, and `runInAction` as an option
+
+- **`holdTree`** was to be optimized "without ballooning code size" before deciding whether to drop
+  `holdProps`. All nodes now share one proxy handler (`treeHandler`), and a node makes its child map,
+  `get` and `set` only when they are used. **`holdProp` and `holdProps`** share one class, instead of
+  making a class per call. In Node.js 24, with 20 properties of which all are read:
+
+  | | Before | After |
+  |---|---|---|
+  | `holdTree`: make and read | 10.8 µs, 25 KB | 2.0 µs, 5.3 KB |
+  | `holdProps`: make and read | 3.9 µs, 2.2 KB | 0.7 µs, 1.2 KB |
+  | one `holdProp` | 2.4 µs, 1.4 KB | 0.01 µs, 57 bytes |
+
+- **`HoldOptions.runInAction`** runs each write of a holder. It does not replace
+  `ReactivityAdapter.runInAction`, through which editors store values, since the adapter's also covers
+  holders that an app writes by hand, and everything that an editor changes at once.

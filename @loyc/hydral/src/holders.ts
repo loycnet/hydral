@@ -103,6 +103,10 @@ export interface HoldOptions<This, T, Name> {
   delayedWrite?: boolean;
   /** The value of `this` inside `onChanging` (the model by default). */
   onChangingThis?: This;
+  /** Runs each `set()`, including `onChanging`; it must call `write` once before it returns. For a MobX model, pass MobX's `runInAction` to call
+   *  `set()` outside an action without a warning. Widgets do not need it, since they store values
+   *  through the `ReactivityAdapter`. */
+  runInAction?: (write: () => void) => void;
 }
 
 // Save memory by storing the `delayedWrite` bit on the prototype, not each instance
@@ -171,37 +175,56 @@ export function holdValue<T, This>(initialValue: T,
     : new EagerValueHolder(initialValue, onChanging, onChangingThis));
 }
 
-interface PropHolder_<M, P extends keyof M> {
-  new(attr: P): Holder<M[P]>
-}
-function NewPropHolderClass<M, Props extends keyof M, This>(
-  model: M,
-  onChange: OnChanging<This, M[Props], Props>|undefined,
-  delayedWrite: boolean|undefined,
-  onChangeThis: This,
-  prefix = '')
-  : PropHolder_<M, Props>
-{
-  class PropHolder implements Holder<M[Props]>
-  {
-    model() { return model; } // to help users debug
-    
-    constructor(public attr: Props) { }
+/** What holders of the property `attr` of `model` have in common. `Name` is the type of the name
+ *  that `onChanging` gets. */
+abstract class PropWriter<M, P extends keyof M, This, Name> {
+  abstract readonly model: M;
+  abstract readonly attr: P;
+  abstract readonly options: HoldOptions<This, M[P], Name>;
 
-    // A getter, so that the prefix is concatenated only when a widget asks for the name
-    get $name() {
-      return prefix + String(this.attr);
-    }
-    
-    get() {
-      return this.model()[this.attr];
-    }
-    set(newValue: M[Props]) {
-      writeProp(() => this.get(), v => { model[this.attr] = v; }, newValue,
-                onChange, delayedWrite, onChangeThis, this.attr);
-    }
+  /** Sets the property, with the callback timing and replacement rules of `HoldOptions`. This is a
+   *  method because class bodies are always strict code, in which writing to a read-only property
+   *  throws, even in a script that a bundler made of this module. */
+  protected writeProp(newValue: M[P], name: Name, defaultThis: unknown): void {
+    const { attr, options: { onChanging, delayedWrite, onChangingThis, runInAction } } = this;
+    // Reads `this.model` each time, since `onChanging` may replace objects in a tree
+    const write = () => {
+      const oldValue = this.model[attr];
+      if (onChanging) {
+        if (!delayedWrite)
+          this.model[attr] = newValue;
+        const result = onChanging.call((onChangingThis ?? defaultThis) as This, newValue, oldValue, name);
+        if (result !== undefined)
+          newValue = result;
+        else if (!delayedWrite)
+          return;
+      }
+      if (this.model[attr] !== newValue)
+        this.model[attr] = newValue;
+    };
+    if (runInAction)
+      runInAction(write);
+    else
+      write();
   }
-  return PropHolder;
+}
+
+/** The holder returned by `holdProp` and `holdProps`. */
+class PropHolder<M, P extends keyof M, This> extends PropWriter<M, P, This, P> implements Holder<M[P]> {
+  constructor(readonly model: M, readonly attr: P, readonly options: HoldOptions<This, M[P], P>) {
+    super();
+  }
+
+  // A getter, so that the prefix is concatenated only when a widget asks for the name
+  get $name() {
+    return (this.options.prefix ?? '') + String(this.attr);
+  }
+  get() {
+    return this.model[this.attr];
+  }
+  set(newValue: M[P]) {
+    this.writeProp(newValue, this.attr, this.model);
+  }
 }
 
 /** A helper function that bundles a getter and setter into a Holder object.
@@ -212,13 +235,13 @@ function NewPropHolderClass<M, Props extends keyof M, This>(
  *  following code creates a reference called `foo` so that if you write 
  *  `foo.set("YES")`, the callback prints a message describing the change:
  *  
- *      var onChange = (attr:any, newVal:any, oldVal:any) => {
+ *      var onChange = (newVal:any, oldVal:any, attr:any) => {
  *        console.log(attr + " changed from " + oldVal + " to " + newVal);
  *      };
  *      var foo = holdProp(this.state, "foo", onChange, false);
  * 
  *  If you want holders for several properties, and the same change handler 
- *  can be used for all of them, call holdProps instead (it saves memory).
+ *  can be used for all of them, call holdProps instead.
  * 
  *  @param model An object that contains a property you want to bind.
  *  @param attr  The name of a property of `model` that you want to bind.
@@ -241,8 +264,7 @@ export function holdProp<M, Attr extends keyof M, This>(model: M, attr: Attr,
   onChangingThis?: This
   ): Holder<M[Attr]>
 {
-  const o = getHoldOptions(onChanging, delayedWrite, onChangingThis);
-  return new (NewPropHolderClass(model, o.onChanging, o.delayedWrite, o.onChangingThis || model as any, o.prefix))(attr);
+  return new PropHolder(model, attr, getHoldOptions(onChanging, delayedWrite, onChangingThis));
 }
 
 /** Given an object and a list of property names, constructs a new 
@@ -272,9 +294,11 @@ export function holdProps<M, Props extends keyof M, This>
    onChangeThis?: This):
   { [P in Props]-?: Holder<M[P]> }
 {
-  const o = getHoldOptions(onChange, delayedWrite, onChangeThis);
-  let HolderClass = NewPropHolderClass(model, o.onChanging, o.delayedWrite, o.onChangingThis || model as any, o.prefix);
-  return propNames.reduce((out, k) => (out[k] = new HolderClass(k), out), {} as { [P in Props]-?: Holder<M[P]> });
+  const options = getHoldOptions(onChange, delayedWrite, onChangeThis);
+  const holders = {} as { [P in Props]-?: Holder<M[P]> };
+  for (const name of propNames)
+    holders[name] = new PropHolder(model, name, options);
+  return holders;
 }
 
 /** Returns child holders for `model`; the root itself is not a holder. Nested object holders
@@ -286,128 +310,106 @@ export function holdProps<M, Props extends keyof M, This>
  *  Arrays and built-in values listed in `TreeLeaf` expose only the holder API in TypeScript.
  *  Absent `then`, symbol and `Object.prototype` properties keep normal JavaScript behavior. */
 export function holdTree<M extends object, This = M>(model: M, options?: HoldTreeOptions<This>): HeldTree<M> {
-  const o: HoldTreeOptions<This> = options ?? {};
-  return makeTreeProxy({} as HeldTree<M>, () => model, '', o, (o.onChangingThis ?? model) as This);
+  return new Proxy<object>(new TreeNode(options ?? noOptions, model), treeHandler) as HeldTree<M>;
 }
 
-/** Shares property access and reflection between the `holdTree` root and its holder nodes. */
-function makeTreeProxy<T extends object, This>(
-  target: T, read: () => unknown, path: string, o: HoldTreeOptions<This>, onChangingThis: This,
-): T {
-  const children = new Map<string | symbol, Holder<unknown>>();
-  return new Proxy(target, {
-    get(t, prop) {
-      if (Object.prototype.hasOwnProperty.call(t, prop))
-        return Reflect.get(t, prop, t);
-      const model = getTreeObject(read());
-      // Preserve JavaScript protocols unless the model explicitly declares the property.
-      if ((typeof prop === 'symbol' || prop in Object.prototype || prop === 'then') &&
-          !hasTreeProperty(model, prop))
-        return Reflect.get(t, prop, t);
-      return getChild(prop);
-    },
-    has(t, prop) {
-      const model = getTreeObject(read());
-      return prop in t || !!model && prop in model;
-    },
-    ownKeys(t) {
-      return [...new Set([...Reflect.ownKeys(t), ...Reflect.ownKeys(getTreeObject(read()) ?? {})])];
-    },
-    getOwnPropertyDescriptor(t, prop) {
-      const own = Reflect.getOwnPropertyDescriptor(t, prop);
-      if (own)
-        return { ...own, enumerable: false };
-      const model = getTreeObject(read());
-      const descriptor = model && Reflect.getOwnPropertyDescriptor(model, prop);
-      if (descriptor)
-        return { enumerable: descriptor.enumerable, configurable: true, value: getChild(prop) };
-    },
-  });
+type TreeObject = Record<string | symbol, unknown>;
 
-  function getChild(prop: string | symbol): Holder<unknown> {
-    let child = children.get(prop);
-    if (!child) {
-      child = makeTreeNode(read, prop, path ? path + '.' + String(prop) : String(prop), o, onChangingThis);
-      children.set(prop, child);
-    }
-    return child;
+/** The target of a proxy made by `holdTree`: the root, or the holder of a property at any depth. */
+class TreeNode extends PropWriter<TreeObject, string | symbol, unknown, string> {
+  /** The proxies of the properties used so far. */
+  children?: Map<string | symbol, object>;
+  // The proxy's `get` and `set`, made when first used
+  get?: () => unknown;
+  set?: (newValue: unknown) => void;
+
+  /** The root has no `parent` and `attr`. */
+  constructor(readonly options: HoldTreeOptions, readonly root: object,
+              readonly parent?: TreeNode, readonly attr: string | symbol = '') {
+    super();
+  }
+
+  /** The names of the properties from the root to this one, e.g. 'hydraulics.pumpSize'. */
+  get path(): string {
+    return (this.parent?.parent ? this.parent.path + '.' : '') + String(this.attr);
+  }
+  /** The parent's value, which has the property `attr`; null or undefined if it is missing. */
+  get model(): TreeObject {
+    return this.parent!.read() as TreeObject;
+  }
+  /** Reads the value, from the root down, since any object on the way may have been replaced. */
+  read(): unknown {
+    return this.parent ? this.model?.[this.attr] : this.root;
+  }
+  write(newValue: unknown) {
+    if (Object(this.model) !== this.model)
+      throw new Error(`Cannot set '${this.path}': parent object is ${this.model}`);
+    this.writeProp(newValue, this.path, this.root);
   }
 }
 
-/** Creates a `holdTree` holder that resolves its parent again on each read and write. */
-function makeTreeNode<This>(
-  getParent: () => unknown,
-  attr: string | symbol,
-  path: string,
-  o: HoldTreeOptions<This>,
-  onChangingThis: This,
-): Holder<unknown> {
-  const target: Holder<unknown> = {
-    get $name() {
-      return (o.prefix ?? '') + path;
-    },
-    get() {
-      const parent = getTreeObject(getParent());
-      return parent && Reflect.get(parent, attr);
-    },
-    set(newValue: unknown) {
-      getWritableParent();
-      writeProp(target.get, writeValue, newValue, o.onChanging, o.delayedWrite, onChangingThis, path);
+/** Presents a `TreeNode` as a holder (unless it is the root) with a child for each property. */
+const treeHandler: ProxyHandler<TreeNode> = {
+  get(node, prop) {
+    if (isHolderProp(node, prop))
+      return prop === 'get' ? node.get ??= () => node.read()
+        : prop === 'set' ? node.set ??= value => node.write(value)
+        : (node.options.prefix ?? '') + node.path;
+    let child = node.children?.get(prop);
+    if (!child) {
+      // Preserve JavaScript protocols unless the model explicitly declares the property.
+      if ((typeof prop === 'symbol' || prop in Object.prototype || prop === 'then')
+          && !hasTreeProperty(getTreeObject(node), prop))
+        return Reflect.get(Object.prototype, prop);
+      child = new Proxy(new TreeNode(node.options, node.root, node, prop), treeHandler);
+      (node.children ??= new Map()).set(prop, child);
+    }
+    return child;
+  },
+  // Lets an app replace a holder's `get` or `set`, but no other field of the `TreeNode`
+  set(node, prop, value) {
+    return isHolderProp(node, prop) && Reflect.set(node, prop, value);
+  },
+  has(node, prop) {
+    return isHolderProp(node, prop) || prop in getTreeObject(node);
+  },
+  ownKeys(node) {
+    return Reflect.ownKeys(getTreeObject(node)).filter(prop => !isHolderProp(node, prop));
+  },
+  getOwnPropertyDescriptor(node, prop) {
+    const descriptor = Reflect.getOwnPropertyDescriptor(getTreeObject(node), prop);
+    if (descriptor && !isHolderProp(node, prop))
+      return { enumerable: descriptor.enumerable, configurable: true, value: treeHandler.get!(node, prop, node) };
+  },
+};
 
-      function writeValue(value: unknown): void {
-        if (!Reflect.set(getWritableParent(), attr, value))
-          throw new TypeError(`Cannot set '${path}': property is not writable`);
-      }
-      function getWritableParent(): object {
-        const parent = getParent();
-        if (parent === null || (typeof parent !== 'object' && typeof parent !== 'function'))
-          throw new Error(`Cannot set '${path}': parent object is ${String(parent)}`);
-        return parent;
-      }
-    },
-  };
-  return makeTreeProxy(target, target.get, path, o, onChangingThis);
+function isHolderProp(node: TreeNode, prop: string | symbol): boolean {
+  return (prop === 'get' || prop === 'set' || prop === '$name') && !!node.parent;
 }
 
-function getTreeObject(value: unknown): object | undefined {
-  return value == null ? undefined : Object(value);
+function getTreeObject(node: TreeNode): object {
+  return Object(node.read() ?? {});
 }
 
 /** Distinguishes model properties from the default JavaScript protocols on `Object.prototype`. */
-function hasTreeProperty(model: object | undefined, prop: string | symbol): boolean {
-  for (let source = model; source && source !== Object.prototype;
-       source = Reflect.getPrototypeOf(source) ?? undefined) {
-    if (Object.prototype.hasOwnProperty.call(source, prop))
+function hasTreeProperty(model: object, prop: string | symbol): boolean {
+  for (let source: object | null = model; source && source !== Object.prototype;
+       source = Reflect.getPrototypeOf(source)) {
+    if (Reflect.getOwnPropertyDescriptor(source, prop))
       return true;
   }
   return false;
 }
 
-/** Applies the shared callback timing and replacement rules for property and state holders. */
-function writeProp<This, T, Name>(
-  read: () => T, write: (v: T) => void, newValue: T,
-  onChanging: OnChanging<This, T, Name> | undefined, delayedWrite: boolean | undefined,
-  onChangingThis: This, name: Name): void
-{
-  const oldValue = read();
-  if (onChanging) {
-    if (!delayedWrite)
-      write(newValue);
-    const result = onChanging.call(onChangingThis, newValue, oldValue, name);
-    if (result !== undefined)
-      newValue = result;
-    else if (!delayedWrite)
-      return;
-  }
-  if (read() !== newValue)
-    write(newValue);
-}
+/** The options of holders made without any, shared to save memory. */
+const noOptions = {};
 
 /** Accepts either the old positional arguments or a `HoldOptions` object. */
 function getHoldOptions<This, T, Name>(
   onChangingOrOptions: OnChanging<This, T, Name> | HoldOptions<This, T, Name> | undefined,
   delayedWrite: boolean | undefined, onChangingThis: This | undefined): HoldOptions<This, T, Name>
 {
-  return typeof onChangingOrOptions === 'object' && onChangingOrOptions !== null ? onChangingOrOptions
-    : { onChanging: onChangingOrOptions, delayedWrite, onChangingThis };
+  return typeof onChangingOrOptions === 'function'
+    ? { onChanging: onChangingOrOptions, delayedWrite, onChangingThis }
+    : onChangingOrOptions ?? noOptions;
 }

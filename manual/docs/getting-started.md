@@ -44,7 +44,7 @@ see the holders guide.
 A form for a model object, with units, takes a line or a few for each field:
 
 ```tsx
-import { holdProps, Unit } from '@loyc/hydral';
+import { holdTree, Unit } from '@loyc/hydral';
 import { c, e, m, makeReactiveState, reactive } from '@loyc/hydral/react';
 
 const cubicMeters = new Unit('m³', 1, { decimals: 2 });
@@ -62,11 +62,9 @@ class Tank {
 }
 
 const tank = makeReactiveState(new Tank());
+const t = holdTree(tank); // a holder for each property
 
 export const TankForm = reactive(function TankForm() {
-  const t = holdProps(tank, [
-    'name', 'volume', 'temperature', 'fillPercent', 'shape', 'alarms', 'units',
-  ]);
   return (
     <c.FlexCol gap={10}>
       <e.TextBox label="Name" value={t.name} tooltip="Shown on the site map"/>

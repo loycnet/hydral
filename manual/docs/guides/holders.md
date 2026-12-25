@@ -60,6 +60,10 @@ function ThresholdEditor() {
   Set `delayedWrite: true` whenever `onChanging` may
   throw to reject a value — by default, Hydral assigns the new value to `model` before calling
   `onChanging`.
+  To call `set()` on holders of a MobX model outside an action, pass MobX's `runInAction` as the
+  option `runInAction`, which then runs each write, as in `holdProps(model, names, { runInAction })`.
+  Widgets do not need it: they store what the user enters through the
+  [reactivity adapter](validation-units-reactivity.md#reactivity).
 - **`mapHolder(holder, read, write?)`** adapts a binding in both directions, for example
   `mapHolder(ratio, n => n * 100, n => n / 100)`. Omit the inverse for a read-only view.
 - **`holdWithUnit(holder, unit)`** adapts a numeric holder between a base unit stored in
@@ -124,10 +128,13 @@ Keep these rules in mind when using `holdTree`:
 - **Missing intermediate objects:** if an intermediate object is `null` or `undefined`, reading a
   descendant holder returns `undefined`. Writing to a descendant requires its parent object to
   exist.
+- **Where to create it:** creating a tree costs little until you use its holders, so a component
+  can call `holdTree(p.order)` whenever it renders. A tree that outlives a render, such as one next
+  to a global model, also keeps the identity of its holders.
 - **Leaf types:** arrays and built-in objects (`Date`, `RegExp`, `Error`, `Map`, `Set`, and
   functions) expose only the holder API in TypeScript rather than child holders.
 - **Options:** `options.onChanging` receives the unprefixed dotted path as its third argument;
-  `options.prefix` affects only `$name`.
+  `options.prefix` affects only `$name`. The other options are those of `holdProps`.
 
 ### Validating a nested form
 

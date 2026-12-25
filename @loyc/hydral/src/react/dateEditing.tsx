@@ -36,7 +36,7 @@ export interface Picking<V> {
  *  `codec`, with `format`, and stores what `parse` reads from the text (or `p.blank`, for blank
  *  text), followed by `pickers` after `p.atEnd`, whose `popups` it handles keys for (see
  *  `withPopups`). Both use the user's language (`getLanguage`). */
-export function renderDateEditor<T, V>(p: DateEditorProps<T>, codec: Codec<T, V>, picking: Picking<V>,
+export function renderDateEditor<T, V extends Date | number>(p: DateEditorProps<T>, codec: Codec<T, V>, picking: Picking<V>,
                                        parse: (text: string, locale: string) => V | Error | undefined,
                                        format: (value: V, locale: string) => string, pickers: ReactNode,
                                        popups: readonly FieldPopup[]): ReactNode {

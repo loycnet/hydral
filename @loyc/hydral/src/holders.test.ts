@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, test } from 'vitest';
+import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
 import { hold, holdProp, holdProps, holdTree, holdValue, mapHolder, type Holder, type HolderGet } from './holders.js';
 
@@ -96,6 +96,50 @@ describe('holders', () => {
         expect(Object.keys({ ...t })).toEqual(['name', 'hydraulics', 'optional']);
         expect(await Promise.resolve(t)).toBe(t);
         expect(await Promise.resolve(t.hydraulics)).toBe(t.hydraulics);
+    });
+
+    test('holdTree reads nothing from the model until a holder is used, and can wrap a node of another tree', () => {
+        let reads = 0;
+        const model = { get inner() { reads++; return { count: 1 }; } };
+        const held = holdTree(model), { count } = held.inner;
+        expect(reads).toBe(0);
+        expect([count.get(), reads]).toEqual([1, 1]);
+        const nested = holdTree(holdTree({ inner: { count: 5 } }).inner);
+        expect([nested.count.get().get(), nested.count.$name]).toEqual([5, 'count']);
+    });
+
+    test('get and set of a holdTree node can be detached, and set can be replaced', () => {
+        const model = { count: 1 }, { count } = holdTree(model);
+        const { get, set } = count;
+        set.call(count, 2);
+        expect([get(), model.count]).toEqual([2, 2]);
+        const replaced = vi.fn();
+        count.set = replaced;
+        count.set(3);
+        expect([replaced.mock.calls, model.count]).toEqual([[[3]], 2]);
+        expect(Reflect.set(count, 'parent', undefined)).toBe(false);
+    });
+
+    test('a write that the model refuses throws', () => {
+        const frozen = Object.freeze<{ count: number }>({ count: 1 }), onChanging = vi.fn();
+        expect(() => holdProp(frozen, 'count').set(2)).toThrow(TypeError);
+        expect(() => holdTree(frozen).count.set(2)).toThrow(TypeError);
+        const { nested } = holdTree({ nested: 'text' as string | { count: number } }, { onChanging });
+        expect(() => Reflect.get(nested, 'count').set(2)).toThrow("Cannot set 'nested.count': parent object is text");
+        expect(onChanging).not.toHaveBeenCalled();
+    });
+
+    test('runInAction runs each write of holdProp, holdProps and holdTree, including onChanging', () => {
+        const model = { count: 0, inner: { count: 0 } }, log: string[] = [];
+        const options = {
+            runInAction(write: () => void) { log.push('start'); write(); log.push('end'); },
+            onChanging() { log.push('change'); },
+        };
+        const holders = [holdProp(model, 'count', options), holdProps(model, ['count'], options).count,
+                         holdTree(model, options).inner.count];
+        holders.forEach((held, i) => held.set(i + 1));
+        expect(model).toEqual({ count: 2, inner: { count: 3 } });
+        expect(log).toEqual(holders.flatMap(() => ['start', 'change', 'end']));
     });
 
     test('Regression_2026_12_TreeReflection: reflects model children at the root and nested nodes', () => {
