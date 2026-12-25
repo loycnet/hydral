@@ -125,6 +125,29 @@ test('form windows stay within their area, and overlap only where there is too l
     }
 });
 
+const formSizes = [240, 250, 235, 330, 210].map(height => ({ width: 330, height }));
+
+test('where the windows cannot be apart in both directions, they spread out over the whole area', () => {
+    // As on a laptop: two columns, and a window in the middle that covers a little of each
+    expect(placeWindows({ width: 803, height: 705 }, formSizes).map(({ x }) => x)).toEqual([0, 473, 236.5, 0, 473]);
+    // Rows that are too tall together, whose high windows are not above each other
+    const places = placeWindows({ width: 1200, height: 570 }, formSizes);
+    expect(places.map(({ x }) => x)).toEqual([0, 435, 870, 0, 870]);
+});
+
+test('a single column of windows is in the middle', () => {
+    expect(placeWindows({ width: 420, height: 1500 }, formSizes).map(({ x }) => x)).toEqual([45, 45, 45, 45, 45]);
+});
+
+test('in a big area, the windows stay close together in even rows', () => {
+    for (const area of [{ width: 1370, height: 1040 }, { width: 2100, height: 1900 }]) {
+        expect(placeWindows(area, formSizes)).toEqual([
+            { x: 0, y: 0 }, { x: 370, y: 0 }, { x: 740, y: 0 },
+            { x: 185, y: 290 }, { x: 555, y: 290 },
+        ]);
+    }
+});
+
 test('Regression_2026_12_5: a head reports readiness only after committing a successful example', async () => {
     vi.resetModules();
     const { mountDemo } = await heads['../../heads/html.tsx']();

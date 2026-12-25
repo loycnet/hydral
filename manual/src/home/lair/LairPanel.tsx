@@ -228,7 +228,7 @@ const Details = reactive(function Details({ head, lair, width, height }:
     const hasGauges = height >= 380, hasRadar = innerWidth >= 340 && height >= 260;
     const gaugesHeight = hasGauges ? 80 : 0; // 40, and a terminal's blank row above and below them
     const settingsHeight = 40 * Math.max(1, Math.min(3, Math.floor((height - 120 - gaugesHeight) / 40)));
-    const chartHeight = Math.floor((height - 60 - gaugesHeight - settingsHeight) / 20) * 20;
+    const chartHeight = Math.max(0, Math.floor((height - 60 - gaugesHeight - settingsHeight) / 20) * 20);
     const radarWidth = Math.min(160, Math.floor(innerWidth * 0.35 / 10) * 10);
     const settings = [
         <e.NumberBox id={`${head}-temp`} label="Fire" value={lair.fireTemperature} unit={celsius}
@@ -244,10 +244,10 @@ const Details = reactive(function Details({ head, lair, width, height }:
                     {part.id === 'fire' ? celsius.format(400 + 2400 * reading) : `${Math.round(100 * reading)}%`}
                 </m.Span>
             </c.FlexRow>
-            <c.Div style={{ height: chartHeight }}>
+            {chartHeight > 0 && <c.Div style={{ height: chartHeight }}>
                 <Chart values={values} color={part.color} width={innerWidth} height={chartHeight}
                        label={`${part.name}: the last ${values.length} seconds`}/>
-            </c.Div>
+            </c.Div>}
             {hasGauges && <c.FlexRow gap={20} style={{ height: gaugesHeight, alignItems: 'center' }}>
                 {(['heart', 'fire', 'stomach'] as const).map((id, i) => (
                     <c.Div key={id} style={{ flex: '1 1 0', minWidth: 0, height: 40 }}>

@@ -8,8 +8,8 @@ import { headInfo } from './heads';
 import { hydraState } from './hydraState';
 import { placeWindows, type Size } from './placeWindows';
 
-/** The same small form in every head, all of which share the hydra's state. The windows spread out
- *  over the space there is, and overlap where there is too little; the one in use comes forward. */
+/** The same small form in every head, all of which share the hydra's state. The windows are
+ *  side by side where they fit, and overlap where they do not; the one in use comes forward. */
 export function FormStack(): ReactNode {
     const stack = useRef<HTMLDivElement>(null);
     const [area, setArea] = useState<Size>({ width: 0, height: 0 });

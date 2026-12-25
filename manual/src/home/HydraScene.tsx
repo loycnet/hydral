@@ -10,7 +10,7 @@ import { useSeason } from './season';
 export interface HydraSceneProps {
     /** The section behind whose first two pages the hydra stands. */
     section: RefObject<HTMLElement | null>;
-    /** What covers the hydra on each page. */
+    /** What covers the hydra on each page: a child of the page. */
     contents: readonly [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>];
 }
 
@@ -94,14 +94,19 @@ export function HydraScene({ section, contents }: HydraSceneProps): ReactNode {
     useEffect(() => {
         if (scene) {
             const follow = () => {
-                if (section.current)
-                    scene.setProgress(getProgress(section.current));
+                const firstPage = contents[0].current?.parentElement;
+                if (section.current && firstPage)
+                    scene.setProgress(getProgress(section.current, firstPage));
             };
             follow();
             addEventListener('scroll', follow, { passive: true });
-            return () => removeEventListener('scroll', follow);
+            addEventListener('resize', follow);
+            return () => {
+                removeEventListener('scroll', follow);
+                removeEventListener('resize', follow);
+            };
         }
-    }, [scene, section]);
+    }, [scene, section, contents]);
 
     return (
         <div ref={container} className={styles.scene} data-ready={scene !== undefined || isFlat}>
@@ -114,8 +119,8 @@ export function HydraScene({ section, contents }: HydraSceneProps): ReactNode {
 }
 
 /** How far the reader has scrolled from the first page (0) to the second (1). */
-function getProgress(section: HTMLElement): number {
-    return Math.max(0, Math.min(1, -section.getBoundingClientRect().top / innerHeight));
+function getProgress(section: HTMLElement, firstPage: Element): number {
+    return Math.max(0, Math.min(1, -section.getBoundingClientRect().top / (firstPage.clientHeight || 1)));
 }
 
 /** Finds the part of the window below the navbar and beside or above what covers it, on each

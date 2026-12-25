@@ -368,6 +368,12 @@
         padding-inline: 1rem;
     }
 
+    .page:first-child {
+        grid-template-rows: 32svh minmax(auto, 1fr);
+        height: auto;
+        min-height: 100svh;
+    }
+
     .content {
         grid-column: 1;
         grid-row: 2;

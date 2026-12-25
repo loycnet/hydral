@@ -8,12 +8,21 @@
 }
 
 .slot {
+    position: relative;
     flex: 1;
     min-height: 0;
 }
 
+/* Where the hydra is above, the panel needs more room than the rest of a phone's window */
+@media (max-aspect-ratio: 1/1) {
+    .slot {
+        min-height: 400px;
+    }
+}
+
+/* Absolute, so that its size, which follows the slot's, does not keep the slot from shrinking */
 .frame {
-    position: relative;
+    position: absolute;
     overflow: hidden;
     box-sizing: content-box;
     border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
