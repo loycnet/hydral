@@ -1,7 +1,8 @@
 import { addDefaultTranslations, widgetTranslations } from '@loyc/hydral';
 import { composeHeads, type Head } from '@loyc/hydral/react';
 
-import * as html from './index.js';
+// Not index.js, whose whole heads esbuild would keep in the bundle, since they contain object spreads
+import * as html from './widgets.js';
 
 // Keep each export independent so bundlers can discard unused partial heads.
 const browser = { rendersHtml: true, useClipboard: html.useBrowserClipboard } satisfies Head;

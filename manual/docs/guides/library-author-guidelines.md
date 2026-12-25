@@ -162,7 +162,7 @@ This works in every head, and an app can restyle the badge with
 override the app's. It also fails if your module loads before the app calls `initUi`.
 
 In the HTML heads, a compiler in the browser turns these styles into CSS. Whole heads such as `htmlHead` include it,
-but an app that uses [partial heads](/minimizing-bundle-size#partial-heads) must add `Styles`, about 2 KiB, or your
+but an app that uses [partial heads](/minimizing-bundle-size#partial-heads) must add `Styles`, about 3 KiB, or your
 widgets are unstyled and a warning in the console says why. So if a few properties are enough and apps needn't change
 them, prefer flat properties in `style`, which need no compiler.
 

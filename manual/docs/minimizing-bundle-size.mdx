@@ -88,7 +88,7 @@ Browsers understand CSS, not Hydral's style sheets, whose selectors name widgets
 `:invalid`) and can be nested. Hydral's own styles are compiled to CSS when Hydral is built, but a compiler in the head
 must compile, in the browser, what Hydral does not know in advance: themes (`m.installTheme`), the default styles of
 [widget libraries](guides/library-author-guidelines.md#styles) (`addDefaultStyles`), and styles with nested rules, such
-as `style={{ '&:hover': { opacity: 0.9 } }}`. It takes about 2 KiB. `htmlHead` always includes it. An app
+as `style={{ '&:hover': { opacity: 0.9 } }}`. It takes about 3 KiB. `htmlHead` always includes it. An app
 that picks its widgets does not, so there is nothing to turn off; if you need it, add `htmlStyles`:
 
 ```tsx

@@ -1066,6 +1066,6 @@ library's map: "this part is ugly, I wonder if libraries can/should independentl
 - **`addDefaultStyles`**: a library could only call `m.installTheme`, and since the last theme wins, its
   styles could beat the app's. The 3D head had that problem: it installed its style sheet when it first
   rendered, after the app's themes. In the HTML head, it needs the style compiler (`htmlStyles`), about
-  2 KiB, which apps with partial heads must add.
+  3 KiB, which apps with partial heads must add.
 - **`installReactivityAdapter`** is `setReactivityAdapter` again, since like `setTranslators` it replaces
   what was set, while `installTheme` adds to it.
