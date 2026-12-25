@@ -501,7 +501,7 @@ accidental use of these props.
   so do up and down buttons that heads show when a step is given. The mouse wheel does not, so
   that scrolling a form cannot change it by accident.
 - **Validation messages:** `IssuesContext` provides `ValidationIssues`, a map from holder `$name` to
-  messages. Holders made by `holdProp`, `holdProps` and `holdAllProps` set `$name` to their
+  messages. Holders made by `holdProp` and `holdProps` set `$name` to their
   property (and `holdTree` sets dotted paths such as `'hydraulics.pumpSize'`);
   `holdProps(model, names, { prefix: 'hydraulics.' })` adds a prefix, and so does
   `<IssueScope prefix="hydraulics.">` for the editors inside it. An editor shows its own error

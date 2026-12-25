@@ -68,8 +68,8 @@ function CityPicker() {
 `e.ComboBox` combines a free-text `e.TextBox` with a filtered dropdown of suggestions:
 
 - Users can type any value or pick from the matching options of `list` using the arrow keys and Enter.
-- For non-string value types `T`, provide `stringify` and `parse` (as on `e.TextBox`) along with
-  `getLabel` when display labels differ from the formatted value.
+- As with `e.TextBox`, provide `parse` unless `T` accepts every string. Use `stringify` to format the
+  value and `getLabel` when display labels differ from the formatted value.
 
 ```tsx
 import { e, useHeldState } from '@loyc/hydral/react';

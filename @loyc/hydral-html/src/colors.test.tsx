@@ -1,6 +1,6 @@
 import '@loyc/hydral/react/colorSelect';
 
-import { convertHslaToColor, formatColorCode, holdValue, type Holder } from '@loyc/hydral';
+import { convertHslaToColor, formatColorCode, holdValue } from '@loyc/hydral';
 import { colorCodec, e, initUi } from '@loyc/hydral/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
@@ -146,7 +146,7 @@ describe('T100 HTML head: plain color editors', () => {
     });
 
     test('with a none option, a CheckBox stores noneValue, and unchecking it stores noneColor', () => {
-        const color: Holder<string | undefined> = holdValue(undefined);
+        const color = holdValue<string | undefined>(undefined);
         render(<e.ColorChoice label="Fill" value={color} noneLabel="Automatic" noneColor="#00f"/>);
         const none = screen.getByLabelText<HTMLInputElement>('Automatic');
         const wheel = screen.getByRole('slider', { name: 'Hue and saturation' });

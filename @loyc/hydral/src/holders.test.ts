@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
 
-import { hold, holdAllProps, holdProp, holdProps, holdTree, holdValue, type Holder, type HolderGet } from './holders.js';
+import { hold, holdProp, holdProps, holdTree, holdValue, type Holder, type HolderGet } from './holders.js';
 
 describe('holders', () => {
     test('holdValue keeps what set() receives', () => {
@@ -36,7 +36,7 @@ describe('holders', () => {
         expect(holdProp(model, 'pumpSize').$name).toBe('pumpSize');
         const held = holdProps(model, ['pumpSize', 'pipeLength'], { prefix: 'hydraulics.' });
         expect([held.pumpSize.$name, held.pipeLength.$name]).toEqual(['hydraulics.pumpSize', 'hydraulics.pipeLength']);
-        expect(holdAllProps(model, { prefix: 'h.' }).pipeLength.$name).toBe('h.pipeLength');
+        expect(holdTree(model, { prefix: 'h.' }).pipeLength.$name).toBe('h.pipeLength');
     });
 
     test('T22: HoldOptions works like the positional arguments', () => {

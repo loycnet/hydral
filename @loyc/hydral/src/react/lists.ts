@@ -45,8 +45,8 @@ export function getMultiChoice<T>(p: MultiChoiceEditorProps<T>): MultiChoice<T> 
 
     function choose(accepts: (index: number) => boolean): void {
         const isListed = makeOptionLookup(p.list, p.equals);
-        setEditorValue<readonly T[]>(p, [...p.list.filter((_, i) => accepts(i)),
-                                         ...value.filter(v => !isListed(v))]);
+        setEditorValue(p, [...p.list.filter((_, i) => accepts(i)),
+                           ...value.filter(v => !isListed(v))]);
     }
 }
 

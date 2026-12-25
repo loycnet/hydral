@@ -6,7 +6,7 @@ import { Unit } from '../units.js';
 import { getThrownMessage, Message } from '../validation.js';
 import { LabelPlacementContext, ReadOnlyContext, TooltipModeContext, useFieldMessage } from './contexts.js';
 import type {
-    ChoiceEditorProps, EditorProps, FieldFrameProps, LabelPlacement, NumberEditorProps, StringEditorProps,
+    ChoiceEditorProps, EditorProps, FieldFrameProps, LabelPlacement, NumberEditorProps, StringEditorProps, TextOptions,
     TooltipMode, UntypedEditorProps,
 } from './contracts.js';
 import { pickWidgetEvents } from './events.js';
@@ -87,10 +87,10 @@ export interface EditorAction<T> {
 
 /** Runs a non-text editor's changes in an action, reports thrown errors, and refreshes the
  *  editor even when its holder does not provide observable updates. */
-export function useEditorAction<T>(p: EditorProps<T>): EditorAction<T> {
+export function useEditorAction<T, TSet extends T = T>(p: EditorProps<T, TSet>): EditorAction<TSet> {
     const [state, setState] = useState<{ error?: Message }>({});
     const isEditable = !useReadOnly(p) && !p.disabled;
-    const editing: EditorAction<T> = {
+    const editing: EditorAction<TSet> = {
         error: state.error,
         editable: isEditable,
         change(action: () => void): void {
@@ -98,7 +98,7 @@ export function useEditorAction<T>(p: EditorProps<T>): EditorAction<T> {
                 setState({ error: tryRunAction(action) });
         },
         set: value => editing.change(() => setEditorValue(p, value)),
-        preview(value: T) {
+        preview(value: TSet) {
             if (isEditable)
                 p.preview?.(value, false, p);
         },
@@ -107,7 +107,7 @@ export function useEditorAction<T>(p: EditorProps<T>): EditorAction<T> {
 }
 
 /** Stores a value that the user gave an editor, calling `p.preview(value, true, p)` first. */
-export function setEditorValue<T>(p: EditorProps<T>, value: T): void {
+export function setEditorValue<T, TSet extends T = T>(p: EditorProps<T, TSet>, value: TSet): void {
     p.preview?.(value, true, p);
     // As a method, since holders may rely on `this`
     p.value.set?.(value);
@@ -179,7 +179,11 @@ interface Draft<T> {
  *  the box with an error until the box loses focus (or longer with `keepBadText`); an error thrown
  *  by the holder's `set` is shown the same way. While the box has focus, it shows
  *  `options.stringifyForEditing(value)` if given. */
-export function useTextEditing<T>(p: StringEditorProps<T>, options: TextEditingOptions<T> = {}): TextEditing<T> {
+export function useTextEditing<T>(p: StringEditorProps<T>, options?: TextEditingOptions<T>): TextEditing<T>;
+// Sliders and color controls share draft handling but never accept typed text.
+export function useTextEditing<T>(p: EditorProps<T>): Omit<TextEditing<T>, 'onTextChange'>;
+export function useTextEditing<T>(p: EditorProps<T> & TextOptions<T>,
+                                  options: TextEditingOptions<T> = {}): TextEditing<T> {
     const [state, setState] = useState<TextEditingState>({});
     const draft = useRef<Draft<T> | undefined>(undefined);
     const readOnly = useReadOnly(p);
@@ -251,7 +255,7 @@ export function useTextEditing<T>(p: StringEditorProps<T>, options: TextEditingO
         revert,
     };
 
-    // Without `parse`, T is assumed to be string, as `StringEditorProps` documents
+    // StringEditorProps allows raw text only when T accepts every string.
     function parseAsString(text: string): T {
         return text as T;
     }
@@ -472,7 +476,7 @@ export function getChoice<T>(p: ChoiceEditorProps<T>): Choice<T> {
 }
 
 /** Converts a value to text with `stringify`, or else with `String` (null and undefined become ''). */
-export function stringifyValue<T>(p: Pick<StringEditorProps<T>, 'stringify'>, value: T): string {
+export function stringifyValue<T>(p: Pick<TextOptions<T>, 'stringify'>, value: T): string {
     return p.stringify ? p.stringify(value) : value == null ? '' : String(value);
 }
 

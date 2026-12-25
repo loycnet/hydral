@@ -62,9 +62,9 @@ export interface FieldProps {
 }
 
 /** Props of every editor: a widget that shows and changes a value in a holder. */
-export interface EditorProps<T> extends WidgetProps, FieldProps {
+export interface EditorProps<T, TSet extends T = T> extends WidgetProps, FieldProps {
     /** The value. The editor is read-only if the holder has no `set` function. */
-    value: HolderGet<T>;
+    value: HolderGet<T, TSet>;
     /** Overrides `ReadOnlyContext`. */
     readOnly?: boolean;
     disabled?: boolean;
@@ -76,12 +76,16 @@ export interface EditorProps<T> extends WidgetProps, FieldProps {
      *  text box or pressing Enter, choosing the option), and cancelling (as with Escape) calls
      *  `preview` with the stored value. `p` is the editor's props, for a handler shared by several
      *  editors. */
-    preview?(value: T, isBeingSet: boolean, p: EditorProps<T>): void;
+    preview?(value: T, isBeingSet: boolean, p: EditorProps<T, TSet>): void;
 }
 
 /** Props of editors that edit a value as text. */
-export interface StringEditorProps<T = string> extends EditorProps<T> {
-    /** Converts text to a value, or returns (or throws) an Error. Required unless T is string. */
+export type StringEditorProps<T = string> = EditorProps<T> & TextOptions<T> &
+    (Required<Pick<TextOptions<T>, 'parse'>> | (string extends T ? {} : never));
+
+/** Text conversion and display options shared by editors. */
+export interface TextOptions<T> {
+    /** Parses text or returns or throws an Error. Required unless T accepts every string. */
     parse?(text: string, oldValue: T): T | Error;
     /** Converts a value to text; the default is `String(value)`. */
     stringify?(value: T): string;
@@ -615,10 +619,8 @@ export interface UntypedHolder {
  *  store lists; the editors store the chosen options in the order of `list`, followed by any
  *  values that are not among the options, which they keep. The holder may hold a `T[]` or a
  *  `readonly T[]`. */
-export interface MultiChoiceEditorProps<T> extends Omit<EditorProps<readonly T[]>, 'value'>,
-    Pick<ChoiceEditorProps<T>, 'list' | 'getLabel' | 'getKey' | 'equals'> {
-    value: HolderGet<readonly T[], T[]>;
-}
+export interface MultiChoiceEditorProps<T> extends EditorProps<readonly T[], T[]>,
+    Pick<ChoiceEditorProps<T>, 'list' | 'getLabel' | 'getKey' | 'equals'> {}
 
 /** Props of a ListBox besides those of a choice editor. */
 export interface ListBoxOwnProps<T> {
@@ -709,7 +711,7 @@ export type CodecProps<T, V, Default> = { codec?: Codec<T, V> }
 
 /** Props of the editors of dates and times, which edit them as text in an `e.TextBox`. */
 export interface DateEditorProps<T> extends EditorProps<T>,
-    Pick<StringEditorProps<T>, 'placeholder' | 'keepBadText' | 'showErrorEarly'> {
+    Pick<TextOptions<T>, 'placeholder' | 'keepBadText' | 'showErrorEarly'> {
     /** The value stored when the user erases the text, e.g. undefined for a
      *  `Holder<Date | undefined>`. Without it, an empty box is an error. */
     blank?: T;

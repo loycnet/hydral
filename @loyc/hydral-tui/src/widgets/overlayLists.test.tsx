@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { holdValue } from '@loyc/hydral';
-import { c, e, initUi, m } from '@loyc/hydral/react';
+import { c, e, initUi, m, type StringEditorProps } from '@loyc/hydral/react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import type { HostNode } from '../host/nodes.js';
@@ -310,12 +310,12 @@ function SelectDemo(p: { value: { get(): string | undefined; set?(v: string | un
     );
 }
 
-function ComboDemo<T>(p: { value: { get(): T; set?(v: T): void }; parse?(text: string): T }) {
+function ComboDemo<T>(p: StringEditorProps<T>) {
     const options = (p.parse ? [1, 2, 3] : fruits) as T[];
     return (
         <c.FlexCol style={{ width: 300 }}>
             <m.Button style={unframed}>Before</m.Button>
-            <e.ComboBox<T> label="Fruit" list={options} value={p.value} parse={p.parse} autoFocus/>
+            <e.ComboBox<T> label="Fruit" list={options} {...p} autoFocus/>
             <m.Button style={unframed}>After</m.Button>
         </c.FlexCol>
     );

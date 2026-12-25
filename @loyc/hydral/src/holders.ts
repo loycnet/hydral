@@ -1,10 +1,12 @@
+// Function properties let strictFunctionTypes check setter inputs. A minimal receiver
+// forbids detached calls while allowing a wider read type, e.g. T[] to readonly T[].
 /** A wrapper around a value. `TSet` is the type accepted by `set`, which is
  *  normally the same as `T` but can differ, e.g. a holder that normalizes its
  *  input could be `Holder<string, string|number>`. */
 export type Holder<T, TSet = T> = {
   get: () => T;
   /** Stores a new value. Must be called as a method (`holder.set(v)`), not detached. */
-  set(this: HolderGet<T, TSet>, newValue: TSet): void;
+  set: (this: { get(): unknown }, newValue: TSet) => void;
   /** The name of the held value, e.g. the property name for holders made by `holdProps` or the
    *  dotted path for `holdTree`. Widgets use it to find validation messages (`ValidationIssues`). */
   readonly $name?: string;
@@ -14,7 +16,7 @@ export type Holder<T, TSet = T> = {
  *  function is optional. If there's no `set` function, the holder is read-only. */
 export type HolderGet<T, TSet = T> = {
   get: () => T;
-  set?(this: HolderGet<T, TSet>, newValue: TSet): void;
+  set?: (this: { get(): unknown }, newValue: TSet) => void;
   /** The name of the held value; see `Holder.$name`. */
   readonly $name?: string;
 }
@@ -67,7 +69,7 @@ export type HoldTreeOptions<This = unknown> = HoldOptions<This, unknown, string>
 export type OnChanging<This, T, Name> = 
   (this: This, newValue: T, oldValue: T, attr: Name) => T|void;
 
-/** Options of `holdProp`, `holdProps`, `holdAllProps` and `holdTree`. */
+/** Options of `holdProp`, `holdProps` and `holdTree`. */
 export interface HoldOptions<This, T, Name> {
   /** Text placed before each property name to form the holder's `$name`, such as
    *  `'hydraulics.'`, so that widgets find validation messages about a nested object. */
@@ -221,65 +223,6 @@ export function holdProp<M, Attr extends keyof M, This>(model: M, attr: Attr,
   return new (NewPropHolderClass(model, o.onChanging, o.delayedWrite, o.onChangingThis || model as any, o.prefix))(attr);
 }
 
-interface Component<State> {
-  state: State;
-  setState: (s:any/*Readonly<Partial<State>>*/)=>any;
-}
-interface StateHolder_<C extends Component<State>, Attrs extends keyof State, State = C["state"]> {
-  new(attr: Attrs): Holder<State[Attrs]>
-}
-
-function NewStateHolderClass<C extends Component<State>, Attrs extends keyof State, State = C["state"]>
-  (component: C, onChange?: OnChanging<C, State[Attrs], Attrs>, delayedWrite?: boolean): StateHolder_<C, Attrs>
-{
-  class StateHolder implements Holder<State[Attrs]>
-  {
-    component() { return component; } // debugging helper
-    
-    constructor(public readonly attr: Attrs) { }
-
-    get $name() {
-      return String(this.attr);
-    }
-    
-    get() {
-      return this.component().state[this.attr];
-    }
-    setState(newValue: State[Attrs]) {
-      return this.component().setState({ [this.attr]: newValue });
-    }
-    set(newValue: State[Attrs]) {
-      writeProp(() => this.get(), v => { this.setState(v); }, newValue,
-                onChange, delayedWrite, component, this.attr);
-    }
-  }
-  return StateHolder;
-}
-
-/**
- * A helper function for making holders representing React state. If you write 
- * 
- *     let held = holdStates(this as MyClass, ["foo", "bar"]); // cast as its own type
- * 
- * where MyClass is the type of this (TypeScript fails to infer it), it is equivalent to
- * 
- *     function onChange(attr:any, newVal:any) => {
- *       this.setState({ [attr]: newVal });
- *       return this.state[attr]; // tell the holder not to change state[attr]
- *     };
- *     let held = {
- *       foo: holdProp(this.state, "foo", onChange);
- *       bar: holdProp(this.state, "bar", onChange);
- *     }
- */
-export function holdStates<C extends Component<State>, Attr extends keyof State, State=C["state"]>
-  (component: C, stateNames: Attr[], onChange?: OnChanging<C, State[Attr], Attr>, delayedWrite?: boolean):
-  { [A in Attr]-?: Holder<State[A]> }
-{
-  let HolderClass = NewStateHolderClass(component, onChange, delayedWrite);
-  return stateNames.reduce((out, k) => (out[k] = new HolderClass(k), out), {} as { [A in Attr]-?: Holder<State[A]> });
-}
-
 /** Given an object and a list of property names, constructs a new 
  *  object with a Holder wrapping each property of the object.
  * 
@@ -310,24 +253,6 @@ export function holdProps<M, Props extends keyof M, This>
   const o = getHoldOptions(onChange, delayedWrite, onChangeThis);
   let HolderClass = NewPropHolderClass(model, o.onChanging, o.delayedWrite, o.onChangingThis || model as any, o.prefix);
   return propNames.reduce((out, k) => (out[k] = new HolderClass(k), out), {} as { [P in Props]-?: Holder<M[P]> });
-}
-
-/** Given an object, constructs a new object with a Holder wrapping each 
- *  enumerable property of the original object. This function is the same
- *  as `holdProps` except that the `propNames` parameter is left out. */
-export function holdAllProps<M extends {}, This>(model: M, onChange?: (<A extends keyof M> (this: M, newValue: M[A], oldValue: M[A], attr: A) => M[A]|void), delayedWrite?: boolean): Holders<M>;
-export function holdAllProps<M extends {}, This>(model: M, onChange?: (<A extends keyof M> (this: This, newValue: M[A], oldValue: M[A], attr: A) => M[A]|void), delayedWrite?: boolean, onChangeThis?: This): Holders<M>;
-export function holdAllProps<M extends {}, This = M>(model: M, options: HoldOptions<This, M[keyof M], keyof M>): Holders<M>;
-export function holdAllProps<M extends {}, This>
-  (model: M,
-   onChange?: (<A extends keyof M> (this: This, newValue: M[A], oldValue: M[A], attr: A) => M[A]|void)
-              | HoldOptions<This, M[keyof M], keyof M>,
-   delayedWrite?: boolean,
-   onChangeThis?: This
-  ): Holders<M>
-{
-  const o = getHoldOptions(onChange, delayedWrite, onChangeThis);
-  return holdProps(model, Object.keys(model) as (keyof M)[], { ...o, onChangingThis: o.onChangingThis || model as any });
 }
 
 /** Returns child holders for `model`; the root itself is not a holder. Nested object holders

@@ -29,7 +29,7 @@ export const htmlLazyHead = {
     s: htmlSvg,
     e: {
         TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl,
-        Select: reactive(function Select<T>(p: SelectProps<T>) {
+        Select: reactive<typeof htmlHead.e.Select>(function Select<T>(p: SelectProps<T>) {
             return (p.htmlNative ?? !isSearchable(p)) ? <NativeSelect {...p}/> : <LargeSelect {...p}/>;
         }),
         ...loadAllLater('e', ['Stepper', 'ListBox', 'ComboBox', 'ToggleButtons', 'CheckBoxGroup']),

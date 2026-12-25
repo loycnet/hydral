@@ -174,8 +174,10 @@ export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; ap
             return getWrittenType(declaration);
         const text = checker.typeToString(checker.getTypeOfSymbol(symbol), undefined,
             ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope);
-        // An optional function is `((x: T) => void) | undefined`, unless it is a union of functions
-        return text.replace(/^\((\((?:(?!\) \| \().)*)\) \| undefined$/, '$1').replace(/ \| undefined$/, '');
+        // Omit a repeated default setter type. Optional functions also have an outer
+        // `| undefined` and, unless they are a union of functions, an extra pair of parentheses.
+        return text.replace(/\b(HolderGet|EditorProps)<(\w+), \2>/g, '$1<$2>')
+            .replace(/^\((\((?:(?!\) \| \().)*)\) \| undefined$/, '$1').replace(/ \| undefined$/, '');
     }
 
     function findForeignNames(declaration: ts.Declaration): string[] {

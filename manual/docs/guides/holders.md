@@ -7,7 +7,7 @@ layer.
 ```ts
 export type Holder<T, TSet = T> = {
   get: () => T;
-  set(this: HolderGet<T, TSet>, newValue: TSet): void;
+  set: (this: { get(): unknown }, newValue: TSet) => void;
   readonly $name?: string;
 };
 ```
@@ -53,15 +53,13 @@ function ThresholdEditor() {
 - **`holdValue(initialValue, onChanging?, delayedWrite?, onChangingThis?)`** creates a mutable
   standalone `Holder<T>` (not reactive on its own; see [Reactivity](validation-units-reactivity.md#reactivity)
   for `box()`).
-- **`holdProp(model, attr, options?)`**, **`holdProps(model, propNames, options?)`**, and
-  **`holdAllProps(model, options?)`** wrap properties of a model object and set each holder's
-  `$name` to the property name (prefixed by `options.prefix` when given). `HoldOptions` also
-  supports `onChanging` (which can normalize a write by returning a replacement value, or reject it
-  by throwing an `Error`) and `delayedWrite`. Set `delayedWrite: true` whenever `onChanging` may
+- **`holdProp(model, attr, options?)`** and **`holdProps(model, propNames, options?)`** wrap properties
+  of a model object and set each holder's `$name` to the property name, prefixed by `options.prefix`
+  when given. `HoldOptions` also supports `onChanging` and `delayedWrite`. The `onChanging` callback
+  can normalize a write by returning a replacement value or reject it by throwing an `Error`.
+  Set `delayedWrite: true` whenever `onChanging` may
   throw to reject a value — by default, Hydral assigns the new value to `model` before calling
   `onChanging`.
-- **`holdStates(component, stateNames, ...)`** wraps properties of a React class component's
-  `state`.
 - **`holdWithUnit(holder, unit)`** adapts a numeric `Holder<number>` between a base unit stored in
   the model and a display `Unit` (see [Units](validation-units-reactivity.md#units-and-numbers)).
 
