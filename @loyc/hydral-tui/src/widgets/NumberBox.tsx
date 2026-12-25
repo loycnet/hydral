@@ -62,7 +62,7 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
              aria-label={c?.label} aria-valuenow={c?.value} aria-valuemin={c?.min} aria-valuemax={c?.max}
              aria-valuetext={c?.valueText} aria-disabled={p.disabled} tabIndex={isFocusable ? 0 : undefined}
              autoFocus={c?.autoFocus} style={root.style}
-             {...mergeProps(pickEvents(p), { ...focusEvents,
+             {...mergeProps(pickEvents(p), focusEvents, {
                  onKeyDown: (e: WidgetKeyEvent) => {
                      const steps = isFocusable ? getStepsForKey(e.key) : 0;
                      if (steps) {
@@ -104,7 +104,8 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const keySteps: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
     return (
         <m.Field {...getFieldFrameProps('Slider', p, field)}>
-            <SliderInput nodeRef={input} id={field.controlId} aria-label={field.labelText} role="slider"
+            <SliderInput nodeRef={input} autoFocus={p.autoFocus} id={field.controlId}
+                         aria-label={field.labelText} role="slider"
                          aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} aria-valuetext={valueText}
                          aria-disabled={!field.editable} tabIndex={field.editable ? 0 : undefined}
                          focused={focused} width={width} thumbAt={thumbAt} dragging={dragging}

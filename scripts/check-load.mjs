@@ -17,8 +17,9 @@ const expectedExports = {
     // Registers the names of CSS's colors when imported
     '@loyc/hydral/css/namedColors': [],
     '@loyc/hydral/react': [
-        'initUi', 'e', 'c', 'm', 's', 'reactive', 'useField', 'MessageBox', 'showQuestion', 'showYesNoQuestion',
-        'showYesNoCancelQuestion', 'showOkCancelQuestion', 'getMenuKeyAction', 'getTabKeyAction', 'getRovingIndex',
+        'composeHeads', 'initUi', 'e', 'c', 'm', 's', 'reactive', 'useField', 'MessageBox', 'showQuestion',
+        'showYesNoQuestion', 'showYesNoCancelQuestion', 'showOkCancelQuestion',
+        'getMenuKeyAction', 'getTabKeyAction', 'getRovingIndex',
         'runMenuCommand', 'useDragging', 'useHeldStateIfNotHolder', 'useSplitPane', 'computeOverlapSplit',
         'ScrollerContext', 'useScrollBar', 'computeScrollThumb', 'layoutAdornments', 'getAnchorRect', 'placePopup',
         'colorCodec', 'useColorBar',
@@ -37,6 +38,7 @@ const expectedExports = {
     '@loyc/hydral/jsx': ['convertJsxTagsToWidgets', 'createElement'],
     '@loyc/hydral/jsx/jsx-runtime': ['jsx', 'jsxs', 'Fragment'],
     '@loyc/hydral/jsx/jsx-dev-runtime': ['jsxDEV', 'Fragment'],
+    '@loyc/hydral-html/partial-heads': ['Select', 'TextBox', 'FlexCol', 'Button'],
     '@loyc/hydral-html': [
         'TextBox', 'CheckBox', 'htmlHead', 'installTheme', 'Popup', 'Menu', 'MenuButton', 'ContextMenu', 'Modal',
         'Tabs', 'TabStrip', 'TabPanels', 'ButtonBar', 'getAnchorRect', 'Svg', 'htmlSvg',

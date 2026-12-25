@@ -528,8 +528,9 @@ accidental use of these props.
 3. Call a holder's `set` as a method (`p.value.set(x)`), never detached, since holders such as
    `holdValue`'s rely on `this`. Store nothing unless `field.editable`.
 4. Add the head-specific props to the head's `extras.ts`, and the widget to the head's `head.ts`.
-5. Test it in `test-kit/headConformance.tsx` if every head must behave that way, and in the
-   head's own tests otherwise.
+5. If every head must behave that way, test it in one of the `test-kit/*Scenarios.tsx` that
+   `describeSharedBehavior` runs. Test ARIA attributes and focus in the DOM in
+   `test-kit/headConformance.tsx`, and the rest in the head's own tests.
 
 ## The HTML head
 
@@ -868,7 +869,8 @@ await app.exited; // after app.exit(), or Ctrl+C when nothing handles it
   `tuiOpen` (an InfoTip's bubble stays open) and `tuiIcon` (`false` hides an InfoTip's icon).
 - **Tests** render into an in-memory terminal with `renderForTest` and compare its screen as text,
   without jsdom; `@xterm/headless` checks that the escape sequences produce the same screen. The
-  DOM-based conformance kit cannot run against this head.
+  shared scenarios (`describeSharedBehavior`) run against this head too, but the DOM-based
+  `describeHeadConformance` cannot.
 - **Demo:** `npm run demo:tui` shows the demo page of every head (`DemoPage`) in the current terminal,
   after an introduction to the keys; `-- --inline` runs it below the prompt.
 

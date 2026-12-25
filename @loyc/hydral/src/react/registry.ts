@@ -624,6 +624,29 @@ export interface UiSettings {
     globallyReplaceElementCreation?: (() => () => void) | false;
 }
 
+/** Combines heads without installing them. Later widgets and capabilities take priority.
+ *  Installing the result runs each setup in order, after all the widgets are in place.
+ *  @example
+ *      const companyHead = composeHeads(htmlHead, { m: { Button: CompanyButton } });
+ *      initUi({ heads: companyHead });
+ */
+export function composeHeads(...heads: Head[]): Head {
+    const result: Head & Required<Pick<Head, 'e' | 'c' | 'm' | 's'>> = {
+        e: {}, c: {}, m: {}, s: {},
+        setUp() {
+            for (const head of heads)
+                head.setUp?.();
+        },
+    };
+    for (const head of heads) {
+        for (const key of ['e', 'c', 'm', 's'] as const)
+            Object.assign(result[key], head[key]);
+        result.rendersHtml = head.rendersHtml ?? result.rendersHtml;
+        result.useClipboard = head.useClipboard ?? result.useClipboard;
+    }
+    return result;
+}
+
 /** Sets up the widgets: puts the widgets of heads in the registries and installs a reactivity
  *  adapter, the user's language and translators. For example,
  *
@@ -636,8 +659,8 @@ export interface UiSettings {
  *  keep their text until they re-render. Do not destructure a registry (e.g.
  *  `const { TextBox } = e`) before `initUi()` runs, or you will capture the throwing stubs. */
 export function initUi(settings: UiSettings): void {
-    const heads = [settings.heads ?? []].flat();
-    const nextRendersHtml = heads.reduce((value, head) => head.rendersHtml ?? value, rendersHtml);
+    const head = composeHeads(...[settings.heads ?? []].flat());
+    const nextRendersHtml = head.rendersHtml ?? rendersHtml;
     const replaceElementCreation = settings.globallyReplaceElementCreation;
     if ((replaceElementCreation ?? restoreElementCreation) && nextRendersHtml)
         throw new Error('globallyReplaceElementCreation is only for heads that do not render HTML');
@@ -647,15 +670,13 @@ export function initUi(settings: UiSettings): void {
         if (replaceElementCreation)
             restoreElementCreation = replaceElementCreation();
     }
-    for (const head of heads) {
-        Object.assign(e, head.e);
-        Object.assign(c, head.c);
-        Object.assign(m, head.m);
-        Object.assign(s, head.s);
-        rendersHtml = head.rendersHtml ?? rendersHtml;
-        useHeadClipboard = head.useClipboard ?? useHeadClipboard;
-        head.setUp?.();
-    }
+    Object.assign(e, head.e);
+    Object.assign(c, head.c);
+    Object.assign(m, head.m);
+    Object.assign(s, head.s);
+    rendersHtml = nextRendersHtml;
+    useHeadClipboard = head.useClipboard ?? useHeadClipboard;
+    head.setUp?.();
     if (settings.reactivity)
         installReactivityAdapter(settings.reactivity);
     if (settings.language !== undefined)

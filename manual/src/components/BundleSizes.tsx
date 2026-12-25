@@ -18,17 +18,18 @@ export default function BundleSizes(): ReactNode {
             <table>
                 <thead>
                     <tr>
-                        <th>Example</th><th>Only its widgets</th>
+                        <th>Example</th><th>Only its widgets</th><th>Partial heads</th>
                         <th><code>htmlLazyHead</code></th><th><code>htmlHead</code></th>
                     </tr>
                 </thead>
                 <tbody>
                     {rows.map(({ name, about }) => {
-                        const { widgets, htmlHead, htmlLazyHead } = sizes.examples[name];
+                        const { widgets, partial, htmlHead, htmlLazyHead } = sizes.examples[name];
                         return (
                             <tr key={name}>
                                 <td>{about}</td>
                                 <td><strong>{formatKiB(widgets)}</strong></td>
+                                <td>{formatKiB(partial)}</td>
                                 <td>{formatKiB(htmlLazyHead.first)}, then {formatKiB(htmlLazyHead.later)}</td>
                                 <td>{formatKiB(htmlHead)}</td>
                             </tr>

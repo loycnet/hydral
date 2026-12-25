@@ -962,3 +962,25 @@ So a session on the process's own stdout or stderr sends console calls to `TuiOp
   - An editor in another one's `atEnd`, such as a unit picker, has no visible frame of its own.
   - Closing the selected tab selects its neighbor (`closeTab`), unless `onClose` returns false.
   - `Stage3d` and `surface3d` compare options by content, so apps need no `useMemo` for them.
+
+## 2026-12-25: partial heads, `composeHeads`, and behavior tests for every head
+
+- **Partial heads** (`@loyc/hydral-html/partial-heads`): "P12 sounds good but rename sets to
+  partial-heads. Doc comments on each export should explain by example". Each includes the widgets
+  that it may need later, such as the search box of a `Select` whose list grows past 20 options, so
+  the sign-up form takes 5 KiB more than with hand-picked widgets. There is no partial head of the
+  date, time and color editors: importing one of those registers it (`setRegistryDefaults`), which
+  would put it in the bundle of every app that uses partial heads. The manual lists what they need.
+- **`composeHeads`** combines heads without installing them, and `initUi` uses it. So the `setUp`
+  functions of an array of heads run after all of their widgets are in place.
+- **`describeSharedBehavior`** runs the same scenarios against every head.
+  Asked whether to "give every head the same behavioral contract tests": "agreed", and "Migrate the
+  entire existing conformance suite now".
+  `describeHeadConformance` keeps what needs a DOM.
+- **No `useForm`**: "That `useForm` alternative looks compelling by itself to me, and I'd say we just
+  need to communicate it rather than add `useForm`." The manual shows `useHeldState` for small forms
+  and `holdTree` for nested ones. "I don't want to replicate too much of MobX", so it recommends
+  MobX or Legend-State for complex nested state.
+- **Several heads at once**: "Keep the fast global implementation as the default. Investigate an
+  optional multi-head entry point that supplies context-dispatched registry components only to
+  applications that explicitly request them": "sgtm". Not done yet.

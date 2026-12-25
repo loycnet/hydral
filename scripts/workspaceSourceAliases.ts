@@ -20,6 +20,8 @@ export const workspaceSourceAliases = [
     { find: /^@loyc\/hydral\/jsx\/jsx-dev-runtime$/,
       replacement: getPackageSourcePath('hydral/src/jsx/jsx-dev-runtime.ts') },
     { find: /^@loyc\/hydral-tui\/browser$/, replacement: getPackageSourcePath('hydral-tui/src/browser/index.ts') },
+    { find: /^@loyc\/hydral-html\/partial-heads$/,
+      replacement: getPackageSourcePath('hydral-html/src/partial-heads.ts') },
     // The heads, such as @loyc/hydral-html and @loyc/hydral-html-mui
     { find: /^@loyc\/(hydral-(?:html(?:-\w+)?|native|tui))$/,
       replacement: getPackageSourcePath('') + '/$1/src/index.ts' },

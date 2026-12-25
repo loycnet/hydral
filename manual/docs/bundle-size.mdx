@@ -6,13 +6,44 @@ import BundleSizes, { MainModule } from '@site/src/components/BundleSizes';
 
 # Bundle size
 
-Your app bundles only what it imports. These are the sizes of three small apps that use the HTML head, minified
+Your app bundles only what it imports. These are the sizes of four small apps that use the HTML head, minified
 and gzipped, without React. A test measures them again whenever Hydral changes, so they are current:
 
 <BundleSizes/>
 
-The head is most of the difference between the columns: `htmlHead` includes every widget, whether or not the app
-uses it. The core and the other heads cost nothing: an app contains the code of the heads that it imports.
+The first column of sizes counts only the implementations the example uses. Partial heads also
+include the dependencies of optional features such as tooltips and password reveal. The full
+`htmlHead` includes all the HTML widgets.
+
+## Partial heads
+
+Import a partial head for each widget you use. Each one brings along the widgets it needs,
+including those that appear only after an interaction.
+
+```tsx
+import { initUi } from '@loyc/hydral/react';
+import { Button, FlexCol, Select } from '@loyc/hydral-html/partial-heads';
+
+initUi({ heads: [FlexCol, Select, Button] });
+```
+
+Keep using `<e.Select/>` in your form. The partial head supplies the popup, search box and list
+even if the options grow past 20 only after loading data. Use `NativeSelect` instead of `Select`
+to always use the browser's own control without search. Add `Styles` for themes and nested rules.
+
+To reuse a selection, call `composeHeads(FlexCol, Select, Button)` from `@loyc/hydral/react`.
+It returns a head without installing it. Put overrides last, for example
+`initUi({ heads: [formHead, { m: { Button: CompanyButton } }] })`.
+
+Date, time and color editors are not in any head, so they need the partial heads of the widgets
+that they are made of:
+
+| Editor | Partial heads |
+|---|---|
+| `DateBox` | `TextBox`, `Popup`, `FlexCol`, `FlexRow`, `Span` |
+| `TimeBox` | `TextBox`, `Popup`, `ListBox` |
+| `DateTimeBox` | `TextBox`, `Popup`, `FlexCol`, `FlexRow`, `Span`, `ListBox` |
+| `ColorSelect` | `TextBox`, `Popup`, `FlexCol`, `FlexRow`, `Div`, `CheckBox` |
 
 ## Loading the larger widgets later
 
@@ -43,7 +74,8 @@ rendering throws an error that names it, such as "m.Field is missing". The most 
 |---|---|
 | All editors (`e`) | `m.Field`, and `m.InfoTip` if they have a `tooltip` |
 | `NumberBox` with a `step`, `Stepper` | `m.StepperButtons`, `m.Svg` and `s: htmlSvg` |
-| `Select` with more than 20 options or `searchable`, `ComboBox` | `c.Popup`, `e.ListBox`, `e.TextBox` |
+| `Select` with more than 20 options or `searchable` | `c.Popup`, `e.ListBox`, `e.TextBox` |
+| `ComboBox` | `c.Popup`, `e.ListBox` |
 | `Tabs` | `m.TabStrip`, `c.TabPanels` |
 | `Menu`, `MenuButton`, `ContextMenu` | `c.Popup`, `m.Button`, `m.Menu` |
 | `Scroller` | `m.HScrollBar`, `m.VScrollBar`, `m.Draggable` |

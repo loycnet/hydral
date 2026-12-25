@@ -8,6 +8,8 @@ slug: /introduction
 Hydral is a React UI toolkit in which you write a component once, and a **head** renders it: as HTML,
 as Material UI, with a 3D backdrop, in React Native, or in a text terminal.
 
+See [Perks](perks.md) for ways to test a screen as text, shrink a bundle and share form code.
+
 The examples in this manual are live. Pick a tab to see one in another head, or edit its code.
 
 ```tsx demo code-below

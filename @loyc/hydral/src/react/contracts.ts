@@ -85,8 +85,9 @@ export type StringEditorProps<T = string> = EditorProps<T> & TextOptions<T> &
 
 /** Text conversion and display options shared by editors. */
 export interface TextOptions<T> {
-    /** Compares stored values to detect external edits. Defaults to Object.is. Supply this
-     *  when the holder constructs a new object on every read. */
+    /** Compares stored values to detect external edits. Defaults to `Object.is`, or in date and
+     *  time editors, to comparing the times that the values stand for (through the `codec`, if
+     *  any). Supply this for other holders that construct a new object on every read. */
     equals?(a: T, b: T): boolean;
     /** Parses text or returns or throws an Error. Required unless T accepts every string. */
     parse?(text: string, oldValue: T): T | Error;

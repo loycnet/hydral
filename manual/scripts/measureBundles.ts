@@ -18,6 +18,8 @@ export interface BundleSizes {
     examples: Record<BundleExampleName, {
         /** With only the widgets in `bundleExamples`. */
         widgets: number;
+        /** With the partial heads of those widgets. */
+        partial: number;
         /** With all of `htmlHead`. */
         htmlHead: number;
         /** With `htmlLazyHead`: what the page needs before it can show, and what it loads meanwhile. */
@@ -37,15 +39,15 @@ export async function measureBundles(): Promise<BundleSizes> {
             import { createRoot } from 'react-dom/client'; console.log(react, runtime, createRoot);` }, []),
         measureBundle({ main: `import { DataTable, TableConfig, WatchableSet } from 'datatable-tree';
             import 'datatable-tree/datatable.css'; console.log(DataTable, TableConfig, WatchableSet);` }),
-        ...names.flatMap(name => (['widgets', 'htmlHead', 'htmlLazyHead'] as const).map(heads => {
+        ...names.flatMap(name => (['widgets', 'partial', 'htmlHead', 'htmlLazyHead'] as const).map(heads => {
             const code = name === 'HydraForm' ? formCode : `${pages.get(name)}\nexport { ${name} };`;
             return measureBundle({ main: getMainModule(name, heads), [name]: code, shared: sharedCode },
                                  [...reactModules, 'datatable-tree']);
         })),
     ]);
     const examples = names.map((name, i) => {
-        const [widgets, htmlHead, htmlLazyHead] = sizes.slice(3 * i);
-        return [name, { widgets: widgets.first, htmlHead: htmlHead.first, htmlLazyHead }];
+        const [widgets, partial, htmlHead, htmlLazyHead] = sizes.slice(4 * i);
+        return [name, { widgets: widgets.first, partial: partial.first, htmlHead: htmlHead.first, htmlLazyHead }];
     });
     return { react: react.first, datatableTree: datatableTree.first, examples: Object.fromEntries(examples) };
 }

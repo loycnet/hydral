@@ -12,13 +12,27 @@ import {
     runInAction as runInAdapterAction,
 } from './reactivity.js';
 import { simpleReactivityAdapter } from './simpleReactivity.js';
-import { e, initUi, isHtmlHead, m, s, type Editors } from './registry.js';
+import { composeHeads, e, initUi, isHtmlHead, m, s, type Editors } from './registry.js';
 
 const defaultLanguage = getLanguage();
 
 describe('T16 registry', () => {
     const saved = { e: { ...e }, s: { ...s } };
     afterEach(() => initUi({ heads: saved }));
+
+    test('composeHeads defers setup, combines registries and gives later entries priority', () => {
+        const calls: number[] = [];
+        const first = () => 'first', last = () => 'last';
+        const head = composeHeads(
+            { e: { TextBox: first, NumberBox: first }, rendersHtml: true, setUp() { calls.push(1); } },
+            { e: { TextBox: last }, rendersHtml: false, setUp() { calls.push(2); } },
+        );
+        expect(calls).toEqual([]);
+        expect(head.e).toEqual({ TextBox: last, NumberBox: first });
+        expect(head.rendersHtml).toBe(false);
+        initUi({ heads: head });
+        expect(calls).toEqual([1, 2]);
+    });
 
     test('entries throw a clear error until a head is installed', () => {
         expect(() => m.Button({})).toThrow('m.Button is missing: call initUi({ heads })');

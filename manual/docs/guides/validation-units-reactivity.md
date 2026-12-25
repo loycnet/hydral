@@ -71,10 +71,11 @@ errors appear while typing before blur.
 
 With `preview`, a text editor waits for confirmation before storing valid input. At confirmation,
 the editor discards the draft if the stored value differs from the one it started with, even
-when both format to the same text. It keeps no history of intervening changes. For
-holders that return fresh objects, pass `equals` to compare their contents, for example
-`equals={(a, b) => a.getTime() === b.getTime()}` for dates. Replace objects instead of mutating
-them in place so the editor can compare the old value with the new one.
+when both format to the same text. It keeps no history of intervening changes. If your holder
+returns a new object on every read, pass `equals` to compare contents, for example
+`equals={(a, b) => a.id === b.id}`. Date and time editors do not need it: they compare the times
+that the values stand for. Replace objects instead of mutating them in place so the editor can
+compare the old value with the new one.
 
 ## Reactivity
 
@@ -92,19 +93,19 @@ Install an adapter once at startup via `initUi({ reactivity: ... })` (or
 `installReactivityAdapter(...)`), before rendering or creating boxes:
 
 ```tsx
-import { makeAutoObservable } from 'mobx';
-import { holdProps } from '@loyc/hydral';
+import { observable } from 'mobx';
+import { holdTree } from '@loyc/hydral';
 import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
 import { e, initUi, reactive } from '@loyc/hydral/react';
 import { htmlHead } from '@loyc/hydral-html';
 
 initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter });
 
-const model = makeAutoObservable({ name: 'Tank 7' });
+const order = observable({ address: { city: 'Calgary', postalCode: '' } });
+const fields = holdTree(order);
 
-const NameField = reactive(function NameField() {
-  const h = holdProps(model, ['name']);
-  return <e.TextBox label="Name" value={h.name}/>;
+const CityField = reactive(function CityField() {
+  return <e.TextBox label="City" value={fields.address.city}/>;
 });
 ```
 
@@ -112,3 +113,32 @@ If you do not want MobX, install `simpleReactivityAdapter` instead and create re
 `box(initial)` or `makeReactiveState(initial)` (shallow, identity-compared fields — replace arrays
 and objects rather than mutating them in place). Use `<Observer>{() => ...}</Observer>` when you
 need reactive tracking inside a component that is not itself wrapped in `reactive()`.
+
+### Complex nested state
+
+For a large tree of editable objects, we recommend MobX with the adapter above.
+[MobX](https://mobx.js.org/observable-state.html) observes nested plain objects and arrays by
+default. Class instances manage their own observability, often with `makeAutoObservable(this)`.
+The example shares one order. For independent forms, create an order per form and pass it
+as a prop. Hydral runs editor writes in actions. Wrap direct writes from application code in
+MobX actions too.
+
+If your app already uses [Legend-State](https://www.legendapp.com/open-source/state/v3/intro/getting-started/),
+subscribe in the component with `useValue` and give the editor a holder. This approach needs no
+Hydral adapter for Legend-State.
+
+```tsx
+import { observable } from '@legendapp/state';
+import { useValue } from '@legendapp/state/react';
+import { e } from '@loyc/hydral/react';
+
+const order$ = observable({ address: { city: 'Calgary' } });
+
+function CityField() {
+    useValue(order$.address.city); // re-renders when the city changes
+    return <e.TextBox label="City" value={{
+        get: () => order$.address.city.peek(),
+        set: next => order$.address.city.set(next),
+    }}/>;
+}
+```

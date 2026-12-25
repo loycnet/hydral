@@ -42,7 +42,8 @@ export function renderDateEditor<T, V>(p: DateEditorProps<T>, codec: Codec<T, V>
                                        popups: readonly FieldPopup[]): ReactNode {
     const locale = getLanguage();
     return (
-        <e.TextBox<T> {...withPopups(p, popups)} atEnd={<>{p.atEnd}{pickers}</>}
+        <e.TextBox<T> {...withPopups(p, popups)} equals={p.equals ?? areEqual}
+                      atEnd={<>{p.atEnd}{pickers}</>}
                       messages={picking.error ? [...p.messages ?? [], picking.error] : p.messages}
                       parse={(text, oldValue) => {
                           const value = parse(text, locale);
@@ -55,6 +56,16 @@ export function renderDateEditor<T, V>(p: DateEditorProps<T>, codec: Codec<T, V>
                           return decoded === undefined ? '' : format(decoded, locale);
                       }}/>
     );
+
+    /** Compares the times that values stand for, since a holder may make a new object on every
+     *  read. */
+    function areEqual(a: T, b: T): boolean {
+        return Object.is(getNumber(a), getNumber(b));
+    }
+    function getNumber(value: T): number | undefined {
+        const decoded = codec.decode(value);
+        return decoded === undefined ? undefined : Number(decoded);
+    }
 }
 
 /** Lets pickers preview and store values of an editor whose values `codec` converts to V's. */

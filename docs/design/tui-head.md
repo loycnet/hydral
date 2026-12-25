@@ -140,9 +140,9 @@ the core's hooks exactly as the other heads do.
   `scrollByLines`, 40px, is two rows).
 - **Tests** run in vitest without jsdom: a test renders into an in-memory terminal and reads the
   screen as text. `@xterm/headless` checks that the escape sequences the differ writes produce the
-  same screen as the `CellBuffer`. The DOM-based conformance kit (`test-kit/headConformance.tsx`)
-  cannot run against this head, as it cannot against the native head; the terminal head gets its
-  own tests of the same behaviors.
+  same screen as the `CellBuffer`. `describeSharedBehavior` (in `test-kit/sharedBehavior.tsx`)
+  runs the same scenarios against this head as against the others, through a `Driver` that sends
+  keys and mouse input and reads the screen.
 
 ## S4. Layout: pixels in the style sheets, cells on the screen
 

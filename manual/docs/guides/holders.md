@@ -133,7 +133,11 @@ Keep these rules in mind when using `holdTree`:
 
 Install [a tracking adapter](validation-units-reactivity.md#reactivity) at startup. Create the
 model and its bindings once per form. `makeReactiveState` is shallow, so call it for each editable
-object. If you replace a nested object, make its replacement reactive too.
+object. If you replace a nested object, make its replacement reactive too. For complex trees,
+see [MobX and Legend-State](validation-units-reactivity.md#complex-nested-state).
+
+Here `const [order] = useState(() => ...)` keeps one model for the lifetime of this form.
+The form edits its properties directly, so it never needs React's setter to replace the model.
 
 ```tsx demo
 import { useState } from 'react';

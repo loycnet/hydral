@@ -31,11 +31,13 @@ export type BundleExampleName = keyof typeof bundleExamples;
 
 /** Gets the main module of an app that shows an example: with only the widgets that it needs, or
  *  with a whole head. */
-export function getMainModule(name: BundleExampleName, heads: 'widgets' | 'htmlHead' | 'htmlLazyHead' = 'widgets')
-    : string {
+export function getMainModule(name: BundleExampleName, heads: 'widgets' | 'partial' | 'htmlHead' | 'htmlLazyHead'
+                              = 'widgets'): string {
     const { e = [], c = [], m = [], hasNestedStyles }: WidgetNames = bundleExamples[name];
     const isDrawing = m.includes('Svg');
-    const imports = heads !== 'widgets' ? [heads]
+    const partial = heads === 'partial';
+    const imports = partial ? [...e, ...c, ...m, ...hasNestedStyles ? ['Styles'] : []]
+        : heads !== 'widgets' ? [heads]
         : [...e, ...c, ...m, ...isDrawing ? ['htmlSvg'] : [], ...hasNestedStyles ? ['htmlStyles'] : []];
     const widgets = `const widgets = {
     e: { ${e.join(', ')} },
@@ -45,12 +47,13 @@ export function getMainModule(name: BundleExampleName, heads: 'widgets' | 'htmlH
 };
 `;
     return `import { initUi, simpleReactivityAdapter } from '@loyc/hydral/react';
-import { ${imports.sort().join(', ')} } from '@loyc/hydral-html';
+import { ${imports.sort().join(', ')} } from '@loyc/hydral-html${partial ? '/partial-heads' : ''}';
 import { createRoot } from 'react-dom/client';
 import { ${name} } from './${name}';
 
 ${heads === 'widgets' ? widgets : ''}initUi({ heads: ${
-        heads === 'widgets' && hasNestedStyles ? '[widgets, htmlStyles]' : heads
+        partial ? `[${imports.join(', ')}]`
+            : heads === 'widgets' && hasNestedStyles ? '[widgets, htmlStyles]' : heads
     }, reactivity: simpleReactivityAdapter });
 createRoot(document.getElementById('root')!).render(<${name}/>);
 `;

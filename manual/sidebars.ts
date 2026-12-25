@@ -8,6 +8,7 @@ export default {
     manual: [
         'index',
         'getting-started',
+        'perks',
         'third-party-components',
         'bundle-size',
         'packages',

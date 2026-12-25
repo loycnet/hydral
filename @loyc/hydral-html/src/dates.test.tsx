@@ -1,7 +1,7 @@
 import '@loyc/hydral/react/dateTimeBox';
 
 import { getLanguage, holdValue, msPerMinute, setLanguage } from '@loyc/hydral';
-import { e, initUi } from '@loyc/hydral/react';
+import { e, initUi, type Codec } from '@loyc/hydral/react';
 import CalendarToday from '@loyc/hydral-icons/CalendarToday';
 import Schedule from '@loyc/hydral-icons/Schedule';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -19,6 +19,26 @@ describe('T97 HTML head: plain date and time boxes', () => {
     beforeAll(() => initUi({ heads: htmlHead, language: 'en-US' }));
     afterEach(cleanup);
     afterAll(() => setLanguage(defaultLanguage));
+
+    test('Regression_2026_12_DateDraft: a fresh Date for the same instant keeps the preview', () => {
+        let stored = day(21);
+        const value = { get: () => new Date(stored), set: (next: Date) => { stored = next; } };
+        render(<e.DateBox label="Date" value={value} preview={() => {}}/>);
+        type('Date', '2026-12-25');
+        expect(stored).toEqual(day(25));
+    });
+
+    test('Regression_2026_12_CodecDraft: a fresh object that a codec reads as the same date keeps the preview', () => {
+        let iso = '2026-12-21';
+        const value = { get: () => ({ iso }), set(next: { iso: string }) { iso = next.iso; } };
+        const codec: Codec<{ iso: string }, Date> = {
+            decode: held => new Date(held.iso),
+            encode: date => ({ iso: date.toISOString().slice(0, 10) }),
+        };
+        render(<e.DateBox label="Date" value={value} codec={codec} preview={() => {}}/>);
+        type('Date', '2026-12-25');
+        expect(iso).toBe('2026-12-25');
+    });
 
     test('a DateBox shows a Date or a "YYYY-MM-DD" string, and stores typed dates as the type it read', () => {
         const date = holdValue(day(21)), text = holdValue('2026-12-21');

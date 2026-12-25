@@ -19,8 +19,10 @@ export const Button = reactive(function Button(p: FullButtonProps) {
     // also serves screen readers and keyboards, whose activations come without a touch
     const events = useWidgetEvents(p);
     return (
+        // React Native reads `focusable`, but react-native-web only `tabIndex`.
         // React only stores the element in its ref, which may be a ref to a supertype (Measurable)
         <Pressable {...mergeProps(p.nativePressable, events, pressEvents)}
+                   {...p.focusable === false && { focusable: false, tabIndex: -1 }}
                    ref={(p.ref ?? p.nativePressable?.ref) as Ref<HostInstance>} nativeID={p.id} role="button"
                    style={root.view} disabled={p.disabled} aria-disabled={p.disabled}
                    onPress={claimTap(e => {

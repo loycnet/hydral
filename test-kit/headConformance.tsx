@@ -2,7 +2,7 @@ import '@loyc/hydral/react/colorSelect';
 import '@loyc/hydral/react/dateTimeBox';
 
 import {
-    formatTime, getLanguage, holdProps, holdValue, makeTranslator, Message, setLanguage, setTranslators, Unit,
+    formatTime, getLanguage, holdProps, holdValue, makeTranslator, Message, setLanguage, setTranslators,
     widgetTranslations,
     type Holder,
 } from '@loyc/hydral';
@@ -12,74 +12,18 @@ import {
     type MessageBoxRef,
 } from '@loyc/hydral/react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { createRef, StrictMode, type ReactNode } from 'react';
+import { createRef, type ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
-
-import { logEdits } from './editLog.js';
 
 /** In Preact, `autoFocus` moves the focus in a microtask, which awaiting this lets run. */
 export const focusSettles = Promise.resolve();
 
-/** T20: behavior that every head must have, whatever it looks like. A head's tests call this. */
+/** What `describeSharedBehavior` cannot check without a DOM, for heads that render to one: ARIA
+ *  attributes, element types and where the focus goes. */
 export function describeHeadConformance(headName: string, head: Head): void {
     describe(`T20 ${headName} conformance`, () => {
         beforeAll(() => initUi({ heads: head }));
         afterEach(cleanup);
-
-        test('TextBox shows its holder, stores what is typed, and is named by its label', () => {
-            const name = holdValue('Ann');
-            render(<e.TextBox label="Name" value={name}/>);
-            const input = screen.getByLabelText<HTMLInputElement>('Name');
-            expect(input.value).toBe('Ann');
-            fireEvent.change(input, { target: { value: 'Bob' } });
-            expect(name.get()).toBe('Bob');
-        });
-
-        test('TextBox keeps unparseable text and shows the parse error', () => {
-            const count = holdValue(1);
-            render(<e.TextBox<number> label="Count" value={count}
-                                      parse={text => /^\d+$/.test(text) ? Number(text) : new Error('Digits only')}/>);
-            fireEvent.change(screen.getByLabelText('Count'), { target: { value: 'x' } });
-            expect([count.get(), screen.getByLabelText<HTMLInputElement>('Count').value]).toEqual([1, 'x']);
-            expect(screen.getByText('Digits only')).toBeTruthy();
-        });
-
-        test('TextArea stores what is typed', () => {
-            const notes = holdValue('');
-            render(<e.TextArea label="Notes" value={notes}/>);
-            fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'two\nlines' } });
-            expect(notes.get()).toBe('two\nlines');
-        });
-
-        test('NumberBox parses typed numbers, shows its unit, and steps with arrow keys', () => {
-            const volume = holdValue(1);
-            render(<e.NumberBox label="Volume" value={volume} unit={new Unit('L', 1000)}/>);
-            const input = screen.getByLabelText('Volume');
-            fireEvent.change(input, { target: { value: '1,500' } });
-            expect(volume.get()).toBe(1.5);
-            expect(screen.getByText('L')).toBeTruthy();
-            fireEvent.keyDown(input, { key: 'ArrowUp' });
-            expect(volume.get()).toBeCloseTo(1.501);
-        });
-
-        test('TextBox shows its unit; hideUnit hides a NumberBox\'s unit but keeps converting', () => {
-            render(<>
-                <e.TextBox label="Weight" value={holdValue('3')} unit="kg"/>
-                <e.NumberBox label="Volume" value={holdValue(1.5)} unit={new Unit('L', 1000)} hideUnit/>
-            </>);
-            expect(screen.getByText('kg')).toBeTruthy();
-            expect(screen.getByLabelText<HTMLInputElement>('Volume').value).toBe('1,500');
-            expect(screen.queryByText('L')).toBeNull();
-        });
-
-        test('NumberBox with a step has a stepper, hidden from screen readers, and none without a step', () => {
-            const count = holdValue(5);
-            const { container } = render(<>
-                <e.NumberBox label="Count" value={count} step={2}/><e.NumberBox label="Plain" value={count}/>
-            </>);
-            expect(container.querySelectorAll('svg')).toHaveLength(1);
-            expect(screen.queryByRole('spinbutton')).toBeNull();
-        });
 
         test('Stepper is a spin button named by its label, which arrow keys step, and shows its value unless '
              + 'hideValue', () => {
@@ -97,11 +41,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByRole('spinbutton', { name: 'Hidden' })).toBeTruthy();
         });
 
-        test('An editor whose label is hidden is named by the text of its label', () => {
-            render(<e.TextBox label={<>Na<m.Span>me</m.Span></>} labelPlacement="none" value={holdValue('Ann')}/>);
-            expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Ann');
-        });
-
         test('An editor whose label is on its border is named by its label, which comes first', () => {
             render(<>
                 <e.TextBox label="Name" labelPlacement="border" value={holdValue('Ann')}/>
@@ -114,11 +53,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             }
         });
 
-        test('Span shows its text', () => {
-            render(<m.Span>Hello</m.Span>);
-            expect(screen.getByText('Hello')).toBeTruthy();
-        });
-
         test('Span with the class of an HTML text element shows its text', () => {
             render(<m.Span class="b">Bold</m.Span>);
             expect(screen.getByText('Bold').classList.contains('b')).toBe(true);
@@ -128,45 +62,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             render(<m.Heading level={2} class="intro">Pumps</m.Heading>);
             const heading = screen.getByRole('heading', { level: 2, name: 'Pumps' });
             expect(['h2', 'intro'].map(name => heading.classList.contains(name))).toEqual([true, true]);
-        });
-
-        test('Slider stores the chosen number', () => {
-            const level = holdValue(10);
-            render(<e.Slider label="Level" value={level} min={0} max={50}/>);
-            fireEvent.change(screen.getByLabelText('Level'), { target: { value: '20' } });
-            expect(level.get()).toBe(20);
-        });
-
-        test('CheckBox and Switch toggle their holders', () => {
-            const heated = holdValue(false), alarms = holdValue(true);
-            render(<><e.CheckBox label="Heated" value={heated}/><e.Switch label="Alarms" value={alarms}/></>);
-            fireEvent.click(screen.getByLabelText('Heated'));
-            fireEvent.click(screen.getByLabelText('Alarms'));
-            expect([heated.get(), alarms.get()]).toEqual([true, false]);
-        });
-
-        test('RadioGroup, SegmentedControl and Select store the chosen option', () => {
-            const shape = holdValue('box'), size = holdValue('S'), fluid = holdValue('oil');
-            render(<>
-                <e.RadioGroup label="Shape" value={shape} list={['box', 'sphere']}/>
-                <e.SegmentedControl label="Size" value={size} list={['S', 'M', 'L']}/>
-                <e.Select label="Fluid" value={fluid} list={['oil', 'water']}/>
-            </>);
-            fireEvent.click(screen.getByLabelText('sphere'));
-            fireEvent.click(screen.getByRole('radio', { name: 'L' }));
-            const select = screen.getByLabelText<HTMLSelectElement>('Fluid');
-            const water = [...select.options].find(option => option.text === 'water')!;
-            fireEvent.change(select, { target: { value: water.value } });
-            expect([shape.get(), size.get(), fluid.get()]).toEqual(['sphere', 'L', 'water']);
-        });
-
-        test('Button calls onClick, except when disabled', () => {
-            let clicks = 0;
-            render(<c.FlexRow><m.Button onClick={() => clicks++}>Go</m.Button>
-                <m.Button disabled onClick={() => clicks++}>Stop</m.Button></c.FlexRow>);
-            fireEvent.click(screen.getByText('Go'));
-            fireEvent.click(screen.getByText('Stop'));
-            expect(clicks).toBe(1);
         });
 
         test('Button gives its ref an element that measures itself, as a popup\'s anchor', () => {
@@ -249,14 +144,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByRole('radiogroup', { name: 'Size' })).toBeTruthy();
         });
 
-        test('editors re-render when their holder changes through them', () => {
-            const value: Holder<string> = holdValue('a');
-            render(<e.TextBox label="Name" value={value}/>);
-            act(() => { fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'b' } }); });
-            fireEvent.blur(screen.getByLabelText('Name'));
-            expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('b');
-        });
-
         test('Regression_2026_12_NonTextEditorsRefreshPlainHolders', () => {
             render(<>
                 <e.CheckBox label="Checked" value={holdValue(false)}/>
@@ -287,15 +174,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByText('20')).toBeTruthy();
         });
 
-        test('Regression_2026_12_NumberKeysRespectReadOnlyContext', () => {
-            const value = holdValue(1);
-            render(<ReadOnlyContext.Provider value={true}>
-                <e.NumberBox label="Locked" value={value}/>
-            </ReadOnlyContext.Provider>);
-            fireEvent.keyDown(screen.getByLabelText('Locked'), { key: 'ArrowUp' });
-            expect(value.get()).toBe(1);
-        });
-
         test('Regression_2026_12_NonTextEditorsShowSetterErrors', () => {
             render(<e.Switch label="Rejected" value={{ get: () => false, set() { throw new Error('Rejected'); } }}/>);
             fireEvent.click(screen.getByRole('switch'));
@@ -316,12 +194,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(input.type).toBe('text');
             fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
             expect(input.type).toBe('password');
-        });
-
-        test('a password box with isPassword="alwaysHide" has no button', () => {
-            render(<e.TextBox label="PIN" value={holdValue('1234')} isPassword="alwaysHide"/>);
-            expect(screen.getByLabelText<HTMLInputElement>('PIN').type).toBe('password');
-            expect(screen.queryByRole('button')).toBeNull();
         });
 
         test('ProgressBar is a progressbar whose value is clamped to [0, max]', () => {
@@ -514,41 +386,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect([runs, screen.queryByRole('menu'), document.activeElement]).toEqual([['delete'], null, button]);
         });
 
-        test('ContextMenu shows its menu on a right click, until a press outside it', () => {
-            render(<m.ContextMenu items={[{ label: 'Rename' }]}><p>Tank 7</p></m.ContextMenu>);
-            fireEvent.contextMenu(screen.getByText('Tank 7'), { clientX: 50, clientY: 60 });
-            expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeTruthy();
-            fireEvent.mouseDown(screen.getByText('Tank 7'));
-            expect(screen.queryByRole('menu')).toBeNull();
-        });
-
-        test('Modal shows its title, content and buttons; a button closes it unless its onClick returns false',
-             async () => {
-            let saves = 0;
-            render(<WithHeld initial={true} render={open =>
-                <c.Modal open={open} title="Rename" buttons={[
-                    { label: 'Save', primary: true, onClick: () => ++saves > 1 }, { label: 'Cancel', autoFocus: true },
-                ]}>New name?</c.Modal>}/>);
-            expect(screen.getByRole('dialog', { name: 'Rename' }).textContent).toContain('New name?');
-            await focusSettles;
-            expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
-            fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-            expect(screen.getByRole('dialog')).toBeTruthy();
-            fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-            expect([saves, screen.queryByRole('dialog')]).toEqual([2, null]);
-        });
-
-        test('Escape closes the popup opened last: a menu in a modal, then the modal', () => {
-            render(<WithHeld initial={true} render={open =>
-                <c.Modal open={open} title="Tank"><m.MenuButton items={[{ label: 'Copy' }]}>More</m.MenuButton>
-                </c.Modal>}/>);
-            fireEvent.click(screen.getByRole('button', { name: 'More' }));
-            pressKey('Escape');
-            expect([screen.queryByRole('menu'), screen.getByRole('dialog')]).toEqual([null, expect.anything()]);
-            fireEvent.keyDown(document.body, { key: 'Escape' });
-            expect(screen.queryByRole('dialog')).toBeNull();
-        });
-
         test('questions in a MessageBox return the answer, or undefined when dismissed', async () => {
             const show: MessageBoxRef = { current: undefined };
             render(<MessageBox show={show}/>);
@@ -563,24 +400,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             act(() => { answer = showOkCancelQuestion(show, 'Proceed?', ''); });
             pressKey('Escape');
             expect(await answer).toBeUndefined();
-        });
-
-        test('a MessageBox message hides after its timeout, or when replaced', async () => {
-            vi.useFakeTimers();
-            try {
-                const show: MessageBoxRef = { current: undefined };
-                render(<MessageBox show={show}/>);
-                let first = Promise.resolve(), second = Promise.resolve();
-                act(() => { first = show.current!('Saved', 1000); });
-                act(() => { second = show.current!(() => <b>Saved again</b>, 1000); });
-                await first;
-                expect(screen.getByText('Saved again')).toBeTruthy();
-                act(() => vi.advanceTimersByTime(1000));
-                await second;
-                expect(screen.queryByRole('dialog')).toBeNull();
-            } finally {
-                vi.useRealTimers();
-            }
         });
 
         test('Regression_2026_12_ReplacingQuestionFocusesItsDefaultAnswer', async () => {
@@ -705,57 +524,11 @@ export function describeHeadConformance(headName: string, head: Head): void {
             render(<c.TabPanels tabs={named} selected={holdValue('b')}/>);
             expect(screen.getByRole('tabpanel').id).toBe('panel-b');
         });
-
-        test('ButtonBar groups its buttons', () => {
-            render(<c.ButtonBar><m.Button>Undo</m.Button><m.Button>Redo</m.Button></c.ButtonBar>);
-            expect(screen.getByRole('group').textContent).toBe('UndoRedo');
-        });
     });
 
     describe(`T43 ${headName} layout conformance`, () => {
         beforeAll(() => initUi({ heads: head }));
         afterEach(cleanup);
-
-        test('Draggable changes its values by the distance dragged times the factors, and reports the drag', () => {
-            const x = holdValue(10), y = holdValue(0), events: string[] = [];
-            render(<m.Draggable xValue={x} yValue={y} xPerPixel={2} yPerPixel={() => -1}
-                                onStartDrag={() => events.push('start')}
-                                onStopDrag={cancelled => events.push(`stop ${cancelled}`)}>Handle</m.Draggable>);
-            const handle = screen.getByText('Handle');
-            fireEvent.pointerDown(handle, { button: 0, clientX: 100, clientY: 100 });
-            fireEvent.pointerMove(handle, { clientX: 105, clientY: 103 });
-            expect([x.get(), y.get()]).toEqual([20, -3]);
-            fireEvent.pointerUp(handle, { clientX: 105, clientY: 103 });
-            expect(events).toEqual(['start', 'stop false']);
-        });
-
-        test('Draggable: releasing before moving enough is a click; Escape cancels a drag, restoring values', () => {
-            const x = holdValue(10), stops: boolean[] = [];
-            let clicks = 0;
-            render(<m.Draggable xValue={x} hasMovedEnough={dx => Math.abs(dx) > 3} onClick={() => clicks++}
-                                onStopDrag={cancelled => stops.push(cancelled)}>Handle</m.Draggable>);
-            const handle = screen.getByText('Handle');
-            fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
-            fireEvent.pointerMove(handle, { clientX: 2, clientY: 0 });
-            fireEvent.pointerUp(handle);
-            expect([x.get(), clicks]).toEqual([10, 1]);
-            fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
-            fireEvent.pointerMove(handle, { clientX: 30, clientY: 0 });
-            expect(x.get()).toBe(40);
-            fireEvent.keyDown(handle, { key: 'Escape' });
-            fireEvent.pointerUp(handle);
-            expect([x.get(), stops, clicks]).toEqual([10, [true], 1]);
-        });
-
-        test('SplitPane: dragging the separator resizes the pane that has settings', () => {
-            const size = holdValue(200);
-            render(<c.SplitPane left={{ size }}><span>Tree</span><span>Details</span></c.SplitPane>);
-            const separator = screen.getByRole('separator');
-            fireEvent.pointerDown(separator, { button: 0, clientX: 200, clientY: 0 });
-            fireEvent.pointerMove(separator, { clientX: 230, clientY: 5 });
-            fireEvent.pointerUp(separator);
-            expect([size.get(), screen.getByText('Details').textContent]).toEqual([230, 'Details']);
-        });
 
         test('SplitPane: arrow keys move the separator 10px, and minimum sizes limit the pane', () => {
             const size = holdValue(200);
@@ -852,18 +625,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(fluid.get()).toBe('brine');
         });
 
-        test('a multiple-choice ListBox: Shift+click chooses a range, Ctrl+click toggles, Ctrl+A chooses all', () => {
-            const tags = holdValue<string[]>([]);
-            render(<e.ListBox label="Tags" selection={tags} list={['a', 'b', 'c', 'd']}/>);
-            fireEvent.click(screen.getByRole('option', { name: 'a' }));
-            fireEvent.click(screen.getByRole('option', { name: 'c' }), { shiftKey: true });
-            expect(tags.get()).toEqual(['a', 'b', 'c']);
-            fireEvent.click(screen.getByRole('option', { name: 'b' }), { ctrlKey: true });
-            expect(tags.get()).toEqual(['a', 'c']);
-            fireEvent.keyDown(screen.getByRole('listbox'), { key: 'a', ctrlKey: true });
-            expect(tags.get()).toEqual(['a', 'b', 'c', 'd']);
-        });
-
         test('T108 a ListBox without a value or selection shows its options, and reports clicks', () => {
             const onPick = vi.fn();
             render(<e.ListBox label="Fluids" list={['oil', 'water']} onPick={onPick}/>);
@@ -898,66 +659,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.getByRole('option', { name: 'Item 9999' }).getAttribute('aria-selected')).toBe('true');
         });
 
-        test('a searchable Select lists the options that match the search, best first, and Enter chooses one', () => {
-            const fluid = holdValue('water');
-            render(<e.Select label="Fluid" value={fluid} searchable list={['saltwater', 'oil', 'water', 'brine']}/>);
-            fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
-            fireEvent.change(screen.getByRole('textbox', { name: 'Search' }), { target: { value: 'wat' } });
-            expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['water', 'saltwater']);
-            fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search' }), { key: 'ArrowDown' });
-            fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ArrowDown' });
-            fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Enter' });
-            expect([fluid.get(), screen.queryByRole('listbox')]).toEqual(['saltwater', null]);
-        });
-
-        test('a Select with more than 20 options is searchable; Escape closes its list without choosing', () => {
-            const options = Array.from({ length: 30 }, (_, i) => `Pump ${i}`);
-            const pump = holdValue('Pump 3');
-            render(<e.Select label="Pump" value={pump} list={options}/>);
-            fireEvent.click(screen.getByRole('combobox', { name: 'Pump' }));
-            fireEvent.change(screen.getByRole('textbox', { name: 'Search' }), { target: { value: 'Pump 2' } });
-            expect(screen.getAllByRole('option')[0].textContent).toBe('Pump 2');
-            fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search' }), { key: 'Escape' });
-            expect([pump.get(), screen.queryByRole('listbox')]).toEqual(['Pump 3', null]);
-        });
-
-        test('a Select shows a stored value that is not an option, and its "(None)" option stores noneValue', () => {
-            const fluid = holdValue<string | undefined>('mud');
-            render(<e.Select label="Fluid" value={fluid} list={['oil', 'water']} searchable noneLabel="(None)"/>);
-            expect(screen.getByRole('combobox', { name: 'Fluid' }).textContent).toContain('mud');
-            fireEvent.click(screen.getByRole('combobox', { name: 'Fluid' }));
-            expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['(None)', 'oil', 'water',
-                                                                                               'mud']);
-            fireEvent.click(screen.getByRole('option', { name: '(None)' }));
-            expect(fluid.get()).toBeUndefined();
-        });
-
-        test('ComboBox stores typed text and suggests matching options; arrow keys and Enter pick one', () => {
-            const city = holdValue('');
-            render(<e.ComboBox label="City" value={city} list={['Calgary', 'Edmonton', 'Red Deer']}/>);
-            const input = screen.getByRole('combobox', { name: 'City' });
-            fireEvent.change(input, { target: { value: 'e' } });
-            expect(city.get()).toBe('e');
-            expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Edmonton', 'Red Deer']);
-            fireEvent.keyDown(input, { key: 'ArrowDown' });
-            fireEvent.keyDown(input, { key: 'ArrowDown' });
-            fireEvent.keyDown(input, { key: 'Enter' });
-            expect([city.get(), screen.queryByRole('listbox')]).toEqual(['Red Deer', null]);
-        });
-
-        test('Escape in a ComboBox closes the list first, and reverts unparseable text second', () => {
-            const count = holdValue(1);
-            render(<e.ComboBox<number> label="Count" value={count} list={[1, 10, 100]} parse={parseDigits}/>);
-            const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Count' });
-            fireEvent.change(input, { target: { value: '1x' } });
-            fireEvent.keyDown(input, { key: 'ArrowDown' });
-            expect(screen.getByRole('listbox')).toBeTruthy();
-            fireEvent.keyDown(input, { key: 'Escape' });
-            expect([screen.queryByRole('listbox'), input.value]).toEqual([null, '1x']);
-            fireEvent.keyDown(input, { key: 'Escape' });
-            expect([input.value, count.get()]).toEqual(['1', 1]);
-        });
-
         test('ToggleButtons and CheckBoxGroup store the chosen options in order, keeping unlisted values', () => {
             const days = holdValue(['Fri', 'Sun']), alarms = holdValue<string[]>([]);
             render(<>
@@ -973,23 +674,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             fireEvent.click(screen.getByLabelText('High'));
             expect(alarms.get()).toEqual(['High', 'Low']);
             expect(screen.getByRole('group', { name: 'Alarms' })).toBeTruthy();
-        });
-
-        test('Div flows text and Spans in one paragraph, and takes widget events', () => {
-            const clicks: string[] = [];
-            render(<c.Div onClick={() => clicks.push('div')}>Tank <m.Span>7</m.Span> is full</c.Div>);
-            const paragraph = screen.getByText(/Tank/);
-            expect(paragraph.textContent).toBe('Tank 7 is full');
-            fireEvent.click(paragraph);
-            expect(clicks).toEqual(['div']);
-        });
-
-        test('Regression_2026_12_1: preventing StepperButtons keydown cancels stepping', () => {
-            const steps: number[] = [];
-            render(<m.StepperButtons stepBy={step => steps.push(step)} control={{ value: 5 }}
-                                     onKeyDown={event => event.preventDefault()}/>);
-            fireEvent.keyDown(screen.getByRole('spinbutton'), { key: 'ArrowUp' });
-            expect(steps).toEqual([]);
         });
     });
 
@@ -1045,19 +729,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(screen.queryByRole('listbox')).toBeNull();
         });
 
-        test('Enter on a day of a DateTimeBox opens its list of times', () => {
-            const when = holdValue(new Date(2026, 11, 21, 14, 30));
-            render(<e.DateTimeBox label="When" value={when}/>);
-            const input = focusField('When');
-            fireEvent.keyDown(input, { key: 'ArrowDown' });
-            fireEvent.keyDown(input, { key: 'ArrowRight' });
-            fireEvent.keyDown(input, { key: 'Enter' });
-            expect(when.get()).toEqual(new Date(2026, 11, 22, 14, 30));
-            fireEvent.keyDown(input, { key: 'ArrowDown' });
-            fireEvent.keyDown(input, { key: 'Enter' });
-            expect([when.get(), screen.queryByRole('listbox')]).toEqual([new Date(2026, 11, 22, 15), null]);
-        });
-
         test('a ColorSelect\'s field passes arrow keys to the preset colors; moving the focus inside keeps it open',
              async () => {
             const fill = holdValue('#ffffff');
@@ -1091,15 +762,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             expect(getActiveItem(input)?.getAttribute('aria-checked')).toBe('true');
         });
 
-        test('Regression_2026_12_22: ColorSelect handles keys in StrictMode without an initial matching preset', () => {
-            const fill = holdValue('#123456');
-            render(<StrictMode><e.ColorSelect label="Fill" value={fill}/></StrictMode>);
-            const input = focusField('Fill');
-            fireEvent.keyDown(input, { key: 'ArrowDown' });
-            fireEvent.keyDown(input, { key: 'ArrowRight' });
-            expect(fill.get()).toBe('#969696');
-        });
-
         test('a searchable Select keeps the focus on its field: typing searches, arrow keys move, Enter chooses', () => {
             const fluid = holdValue('oil');
             render(<e.Select label="Fluid" value={fluid} searchable list={['saltwater', 'oil', 'water', 'brine']}/>);
@@ -1124,63 +786,6 @@ export function describeHeadConformance(headName: string, head: Head): void {
             fireEvent.keyDown(field, { key: 'ArrowDown' });
             fireEvent.keyDown(field, { key: 'ArrowDown' });
             expect(getActiveItem(field)?.textContent).toBe('oil');
-        });
-
-        test('Tab closes a ComboBox\'s list', () => {
-            render(<e.ComboBox label="City" value={holdValue('')} list={['Calgary', 'Edmonton']}/>);
-            const input = focusField('City');
-            fireEvent.keyDown(input, { key: 'ArrowDown' });
-            expect(screen.getByRole('listbox')).toBeTruthy();
-            fireEvent.keyDown(input, { key: 'Tab' });
-            expect(screen.queryByRole('listbox')).toBeNull();
-        });
-    });
-
-    describe(`T83 ${headName} preview`, () => {
-        beforeAll(() => initUi({ heads: head }));
-        afterEach(cleanup);
-
-        test('a TextBox with preview previews what is typed, and stores it on Enter or blur', () => {
-            const { log, ...edits } = logEdits(1);
-            render(<e.TextBox<number> label="Count" {...edits} parse={parseDigits}/>);
-            const input = screen.getByLabelText<HTMLInputElement>('Count');
-            fireEvent.focus(input);
-            for (const text of ['12', '12x', '123'])
-                fireEvent.change(input, { target: { value: text } });
-            expect([edits.value.get(), input.value, log]).toEqual([1, '123', [[12, false], [123, false]]]);
-            fireEvent.keyDown(input, { key: 'Enter' });
-            fireEvent.change(input, { target: { value: '7' } });
-            fireEvent.blur(input);
-            expect([edits.value.get(), input.value, log.slice(2)])
-                .toEqual([7, '7', [[123, true], ['set', 123], [7, false], [7, true], ['set', 7]]]);
-        });
-
-        test('Escape in a TextBox with preview reverts its text and previews the stored value', () => {
-            const { log, ...edits } = logEdits('Ann');
-            render(<e.TextBox label="Name" {...edits}/>);
-            const input = screen.getByLabelText<HTMLInputElement>('Name');
-            fireEvent.change(input, { target: { value: 'Bob' } });
-            fireEvent.keyDown(input, { key: 'Escape' });
-            expect([input.value, log]).toEqual(['Ann', [['Bob', false], ['Ann', false]]]);
-        });
-
-        test('CheckBox, Switch, RadioGroup and Select preview a choice with isBeingSet, then store it', () => {
-            const { log: checkLog, ...check } = logEdits(false), { log: switchLog, ...on } = logEdits(false);
-            const { log: radioLog, ...shape } = logEdits('box'), { log: selectLog, ...color } = logEdits('red');
-            render(<>
-                <e.CheckBox label="Heated" {...check}/>
-                <e.Switch label="On" {...on}/>
-                <e.RadioGroup label="Shape" list={['box', 'cylinder']} {...shape}/>
-                <e.Select label="Color" list={['red', 'blue']} {...color}/>
-            </>);
-            fireEvent.click(screen.getByLabelText('Heated'));
-            fireEvent.click(screen.getByRole('switch'));
-            fireEvent.click(screen.getByLabelText('cylinder'));
-            fireEvent.change(screen.getByLabelText('Color'), { target: { value: '1' } });
-            expect([checkLog, switchLog, radioLog, selectLog]).toEqual([
-                [[true, true], ['set', true]], [[true, true], ['set', true]],
-                [['cylinder', true], ['set', 'cylinder']], [['blue', true], ['set', 'blue']],
-            ]);
         });
     });
 }

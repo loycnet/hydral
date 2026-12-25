@@ -28,6 +28,10 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./partial-heads": {
+      "types": "./dist/partial-heads.d.ts",
+      "default": "./dist/partial-heads.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
