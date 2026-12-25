@@ -2,9 +2,7 @@ import '@loyc/hydral/react/colorSelect';
 import '@loyc/hydral/react/dateTimeBox';
 
 import {
-    formatTime, getLanguage, holdProps, holdValue, makeTranslator, Message, setLanguage, setTranslators,
-    widgetTranslations,
-    type Holder,
+    formatTime, getLanguage, holdProps, holdValue, Message, setLanguage, type Holder,
 } from '@loyc/hydral';
 import {
     c, e, initUi, IssuesContext, m, MessageBox, MessageBoxProvider, ReadOnlyContext, showOkCancelQuestion,
@@ -456,8 +454,9 @@ export function describeHeadConformance(headName: string, head: Head): void {
             }
         });
 
-        test('with widgetTranslations installed, built-in phrases appear translated', async () => {
-            setTranslators(makeTranslator(widgetTranslations, 'de'));
+        test('built-in phrases appear in the user\'s language', async () => {
+            const language = getLanguage();
+            setLanguage('de');
             try {
                 const show: MessageBoxRef = { current: undefined };
                 render(<MessageBox show={show}/>);
@@ -468,7 +467,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
                 render(<e.TextBox label="Name" value={holdValue('')} tooltip="Ihr voller Name"/>);
                 expect(screen.getByLabelText('Weitere Informationen')).toBeTruthy();
             } finally {
-                setTranslators();
+                setLanguage(language);
             }
         });
 

@@ -5,7 +5,7 @@ import { expect, test, vi } from 'vitest';
 
 import { htmlLazyHead } from './lazyHead.js';
 
-vi.mock('./head.js', () => { throw new Error('Offline'); });
+vi.mock('./headWithoutTranslations.js', () => { throw new Error('Offline'); });
 
 const { box } = simpleReactivityAdapter;
 

@@ -29,7 +29,8 @@ initUi({ heads: [FlexCol, Select, Button] });
 
 Keep using `<e.Select/>` in your form. The partial head supplies the popup, search box and list
 even if the options grow past 20 only after loading data. Use `NativeSelect` instead of `Select`
-to always use the browser's own control without search. Add `Styles` for themes and nested rules.
+to always use the browser's own control without search. Add `Styles` for themes and nested rules,
+and `Translations` to [translate Hydral's own phrases](#leaving-out-translations).
 
 To reuse a selection, call `composeHeads(FlexCol, Select, Button)` from `@loyc/hydral/react`.
 It returns a head without installing it. Put overrides last, for example
@@ -95,6 +96,29 @@ initUi({ heads: [widgets, htmlStyles], reactivity: simpleReactivityAdapter });
 Without it, a nested style throws an error that says so, and `m.installTheme` is missing. You can still use flat
 styles, such as `style={{ color: 'red' }}`, and your own CSS files (see
 [Styling](guides/styling.md#styling-the-html-head-with-plain-css)).
+
+## Leaving out translations
+
+Whole heads include translations of Hydral's own phrases, such as "No matches", into eight languages. They take about
+4 KiB. An app that shows only English can leave them out:
+
+```tsx
+import { htmlHeadWithoutTranslations } from '@loyc/hydral-html'; // or htmlLazyHeadWithoutTranslations
+
+initUi({ heads: htmlHeadWithoutTranslations, reactivity: simpleReactivityAdapter });
+```
+
+An app that uses partial heads or picks its widgets does not include them. If you need them, add `Translations`:
+
+```tsx
+import { Button, Select, Translations } from '@loyc/hydral-html/partial-heads';
+
+initUi({ heads: [Select, Button, Translations] });
+```
+
+Widget libraries with many phrases may offer the same choice, by an entry point such as
+`acme-gauges/without-translations` (see
+[Guidelines for library authors](guides/library-author-guidelines.md#many-phrases)).
 
 ## Icons, dates and colors
 

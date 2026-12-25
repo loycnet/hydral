@@ -40,7 +40,7 @@ The registries are `e` (editors), `c` (containers), `m` (misc) and `s` (SVG elem
 entries throw an error that says so. `initUi({ heads: [htmlHead, { e: { TextBox: MyTextBox } }] })`
 installs a head and replaces one of its widgets. `initUi`'s settings (`UiSettings`) also take a
 `ReactivityAdapter`, the user's language and translators, as in `initUi({ heads: htmlHead,
-reactivity: mobxReactivityAdapter, language, translators: [makeTranslator(widgetTranslations)] })`.
+reactivity: mobxReactivityAdapter, language, translators: [makeTranslator(appTranslations)] })`.
 Each setting left out keeps its current value.
 
 - **Library widgets reach other widgets only through the registries**, so that replacing an
@@ -512,7 +512,8 @@ accidental use of these props.
   "Please enter a number" or the screen-reader name "More information", in English to `t()` when
   it renders (never when its module loads), so that the translators installed at startup apply.
   A head that adds a phrase also adds its translations to `widgetTranslations`; a test checks
-  that it has every phrase passed to `t()`. See translation.md.
+  that it has every phrase passed to `t()`. Each whole head's `setUp` passes `widgetTranslations` to
+  `addDefaultTranslations`. See translation.md.
 - **Reactivity:** heads wrap widgets in `reactive()`, which applies the installed
   `ReactivityAdapter` when the widget first renders. With `initUi({ reactivity:
   mobxReactivityAdapter })` or `installReactivityAdapter(mobxReactivityAdapter)`, a widget

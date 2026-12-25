@@ -1,6 +1,6 @@
 // Layer 3 of translation: Hydral's own system, TranslationMaps, which `makeTranslator` turns into
 // a Translator for `setTranslators` or `initUi`.
-import { getLanguage, type PhraseValues, type Translator } from './translation.js';
+import { getLanguage, setDefaultTranslator, type PhraseValues, type Translator } from './translation.js';
 import { fillPlaceholders, splitLanguageCode } from './translationHelpers.js';
 
 /** A translation: text with `{name}` placeholders, or a function of the values (for plurals and
@@ -9,6 +9,20 @@ export type Translation = string | ((values: PhraseValues) => string);
 
 /** Translations of each phrase (or key), by language: { Cancel: { de: 'Abbrechen' } }. */
 export type TranslationMap = Record<string, Partial<Record<string, Translation>>>;
+
+let defaultTranslations: TranslationMap = {};
+
+/** Adds translations of a library's (or head's) own phrases, so that its widgets appear in the
+ *  user's language (`getLanguage()`) even if the app does not mention them. `t` asks the app's
+ *  translators first, so that the app can change any translation. If several maps translate the
+ *  same phrase into the same language, the last one added wins, so give a phrase that could mean
+ *  something else in another library a key.
+ *  @example
+ *      addDefaultTranslations({ 'Empty the tank': { de: 'Tank leeren', fr: 'Vider le réservoir' } }); */
+export function addDefaultTranslations(map: TranslationMap): void {
+    defaultTranslations = mergeTranslationMaps([defaultTranslations, map]);
+    setDefaultTranslator(makeTranslator(defaultTranslations));
+}
 
 /** Makes a translator that looks a phrase up (by key, then by the untranslated text) in `map` for
  *  `language` (then its base language: 'de-AT', then 'de'), and fills placeholders; undefined if

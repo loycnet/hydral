@@ -7,7 +7,7 @@ import { CheckBox, Switch } from './CheckBox.js';
 import { NativeSelect, RadioGroup, SegmentedControl } from './Choices.js';
 import { useBrowserClipboard } from './clipboard.js';
 import { Field } from './Field.js';
-import type { htmlHead } from './head.js';
+import type { htmlHeadWithoutTranslations } from './headWithoutTranslations.js';
 import { Link } from './Misc.js';
 import { NumberBox, Slider } from './NumberBox.js';
 import { htmlSvg, Svg } from './Svg.js';
@@ -16,20 +16,18 @@ import { htmlStyles } from './themes.js';
 
 // The other widgets. They start to load when the app's code does, not when a widget is first used,
 // so that opening a menu, for example, need not wait for the network.
-const largeHead = import('./head.js');
+const largeHead = import('./headWithoutTranslations.js');
 // If that fails, the widgets throw the error when they render, where an error boundary can catch it.
 // Without this, it would also be an unhandled rejection in apps that show none of them.
 largeHead.catch(() => {});
 const LargeSelect = loadLater('e', 'Select');
 
-/** `htmlHead` in two parts: the page first loads the common widgets, those that a form is made of,
- *  and meanwhile the others, which show nothing until they have loaded. Bundlers that cannot split
- *  code, such as Metro, put both in one bundle. */
-export const htmlLazyHead = {
+/** `htmlLazyHead` without the translations of Hydral's own phrases (`widgetTranslations`). */
+export const htmlLazyHeadWithoutTranslations = {
     s: htmlSvg,
     e: {
         TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl,
-        Select: reactive<typeof htmlHead.e.Select>(function Select<T>(p: SelectProps<T>) {
+        Select: reactive<Widgets['e']['Select']>(function Select<T>(p: SelectProps<T>) {
             return (p.htmlNative ?? !isSearchable(p)) ? <NativeSelect {...p}/> : <LargeSelect {...p}/>;
         }),
         ...loadAllLater('e', ['Stepper', 'ListBox', 'ComboBox', 'ToggleButtons', 'CheckBoxGroup']),
@@ -49,7 +47,7 @@ export const htmlLazyHead = {
     setUp: htmlStyles.setUp,
 } satisfies Head;
 
-type Widgets = Pick<typeof htmlHead, 'e' | 'c' | 'm'>;
+type Widgets = Pick<typeof htmlHeadWithoutTranslations, 'e' | 'c' | 'm'>;
 
 function loadAllLater<R extends keyof Widgets, N extends keyof Widgets[R]>(registry: R, names: N[])
     : Pick<Widgets[R], N> {
@@ -58,7 +56,7 @@ function loadAllLater<R extends keyof Widgets, N extends keyof Widgets[R]>(regis
 
 function loadLater<R extends keyof Widgets, N extends keyof Widgets[R]>(registry: R, name: N): Widgets[R][N] {
     const load = async () => {
-        const widgets: Widgets = (await largeHead).htmlHead;
+        const widgets: Widgets = (await largeHead).htmlHeadWithoutTranslations;
         return widgets[registry][name] as AnyComponent;
     };
     return lazyWidget(load) as Widgets[R][N];

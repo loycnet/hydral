@@ -1001,3 +1001,20 @@ So a session on the process's own stdout or stderr sends console calls to `TuiOp
 - **`HoldOptions.runInAction`** runs each write of a holder. It does not replace
   `ReactivityAdapter.runInAction`, through which editors store values, since the adapter's also covers
   holders that an app writes by hand, and everything that an editor changes at once.
+
+## 2026-12-25: translations that apps opt out of
+
+How do an app and a library use several libraries that have translations? An app had to list each
+library's map: "this part is ugly, I wonder if libraries can/should independently install translations".
+
+- **`addDefaultTranslations`**: "I'd like a design where if the user does not mention a library's
+  translations, it gets all of them"; "I want opt-out not opt-in". A `t` per library
+  (`makeLibraryT(map)`) could not be opted out of. The table is about 100 bytes per phrase in eight
+  languages, after gzip.
+- **`without-translations`** is the name of the entry point for opting out: "instead of bare I'd call it
+  without-translations".
+- **The user's language**: widgets now follow the browser's language even in an app that shows only
+  English, unless it sets `language: 'en'`: "That seems fine".
+- **Names of registry entries** that libraries add: "call it m.Gauge if its type is in some sense
+  standardized so that another library might want to offer an equivalent; if users want something
+  that can't be replaced they can import the widget from the library".

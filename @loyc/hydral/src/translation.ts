@@ -14,9 +14,11 @@ export type Translator = (untranslated: string | '', values: PhraseValues | unde
     => string | undefined;
 
 let translators: readonly Translator[] = [];
+let defaultTranslator: Translator | undefined;
 let language = Intl.DateTimeFormat().resolvedOptions().locale;
 
-/** Gets a phrase in the user's language from the translators, in order. A translator's answer is
+/** Gets a phrase in the user's language from the translators, in order, then from the defaults that
+ *  heads and libraries add with `addDefaultTranslations`. A translator's answer is
  *  skipped if it is undefined, or equals the untranslated text (raw or with its placeholders
  *  filled), or equals `key`; the first answer not skipped is returned as is. If every answer is
  *  skipped, `t` returns the untranslated text with its placeholders filled, or if `untranslated`
@@ -24,7 +26,7 @@ let language = Intl.DateTimeFormat().resolvedOptions().locale;
  *  the chain. */
 export function t(untranslated: string | '', values?: PhraseValues, key?: string): string {
     const filled = fillPlaceholders(untranslated, values);
-    for (const translator of translators) {
+    for (const translator of defaultTranslator ? [...translators, defaultTranslator] : translators) {
         const answer = translator(untranslated, values, key);
         if (answer !== undefined && answer !== untranslated && answer !== filled && answer !== key)
             return answer;
@@ -32,10 +34,16 @@ export function t(untranslated: string | '', values?: PhraseValues, key?: string
     return untranslated === '' ? key ?? '' : filled;
 }
 
-/** Sets the translators that `t` asks, in order; with none (the default), `t` gives the
- *  untranslated text. Widgets that have rendered keep their text until they re-render. */
+/** Sets the app's translators, which `t` asks in order, before the defaults that heads and
+ *  libraries added with `addDefaultTranslations`. Widgets that have rendered keep their text until
+ *  they re-render. */
 export function setTranslators(...next: Translator[]): void {
     translators = next;
+}
+
+/** Sets the translator that `t` asks last, for `addDefaultTranslations`. */
+export function setDefaultTranslator(next: Translator): void {
+    defaultTranslator = next;
 }
 
 /** Gets the user's language, a BCP 47 code such as 'de-AT'. Until `setLanguage` is called, it is

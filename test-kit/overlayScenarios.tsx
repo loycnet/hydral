@@ -1,4 +1,4 @@
-import { holdValue, makeTranslator, setTranslators, widgetTranslations } from '@loyc/hydral';
+import { getLanguage, holdValue, setLanguage } from '@loyc/hydral';
 import {
     c, e, m, MessageBox, MessageBoxProvider, showOkCancelQuestion, showYesNoQuestion, useHeldState, useMessageBox,
     type MenuItem, type MessageBoxRef,
@@ -240,8 +240,9 @@ export function describeOverlays(d: Driver) {
             }
         });
 
-        test('MessageBoxProvider supplies the translated question without a ref', async () => {
-            setTranslators(makeTranslator(widgetTranslations, 'de'));
+        test('MessageBoxProvider supplies the question without a ref, in the user\'s language', async () => {
+            const language = getLanguage();
+            setLanguage('de');
             try {
                 let answer: Promise<string | undefined> | undefined;
                 await d.render(<MessageBoxProvider><AskButton/></MessageBoxProvider>);
@@ -257,7 +258,7 @@ export function describeOverlays(d: Driver) {
                     </m.Button>;
                 }
             } finally {
-                setTranslators();
+                setLanguage(language);
             }
         });
 

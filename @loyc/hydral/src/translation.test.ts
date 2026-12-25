@@ -2,7 +2,9 @@ import { afterEach, describe, expect, test } from 'vitest';
 
 import { getLanguage, setLanguage, setTranslators, t, type Translator } from './translation.js';
 import { chooseLanguage, choosePlural, fillPlaceholders, splitLanguageCode } from './translationHelpers.js';
-import { makeTranslator, mergeTranslationMaps, type TranslationMap } from './translationMaps.js';
+import {
+    addDefaultTranslations, makeTranslator, mergeTranslationMaps, type TranslationMap,
+} from './translationMaps.js';
 
 const defaultLanguage = getLanguage();
 
@@ -169,5 +171,35 @@ describe('T54 translation helpers', () => {
     test('splitLanguageCode gives a language code and, if it has subtags, its base language', () => {
         expect(splitLanguageCode('de-AT')).toEqual(['de-AT', 'de']);
         expect(splitLanguageCode('de')).toEqual(['de']);
+    });
+});
+
+describe('T54 addDefaultTranslations', () => {
+    afterEach(() => {
+        setTranslators();
+        setLanguage(defaultLanguage);
+    });
+
+    test('t uses the tables of several libraries, in the current language, without any translators', () => {
+        addDefaultTranslations({ 'Fill': { de: 'Füllen', fr: 'Remplir' } });
+        addDefaultTranslations({ 'Drain {n}': { de: '{n} leeren' }, 'Fill': { es: 'Llenar' } });
+        setLanguage('de-AT');
+        expect([t('Fill'), t('Drain {n}', { n: 2 })]).toEqual(['Füllen', '2 leeren']);
+        setLanguage('es');
+        expect([t('Fill'), t('Drain {n}', { n: 2 })]).toEqual(['Llenar', 'Drain 2']);
+    });
+
+    test('the app\'s translators go first, and those that lack a phrase let the defaults answer', () => {
+        addDefaultTranslations({ 'Pump': { de: 'Pumpe' }, 'Valve': { de: 'Ventil' } });
+        setLanguage('de');
+        setTranslators(makeTranslator({ 'Pump': { de: 'Förderpumpe' } }), untranslated => untranslated);
+        expect([t('Pump'), t('Valve')]).toEqual(['Förderpumpe', 'Ventil']);
+    });
+
+    test('a key distinguishes the same phrase in two libraries', () => {
+        addDefaultTranslations({ 'liba.open': { de: 'Öffnen' } });
+        addDefaultTranslations({ 'Open': { de: 'Offen' } });
+        setLanguage('de');
+        expect([t('Open', undefined, 'liba.open'), t('Open')]).toEqual(['Öffnen', 'Offen']);
     });
 });

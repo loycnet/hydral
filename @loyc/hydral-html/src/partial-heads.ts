@@ -1,3 +1,4 @@
+import { addDefaultTranslations, widgetTranslations } from '@loyc/hydral';
 import { composeHeads, type Head } from '@loyc/hydral/react';
 
 import * as html from './index.js';
@@ -206,3 +207,10 @@ export const CheckBoxGroup = /* @__PURE__ */ composeHeads(Field, { e: { CheckBox
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  Add themes and nested styles with `initUi({ heads: [Button, Styles] })`. */
 export const Styles = html.htmlStyles;
+
+/** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
+ *  Translate the widgets' own phrases, such as "No matches", with
+ *  `initUi({ heads: [Select, Translations] })`. */
+export const Translations = {
+    setUp: () => addDefaultTranslations(widgetTranslations),
+} satisfies Head;

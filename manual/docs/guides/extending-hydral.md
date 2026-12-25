@@ -5,6 +5,9 @@ Hydral's own widgets call each other through those registries — for example, e
 `<m.Field>`, and searchable `e.Select` renders `<e.ListBox>` inside `<c.Popup>` — replacing one
 widget automatically updates every widget built on top of it.
 
+If you publish widgets as an npm package, see also
+[Guidelines for library authors](library-author-guidelines.md).
+
 ## Overriding individual widgets
 
 Pass an array of heads to `initUi({ heads: [...] })`. Entries are merged in order, so later heads
@@ -100,6 +103,7 @@ export interface Head {
   s?: Partial<SvgImplementations>;
   rendersHtml?: boolean;
   useClipboard?(): TextClipboard;
+  setUp?(): void;
 }
 ```
 
@@ -111,6 +115,8 @@ Practical tips when implementing a new head:
   rendering layer.
 - **Wrap widgets in `reactive()`:** every widget should be wrapped in `reactive()` from
   `@loyc/hydral/react` so it works with both `simpleReactivityAdapter` and `mobxReactivityAdapter`.
+- **Translate the widgets' own phrases:** call `addDefaultTranslations(widgetTranslations)` (from
+  `@loyc/hydral`) in `setUp`.
 - **Style with `@loyc/hydral/css`:** compile style sheets with `compileStyleSheets()` for CSS-based
   heads, or evaluate them with `StyleEngine` for non-browser renderers.
 - **Plain widgets come for free:** `DateBox`, `TimeBox`, `DateTimeBox`, `PresetColors`,

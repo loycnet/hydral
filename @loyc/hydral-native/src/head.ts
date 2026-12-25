@@ -1,3 +1,4 @@
+import { addDefaultTranslations, widgetTranslations } from '@loyc/hydral';
 import { Icon, Stepper, type Head } from '@loyc/hydral/react';
 
 import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js';
@@ -44,4 +45,5 @@ export const nativeHead = {
          installTheme },
     rendersHtml: false,
     useClipboard: useNativeClipboard,
+    setUp: () => addDefaultTranslations(widgetTranslations),
 } satisfies Head;

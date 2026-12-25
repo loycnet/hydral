@@ -1,7 +1,7 @@
 import '@loyc/hydral/react/colorSelect';
 import '@loyc/hydral/react/dateTimeBox';
 
-import { holdValue } from '@loyc/hydral';
+import { getLanguage, holdValue, setLanguage } from '@loyc/hydral';
 import { c, composeHeads, e, initUi, m, s, type Head } from '@loyc/hydral/react';
 import CalendarToday from '@loyc/hydral-icons/CalendarToday';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -26,6 +26,24 @@ test('Select alone can open a searchable list when the list grows past 20 option
     expect(screen.getByLabelText('Search')).toBeTruthy();
 });
 
+test('Hydral\'s own phrases are translated only with the partial head Translations', () => {
+    const language = getLanguage(), list = ['a', 'b'];
+    setLanguage('de');
+    try {
+        initUi({ heads: [parts.Select] });
+        render(<e.Select label="Item" value={holdValue('a')} list={list} searchable/>);
+        fireEvent.click(screen.getByRole('combobox'));
+        expect(screen.getByLabelText('Search')).toBeTruthy();
+        cleanup();
+        initUi({ heads: [parts.Select, parts.Translations] });
+        render(<e.Select label="Item" value={holdValue('a')} list={list} searchable/>);
+        fireEvent.click(screen.getByRole('combobox'));
+        expect(screen.getByLabelText('Suchen')).toBeTruthy();
+    } finally {
+        setLanguage(language);
+    }
+});
+
 test('every HTML widget has a partial head, with styles available separately', () => {
     const { NativeSelect, ...defaults } = parts;
     const combined = composeHeads(...Object.values(defaults));
@@ -47,7 +65,8 @@ describe('each partial head has the widgets that its widget needs', () => {
     const tabs = [{ id: 'a', label: 'Alpha', content: 'A content', closable: true }];
 
     /** Renders each widget with the features that use other widgets, and opens what it can open. */
-    const examples: Record<Exclude<keyof typeof parts, 'Styles'>, [render: () => ReactNode, open?: () => void]> = {
+    const examples: Record<Exclude<keyof typeof parts, 'Styles' | 'Translations'>,
+                           [render: () => ReactNode, open?: () => void]> = {
         TextBox: [() => <e.TextBox {...field} value={text()} isPassword/>],
         TextArea: [() => <e.TextArea {...field} value={text()}/>],
         NumberBox: [() => <e.NumberBox {...field} value={number()} step={1} unit="kg"/>],

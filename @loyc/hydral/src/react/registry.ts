@@ -587,10 +587,12 @@ export interface UiSettings {
     heads?: Head | readonly Head[];
     /** The reactivity adapter, installed with `installReactivityAdapter`. */
     reactivity?: ReactivityAdapter;
-    /** The user's language, installed with `setLanguage` before the translators. */
+    /** The user's language, installed with `setLanguage`. If the app never sets it, it is that of the
+     *  browser (or outside a browser, of the OS or device), which widgets show their own phrases in
+     *  if they have translations; so an app that shows only English should set it to 'en'. */
     language?: string;
-    /** The translators that `t` asks, in order, replacing those installed before (see
-     *  `setTranslators`). */
+    /** The app's translators, which `t` asks in order, replacing those installed before (see
+     *  `setTranslators`). Translations of the widgets' own phrases need none. */
     translators?: readonly Translator[];
     /** `replaceElementCreation` (from `@loyc/hydral/jsx`; apps that leave this out do not bundle it)
      *  replaces React's `createElement`, `jsx`, `jsxs` and `jsxDEV`, for the whole app, with
@@ -651,7 +653,7 @@ export function composeHeads(...heads: Head[]): Head {
  *  adapter, the user's language and translators. For example,
  *
  *      initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter, language,
- *               translators: [makeTranslator(widgetTranslations)] })
+ *               translators: [makeTranslator(appTranslations)] })
  *
  *  Call it once at startup, before rendering; call it again to change settings. Installing an
  *  adapter after `reactive()` widgets have rendered replaces their components and resets the state

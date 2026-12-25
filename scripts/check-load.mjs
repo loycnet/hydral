@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const expectedExports = {
     '@loyc/hydral': [
         'hold', 'holdValue', 'holdProp', 'Unit', 'Message', 't', 'setTranslators', 'fillPlaceholders', 'choosePlural',
-        'chooseLanguage', 'makeTranslator', 'mergeTranslationMaps', 'widgetTranslations',
+        'chooseLanguage', 'makeTranslator', 'mergeTranslationMaps', 'widgetTranslations', 'addDefaultTranslations',
         'parseTypedDate', 'formatTime', 'combineDateAndTime', 'parseColorCode', 'convertHslaToColor',
         'colorBlindPresets',
     ],
@@ -38,9 +38,10 @@ const expectedExports = {
     '@loyc/hydral/jsx': ['convertJsxTagsToWidgets', 'createElement'],
     '@loyc/hydral/jsx/jsx-runtime': ['jsx', 'jsxs', 'Fragment'],
     '@loyc/hydral/jsx/jsx-dev-runtime': ['jsxDEV', 'Fragment'],
-    '@loyc/hydral-html/partial-heads': ['Select', 'TextBox', 'FlexCol', 'Button'],
+    '@loyc/hydral-html/partial-heads': ['Select', 'TextBox', 'FlexCol', 'Button', 'Translations'],
     '@loyc/hydral-html': [
-        'TextBox', 'CheckBox', 'htmlHead', 'installTheme', 'Popup', 'Menu', 'MenuButton', 'ContextMenu', 'Modal',
+        'TextBox', 'CheckBox', 'htmlHead', 'htmlHeadWithoutTranslations', 'htmlLazyHead',
+        'htmlLazyHeadWithoutTranslations', 'installTheme', 'Popup', 'Menu', 'MenuButton', 'ContextMenu', 'Modal',
         'Tabs', 'TabStrip', 'TabPanels', 'ButtonBar', 'getAnchorRect', 'Svg', 'htmlSvg',
         'Draggable', 'SplitPane', 'Scroller', 'HScrollBar', 'VScrollBar', 'GroupBox', 'Expander', 'Separator',
     ],

@@ -2,8 +2,8 @@ import type { TranslationMap } from './translationMaps.js';
 
 /** Translations of the phrases that the widgets of @loyc/hydral and its heads show or announce,
  *  into German, Spanish, French, Japanese, Korean, Portuguese, Russian and Chinese (the phrases
- *  themselves are English). Use it with `makeTranslator(widgetTranslations)`, or merge
- *  your own changes into it with `mergeTranslationMaps`. */
+ *  themselves are English). Whole heads, such as `htmlHead`, add it with `addDefaultTranslations`;
+ *  to change some of it, give `initUi` a translator that has your changes. */
 export const widgetTranslations: TranslationMap = {
     // Buttons of MessageBox questions
     'OK': { de: 'OK', es: 'Aceptar', fr: 'OK', ja: 'OK', ko: '확인', pt: 'OK', ru: 'ОК', zh: '确定' },

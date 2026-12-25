@@ -5,7 +5,8 @@ The widgets show a few phrases of their own: the buttons of a `MessageBox` quest
 Select, errors of number editors such as "Please enter a number", and names that screen readers
 announce, such as "More information" (an InfoTip) and "Scroll vertically" (a scroll bar). They pass
 each phrase, in English, to `t()` from `@loyc/hydral` when they render, and `t()` asks the
-*translators* you installed for it in the user's language.
+*translators* you installed for it in the user's language, then the *default translations* that heads
+and libraries added.
 
 The translation API has three layers, and you can use any of them without the ones after it:
 
@@ -41,7 +42,8 @@ order and returns the first answer that is not
 - the untranslated text, either as given or with its placeholders filled, or
 - the key.
 
-If no translator gives such an answer, `t` returns the untranslated text with its placeholders
+After the translators, it asks the default translations (see section 4) in the same way.
+If nothing gives such an answer, `t` returns the untranslated text with its placeholders
 filled (or, if the untranslated text is '', the key). The skipping rule lets a system that falls
 back to English, or to the key, sit anywhere in the chain unchanged: when it does not know a phrase,
 the next translator gets a chance.
@@ -53,24 +55,24 @@ keeps the earlier translators.
 
 `setLanguage` sets the user's language, a BCP 47 code, and `getLanguage` gets it. Until
 `setLanguage` is called, it is the default language of `Intl`: the browser's, or outside a
-browser, the OS's or device's. `t` does not use it, but `makeTranslator` returns a translator that uses
-the current language if it is not given a `language` argument, and other code can use it to adapt
+browser, the OS's or device's. The default translations use it, and so does a translator from
+`makeTranslator` that is not given a `language` argument. Other code can use it to adapt
 in other ways, e.g. an LLM's system prompt. It is not the locale of numbers, which stays the
 browser's. `initUi`'s `language` setting calls `setLanguage` before installing translators.
 
 ```ts
 initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter, language,
-         translators: [makeTranslator(widgetTranslations)] });
+         translators: [makeTranslator(appTranslations)] });
 ```
 
 ### Plugging in another translation system
 
 A system whose translation function already has the shape of a `Translator` plugs in unchanged.
 For example, Strataq's `t(english, values, key)` falls back to English when it lacks a phrase, so
-it can follow Hydral's map, which then translates the widgets' phrases:
+the default translations then translate the widgets' phrases:
 
 ```ts
-initUi({ heads: htmlHead, language: 'de', translators: [makeTranslator(widgetTranslations), strataqT] });
+initUi({ heads: htmlHead, language: 'de', translators: [strataqT] });
 ```
 
 Other systems need a lambda. i18next looks phrases up by key, and returns `defaultValue` (with
@@ -78,7 +80,6 @@ its placeholders filled) when it lacks one:
 
 ```ts
 initUi({ heads: htmlHead, language: i18next.language, translators: [
-    makeTranslator(widgetTranslations),
     (untranslated, values, key) => i18next.t(key ?? untranslated, { ...values, defaultValue: untranslated }),
 ] });
 ```
@@ -88,10 +89,10 @@ as `{{name}}` by default, so it leaves `{name}` alone), which `t` skips. To writ
 translations with Hydral's placeholders, set its `interpolation` option's `prefix` and `suffix` to
 `{` and `}`.
 
-Put Hydral's maps **before** a third-party translator that always answers. Such a translator
-answers even phrases it does not know, typically with the English text, which `t` skips; but if
-it answers in some other way (with a "[missing]" marker, say), the translators after it never get
-a turn.
+A translator that always answers does so typically with the English text for phrases it does not
+know, which `t` skips; but if it answers in some other way (with a "[missing]" marker, say), the
+translators after it and the default translations never get a turn. Wrap such a translator so that
+it returns undefined.
 
 ### Changing the language
 
@@ -105,9 +106,12 @@ example, a translator that reads the language from a MobX holder makes `reactive
 import { observable, runInAction } from 'mobx';
 
 const language = observable.box('en');
-initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter, translators: [(untranslated, values, key) =>
-    makeTranslator(widgetTranslations, language.get())(untranslated, values, key)] });
+initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter, language: 'en', translators: [() => {
+    language.get();
+    return undefined; // lets the default translations answer
+}, makeTranslator(appTranslations)] });
 // Later: widgets that called t() re-render in German
+setLanguage('de'); // which translators use, unless they were made for another language
 runInAction(() => language.set('de'));
 ```
 
@@ -148,6 +152,7 @@ type Translation = string | ((values: PhraseValues) => string);
 type TranslationMap = Record<string, Partial<Record<string, Translation>>>;
 function makeTranslator(map: TranslationMap, language?: string): Translator;
 function mergeTranslationMaps(maps: readonly TranslationMap[]): TranslationMap;
+function addDefaultTranslations(map: TranslationMap): void;
 const widgetTranslations: TranslationMap;
 ```
 
@@ -180,14 +185,33 @@ Without a `language`, it uses the current language (`getLanguage()`) each time i
 returns undefined if the map lacks the phrase, so that the next translator can try.
 
 `mergeTranslationMaps(maps)` merges maps phrase by phrase and language by language; later maps
-win. Use it to add your app's phrases to `widgetTranslations`, or to change some of its
-translations:
+win. To change some of the widgets' translations, put yours in a translator, since `t` asks
+translators first:
 
 ```ts
-const translations = mergeTranslationMaps([widgetTranslations, appTranslations, { Cancel: { de: 'Abbruch' } }]);
+const translations = mergeTranslationMaps([appTranslations, { Cancel: { de: 'Abbruch' } }]);
 initUi({ heads: htmlHead, language, translators: [makeTranslator(translations)] });
 ```
 
 `widgetTranslations` translates every phrase that the widgets of `@loyc/hydral`, `@loyc/hydral-html`
 and `@loyc/hydral-native` pass to `t()`, into de, es, fr, ja, ko, pt, ru and zh. A test checks that it
 has exactly those phrases, so a widget that shows a new phrase must add it there.
+
+## 4. Default translations
+
+`addDefaultTranslations(map)` merges a library's map into one table, which `t` asks last. (The last
+map added wins, and keys are looked up before untranslated text, across all the maps.) So an app
+gets the translations of every library without mentioning them, even of libraries that its libraries
+use. Bundlers include what is imported, so an app can opt out only by importing something else:
+
+- A library with many phrases offers `my-library/without-translations`; see "Guidelines for library
+  authors" in the manual.
+- Whole heads add `widgetTranslations` in `setUp`. `htmlHeadWithoutTranslations` and
+  `htmlLazyHeadWithoutTranslations` do not. They are in modules of their own because bundlers keep
+  the spread in `htmlHead`, and the table with it. The other heads have no such variant, since the
+  table is small beside MUI, Three.js or React Native.
+- The partial heads and individual widgets of `@loyc/hydral-html` do not add it, so that a small form
+  stays under 10 KiB. The partial head `Translations` does.
+
+`setDefaultTranslator` connects this table to `t`, so that apps without default translations do not
+bundle the code that looks them up.

@@ -1,3 +1,4 @@
+import { addDefaultTranslations, widgetTranslations } from '@loyc/hydral';
 import type { Head } from '@loyc/hydral/react';
 import { htmlStructureHead, InfoTip, Separator, StepperButtons } from '@loyc/hydral-html';
 
@@ -23,4 +24,8 @@ export const htmlMuiHead = {
     c: { ...htmlStructureHead.c, Popup, Modal, ButtonBar, GroupBox, Expander },
     m: { ...htmlStructureHead.m, InfoTip, Separator, StepperButtons, Button, Field, ProgressBar, Link, Menu,
          TabStrip },
+    setUp() {
+        htmlStructureHead.setUp();
+        addDefaultTranslations(widgetTranslations);
+    },
 } satisfies Head;
