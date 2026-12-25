@@ -80,6 +80,7 @@ test('a library\'s default styles explain what is missing if no head applies the
             addDefaultStyles({ '.acme': { color: 'red' } });
             if (hasStyles)
                 htmlStyles.setUp();
+            addDefaultStyles({ '.acme2': { color: 'red' } });
             vi.runAllTimers();
             expect(warn).toHaveBeenCalledTimes(hasStyles ? 0 : 1);
         }

@@ -742,8 +742,9 @@ initUi({ heads: htmlMuiHead });
 
 - **Styles:** MUI's theme styles the MUI components. A widget's root has the class `h-Mui<Type>`
   (`h-MuiField h-MuiTextBox`), not `h-<Type>`, so that the HTML head's style sheet leaves it alone,
-  while themes (`m.installTheme`) and nested rules in `style` can still style it
-  as `MuiTextBox`; `className`, `class`, `data-state` and flat `style` properties work as in the HTML
+  while themes (`m.installTheme`), the default styles of libraries (`addDefaultStyles`) and nested
+  rules in `style` can still style it as `MuiTextBox` (but themes and default styles cannot change
+  the properties that MUI's CSS sets, since they are in cascade layers and MUI's CSS is not); `className`, `class`, `data-state` and flat `style` properties work as in the HTML
   head. Parts carry MUI's classes, and some also `h-<part>` (`h-frame`, `h-label`, `h-message`,
   `h-option`, `h-list`...). Controls are MUI's `small` size.
 - **Labels:** the default placement is `border`, MUI's look: a text editor's `InputLabel` floats in

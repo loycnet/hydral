@@ -161,6 +161,10 @@ This works in every head, and an app can restyle the badge with
 `m.installTheme` yourself: the last theme wins, so if your module loaded after the app installed its theme, yours would
 override the app's. It also fails if your module loads before the app calls `initUi`.
 
+One exception: neither default styles nor themes can change a property that Material UI's own CSS sets, such as the
+padding of `m.Button` in `@loyc/hydral-html-mui`, because that CSS is in no cascade layer. There, a flat `style` or MUI's
+theme can.
+
 In the HTML heads, a compiler in the browser turns these styles into CSS. Whole heads such as `htmlHead` include it,
 but an app that uses [partial heads](/minimizing-bundle-size#partial-heads) must add `Styles`, about 3 KiB, or your
 widgets are unstyled and a warning in the console says why. So if a few properties are enough and apps needn't change
