@@ -1,6 +1,6 @@
 import type { Head } from '@loyc/hydral/react';
 
-// The examples whose bundles scripts/measureBundles.ts measures, and that docs/bundle-size.mdx shows
+// The examples whose bundles scripts/measureBundles.ts measures, and that docs/minimizing-bundle-size.mdx shows
 
 /** The widgets that an app gives to `initUi`, by registry. */
 type WidgetNames = { [R in 'e' | 'c' | 'm']?: readonly (keyof NonNullable<Head[R]>)[] } & {

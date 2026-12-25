@@ -10,7 +10,7 @@ export default {
         'getting-started',
         'why-hydral-is-awesome',
         'third-party-components',
-        'bundle-size',
+        'minimizing-bundle-size',
         'packages',
         'pitfalls',
         { type: 'category', label: 'Components', collapsed: false, items: components },

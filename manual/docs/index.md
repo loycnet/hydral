@@ -59,4 +59,4 @@ full catalog.
   (`@loyc/hydral-html-mui`) so the same component code can also run as lightweight HTML, on mobile
   with React Native, or over SSH in a terminal, while keeping form code terse with holders.
 - **Size:** an app contains only what it imports. A small form with its head takes less than 10 KiB
-  (see [Bundle size](bundle-size.mdx)).
+  (see [Minimizing bundle size](minimizing-bundle-size.mdx)).

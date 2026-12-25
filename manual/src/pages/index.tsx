@@ -109,7 +109,7 @@ function CodeSection(): ReactNode {
             </div>
             <p className={styles.note}>
                 * The HTML-only version with the widgets that it uses, not counting React.
-                See <Link to="/bundle-size">Bundle size</Link>.
+                See <Link to="/minimizing-bundle-size">Minimizing bundle size</Link>.
             </p>
         </section>
     );

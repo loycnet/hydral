@@ -18,9 +18,9 @@ as text and subtle UI details that other libraries often get wrong.
   inspect the laid-out screen as a string, and send keys, pastes, and clicks without a browser or
   screenshots. [See below](#test-a-screen-as-text).
 - **A form and its head in under 10 KiB** minified and gzipped, without React — measured by a
-  test. Pick individual widgets, use [partial heads](bundle-size.mdx#partial-heads) that include
+  test. Pick individual widgets, use [partial heads](minimizing-bundle-size.mdx#partial-heads) that include
   interaction-time dependencies automatically, or load heavier widgets later with
-  [`htmlLazyHead`](bundle-size.mdx#loading-the-larger-widgets-later). [Bundle size](bundle-size.mdx).
+  [`htmlLazyHead`](minimizing-bundle-size.mdx#loading-the-larger-widgets-later). [Minimizing bundle size](minimizing-bundle-size.mdx).
 - **One prop binds a field (`Holder<T>`).** Pass `value={h.address.city}` instead of wiring
   `value` and `onChange` pairs through every layer. `holdTree(model)` creates lazy cached proxies
   (cheap enough to call on every render) whose `$name` is the dotted path; passing a getter-only

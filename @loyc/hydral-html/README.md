@@ -4,7 +4,7 @@
 
 Renders Hydral's widgets as lightweight HTML elements, styled by CSS `@layer` rules that your own CSS and
 themes (`m.installTheme()`) override. A small form, with this head and the core, takes less than 10 KiB
-minified and gzipped, not counting React (see [Bundle size](https://hydral.loyc.net/bundle-size)). Also exports `htmlStructureHead` for building
+minified and gzipped, not counting React (see [Minimizing bundle size](https://hydral.loyc.net/minimizing-bundle-size)). Also exports `htmlStructureHead` for building
 custom web heads that replace only the interactive controls. Requires React 18 or later.
 
 ## Install

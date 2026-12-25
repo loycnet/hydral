@@ -15,7 +15,7 @@ initUi({ heads: htmlHead, language: 'en' }); // for an app that shows only Engli
 ```
 
 To leave these translations out of your bundle, see
-[Bundle size](/bundle-size#leaving-out-translations). To translate your app's own phrases, or change
+[Minimizing bundle size](/minimizing-bundle-size#leaving-out-translations). To translate your app's own phrases, or change
 the translations of the widgets', read on.
 
 The translation API is organized into three layers.

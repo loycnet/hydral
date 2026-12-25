@@ -51,7 +51,7 @@ their specificity. The class of a widget is its name after `h-`, and so is that 
 ```
 
 An app that styles its widgets only so, and with flat `style` props, can leave the style compiler
-out of its bundle: see [Bundle size](../bundle-size.mdx#leaving-out-the-style-compiler).
+out of its bundle: see [Minimizing bundle size](../minimizing-bundle-size.mdx#leaving-out-the-style-compiler).
 
 ## Style language highlights
 
