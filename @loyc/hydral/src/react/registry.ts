@@ -295,11 +295,11 @@ export interface Containers {
      *        icon: <m.Icon icon={Warning}/>, closable: true },
      *  ];
      *  const selected = useHeldState('level'), tabs = useHeldState(allTabs);
+     *  const close = (id: string) => tabs.set(tabs.get().filter(tab => tab.id !== id));
      *  return (
      *      <c.FlexCol gap={24}>
-     *          <c.Tabs selected={selected} tabs={allTabs}/>
-     *          <c.Tabs selected={selected} tabs={tabs.get()} vertical keepMounted
-     *                  onClose={id => tabs.set(tabs.get().filter(tab => tab.id !== id))}
+     *          <c.Tabs selected={selected} tabs={tabs.get()} onClose={close}/>
+     *          <c.Tabs selected={selected} tabs={tabs.get()} vertical keepMounted onClose={close}
      *                  atEnd={<m.Button onClick={() => tabs.set(allTabs)}>Reopen</m.Button>}/>
      *      </c.FlexCol>
      *  );
@@ -574,11 +574,12 @@ export interface MiscComponents {
      *      { id: 'alarms', label: 'Alarms', icon: <m.Icon icon={Warning}/>, closable: true },
      *  ];
      *  const selected = useHeldState('level'), tabs = useHeldState(allTabs);
+     *  const close = (id: string) => tabs.set(tabs.get().filter(tab => tab.id !== id));
      *  return (
      *      <c.FlexCol gap={24}>
-     *          <m.TabStrip selected={selected} tabs={allTabs} atEnd={<m.Span>Tank 7</m.Span>}/>
+     *          <m.TabStrip selected={selected} tabs={tabs.get()} onClose={close}/>
      *          <m.TabStrip selected={selected} tabs={tabs.get()} vertical style={{ alignSelf: 'flex-start' }}
-     *                      aria-label="Pages" onClose={id => tabs.set(tabs.get().filter(tab => tab.id !== id))}
+     *                      aria-label="Pages" onClose={close}
      *                      atEnd={<m.Button onClick={() => tabs.set(allTabs)}>Reopen</m.Button>}/>
      *          <m.Span>{`Selected: ${selected.get()}`}</m.Span>
      *      </c.FlexCol>
