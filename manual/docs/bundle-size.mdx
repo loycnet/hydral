@@ -100,7 +100,7 @@ styles, such as `style={{ color: 'red' }}`, and your own CSS files (see
 ## Leaving out translations
 
 Whole heads include translations of Hydral's own phrases, such as "No matches", into eight languages. They take about
-4 KiB. An app that shows only English can leave them out:
+2.5 KiB. An app that shows only English can leave them out:
 
 ```tsx
 import { htmlHeadWithoutTranslations } from '@loyc/hydral-html'; // or htmlLazyHeadWithoutTranslations
@@ -115,6 +115,9 @@ import { Button, Select, Translations } from '@loyc/hydral-html/partial-heads';
 
 initUi({ heads: [Select, Button, Translations] });
 ```
+
+The date, time and color editors, such as `@loyc/hydral/react/dateBox`, bring along the translations of their own
+phrases: about 1 KiB for dates and times, and 1 KiB for colors.
 
 Widget libraries with many phrases may offer the same choice, by an entry point such as
 `acme-gauges/without-translations` (see

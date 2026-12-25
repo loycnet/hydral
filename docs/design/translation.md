@@ -193,9 +193,13 @@ const translations = mergeTranslationMaps([appTranslations, { Cancel: { de: 'Abb
 initUi({ heads: htmlHead, language, translators: [makeTranslator(translations)] });
 ```
 
-`widgetTranslations` translates every phrase that the widgets of `@loyc/hydral`, `@loyc/hydral-html`
-and `@loyc/hydral-native` pass to `t()`, into de, es, fr, ja, ko, pt, ru and zh. A test checks that it
-has exactly those phrases, so a widget that shows a new phrase must add it there.
+`widgetTranslations` translates the phrases that the widgets of the heads pass to `t()`, into de, es,
+fr, ja, ko, pt, ru and zh. The date, time and color editors have their own maps, `dateTranslations`
+and `colorTranslations`, which they add with `addDefaultTranslations` when imported. (So does the
+terminal head, which has its own `ColorWheel` and `ColorBar`.) An app that calls `parseTypedDate`
+without such an editor can add `dateTranslations` itself. A test checks that the three maps have exactly the
+phrases passed to `t()`, so a widget that shows a new phrase must add it to one of them. Keep phrases
+short: each word is bundled in nine languages.
 
 ## 4. Default translations
 

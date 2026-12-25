@@ -106,8 +106,8 @@ export function ColorTextBox<T extends HeldColor>(p: ColorTextBoxProps<T>) {
         <e.TextBox<T> {...p} placeholder={hasNone ? getNodeText(p.noneLabel ?? t('Default color')) : undefined}
                       parse={(text, oldValue) => {
                           const color = parseColorCode(text);
-                          if (!text.trim())
-                              return hasNone ? p.noneValue as T : new Error(t('Please fill this in'));
+                          if (hasNone && !text.trim())
+                              return p.noneValue as T;
                           if (color === undefined || color >>> 24 && !p.allowTransparent)
                               return new Error(t('Please enter a color like {example}', { example: '#ff8000' }));
                           return codec.encode(color, oldValue);

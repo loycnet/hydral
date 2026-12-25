@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 
-import { getLanguage, t } from '../translation.js';
+import { getLanguage } from '../translation.js';
 import type { Message } from '../validation.js';
 import type { Codec, DateEditorProps, EditorProps, IconData, Measurable } from './contracts.js';
 import { useEditorAction } from './editing.js';
@@ -46,10 +46,10 @@ export function renderDateEditor<T, V extends Date | number>(p: DateEditorProps<
                       atEnd={<>{p.atEnd}{pickers}</>}
                       messages={picking.error ? [...p.messages ?? [], picking.error] : p.messages}
                       parse={(text, oldValue) => {
-                          const value = parse(text, locale);
-                          if (value === undefined)
-                              return 'blank' in p ? p.blank as T : new Error(t('Please fill this in'));
-                          return value instanceof Error ? value : codec.encode(value, oldValue);
+                          // The error for '?' shows an example of what to enter
+                          const value = parse(text, locale) ?? ('blank' in p ? undefined : parse('?', locale));
+                          return value === undefined ? p.blank as T
+                              : value instanceof Error ? value : codec.encode(value, oldValue);
                       }}
                       stringify={value => {
                           const decoded = codec.decode(value);

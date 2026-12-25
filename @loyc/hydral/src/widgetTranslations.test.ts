@@ -6,13 +6,17 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, test } from 'vitest';
 
+import { colorTranslations } from './colorTranslations.js';
+import { dateTranslations } from './dateTranslations.js';
 import { widgetTranslations } from './widgetTranslations.js';
+
+const allTranslations = { ...widgetTranslations, ...dateTranslations, ...colorTranslations };
 
 const languages = ['de', 'es', 'fr', 'ja', 'ko', 'pt', 'ru', 'zh'];
 
 describe('T54 widgetTranslations', () => {
     test('translates each phrase into every language, keeping its placeholders', () => {
-        for (const [phrase, translations] of Object.entries(widgetTranslations)) {
+        for (const [phrase, translations] of Object.entries(allTranslations)) {
             expect(Object.keys(translations).sort(), phrase).toEqual(languages);
             for (const translation of Object.values(translations)) {
                 expect(typeof translation === 'string' && translation !== '', phrase).toBe(true);
@@ -23,8 +27,8 @@ describe('T54 widgetTranslations', () => {
 
     test('has exactly the phrases that the widgets of core and the heads pass to t()', () => {
         const phrases = findTranslatedPhrases(fileURLToPath(new URL('../../', import.meta.url)));
-        expect(phrases.filter(phrase => !(phrase in widgetTranslations))).toEqual([]);
-        expect(Object.keys(widgetTranslations).filter(phrase => !phrases.includes(phrase))).toEqual([]);
+        expect(phrases.filter(phrase => !(phrase in allTranslations))).toEqual([]);
+        expect(Object.keys(allTranslations).filter(phrase => !phrases.includes(phrase))).toEqual([]);
     });
 });
 

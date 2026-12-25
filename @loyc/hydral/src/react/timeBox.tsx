@@ -1,7 +1,9 @@
 import { useId, useState, type ReactNode } from 'react';
 
 import { formatTime, msPerDay, msPerMinute, parseTypedTime } from '../dates.js';
+import { dateTranslations } from '../dateTranslations.js';
 import { getLanguage, t } from '../translation.js';
+import { addDefaultTranslations } from '../translationMaps.js';
 import type { Codec, TimeBoxProps, TimeEditorOwnProps } from './contracts.js';
 import { PickerButton, renderDateEditor, usePickerPopup, usePicking, type Picking } from './dateEditing.js';
 import { getPopupListTarget, usePopupContent, type FieldPopup } from './fieldPopups.js';
@@ -55,6 +57,7 @@ export const PlainTimeBox = reactive(function PlainTimeBox<T>(p: TimeBoxProps<T>
                             [popup]);
 });
 
+addDefaultTranslations(dateTranslations);
 setRegistryDefaults({ e: { TimeBox: PlainTimeBox } });
 
 /** The codec of a TimeBox without a `codec`: a time of day is a number of milliseconds. */

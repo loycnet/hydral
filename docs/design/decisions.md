@@ -1038,3 +1038,8 @@ library's map: "this part is ugly, I wonder if libraries can/should independentl
   readers "(None)". It cannot store undefined again.
 - **Performance budgets** (`renderCounts.test.tsx`) "count operations rather than time them", with
   little code.
+- **Size** (2026-12-25): the translations added 4 KiB to `htmlHead`: "a minor detail in the scheme of
+  things, so I wonder if you can reduce its code size". Now they add 2.5 KiB: the date, time and color
+  editors bring their own (`dateTranslations`, `colorTranslations`), since only the terminal head
+  contains any of these editors, and phrases were shortened or merged. A phrase costs about 100 bytes, and a long sentence 600.
+  Packing the table more tightly saves only 100 bytes, since gzip already removes the repetition.

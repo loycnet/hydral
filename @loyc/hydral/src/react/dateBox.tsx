@@ -3,7 +3,9 @@ import { useId, useState, type ReactNode } from 'react';
 import {
     formatDate, getDateFormat, getFirstDayOfWeek, getLocalDate, msPerDay, parseTypedDate,
 } from '../dates.js';
+import { dateTranslations } from '../dateTranslations.js';
 import { getLanguage, t } from '../translation.js';
+import { addDefaultTranslations } from '../translationMaps.js';
 import type { Codec, DateBoxProps } from './contracts.js';
 import { PickerButton, renderDateEditor, usePickerPopup, usePicking, type Picking } from './dateEditing.js';
 import { usePopupContent, type FieldPopup } from './fieldPopups.js';
@@ -55,6 +57,7 @@ export const PlainDateBox = reactive(function PlainDateBox<T>(p: DateBoxProps<T>
                             <DatePicker picking={picking} popup={popup}/>, [popup]);
 });
 
+addDefaultTranslations(dateTranslations);
 setRegistryDefaults({ e: { DateBox: PlainDateBox } });
 
 /** The codec of a DateBox without a `codec`: it reads a `Date` (at midnight UTC) or a "YYYY-MM-DD"

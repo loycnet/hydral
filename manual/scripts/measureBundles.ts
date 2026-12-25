@@ -2,6 +2,7 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'vite';
 
+import { registersOnImport } from '../../scripts/keepWidgetRegistrations.js';
 import { markPureCalls } from '../../scripts/markPureCalls.js';
 import { workspaceSourceAliases } from '../../scripts/workspaceSourceAliases.js';
 import { bundleExamples, getMainModule, type BundleExampleName } from '../src/bundleExamples.js';
@@ -108,8 +109,8 @@ function publishSources(): Plugin {
         enforce: 'pre',
         transform: (code, id) => /[\\/]@loyc[\\/][^?]*\.tsx?$/.test(id) ? {
             code: markPureCalls(code), map: null,
-            // package.json's sideEffects lists only the built modules of the plain widgets
-            moduleSideEffects: code.includes('setRegistryDefaults({'),
+            // package.json's sideEffects lists only the built modules
+            moduleSideEffects: registersOnImport(code),
         } : undefined,
     };
 }

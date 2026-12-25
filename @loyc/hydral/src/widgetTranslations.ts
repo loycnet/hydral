@@ -1,9 +1,10 @@
 import type { TranslationMap } from './translationMaps.js';
 
-/** Translations of the phrases that the widgets of @loyc/hydral and its heads show or announce,
- *  into German, Spanish, French, Japanese, Korean, Portuguese, Russian and Chinese (the phrases
- *  themselves are English). Whole heads, such as `htmlHead`, add it with `addDefaultTranslations`;
- *  to change some of it, give `initUi` a translator that has your changes. */
+/** Translations of the phrases that the widgets of Hydral's heads show or announce, into German, Spanish,
+ *  French, Japanese, Korean, Portuguese, Russian and Chinese (the phrases themselves are English).
+ *  Whole heads, such as `htmlHead`, add it with `addDefaultTranslations`; to change some of it, give
+ *  `initUi` a translator that has your changes. The date, time and color editors add their own
+ *  phrases when imported (`dateTranslations` and `colorTranslations`). */
 export const widgetTranslations: TranslationMap = {
     // Buttons of MessageBox questions
     'OK': { de: 'OK', es: 'Aceptar', fr: 'OK', ja: 'OK', ko: '확인', pt: 'OK', ru: 'ОК', zh: '确定' },
@@ -58,67 +59,14 @@ export const widgetTranslations: TranslationMap = {
     'The maximum is {max}': { de: 'Das Maximum ist {max}', es: 'El máximo es {max}', fr: 'Le maximum est {max}',
                               ja: '最大値は{max}です', ko: '최댓값은 {max}입니다', pt: 'O máximo é {max}',
                               ru: 'Максимум: {max}', zh: '最大值为{max}' },
-    'This is not a number': { de: 'Das ist keine Zahl', es: 'Esto no es un número', fr: 'Ce n’est pas un nombre',
-                              ja: '数値ではありません', ko: '숫자가 아닙니다', pt: 'Isto não é um número',
-                              ru: 'Это не число', zh: '这不是数字' },
-    'Use "{decimal}" before decimals, and "{group}" only between groups of three digits': {
-        de: 'Verwenden Sie „{decimal}“ als Dezimaltrennzeichen und „{group}“ nur zwischen Dreiergruppen von Ziffern',
-        es: 'Use «{decimal}» como separador decimal y «{group}» solo entre grupos de tres dígitos',
-        fr: 'Utilisez « {decimal} » comme séparateur décimal, et « {group} » uniquement entre des groupes de '
-            + 'trois chiffres',
-        ja: '小数点には「{decimal}」を使い、「{group}」は3桁ごとの区切りにのみ使ってください',
-        ko: '소수점에는 "{decimal}" 기호를 사용하고, "{group}" 기호는 세 자리마다 구분할 때만 사용하세요',
-        pt: 'Use "{decimal}" como separador decimal e "{group}" apenas entre grupos de três dígitos',
-        ru: 'Используйте «{decimal}» как десятичный разделитель, а «{group}» — только между группами из трёх цифр',
-        zh: '小数点请使用“{decimal}”，“{group}”只能用于每三位数字之间',
+    'Use "{decimal}" for decimals, and "{group}" for thousands': {
+        de: 'Verwenden Sie „{decimal}“ für Dezimalstellen und „{group}“ für Tausender',
+        es: 'Use «{decimal}» para decimales y «{group}» para miles',
+        fr: 'Utilisez « {decimal} » pour les décimales et « {group} » pour les milliers',
+        ja: '小数点には「{decimal}」、桁区切りには「{group}」を使ってください',
+        ko: '소수점은 "{decimal}", 천 단위 구분은 "{group}"',
+        pt: 'Use "{decimal}" para decimais e "{group}" para milhares',
+        ru: '«{decimal}» отделяет дробную часть, «{group}» — тысячи',
+        zh: '小数点用“{decimal}”，千位分隔用“{group}”',
     },
-
-    // Date and time editors: errors, and the names of their buttons
-    'Please enter a date like {example}': { de: 'Bitte geben Sie ein Datum wie {example} ein',
-                                            es: 'Introduzca una fecha como {example}',
-                                            fr: 'Veuillez saisir une date comme {example}',
-                                            ja: '{example} のように日付を入力してください',
-                                            ko: '{example}처럼 날짜를 입력하세요', pt: 'Insira uma data como {example}',
-                                            ru: 'Введите дату в виде {example}', zh: '请输入日期，例如 {example}' },
-    'Please enter a time like {example}': { de: 'Bitte geben Sie eine Uhrzeit wie {example} ein',
-                                            es: 'Introduzca una hora como {example}',
-                                            fr: 'Veuillez saisir une heure comme {example}',
-                                            ja: '{example} のように時刻を入力してください',
-                                            ko: '{example}처럼 시간을 입력하세요', pt: 'Insira um horário como {example}',
-                                            ru: 'Введите время в виде {example}', zh: '请输入时间，例如 {example}' },
-    'Please fill this in': { de: 'Bitte füllen Sie dieses Feld aus', es: 'Rellene este campo',
-                             fr: 'Veuillez remplir ce champ', ja: 'この項目を入力してください', ko: '이 항목을 입력하세요',
-                             pt: 'Preencha este campo', ru: 'Заполните это поле', zh: '请填写此项' },
-    'Choose a date': { de: 'Datum auswählen', es: 'Elegir una fecha', fr: 'Choisir une date', ja: '日付を選択',
-                       ko: '날짜 선택', pt: 'Escolher uma data', ru: 'Выбрать дату', zh: '选择日期' },
-    'Choose a time': { de: 'Uhrzeit auswählen', es: 'Elegir una hora', fr: 'Choisir une heure', ja: '時刻を選択',
-                       ko: '시간 선택', pt: 'Escolher um horário', ru: 'Выбрать время', zh: '选择时间' },
-    'Previous month': { de: 'Vorheriger Monat', es: 'Mes anterior', fr: 'Mois précédent', ja: '前の月', ko: '이전 달',
-                        pt: 'Mês anterior', ru: 'Предыдущий месяц', zh: '上个月' },
-    'Next month': { de: 'Nächster Monat', es: 'Mes siguiente', fr: 'Mois suivant', ja: '次の月', ko: '다음 달',
-                    pt: 'Próximo mês', ru: 'Следующий месяц', zh: '下个月' },
-
-    // Color editors: the names of their parts, their default none option, and an error
-    'Hue and saturation': { de: 'Farbton und Sättigung', es: 'Tono y saturación', fr: 'Teinte et saturation',
-                            ja: '色相と彩度', ko: '색상과 채도', pt: 'Matiz e saturação', ru: 'Тон и насыщенность',
-                            zh: '色相和饱和度' },
-    'Hue': { de: 'Farbton', es: 'Tono', fr: 'Teinte', ja: '色相', ko: '색상', pt: 'Matiz', ru: 'Тон', zh: '色相' },
-    'Saturation': { de: 'Sättigung', es: 'Saturación', fr: 'Saturation', ja: '彩度', ko: '채도', pt: 'Saturação',
-                    ru: 'Насыщенность', zh: '饱和度' },
-    'Lightness': { de: 'Helligkeit', es: 'Luminosidad', fr: 'Luminosité', ja: '明度', ko: '밝기', pt: 'Luminosidade',
-                   ru: 'Светлота', zh: '亮度' },
-    'Opacity': { de: 'Deckkraft', es: 'Opacidad', fr: 'Opacité', ja: '不透明度', ko: '불투명도', pt: 'Opacidade',
-                 ru: 'Непрозрачность', zh: '不透明度' },
-    'Color code': { de: 'Farbcode', es: 'Código de color', fr: 'Code couleur', ja: 'カラーコード', ko: '색상 코드',
-                    pt: 'Código de cor', ru: 'Код цвета', zh: '颜色代码' },
-    'Default color': { de: 'Standardfarbe', es: 'Color predeterminado', fr: 'Couleur par défaut', ja: '既定の色',
-                       ko: '기본 색', pt: 'Cor padrão', ru: 'Цвет по умолчанию', zh: '默认颜色' },
-    'Choose a color': { de: 'Farbe auswählen', es: 'Elegir un color', fr: 'Choisir une couleur', ja: '色を選択',
-                        ko: '색 선택', pt: 'Escolher uma cor', ru: 'Выбрать цвет', zh: '选择颜色' },
-    'Please enter a color like {example}': { de: 'Bitte geben Sie eine Farbe wie {example} ein',
-                                             es: 'Introduzca un color como {example}',
-                                             fr: 'Veuillez saisir une couleur comme {example}',
-                                             ja: '{example} のように色を入力してください',
-                                             ko: '{example}처럼 색을 입력하세요', pt: 'Insira uma cor como {example}',
-                                             ru: 'Введите цвет в виде {example}', zh: '请输入颜色，例如 {example}' },
 };

@@ -1,4 +1,4 @@
-import { addDefaultTranslations, widgetTranslations } from '@loyc/hydral';
+import { addDefaultTranslations, colorTranslations, widgetTranslations } from '@loyc/hydral';
 import { Stepper, type Head, type TextClipboard } from '@loyc/hydral/react';
 
 import { useTuiSession } from '../host/session.js';
@@ -32,7 +32,10 @@ export const tuiHead = {
     s: layoutWidgets.s,
     rendersHtml: false,
     useClipboard: useTerminalClipboard,
-    setUp: () => addDefaultTranslations(widgetTranslations),
+    setUp() {
+        addDefaultTranslations(widgetTranslations);
+        addDefaultTranslations(colorTranslations); // for its ColorWheel and ColorBar
+    },
 } satisfies Head;
 
 /** Gets the clipboard of the terminal that shows the calling component (OSC 52). */

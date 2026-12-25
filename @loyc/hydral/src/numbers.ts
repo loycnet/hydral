@@ -15,13 +15,12 @@ export function parseTypedNumber(text: string, locale?: string): number | Error 
         const groups = integerPart.replace(/^[-+]/, '').split(group);
         if (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(digits => !/^\d{3}$/.test(digits))
             || fraction.some(part => part.includes(group)))
-            return new Error(t('Use "{decimal}" before decimals, and "{group}" only between groups of three digits',
-                                 { decimal, group }));
+            return new Error(t('Use "{decimal}" for decimals, and "{group}" for thousands', { decimal, group }));
         s = s.split(group).join('');
     }
     if (decimal !== '.')
         s = s.replace(decimal, '.');
-    return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : new Error(t('This is not a number'));
+    return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : new Error(t('Please enter a number'));
 }
 
 /** Formats a number for display, rounded to `decimals` digits after the decimal point. */

@@ -14,3 +14,5 @@ export { chooseLanguage, choosePlural, fillPlaceholders, splitLanguageCode } fro
 // 3: Hydral's own translation system, and translations of the widgets' phrases
 export * from './translationMaps.js';
 export * from './widgetTranslations.js';
+export * from './dateTranslations.js';
+export * from './colorTranslations.js';

@@ -10,6 +10,7 @@ const expectedExports = {
     '@loyc/hydral': [
         'hold', 'holdValue', 'holdProp', 'Unit', 'Message', 't', 'setTranslators', 'fillPlaceholders', 'choosePlural',
         'chooseLanguage', 'makeTranslator', 'mergeTranslationMaps', 'widgetTranslations', 'addDefaultTranslations',
+        'dateTranslations', 'colorTranslations',
         'parseTypedDate', 'formatTime', 'combineDateAndTime', 'parseColorCode', 'convertHslaToColor',
         'colorBlindPresets',
     ],

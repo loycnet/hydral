@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 
 import { msPerMinute } from '../dates.js';
 import { holdValue } from '../holders.js';
-import { getLanguage, setLanguage } from '../translation.js';
+import { getLanguage, setLanguage, t } from '../translation.js';
 import type { FullButtonProps, FullIconProps, FullPopupProps, TextBoxProps } from './contracts.js';
 import { dateCodec, PlainDateBox } from './dateBox.js';
 import { stringifyValue } from './editing.js';
@@ -35,6 +35,12 @@ describe('T96 plain widgets', () => {
         expect(e.DateBox).toBe(HeadDateBox);
         initUi({ heads: fakeHead });
         expect(e.DateBox).toBe(PlainDateBox);
+    });
+
+    test('importing a module also adds translations of its phrases, even if no head has any', () => {
+        setLanguage('de');
+        expect([t('Next month'), t('Search')]).toEqual(['Nächster Monat', 'Search']);
+        setLanguage('en-US');
     });
 
     test('the entry of a plain widget whose module was not imported says which module to import', () => {

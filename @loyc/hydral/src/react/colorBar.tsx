@@ -1,5 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 
+import { colorTranslations } from '../colorTranslations.js';
+import { addDefaultTranslations } from '../translationMaps.js';
 import { useColorBar } from './colorEditing.js';
 import type { ColorBarProps, ColorChannel, HeldColor } from './contracts.js';
 import { getFieldFrameProps } from './editing.js';
@@ -52,6 +54,7 @@ export const PlainColorBar = reactive(function PlainColorBar<T extends HeldColor
     );
 });
 
+addDefaultTranslations(colorTranslations);
 setRegistryDefaults({ e: { ColorBar: PlainColorBar } });
 
 const width = 160, height = 20, inset = 4, length = width - 2 * inset;

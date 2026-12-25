@@ -1,7 +1,9 @@
 import { useRef, type ReactNode } from 'react';
 
 import { convertHslaToColor, formatColorCode, type Hsla } from '../colors.js';
+import { colorTranslations } from '../colorTranslations.js';
 import { t } from '../translation.js';
+import { addDefaultTranslations } from '../translationMaps.js';
 import { useColorEditing } from './colorEditing.js';
 import type { ColorWheelProps, HeldColor } from './contracts.js';
 import { getFieldFrameProps } from './editing.js';
@@ -81,6 +83,7 @@ export const PlainColorWheel = reactive(function PlainColorWheel<T extends HeldC
     }
 });
 
+addDefaultTranslations(colorTranslations);
 setRegistryDefaults({ e: { ColorWheel: PlainColorWheel } });
 
 const size = 160, center = size / 2, radius = center - 8, wedges = 36;

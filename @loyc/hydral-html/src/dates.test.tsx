@@ -55,7 +55,7 @@ describe('T97 HTML head: plain date and time boxes', () => {
         expect([date.get(), text.get(), optional.get()]).toEqual([day(25), '2026-12-25', day(25)]);
         type('Optional', '');
         fireEvent.change(screen.getByLabelText('Date'), { target: { value: '' } });
-        expect([optional.get(), date.get(), screen.queryByText('Please fill this in')])
+        expect([optional.get(), date.get(), screen.queryByText(/^Please enter a date like \d/)])
             .toEqual([undefined, day(25), expect.anything()]);
     });
 

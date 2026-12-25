@@ -29,19 +29,14 @@ export function addDefaultTranslations(map: TranslationMap): void {
  *  the map lacks it. A function translation's result gets its placeholders filled too. Without a
  *  `language`, the translator uses the current language (`getLanguage()`) on each call. */
 export function makeTranslator(map: TranslationMap, language?: string): Translator {
-    const fixedLanguages = language === undefined ? undefined : splitLanguageCode(language);
-    return (untranslated, values, key) => {
-        const languages = fixedLanguages ?? splitLanguageCode(getLanguage());
-        for (const phrase of key === undefined ? [untranslated] : [key, untranslated]) {
-            const translations = getOwnValue(map, phrase);
-            if (translations) {
-                for (const lang of languages) {
-                    const translation = getOwnValue(translations, lang);
-                    if (translation !== undefined) {
-                        const text = typeof translation === 'string' ? translation : translation(values ?? {});
-                        return fillPlaceholders(text, values);
-                    }
-                }
+    return (untranslated, values, key = untranslated) => {
+        const languages = splitLanguageCode(language ?? getLanguage());
+        for (const phrase of [key, untranslated]) {
+            for (const lang of languages) {
+                const translation = getOwnValue(getOwnValue(map, phrase), lang);
+                if (translation !== undefined)
+                    return fillPlaceholders(typeof translation === 'string' ? translation : translation(values ?? {}),
+                                            values);
             }
         }
         return undefined;
@@ -59,6 +54,6 @@ export function mergeTranslationMaps(maps: readonly TranslationMap[]): Translati
     return merged;
 }
 
-function getOwnValue<T>(record: Record<string, T>, key: string): T | undefined {
-    return Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
+function getOwnValue<T>(record: Record<string, T> | undefined, key: string): T | undefined {
+    return record && Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
 }
