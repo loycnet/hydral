@@ -25,7 +25,7 @@ declare module './registry.js' {
          *  import '@loyc/hydral/react/colorWheel';
          *
          *  const color = useHeldState('#4080c0');
-         *  return <e.ColorWheel label="Color" value={color}/>;
+         *  return <e.ColorWheel label="Color" value={color} tooltip="Its center is gray"/>;
          *  ``` */
         ColorWheel<T extends HeldColor = string>(props: ColorWheelProps<T>): ReactNode;
     }

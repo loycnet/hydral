@@ -35,35 +35,53 @@ export interface GenericEditors {
      *  @example
      *  ```tsx demo
      *  const alarms = useHeldState(true);
-     *  return <e.Boolean label="Alarms" value={alarms}/>;
+     *  return <e.Boolean label="Alarms" value={alarms} labelAfter tooltip="Sounds when the tank is full"/>;
      *  ``` */
     Boolean(props: BooleanProps): ReactNode;
     /** Edits a number: an `e.NumberBox` by default. Takes `NumberProps`.
      *  @example
      *  ```tsx demo
-     *  const level = useHeldState(40);
-     *  return <e.Number label="Level" value={level} min={0} max={100} unit="%"/>;
+     *  const level = useHeldState(40), alarm = useHeldState<number | undefined>(90);
+     *  return (
+     *      <c.FlexCol>
+     *          <e.Number label="Level" value={level} min={0} max={100} unit="%" tooltip="Of its capacity"/>
+     *          <e.Number label="Alarm at" value={alarm} min={0} max={100} step={5} decimals={0} unit="%"
+     *                    blank={undefined} placeholder="No alarm" tooltip="Erase it to turn off the alarm"/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     Number<T extends number | undefined = number>(props: NumberProps<T>): ReactNode;
     /** Edits a string: an `e.TextBox` by default. Takes `StringProps`.
      *  @example
      *  ```tsx demo
      *  const name = useHeldState('Tank 7');
-     *  return <e.String label="Name" value={name}/>;
+     *  return <e.String label="Name" value={name} placeholder="Name of the tank" tooltip="As on the map"/>;
      *  ``` */
     String<T = string>(props: StringProps<T>): ReactNode;
     /** Chooses one of several options: an `e.Select` by default. Takes `ChoiceProps`.
      *  @example
      *  ```tsx demo
-     *  const shape = useHeldState('sphere');
-     *  return <e.Choice label="Shape" value={shape} list={['cylinder', 'sphere', 'box']}/>;
+     *  const shape = useHeldState('sphere'), volume = useHeldState<number | undefined>(1000);
+     *  return (
+     *      <c.FlexCol>
+     *          <e.Choice label="Shape" value={shape} list={['cylinder', 'sphere', 'box']}/>
+     *          <e.Choice label="Volume" value={volume} list={[500, 1000, 2000]} getLabel={liters => `${liters} L`}
+     *                    noneLabel="Unknown" tooltip="As written on the tank"/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     Choice<T>(props: ChoiceProps<T>): ReactNode;
     /** Chooses any number of options: an `e.ToggleButtons` by default. Takes `MultiChoiceProps`.
      *  @example
      *  ```tsx demo
-     *  const days = useHeldState(['Monday']);
-     *  return <e.MultiChoice label="Days" value={days} list={['Monday', 'Tuesday', 'Wednesday']}/>;
+     *  const days = useHeldState(['Monday']), pumps = useHeldState([1, 3]);
+     *  return (
+     *      <c.FlexCol>
+     *          <e.MultiChoice label="Days" value={days} list={['Monday', 'Tuesday', 'Wednesday']}/>
+     *          <e.MultiChoice label="Pumps" value={pumps} list={[1, 2, 3]} getLabel={n => `Pump ${n}`}
+     *                         tooltip="Those that run on the chosen days"/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     MultiChoice<T>(props: MultiChoiceProps<T>): ReactNode;
 }

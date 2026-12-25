@@ -22,7 +22,7 @@ declare module './registry.js' {
          *  import '@loyc/hydral/react/colorBar';
          *
          *  const color = useHeldState('#4080c0');
-         *  return <e.ColorBar label="Lightness" value={color} channel="lightness"/>;
+         *  return <e.ColorBar label="Lightness" value={color} channel="lightness" tooltip="Black to white"/>;
          *  ``` */
         ColorBar<T extends HeldColor = string>(props: ColorBarProps<T>): ReactNode;
     }

@@ -24,8 +24,8 @@ declare module './registry.js' {
          *  ```tsx demo
          *  import '@loyc/hydral/react/dateBox';
          *
-         *  const date = useHeldState(new Date('2026-12-21'));
-         *  return <e.DateBox label="Installed" value={date}/>;
+         *  const date = useHeldState<Date | undefined>(new Date('2026-12-21'));
+         *  return <e.DateBox label="Installed" value={date} blank={undefined} tooltip="Erase it if unknown"/>;
          *  ``` */
         DateBox<T = Date>(props: DateBoxProps<T>): ReactNode;
     }
@@ -39,8 +39,8 @@ declare module './aliases.js' {
          *  ```tsx demo
          *  import '@loyc/hydral/react/dateBox';
          *
-         *  const date = useHeldState(new Date('2026-12-21'));
-         *  return <e.Date label="Installed" value={date}/>;
+         *  const date = useHeldState<Date | undefined>(new Date('2026-12-21'));
+         *  return <e.Date label="Installed" value={date} blank={undefined} tooltip="Erase it if unknown"/>;
          *  ``` */
         Date<T = Date>(props: DateBoxProps<T>): ReactNode;
     }

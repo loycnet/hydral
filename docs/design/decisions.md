@@ -796,6 +796,11 @@ The manual is generated from the doc comments, so that no documentation is writt
   shows a gallery, with subpages for each component." They come from the doc comments of `Editors`,
   `Containers` and `MiscComponents`, read with the TypeScript compiler (`manual/scripts/readWidgets.ts`), which
   knows the interface and the head that each prop comes from; TypeDoc's pages do not say.
+- **What examples show.** "I want all the examples to include all commonly used properties including
+  optional ones, but try to keep the one-liner examples [...] as one-liners [...] Probably we want a max of
+  around 94 characters of JSX. For widgets where all the commonly used props don't fit on one line, I think
+  we should offer two examples (as one, in a <FlexCol>), one of which is a one-liner." And: "in that case
+  the second example can be a little more generous with which options it demonstrates".
 - **Props tables.** "one props table, unique props first, but I'd like rows [...] for 'Inherited from
   BaseInterface'", made with the `datatable-tree` package "so that we and users can collapse sections of
   the prop tables", and head-specific props "in a subsection whose parent row shows how to import to

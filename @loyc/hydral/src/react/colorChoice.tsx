@@ -30,8 +30,15 @@ declare module './registry.js' {
          *  ```tsx demo
          *  import '@loyc/hydral/react/colorChoice';
          *
-         *  const color = useHeldState('#4080c0');
-         *  return <e.ColorChoice label="Color" value={color}/>;
+         *  const color = useHeldState('#4080c0'), border = useHeldState<string | undefined>(undefined);
+         *  return (
+         *      <c.FlexCol>
+         *          <e.ColorChoice label="Color" value={color} tooltip="The color of the tank"/>
+         *          <e.ColorChoice label="Border" value={border} noneLabel="Automatic" noneColor="#808080"
+         *                         presets={[['#1f77b4', '#d62728', '#2ca02c'], ['#000000', '#ffffff']]}
+         *                         allowTransparent tooltip="Automatic borders are gray"/>
+         *      </c.FlexCol>
+         *  );
          *  ``` */
         ColorChoice<T extends HeldColor = string>(props: ColorChoiceProps<T>): ReactNode;
     }

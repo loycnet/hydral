@@ -11,6 +11,14 @@ test('every widget has a description and an example', () => {
     expect(incomplete.map(widget => widget.name)).toEqual([]);
 });
 
+test('the first example of every editor shows it in one line of at most 94 characters', () => {
+    const editors = [...widgets, ...aliases].filter(widget => widget.registry === 'e');
+    const others = editors.filter(({ name, examples }) => !examples[0].split('\n')
+        .map(line => line.replace(/^ *(return )?|;$/g, ''))
+        .some(jsx => jsx.startsWith(`<e.${name} `) && jsx.endsWith('/>') && jsx.length <= 94));
+    expect(others.map(widget => widget.name)).toEqual([]);
+});
+
 test('aliases are apart from the widgets', () => {
     expect(aliases.map(alias => alias.name).sort()).toEqual(
         ['Boolean', 'Choice', 'Color', 'Date', 'DateTime', 'MultiChoice', 'Number', 'String', 'Time']);

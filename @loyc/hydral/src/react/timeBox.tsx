@@ -23,8 +23,14 @@ declare module './registry.js' {
          *  ```tsx demo
          *  import '@loyc/hydral/react/timeBox';
          *
-         *  const time = useHeldState(9.5 * 60 * 60 * 1000);
-         *  return <e.TimeBox label="Start" value={time}/>;
+         *  const start = useHeldState(9.5 * 60 * 60 * 1000), stop = useHeldState<number | undefined>(undefined);
+         *  return (
+         *      <c.FlexCol>
+         *          <e.TimeBox label="Start" value={start} step={15} tooltip="When the pump starts"/>
+         *          <e.TimeBox label="Stop" value={stop} step={15} precision="second" blank={undefined}
+         *                     placeholder="When full" tooltip="Leave it empty to fill the tank"/>
+         *      </c.FlexCol>
+         *  );
          *  ``` */
         TimeBox<T = number>(props: TimeBoxProps<T>): ReactNode;
     }
@@ -38,8 +44,14 @@ declare module './aliases.js' {
          *  ```tsx demo
          *  import '@loyc/hydral/react/timeBox';
          *
-         *  const time = useHeldState(9.5 * 60 * 60 * 1000);
-         *  return <e.Time label="Start" value={time}/>;
+         *  const start = useHeldState(9.5 * 60 * 60 * 1000), stop = useHeldState<number | undefined>(undefined);
+         *  return (
+         *      <c.FlexCol>
+         *          <e.Time label="Start" value={start} step={15} tooltip="When the pump starts"/>
+         *          <e.Time label="Stop" value={stop} step={15} precision="second" blank={undefined}
+         *                  placeholder="When full" tooltip="Leave it empty to fill the tank"/>
+         *      </c.FlexCol>
+         *  );
          *  ``` */
         Time<T = number>(props: TimeBoxProps<T>): ReactNode;
     }

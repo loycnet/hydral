@@ -86,7 +86,7 @@ export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; ap
         return {
             registry, name: symbol.name,
             description: getDocs(symbol) || getDocs(getPropsSymbol(signatures[0])),
-            examples: signatures.flatMap(s => findExamples(s.getFullText())).map(example => example.code),
+            examples: signatures.flatMap(s => findExamples(s.getFullText(), symbol.name)).map(example => example.code),
         };
     }
 

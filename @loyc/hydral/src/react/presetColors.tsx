@@ -21,9 +21,15 @@ declare module './registry.js' {
          *  ```tsx demo
          *  import '@loyc/hydral/react/presetColors';
          *
-         *  const color = useHeldState('#d62728');
-         *  const options = ['#1f77b4', '#d62728', '#2ca02c'];
-         *  return <e.PresetColors label="Color" value={color} list={options} columns={3}/>;
+         *  const color = useHeldState('#d62728'), colors = ['#1f77b4', '#d62728', '#2ca02c'];
+         *  const names: Record<string, string> = { '#1f77b4': 'Blue', '#d62728': 'Red', '#2ca02c': 'Green' };
+         *  return (
+         *      <c.FlexCol>
+         *          <e.PresetColors label="Color" value={color} list={colors} tooltip="Of the tank"/>
+         *          <e.PresetColors label="In rows of 2" value={color} list={colors} columns={2}
+         *                          getLabel={color => names[color]} tooltip="Point at a color to see its name"/>
+         *      </c.FlexCol>
+         *  );
          *  ``` */
         PresetColors<T extends HeldColor = string>(props: PresetColorsProps<T>): ReactNode;
     }

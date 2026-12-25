@@ -33,15 +33,22 @@ export interface Editors extends GenericEditors {
     /** A text box. It edits a string, or with `parse` and `stringify`, a value of another type.
      *  @example
      *  ```tsx demo
-     *  const name = useHeldState('Tank 7');
-     *  return <e.TextBox label="Name" value={name} placeholder="Name of the tank"/>;
+     *  const name = useHeldState('Tank 7'), pin = useHeldState('1234');
+     *  return (
+     *      <c.FlexCol>
+     *          <e.TextBox label="Name" value={name} placeholder="Name of the tank" tooltip="As on the map"/>
+     *          <e.TextBox label="Valve PIN" value={pin} placeholder="4 digits" isPassword keepBadText
+     *                     parse={text => /^\d{4}$/.test(text) ? text : new Error('Enter 4 digits')}
+     *                     tooltip="Opens the valve" atStart={<m.Span>#</m.Span>}/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     TextBox<T = string>(props: TextBoxProps<T>): ReactNode;
     /** A text box of several lines.
      *  @example
      *  ```tsx demo
      *  const notes = useHeldState('Cleaned in May.\nInspect the valve.');
-     *  return <e.TextArea label="Notes" value={notes}/>;
+     *  return <e.TextArea label="Notes" value={notes} placeholder="Any problems?" tooltip="For inspectors"/>;
      *  ``` */
     TextArea<T = string>(props: TextAreaProps<T>): ReactNode;
     /** A text box for a number, with an optional unit. `value` stays in the base unit (cubic meters
@@ -50,63 +57,95 @@ export interface Editors extends GenericEditors {
      *  ```tsx demo
      *  import { Unit } from '@loyc/hydral';
      *
-     *  const volume = useHeldState(1.5);
-     *  return <e.NumberBox label="Volume" value={volume} unit={new Unit('L', 1000)} min={0} step={0.1}/>;
+     *  const volume = useHeldState<number | undefined>(1.5);
+     *  return (
+     *      <c.FlexCol>
+     *          <e.NumberBox label="Volume" value={volume} unit="m³" min={0} max={5} tooltip="At 15 °C"/>
+     *          <e.NumberBox label="In liters" value={volume} unit={new Unit('L', 1000)} decimals={0}
+     *                       min={0} max={5} step={0.1} blank={undefined} placeholder="Unknown"
+     *                       tooltip="The same volume; erase it if it is unknown"/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     NumberBox<T extends number | undefined = number>(props: NumberBoxProps<T>): ReactNode;
     /** A slider that edits a number between `min` and `max`. With `blank`, a × after the value clears it.
      *  @example
      *  ```tsx demo
-     *  const level = useHeldState(40);
-     *  return <e.Slider label="Level" value={level} min={0} max={100} unit="%"/>;
-     *  ```
-     *  @example
-     *  ```tsx demo
-     *  const limit = useHeldState<number | undefined>(40);
-     *  return <e.Slider label="Limit" value={limit} unit="%" blank={undefined}/>;
+     *  const level = useHeldState(40), limit = useHeldState<number | undefined>(80);
+     *  return (
+     *      <c.FlexCol>
+     *          <e.Slider label="Level" value={level} min={0} max={100} unit="%" tooltip="Of its capacity"/>
+     *          <e.Slider label="Limit" value={limit} min={0} max={100} step={5} decimals={0} unit="%"
+     *                    blank={undefined} tooltip="The × removes the limit"/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     Slider<T extends number | undefined = number>(props: SliderProps<T>): ReactNode;
     /** The value of a number holder, after buttons that step it (see `Stepper` in this package,
      *  which heads install). With `blank`, a × after the value clears it.
      *  @example
      *  ```tsx demo
-     *  const copies = useHeldState(1);
-     *  return <e.Stepper label="Copies" value={copies} min={1} max={9}/>;
+     *  const copies = useHeldState(1), delay = useHeldState<number | undefined>(10);
+     *  return (
+     *      <c.FlexCol>
+     *          <e.Stepper label="Copies" value={copies} min={1} max={9} tooltip="Of each page"/>
+     *          <e.Stepper label="Delay" value={delay} min={0} max={60} step={5} unit="min" blank={undefined}
+     *                     tooltip="The × removes the delay"/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     Stepper<T extends number | undefined = number>(props: StepperProps<T>): ReactNode;
     /** A box that is checked while its holder holds true.
      *  @example
      *  ```tsx demo
      *  const alarms = useHeldState(true);
-     *  return <e.CheckBox label="Alarms" value={alarms}/>;
+     *  return <e.CheckBox label="Alarms" value={alarms} labelAfter tooltip="Sounds when the tank is full"/>;
      *  ``` */
     CheckBox(props: CheckBoxProps): ReactNode;
     /** An on/off switch, which edits a boolean as a CheckBox does.
      *  @example
      *  ```tsx demo
      *  const pump = useHeldState(false);
-     *  return <e.Switch label="Pump" value={pump}/>;
+     *  return <e.Switch label="Pump" value={pump} labelAfter tooltip="Fills the tank while it is on"/>;
      *  ``` */
     Switch(props: SwitchProps): ReactNode;
     /** A radio button for each option, to choose one of.
      *  @example
      *  ```tsx demo
-     *  const shape = useHeldState('sphere');
-     *  return <e.RadioGroup label="Shape" value={shape} list={['cylinder', 'sphere', 'box']}/>;
+     *  const shape = useHeldState('sphere'), volume = useHeldState<number | undefined>(1000);
+     *  return (
+     *      <c.FlexCol>
+     *          <e.RadioGroup label="Shape" value={shape} list={['cylinder', 'sphere', 'box']}/>
+     *          <e.RadioGroup label="Volume" value={volume} list={[500, 1000, 2000]} getLabel={liters => `${liters} L`}
+     *                        noneLabel="Unknown" tooltip="As written on the tank"/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     RadioGroup<T>(props: RadioGroupProps<T>): ReactNode;
     /** Joined buttons, one for each option, to choose one of.
      *  @example
      *  ```tsx demo
-     *  const size = useHeldState('M');
-     *  return <e.SegmentedControl label="Size" value={size} list={['S', 'M', 'L']}/>;
+     *  const size = useHeldState('M'), speed = useHeldState<number | undefined>(2);
+     *  return (
+     *      <c.FlexCol>
+     *          <e.SegmentedControl label="Size" value={size} list={['S', 'M', 'L']} tooltip="Of the tank"/>
+     *          <e.SegmentedControl label="Speed" value={speed} list={[1, 2, 3]} getLabel={speed => `${speed}×`}
+     *                              noneLabel="Auto" tooltip="How fast the pump runs"/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     SegmentedControl<T>(props: SegmentedControlProps<T>): ReactNode;
     /** A drop-down list of options to choose one of.
      *  @example
      *  ```tsx demo
-     *  const shape = useHeldState('sphere');
-     *  return <e.Select label="Shape" value={shape} list={['cylinder', 'sphere', 'box']}/>;
+     *  const shape = useHeldState('sphere'), volume = useHeldState<number | undefined>(1000);
+     *  return (
+     *      <c.FlexCol>
+     *          <e.Select label="Shape" value={shape} list={['cylinder', 'sphere', 'box']}/>
+     *          <e.Select label="Volume" value={volume} list={[500, 1000, 2000]} getLabel={liters => `${liters} L`}
+     *                    noneLabel="Unknown" searchable tooltip="As written on the tank"/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     Select<T>(props: SelectProps<T>): ReactNode;
 
@@ -114,29 +153,49 @@ export interface Editors extends GenericEditors {
      *  any number of them, or neither just to show them.
      *  @example
      *  ```tsx demo
-     *  const planet = useHeldState('Earth');
-     *  return <e.ListBox label="Planet" value={planet} list={['Mercury', 'Venus', 'Earth', 'Mars']}/>;
+     *  const planet = useHeldState('Earth'), visited = useHeldState(['Venus', 'Mars']);
+     *  const planets = ['Mercury', 'Venus', 'Earth', 'Mars'];
+     *  return (
+     *      <c.FlexCol>
+     *          <e.ListBox label="Planet" value={planet} list={planets} tooltip="Where the tank is"/>
+     *          <e.ListBox label="Visited" selection={visited} list={planets} toggleOnClick
+     *                     getLabel={planet => `${planets.indexOf(planet) + 1}. ${planet}`}
+     *                     placeholder="No planets" tooltip="Click a planet to add or remove it"/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     ListBox<T>(props: ListBoxProps<T>): ReactNode;
     /** A text box whose options are suggestions, listed while they match the text.
      *  @example
      *  ```tsx demo
-     *  const fruit = useHeldState('');
-     *  return <e.ComboBox label="Fruit" value={fruit} list={['Apple', 'Apricot', 'Banana', 'Cherry']}/>;
+     *  const fruit = useHeldState(''), fruits = ['Apple', 'Apricot', 'Banana', 'Cherry'];
+     *  return <e.ComboBox label="Fruit" value={fruit} list={fruits} placeholder="Any" tooltip="Try 'ap'"/>;
      *  ``` */
     ComboBox<T = string>(props: ComboBoxProps<T>): ReactNode;
     /** Joined push buttons, of which any number can be pressed.
      *  @example
      *  ```tsx demo
-     *  const styles = useHeldState(['Bold']);
-     *  return <e.ToggleButtons label="Style" value={styles} list={['Bold', 'Italic', 'Underline']}/>;
+     *  const styles = useHeldState(['Bold']), pumps = useHeldState([1, 3]);
+     *  return (
+     *      <c.FlexCol>
+     *          <e.ToggleButtons label="Style" value={styles} list={['Bold', 'Italic', 'Underline']}/>
+     *          <e.ToggleButtons label="Pumps" value={pumps} list={[1, 2, 3]} getLabel={n => `Pump ${n}`}
+     *                           tooltip="Those that are running"/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     ToggleButtons<T>(props: ToggleButtonsProps<T>): ReactNode;
     /** A CheckBox for each option, of which any number can be checked.
      *  @example
      *  ```tsx demo
-     *  const days = useHeldState(['Monday']);
-     *  return <e.CheckBoxGroup label="Days" value={days} list={['Monday', 'Tuesday', 'Wednesday']}/>;
+     *  const days = useHeldState(['Monday']), pumps = useHeldState([1, 3]);
+     *  return (
+     *      <c.FlexCol>
+     *          <e.CheckBoxGroup label="Days" value={days} list={['Monday', 'Tuesday', 'Wednesday']}/>
+     *          <e.CheckBoxGroup label="Pumps" value={pumps} list={[1, 2, 3]} getLabel={n => `Pump ${n}`}
+     *                           tooltip="Those that run on the chosen days"/>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     CheckBoxGroup<T>(props: CheckBoxGroupProps<T>): ReactNode;
 }
@@ -146,8 +205,9 @@ export interface Containers {
     /** Widgets side by side, with a gap between them.
      *  @example
      *  ```tsx demo
-     *  <c.FlexRow gap={12}>
+     *  <c.FlexRow gap={12} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
      *      <m.Button>Back</m.Button>
+     *      <m.Span>Page 2 of 3</m.Span>
      *      <m.Button>Next</m.Button>
      *  </c.FlexRow>
      *  ``` */
@@ -155,9 +215,9 @@ export interface Containers {
     /** Widgets below each other, with a gap between them.
      *  @example
      *  ```tsx demo
-     *  <c.FlexCol gap={12}>
+     *  <c.FlexCol gap={12} style={{ alignItems: 'center', padding: 8 }}>
      *      <m.Span>First</m.Span>
-     *      <m.Span>Second</m.Span>
+     *      <m.Span>The second is wider</m.Span>
      *  </c.FlexCol>
      *  ``` */
     FlexCol(props: FullFlexProps): ReactNode;
@@ -165,7 +225,7 @@ export interface Containers {
      *  and block children stack, as in an HTML `<div>`.
      *  @example
      *  ```tsx demo
-     *  <c.Div>
+     *  <c.Div style={{ maxWidth: 200, padding: 8 }}>
      *      The tank is <m.Span style={{ fontWeight: 'bold' }}>almost full</m.Span>, so close the valve.
      *  </c.Div>
      *  ``` */
@@ -174,8 +234,8 @@ export interface Containers {
      *  @example
      *  ```tsx demo
      *  <c.Grid columns="auto 1fr" style={{ gap: 10 }}>
-     *      <m.Span>Tank 7</m.Span> <m.Span>1500 L</m.Span>
-     *      <m.Span>Tank 8</m.Span> <m.Span>320 L</m.Span>
+     *      <m.Span>Tank 7</m.Span><m.Span>1500 L</m.Span>
+     *      <m.Span>Tank 8</m.Span><m.Span>320 L</m.Span>
      *  </c.Grid>
      *  ``` */
     Grid(props: FullGridProps): ReactNode;
@@ -200,7 +260,9 @@ export interface Containers {
      *  return (
      *      <c.FlexRow>
      *          <m.Button ref={button} onClick={() => isOpen.set(true)}>Show</m.Button>
-     *          <c.Popup open={isOpen} anchor={button}><m.Span>Press Escape to close this.</m.Span></c.Popup>
+     *          <c.Popup open={isOpen} anchor={button} beside style={{ padding: 12 }}>
+     *              <m.Span>Press Escape to close this.</m.Span>
+     *          </c.Popup>
      *      </c.FlexRow>
      *  );
      *  ``` */
@@ -208,12 +270,14 @@ export interface Containers {
     /** A dialog that blocks the rest of the page while it is open.
      *  @example
      *  ```tsx demo
-     *  const isOpen = useHeldState(false);
+     *  const isOpen = useHeldState(false), level = useHeldState(40);
      *  return (
      *      <c.FlexRow>
      *          <m.Button onClick={() => isOpen.set(true)}>Empty the tank...</m.Button>
-     *          <c.Modal open={isOpen} title="Empty the tank?"
-     *                   buttons={[{ label: 'Empty', primary: true }, { label: 'Cancel' }]}>
+     *          <m.Span>{`Level: ${level.get()}%`}</m.Span>
+     *          <c.Modal open={isOpen} title="Empty the tank?" closeOnBackdropClick
+     *                   buttons={[{ label: 'Empty', primary: true, onClick: () => level.set(0) },
+     *                             { label: 'Cancel', autoFocus: true }]}>
      *              <m.Span>This takes about an hour.</m.Span>
      *          </c.Modal>
      *      </c.FlexRow>
@@ -223,23 +287,21 @@ export interface Containers {
     /** A TabStrip (`m.TabStrip`) and the TabPanels of its tabs.
      *  @example
      *  ```tsx demo
-     *  const selected = useHeldState('level');
+     *  import Warning from '@loyc/hydral-icons/Warning';
+     *
+     *  const allTabs = [
+     *      { id: 'level', label: 'Level', content: <m.Span>1500 L</m.Span> },
+     *      { id: 'alarms', label: 'Alarms', content: <m.Span>No alarms</m.Span>,
+     *        icon: <m.Icon icon={Warning}/>, closable: true },
+     *  ];
+     *  const selected = useHeldState('level'), tabs = useHeldState(allTabs);
      *  return (
-     *      <c.Tabs selected={selected} tabs={[
-     *          { id: 'level', label: 'Level', content: <m.Span>1500 L</m.Span> },
-     *          { id: 'alarms', label: 'Alarms', content: <m.Span>No alarms</m.Span> },
-     *      ]}/>
-     *  );
-     *  ```
-     *  @example `atEnd` puts widgets in the room beside the tabs
-     *  ```tsx demo
-     *  const selected = useHeldState('level');
-     *  const showAlarms = () => selected.set('alarms');
-     *  return (
-     *      <c.Tabs selected={selected} tabs={[
-     *          { id: 'level', label: 'Level', content: <m.Span>1500 L</m.Span> },
-     *          { id: 'alarms', label: 'Alarms', content: <m.Span>No alarms</m.Span> },
-     *      ]} atEnd={<m.Button onClick={showAlarms}>Show alarms</m.Button>}/>
+     *      <c.FlexCol gap={24}>
+     *          <c.Tabs selected={selected} tabs={allTabs}/>
+     *          <c.Tabs selected={selected} tabs={tabs.get()} vertical keepMounted
+     *                  onClose={id => tabs.set(tabs.get().filter(tab => tab.id !== id))}
+     *                  atEnd={<m.Button onClick={() => tabs.set(allTabs)}>Reopen</m.Button>}/>
+     *      </c.FlexCol>
      *  );
      *  ``` */
     Tabs(props: FullTabsProps): ReactNode;
@@ -251,7 +313,7 @@ export interface Containers {
      *  return (
      *      <c.FlexCol>
      *          <e.SegmentedControl label="Show" value={selected} list={['level', 'alarms']}/>
-     *          <c.TabPanels selected={selected} tabs={[
+     *          <c.TabPanels selected={selected} keepMounted tabs={[
      *              { id: 'level', label: 'Level', content: <m.Span>1500 L</m.Span> },
      *              { id: 'alarms', label: 'Alarms', content: <m.Span>No alarms</m.Span> },
      *          ]}/>
@@ -262,27 +324,39 @@ export interface Containers {
     /** A row (or column) of joined buttons, each of which does something.
      *  @example
      *  ```tsx demo
-     *  <c.ButtonBar>
-     *      <m.Button>Cut</m.Button>
-     *      <m.Button>Copy</m.Button>
-     *      <m.Button>Paste</m.Button>
-     *  </c.ButtonBar>
+     *  <c.FlexRow gap={24}>
+     *      <c.ButtonBar>
+     *          <m.Button>Cut</m.Button>
+     *          <m.Button>Copy</m.Button>
+     *          <m.Button disabled>Paste</m.Button>
+     *      </c.ButtonBar>
+     *      <c.ButtonBar vertical aria-label="Pump">
+     *          <m.Button primary>Start</m.Button>
+     *          <m.Button>Stop</m.Button>
+     *      </c.ButtonBar>
+     *  </c.FlexRow>
      *  ``` */
     ButtonBar(props: FullButtonBarProps): ReactNode;
 
     /** Two panes with a separator between them, which the user drags to resize them.
      *  @example
      *  ```tsx demo
-     *  <c.SplitPane left={{ size: 120, minSize: 60 }} style={{ height: 80 }}>
-     *      <m.Span>Tanks</m.Span>
-     *      <m.Span>Details</m.Span>
-     *  </c.SplitPane>
+     *  const width = useHeldState(120);
+     *  return (
+     *      <c.SplitPane left={{ size: width, minSize: 60 }} style={{ height: 80 }}>
+     *          <m.Span>Tanks</m.Span>
+     *          <m.Span>{`The left pane is ${Math.round(width.get())} pixels wide`}</m.Span>
+     *      </c.SplitPane>
+     *  );
      *  ``` */
     SplitPane(props: FullSplitPaneProps): ReactNode;
     /** A scrolling area with adornments over its edges.
      *  @example
      *  ```tsx demo
-     *  <c.Scroller style={{ height: 100 }}>
+     *  <c.Scroller direction="vertical" scrollBars="none" style={{ height: 120 }} adornments={[
+     *      { at: 'top-left', content: <m.Span style={{ fontWeight: 'bold' }}>20 tanks</m.Span> },
+     *      { at: 'right-bottom', content: <m.VScrollBar/> },
+     *  ]}>
      *      <c.FlexCol>
      *          {Array.from({ length: 20 }, (_, i) => <m.Span key={i}>{`Tank ${i + 1}`}</m.Span>)}
      *      </c.FlexCol>
@@ -292,10 +366,11 @@ export interface Containers {
     /** A frame around widgets, with a title in its top edge.
      *  @example
      *  ```tsx demo
-     *  const alarms = useHeldState(true);
+     *  const alarms = useHeldState(true), limit = useHeldState(90);
      *  return (
-     *      <c.GroupBox title="Safety">
+     *      <c.GroupBox title="Safety" gap={12} style={{ maxWidth: 300 }}>
      *          <e.CheckBox label="Alarms" value={alarms}/>
+     *          <e.NumberBox label="Limit" value={limit} unit="%"/>
      *      </c.GroupBox>
      *  );
      *  ``` */
@@ -303,9 +378,16 @@ export interface Containers {
     /** A header that the user clicks to show or hide the widgets under it.
      *  @example
      *  ```tsx demo
-     *  <c.Expander title="Details">
-     *      <m.Span>Built in 1998</m.Span>
-     *  </c.Expander>
+     *  const isOpen = useHeldState(true);
+     *  return (
+     *      <c.FlexCol>
+     *          <c.Expander title="Details"><m.Span>Built in 1998</m.Span></c.Expander>
+     *          <c.Expander title={isOpen.get() ? 'Hide repairs' : 'Show repairs'} open={isOpen} gap={12}>
+     *              <m.Span>New valve in 2015</m.Span>
+     *              <m.Span>New pump in 2022</m.Span>
+     *          </c.Expander>
+     *      </c.FlexCol>
+     *  );
      *  ``` */
     Expander(props: FullExpanderProps): ReactNode;
 
@@ -326,14 +408,24 @@ export interface MiscComponents {
     /** A button that calls `onClick`.
      *  @example
      *  ```tsx demo
-     *  const clicks = useHeldState(0);
-     *  return <m.Button onClick={() => clicks.set(clicks.get() + 1)}>{`Clicked ${clicks.get()} times`}</m.Button>;
+     *  import Delete from '@loyc/hydral-icons/Delete';
+     *
+     *  const clicks = useHeldState(0), add = () => clicks.set(clicks.get() + 1);
+     *  return (
+     *      <c.FlexRow>
+     *          <m.Button primary onClick={add} tooltip="Adds 1">{`Clicked ${clicks.get()} times`}</m.Button>
+     *          <m.Button color="error" disabled={clicks.get() === 0} onClick={() => clicks.set(0)}
+     *                    tooltip="Sets the count to 0" tooltipMode="title">
+     *              <m.Icon icon={Delete}/> Reset
+     *          </m.Button>
+     *      </c.FlexRow>
+     *  );
      *  ``` */
     Button(props: FullButtonProps): ReactNode;
     /** The frame around an editor's control: its label, adornments, InfoTip and message.
      *  @example
      *  ```tsx demo
-     *  <m.Field type="Status" label="Status" tooltip="Updated every minute">
+     *  <m.Field type="Status" label="Status" tooltip="Updated every minute" atEnd={<m.Button>Stop</m.Button>}>
      *      <m.Span>Filling</m.Span>
      *  </m.Field>
      *  ``` */
@@ -341,22 +433,27 @@ export interface MiscComponents {
     /** An icon that shows its children in a bubble while the user points at it.
      *  @example
      *  ```tsx demo
-     *  <c.FlexRow>
-     *      <m.Span>Volume</m.Span>
-     *      <m.InfoTip>Measured at 15 °C</m.InfoTip>
-     *  </c.FlexRow>
+     *  import Warning from '@loyc/hydral-icons/Warning';
+     *
+     *  return (
+     *      <c.FlexRow>
+     *          <m.Span>Volume</m.Span>
+     *          <m.InfoTip>Measured at 15 °C</m.InfoTip>
+     *          <m.InfoTip icon={<m.Icon icon={Warning}/>} iconLabel="Warning">The meter needs a repair</m.InfoTip>
+     *      </c.FlexRow>
+     *  );
      *  ``` */
     InfoTip(props: FullInfoTipProps): ReactNode;
     /** A run of text; use it instead of HTML elements such as `<span>` (see `SpanProps`).
      *  @example
      *  ```tsx demo
-     *  <m.Span style={{ color: '#f00' }}>Overflow!</m.Span>
+     *  <m.Span style={{ color: '#f00', fontWeight: 'bold' }} title="Since 9:30">Overflow!</m.Span>
      *  ``` */
     Span(props: FullSpanProps): ReactNode;
     /** The heading of a section, like HTML's `<h1>`...`<h6>` (see `HeadingProps`).
      *  @example
      *  ```tsx demo
-     *  <m.Heading level={3}>Tank 7</m.Heading>
+     *  <m.Heading level={3} style={{ color: '#4682b4' }}>Tank 7</m.Heading>
      *  ``` */
     Heading(props: FullHeadingProps): ReactNode;
     /** An SVG surface whose children come from the `s` registry.
@@ -388,19 +485,19 @@ export interface MiscComponents {
     /** A bar that fills as a task progresses, like HTML's `<progress>` (see `ProgressBarProps`).
      *  @example
      *  ```tsx demo
-     *  <m.ProgressBar value={0.4} aria-label="Filling"/>
+     *  <m.ProgressBar value={40} max={100} aria-label="Filling" style={{ width: 200 }}/>
      *  ``` */
     ProgressBar(props: FullProgressBarProps): ReactNode;
     /** A picture from a URL, like HTML's `<img>` (see `ImageProps`).
      *  @example
      *  ```tsx demo
-     *  <m.Image src="/favicon.svg" alt="Hydral's logo" style={{ width: 64, height: 64 }}/>
+     *  <m.Image src="/favicon.svg" alt="Hydral's logo" fit="contain" style={{ width: 96, height: 64 }}/>
      *  ``` */
     Image(props: FullImageProps): ReactNode;
     /** Content that opens a URL when clicked, like HTML's `<a href>` (see `LinkProps`).
      *  @example
      *  ```tsx demo
-     *  <m.Link href="https://github.com/loycnet/hydral" newTab>Hydral on GitHub</m.Link>
+     *  <m.Link href="https://github.com/loycnet/hydral" newTab title="The sources">Hydral on GitHub</m.Link>
      *  ``` */
     Link(props: FullLinkProps): ReactNode;
     /** A small picture in the color of the text, such as a Material icon (see `IconProps`).
@@ -408,7 +505,7 @@ export interface MiscComponents {
      *  ```tsx demo
      *  import CheckCircle from '@loyc/hydral-icons/CheckCircle';
      *
-     *  return <m.Icon icon={CheckCircle} size={32} aria-label="Done"/>;
+     *  return <m.Icon icon={CheckCircle} size={32} aria-label="Done" style={{ color: '#2e7d32' }}/>;
      *  ``` */
     Icon(props: FullIconProps): ReactNode;
 
@@ -416,16 +513,24 @@ export interface MiscComponents {
      *  you.
      *  @example
      *  ```tsx demo
+     *  import Delete from '@loyc/hydral-icons/Delete';
      *  import type { Measurable } from '@loyc/hydral/react';
      *  import { useRef } from 'react';
      *
-     *  const isOpen = useHeldState(false);
+     *  const isOpen = useHeldState(false), isLocked = useHeldState(false), level = useHeldState(40);
      *  const button = useRef<Measurable>(null);
      *  return (
      *      <c.FlexRow>
      *          <m.Button ref={button} onClick={() => isOpen.set(true)}>Actions</m.Button>
-     *          <m.Menu open={isOpen} anchor={button}
-     *                  items={[{ label: 'Fill' }, { label: 'Empty' }, '-', { label: 'Remove', disabled: true }]}/>
+     *          <m.Span>{`Level: ${level.get()}%`}</m.Span>
+     *          <m.Menu open={isOpen} anchor={button} items={[
+     *              { label: 'Fill', shortcut: 'Ctrl+F', run: () => level.set(100) },
+     *              { label: 'Set level', submenu: [{ label: '25%', run: () => level.set(25) },
+     *                                              { label: '50%', run: () => level.set(50) }] },
+     *              { label: 'Locked', checked: isLocked },
+     *              '-',
+     *              { label: 'Remove', icon: <m.Icon icon={Delete}/>, disabled: isLocked.get() },
+     *          ]}/>
      *      </c.FlexRow>
      *  );
      *  ``` */
@@ -436,8 +541,12 @@ export interface MiscComponents {
      *  const state = useHeldState('idle');
      *  return (
      *      <c.FlexRow>
-     *          <m.MenuButton items={[{ label: 'Fill', run: () => state.set('filling') },
-     *                                { label: 'Empty', run: () => state.set('emptying') }]}>Actions</m.MenuButton>
+     *          <m.MenuButton primary tooltip="Controls the pump" items={[
+     *              { label: 'Fill', shortcut: 'Ctrl+F', run: () => state.set('filling') },
+     *              { label: 'Empty', run: () => state.set('emptying') },
+     *              '-',
+     *              { label: 'Stop', disabled: state.get() === 'idle', run: () => state.set('idle') },
+     *          ]}>Actions</m.MenuButton>
      *          <m.Span>{state.get()}</m.Span>
      *      </c.FlexRow>
      *  );
@@ -446,20 +555,31 @@ export interface MiscComponents {
     /** An area that opens a menu when the user right-clicks it.
      *  @example
      *  ```tsx demo
-     *  <m.ContextMenu items={[{ label: 'Rename' }, { label: 'Remove' }]}>
-     *      <m.Span>Right-click me</m.Span>
-     *  </m.ContextMenu>
+     *  const isLocked = useHeldState(false);
+     *  return (
+     *      <m.ContextMenu items={[{ label: 'Locked', checked: isLocked }, '-',
+     *                             { label: 'Unlock', disabled: !isLocked.get(), run: () => isLocked.set(false) }]}>
+     *          <m.Span>{`Right-click me (${isLocked.get() ? 'locked' : 'unlocked'})`}</m.Span>
+     *      </m.ContextMenu>
+     *  );
      *  ``` */
     ContextMenu(props: FullContextMenuProps): ReactNode;
     /** A row (or column) of tabs without their panels, for an app that shows those itself.
      *  @example
      *  ```tsx demo
-     *  const selected = useHeldState('level');
+     *  import Warning from '@loyc/hydral-icons/Warning';
+     *
+     *  const allTabs = [
+     *      { id: 'level', label: 'Level' },
+     *      { id: 'alarms', label: 'Alarms', icon: <m.Icon icon={Warning}/>, closable: true },
+     *  ];
+     *  const selected = useHeldState('level'), tabs = useHeldState(allTabs);
      *  return (
-     *      <c.FlexCol>
-     *          <m.TabStrip selected={selected} tabs={[
-     *              { id: 'level', label: 'Level' }, { id: 'alarms', label: 'Alarms' },
-     *          ]}/>
+     *      <c.FlexCol gap={24}>
+     *          <m.TabStrip selected={selected} tabs={allTabs} atEnd={<m.Span>Tank 7</m.Span>}/>
+     *          <m.TabStrip selected={selected} tabs={tabs.get()} vertical style={{ alignSelf: 'flex-start' }}
+     *                      aria-label="Pages" onClose={id => tabs.set(tabs.get().filter(tab => tab.id !== id))}
+     *                      atEnd={<m.Button onClick={() => tabs.set(allTabs)}>Reopen</m.Button>}/>
      *          <m.Span>{`Selected: ${selected.get()}`}</m.Span>
      *      </c.FlexCol>
      *  );
@@ -469,14 +589,15 @@ export interface MiscComponents {
     /** A handle that changes numbers as the user drags it, such as the position of something.
      *  @example
      *  ```tsx demo
-     *  const x = useHeldState(20);
+     *  const x = useHeldState(20), y = useHeldState(10);
      *  return (
-     *      <c.FlexCol>
-     *          <m.Draggable xValue={x} keyStep={10} aria-label="Position"
-     *                       style={{ width: 80, padding: 4, marginLeft: x.get(), backgroundColor: '#add8e6' }}>
+     *      <c.FlexCol style={{ height: 120 }}>
+     *          <m.Span>{`x = ${x.get()}, y = ${y.get()}`}</m.Span>
+     *          <m.Draggable xValue={x} yValue={y} keyStep={10} aria-label="Position" style={{
+     *              width: 80, padding: 4, marginLeft: x.get(), marginTop: y.get(), backgroundColor: '#add8e6',
+     *          }}>
      *              <m.Span style={{ color: 'black' }}>Drag me</m.Span>
      *          </m.Draggable>
-     *          <m.Span>{`x = ${x.get()}`}</m.Span>
      *      </c.FlexCol>
      *  );
      *  ``` */

@@ -26,8 +26,15 @@ declare module './registry.js' {
          *  ```tsx demo
          *  import '@loyc/hydral/react/colorSelect';
          *
-         *  const color = useHeldState('#4080c0');
-         *  return <e.ColorSelect label="Color" value={color}/>;
+         *  const color = useHeldState('#4080c0'), border = useHeldState<string | undefined>(undefined);
+         *  return (
+         *      <c.FlexCol>
+         *          <e.ColorSelect label="Color" value={color} tooltip="The color of the tank"/>
+         *          <e.ColorSelect label="Border" value={border} noneLabel="Automatic" noneColor="#808080"
+         *                         presets={[['#1f77b4', '#d62728', '#2ca02c'], ['#000000', '#ffffff']]}
+         *                         allowTransparent tooltip="Automatic borders are gray"/>
+         *      </c.FlexCol>
+         *  );
          *  ``` */
         ColorSelect<T extends HeldColor = string>(props: ColorSelectProps<T>): ReactNode;
     }
@@ -41,8 +48,15 @@ declare module './aliases.js' {
          *  ```tsx demo
          *  import '@loyc/hydral/react/colorSelect';
          *
-         *  const color = useHeldState('#4080c0');
-         *  return <e.Color label="Color" value={color}/>;
+         *  const color = useHeldState('#4080c0'), border = useHeldState<string | undefined>(undefined);
+         *  return (
+         *      <c.FlexCol>
+         *          <e.Color label="Color" value={color} tooltip="The color of the tank"/>
+         *          <e.Color label="Border" value={border} noneLabel="Automatic" noneColor="#808080"
+         *                   presets={[['#1f77b4', '#d62728', '#2ca02c'], ['#000000', '#ffffff']]}
+         *                   allowTransparent tooltip="Automatic borders are gray"/>
+         *      </c.FlexCol>
+         *  );
          *  ``` */
         Color<T extends HeldColor = string>(props: ColorSelectProps<T> & ColorChoiceProps<T>): ReactNode;
     }

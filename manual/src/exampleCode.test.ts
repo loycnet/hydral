@@ -10,6 +10,12 @@ describe('expandExample', () => {
             'function FlexRowExample() {\n    return (\n        <c.FlexRow>\n            Hi\n        </c.FlexRow>\n    );\n}');
     });
 
+    test('names the component after the widget that the example documents, if given', () => {
+        expect(expandExample('<c.FlexCol><e.A/></c.FlexCol>', 'A')).toContain('function AExample() {');
+        expect(findExamples('```tsx demo\n<c.FlexCol><e.A/></c.FlexCol>\n```\n', 'A')[0].code)
+            .toContain('function AExample() {');
+    });
+
     test('recognizes an expression after comments', () => {
         expect(expandExample('/* Note */ <e.A/>')).toContain('    return /* Note */ <e.A/>;');
         expect(expandExample('// Note\n<e.A/>')).toContain('    return (\n        // Note\n        <e.A/>\n    );');

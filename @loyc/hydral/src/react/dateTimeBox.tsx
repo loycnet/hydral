@@ -22,8 +22,14 @@ declare module './registry.js' {
          *  ```tsx demo
          *  import '@loyc/hydral/react/dateTimeBox';
          *
-         *  const start = useHeldState(new Date(2026, 11, 21, 9, 30));
-         *  return <e.DateTimeBox label="Start" value={start}/>;
+         *  const start = useHeldState(new Date(2026, 11, 21, 9, 30)), stop = useHeldState<Date | undefined>(undefined);
+         *  return (
+         *      <c.FlexCol>
+         *          <e.DateTimeBox label="Start" value={start} step={15} tooltip="In local time"/>
+         *          <e.DateTimeBox label="Stop" value={stop} step={15} precision="second" blank={undefined}
+         *                         placeholder="When full" tooltip="Leave it empty to fill the tank"/>
+         *      </c.FlexCol>
+         *  );
          *  ``` */
         DateTimeBox<T = Date>(props: DateTimeBoxProps<T>): ReactNode;
     }
@@ -37,8 +43,14 @@ declare module './aliases.js' {
          *  ```tsx demo
          *  import '@loyc/hydral/react/dateTimeBox';
          *
-         *  const start = useHeldState(new Date(2026, 11, 21, 9, 30));
-         *  return <e.DateTime label="Start" value={start}/>;
+         *  const start = useHeldState(new Date(2026, 11, 21, 9, 30)), stop = useHeldState<Date | undefined>(undefined);
+         *  return (
+         *      <c.FlexCol>
+         *          <e.DateTime label="Start" value={start} step={15} tooltip="In local time"/>
+         *          <e.DateTime label="Stop" value={stop} step={15} precision="second" blank={undefined}
+         *                      placeholder="When full" tooltip="Leave it empty to fill the tank"/>
+         *      </c.FlexCol>
+         *  );
          *  ``` */
         DateTime<T = Date>(props: DateTimeBoxProps<T>): ReactNode;
     }
