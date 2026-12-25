@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p scripts"
   },
   "dependencies": {
-    "@loyc/hydral": "^0.6.0",
-    "@loyc/hydral-native": "^0.6.0",
+    "@loyc/hydral": "^0.7.0",
+    "@loyc/hydral-native": "^0.7.0",
     "mobx": "^6.16.1",
     "react": "19.3.0",
     "react-native": "0.89.1",

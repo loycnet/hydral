@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydral-native",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "React Native form and UI widgets (text and number boxes, selects, dates, lists, menus, dialogs, tabs...): the React Native head of Hydral, whose components also run in browsers and terminals",
   "license": "MIT",
   "publishConfig": {
@@ -43,7 +43,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@loyc/hydral": "^0.6.0"
+    "@loyc/hydral": "^0.7.0"
   },
   "peerDependencies": {
     "react": ">=19",

@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydral-html-3d",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Experimental React UI widgets on a lit, bump-mapped 3D backdrop made with Three.js: the 3D head of Hydral, whose components also render as plain HTML, Material UI, React Native or a text terminal",
   "license": "MIT",
   "publishConfig": {
@@ -42,8 +42,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@loyc/hydral": "^0.6.0",
-    "@loyc/hydral-html": "^0.6.0",
+    "@loyc/hydral": "^0.7.0",
+    "@loyc/hydral-html": "^0.7.0",
     "@types/three": "^0.174.0",
     "three": "^0.174.0"
   },
