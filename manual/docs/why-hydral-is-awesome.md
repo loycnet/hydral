@@ -1,8 +1,8 @@
 ---
-title: Perks
+title: Why Hydral is Awesome
 ---
 
-# Perks
+# Why Hydral is Awesome
 
 What sets Hydral apart from other React UI libraries, followed by a closer look at testing screens
 as text and subtle UI details that other libraries often get wrong.

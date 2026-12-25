@@ -8,7 +8,7 @@ export default {
     manual: [
         'index',
         'getting-started',
-        'perks',
+        'why-hydral-is-awesome',
         'third-party-components',
         'bundle-size',
         'packages',
