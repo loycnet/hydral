@@ -470,7 +470,9 @@ accidental use of these props.
   box loses focus or gets Enter). Text that does not parse stays in the box with an error, and
   reverts when the box loses focus unless `keepBadText`. Escape reverts. An error thrown by the
   holder's `set` is shown like a parse error. While the box has focus, it keeps the typed text, so
-  that reformatting does not move the caret.
+  that reformatting does not move the caret. To detect external changes, compare stored values
+  with `equals` (default `Object.is`). Formatting can hide a change, e.g. 1.21 and 1.23 both
+  display as 1.2, and a getter may construct a fresh but equivalent object on every read.
 - **Passwords:** a TextBox with `isPassword` hides its text (a dot per character), and with
   `isPassword={true}`, rather than `'alwaysHide'`, has an `m.Button` with the class `reveal` after
   its `atEnd` adornments, which shows and hides the text. `usePasswordReveal(p)` keeps that state

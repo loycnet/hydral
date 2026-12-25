@@ -21,6 +21,28 @@ export type HolderGet<T, TSet = T> = {
   readonly $name?: string;
 }
 
+/** Either missing value. */
+export type nully = null | undefined;
+
+/** Maps reads through `read` and writes through `write`, preserving the binding's name.
+ *  The result is read-only if the source is read-only or you omit `write`.
+ *  @example
+ *  ```ts
+ *  const percent = mapHolder(ratio, x => x * 100, x => x / 100);
+ *  ``` */
+export function mapHolder<T, U, S = T>(
+    source: Holder<T, S>, read: (value: T) => U, write: (value: U) => S): Holder<U>;
+export function mapHolder<T, U, S = T>(
+    source: HolderGet<T, S>, read: (value: T) => U, write?: (value: U) => S): HolderGet<U>;
+export function mapHolder<T, U, S = T>(
+    source: HolderGet<T, S>, read: (value: T) => U, write?: (value: U) => S): HolderGet<U> {
+    return {
+        $name: source.$name,
+        get: () => read(source.get()),
+        set: source.set && write ? value => source.set!(write(value)) : undefined,
+    };
+}
+
 /** Maps an interface to a collection of Holders. For example,
  *  `Holders<{ foo: number, bar: string }>` means 
  *  `{ foo: Holder<number>, bar: Holder<string> }`. */
@@ -32,7 +54,7 @@ export type Holders<Model> = {
 
 /** Value types whose child properties are omitted from `HeldTreeChildren`. */
 type TreeLeaf =
-  | string | number | boolean | symbol | bigint | null | undefined
+  | string | number | boolean | symbol | bigint | nully
   | Date | RegExp | Error | Map<unknown, unknown> | Set<unknown>
   | readonly unknown[] | ((...args: never[]) => unknown);
 
@@ -45,7 +67,7 @@ export type HeldTreeNode<T, TGet = T> = Holder<TGet, T> & Omit<HeldTreeChildren<
  *  `undefined` when an intermediate object can be null or undefined. */
 export type HeldTreeChildren<T> = [NonNullable<T>] extends [TreeLeaf] ? {} : {
   readonly [P in keyof NonNullable<T>]-?: HeldTreeNode<NonNullable<T>[P],
-    NonNullable<T>[P] | (Extract<T, null | undefined> extends never ? never : undefined)>;
+    NonNullable<T>[P] | (Extract<T, nully> extends never ? never : undefined)>;
 };
 
 /** The root returned by `holdTree(model)`: exposes a `HeldTreeNode` for each property of `model`.

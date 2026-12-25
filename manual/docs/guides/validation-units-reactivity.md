@@ -69,6 +69,13 @@ Escape reverts unsaved text. By default, blurring reverts invalid text to the mo
 `keepBadText` to leave invalid text in the box after blur, and `showErrorEarly` to control whether
 errors appear while typing before blur.
 
+With `preview`, a text editor waits for confirmation before storing valid input. At confirmation,
+the editor discards the draft if the stored value differs from the one it started with, even
+when both format to the same text. It keeps no history of intervening changes. For
+holders that return fresh objects, pass `equals` to compare their contents, for example
+`equals={(a, b) => a.getTime() === b.getTime()}` for dates. Replace objects instead of mutating
+them in place so the editor can compare the old value with the new one.
+
 ## Reactivity
 
 Heads wrap every widget in `reactive()` from `@loyc/hydral/react`. How `reactive()`, `box()`,

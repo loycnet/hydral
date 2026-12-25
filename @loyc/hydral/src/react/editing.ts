@@ -153,12 +153,12 @@ export interface TextEditingOptions<T> {
     multiline?: boolean;
 }
 
-interface TextEditingState {
+interface TextEditingState<T> {
     /** Text that differs from the stored value: unparseable text, or text being typed. */
     tempText?: string;
-    /** The stored value's text when `tempText` was typed. If the value changes elsewhere, e.g.
+    /** The stored value when `tempText` was typed. If the value changes elsewhere, e.g.
      *  when an app clears a box after sending its text, the box shows the new value instead. */
-    tempTextFor?: string;
+    tempTextFor?: T;
     error?: Message;
     hasFocus?: boolean;
     /** Whether the box had an error when it last lost focus. */
@@ -184,13 +184,14 @@ export function useTextEditing<T>(p: StringEditorProps<T>, options?: TextEditing
 export function useTextEditing<T>(p: EditorProps<T>): Omit<TextEditing<T>, 'onTextChange'>;
 export function useTextEditing<T>(p: EditorProps<T> & TextOptions<T>,
                                   options: TextEditingOptions<T> = {}): TextEditing<T> {
-    const [state, setState] = useState<TextEditingState>({});
+    const [state, setState] = useState<TextEditingState<T>>({});
     const draft = useRef<Draft<T> | undefined>(undefined);
     const readOnly = useReadOnly(p);
-    const update = (change: TextEditingState) => setState(s => ({ ...s, ...change }));
+    const update = (change: TextEditingState<T>) => setState(s => ({ ...s, ...change }));
     const value = p.value.get();
-    const valueText = stringifyValue(p, value);
-    const isStale = state.tempText !== undefined && state.tempTextFor !== valueText;
+    const equals = p.equals ?? Object.is;
+    // tempTextFor is set whenever tempText is, even if T includes undefined.
+    const isStale = state.tempText !== undefined && !equals(state.tempTextFor!, value);
     const tempText = isStale ? undefined : state.tempText;
     const showError = (!p.keepBadText || p.showErrorEarly || state.hadError) && !isStale;
     const isEditable = !readOnly && !p.disabled;
@@ -210,7 +211,7 @@ export function useTextEditing<T>(p: EditorProps<T> & TextOptions<T>,
                 }
                 if (p.preview) {
                     previewIfValid(parsed);
-                    update({ tempText: text, tempTextFor: valueText, error: getErrorOf(parsed) });
+                    update({ tempText: text, tempTextFor: value, error: getErrorOf(parsed) });
                 } else {
                     storeText(text, parsed);
                 }
@@ -264,8 +265,7 @@ export function useTextEditing<T>(p: EditorProps<T> & TextOptions<T>,
     function storeText(text: string | undefined, parsed: T | Error): Message | undefined {
         draft.current = undefined;
         const error = trySet(parsed);
-        // The text of the value stored (or kept), so that a later change elsewhere shows
-        const tempTextFor = stringifyValue(p, error || parsed instanceof Error ? value : parsed);
+        const tempTextFor = error || parsed instanceof Error ? value : parsed;
         // Keeping the typed text while focused stops reformatting from moving the caret,
         // but it would hide changes made elsewhere while the box is not focused.
         update(error ? { tempText: text, tempTextFor, error }
@@ -327,7 +327,7 @@ export function useTextEditing<T>(p: EditorProps<T> & TextOptions<T>,
     }
     /** Whether the stored value is still the one that a draft started from. */
     function isCurrent(d: Draft<T>): boolean {
-        return stringifyValue(p, d.original) === stringifyValue(p, p.value.get());
+        return equals(d.original, p.value.get());
     }
     function getErrorOf(result: T | Error): Message | undefined {
         return result instanceof Error ? getThrownMessage(result) : undefined;

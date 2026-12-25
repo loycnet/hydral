@@ -36,6 +36,18 @@ describe('Unit', () => {
         expect(() => day.times(fahrenheit)).toThrow(/offset/);
     });
 
+    test('holdWithUnit preserves null and undefined in both directions', () => {
+        const base = holdValue<number | null | undefined>(null);
+        const shown = holdWithUnit(base, fahrenheit);
+        expect(shown.get()).toBeNull();
+        shown.set(undefined);
+        expect([base.get(), shown.get()]).toEqual([undefined, undefined]);
+        shown.set(32);
+        expect(base.get()).toBe(0);
+        shown.set(null);
+        expect(base.get()).toBeNull();
+    });
+
     test('holdWithUnit gets and sets in the unit', () => {
         const base = holdValue(100);
         const shown = holdWithUnit(base, fahrenheit);

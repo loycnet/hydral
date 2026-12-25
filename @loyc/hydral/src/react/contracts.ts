@@ -85,6 +85,9 @@ export type StringEditorProps<T = string> = EditorProps<T> & TextOptions<T> &
 
 /** Text conversion and display options shared by editors. */
 export interface TextOptions<T> {
+    /** Compares stored values to detect external edits. Defaults to Object.is. Supply this
+     *  when the holder constructs a new object on every read. */
+    equals?(a: T, b: T): boolean;
     /** Parses text or returns or throws an Error. Required unless T accepts every string. */
     parse?(text: string, oldValue: T): T | Error;
     /** Converts a value to text; the default is `String(value)`. */
@@ -96,6 +99,8 @@ export interface TextOptions<T> {
     showErrorEarly?: boolean;
 }
 
+type TypedTextOptions<T> = Pick<TextOptions<T>, 'equals' | 'placeholder' | 'keepBadText' | 'showErrorEarly'>;
+
 /** Limits and step for `NumberEditorProps.displayRange`, in the units shown to the user rather
  *  than the holder's base units. */
 export interface NumberRange {
@@ -106,7 +111,8 @@ export interface NumberRange {
 
 /** Props of editors of numbers. `min`, `max` and `step` are in the holder's base units; use
  *  `displayRange` to specify them in the units shown to the user instead. */
-export interface NumberEditorProps<T extends number | undefined = number> extends EditorProps<T> {
+export interface NumberEditorProps<T extends number | undefined = number> extends EditorProps<T>,
+    TypedTextOptions<T> {
     min?: number;
     max?: number;
     /** The change made by arrow keys: by default, 1 in the units shown. Giving it (or
@@ -126,9 +132,6 @@ export interface NumberEditorProps<T extends number | undefined = number> extend
     decimals?: number;
     /** The value stored when the user erases the text. Without it, an empty box is an error. */
     blank?: T;
-    placeholder?: string;
-    keepBadText?: boolean;
-    showErrorEarly?: boolean;
 }
 
 /** Props of editors of booleans. */
@@ -711,7 +714,7 @@ export type CodecProps<T, V, Default> = { codec?: Codec<T, V> }
 
 /** Props of the editors of dates and times, which edit them as text in an `e.TextBox`. */
 export interface DateEditorProps<T> extends EditorProps<T>,
-    Pick<TextOptions<T>, 'placeholder' | 'keepBadText' | 'showErrorEarly'> {
+    TypedTextOptions<T> {
     /** The value stored when the user erases the text, e.g. undefined for a
      *  `Holder<Date | undefined>`. Without it, an empty box is an error. */
     blank?: T;

@@ -247,6 +247,53 @@ describe('getChoice', () => {
 });
 
 describe('T82 preview', () => {
+    test('Regression_2026_12_RoundedPreview: an external edit survives blur despite identical text', () => {
+        const edits = logEdits(1.21);
+        const { result, value, rerender } = renderTextEditing({
+            ...edits, parse: Number, stringify: n => n.toFixed(1),
+        });
+        act(() => result.current.onTextChange('2'));
+        value.set(1.23);
+        rerender();
+        expect(result.current.text).toBe('1.2');
+        act(() => result.current.onBlur());
+        expect(value.get()).toBe(1.23);
+    });
+
+    test('Regression_2026_12_RoundedError: a new value clears invalid text even if it looks the same', () => {
+        const { result, value, rerender } = renderTextEditing({
+            value: holdValue(1.21), parse: parseNumber, stringify: n => n.toFixed(1),
+        });
+        act(() => result.current.onTextChange('x'));
+        value.set(1.23);
+        rerender();
+        expect([result.current.text, result.current.error]).toEqual(['1.2', undefined]);
+    });
+
+    test('equals keeps a pending edit when get returns a fresh object', () => {
+        let stored = 1;
+        const { result } = renderTextEditing({
+            value: { get: () => ({ n: stored }), set: v => { stored = v.n; } },
+            parse: text => ({ n: Number(text) }), equals: (a, b) => a.n === b.n, preview() {},
+        });
+        act(() => result.current.onTextChange('2'));
+        act(() => result.current.onBlur());
+        expect(stored).toBe(2);
+    });
+
+    test('NumberBox can treat undefined and zero as equal while editing', () => {
+        const value = holdValue<number | undefined>(undefined);
+        const { result, rerender } = renderHook(() => useNumberEditing({
+            value, equals: (a, b) => (a ?? 0) === (b ?? 0), preview() {},
+        }));
+        act(() => result.current.onTextChange('2'));
+        value.set(0);
+        rerender();
+        expect(result.current.text).toBe('2');
+        act(() => result.current.onBlur());
+        expect(value.get()).toBe(2);
+    });
+
     test('a text box previews each keystroke that parses, and stores the value on blur', () => {
         const { log, ...edits } = logEdits(1);
         const { result, value } = renderTextEditing({ ...edits, parse: parseInteger });

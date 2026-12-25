@@ -1,4 +1,5 @@
-﻿import { hold, holdValue, type Holder, type HolderGet } from './holders.js';
+﻿import { hold, holdValue, mapHolder, type nully, type Holder, type HolderGet } from './holders.js';
+import { holdWithUnit, Unit } from './units.js';
 import { e } from './react/registry.js';
 
 // Regression_2026_12_UnsafeWrites. Only tsc runs these checks.
@@ -19,3 +20,14 @@ const readable: HolderGet<number | undefined> = hold(1);
 <e.TextArea value={holdValue<'a' | 'b'>('a')}/>;
 // @ts-expect-error A ComboBox can also receive free text.
 <e.ComboBox value={count} list={[1, 2]}/>;
+
+const unit = new Unit('%', 100);
+const plain: Holder<number> = holdWithUnit(count, unit);
+const optional: Holder<number | undefined> = holdWithUnit(holdValue<number | undefined>(1), unit);
+const nullable: Holder<number | null> = holdWithUnit(holdValue<number | null>(1), unit);
+const both: Holder<number | nully> = holdWithUnit(holdValue<number | nully>(1), unit);
+// @ts-expect-error A literal-only holder cannot accept arbitrary converted numbers.
+holdWithUnit(holdValue<1>(1), unit);
+const mapped: Holder<string> = mapHolder(count, String, Number);
+// @ts-expect-error A forward conversion alone cannot store edits.
+mapHolder(count, String).set('1');

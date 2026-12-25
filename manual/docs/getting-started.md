@@ -38,6 +38,9 @@ return (
 );
 ```
 
+For a [validated form with local state or nested properties](guides/holders.md#a-form-with-validation),
+see the holders guide.
+
 A form for a model object, with units, takes a line or a few for each field:
 
 ```tsx

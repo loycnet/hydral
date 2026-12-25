@@ -60,7 +60,9 @@ function ThresholdEditor() {
   Set `delayedWrite: true` whenever `onChanging` may
   throw to reject a value — by default, Hydral assigns the new value to `model` before calling
   `onChanging`.
-- **`holdWithUnit(holder, unit)`** adapts a numeric `Holder<number>` between a base unit stored in
+- **`mapHolder(holder, read, write?)`** adapts a binding in both directions, for example
+  `mapHolder(ratio, n => n * 100, n => n / 100)`. Omit the inverse for a read-only view.
+- **`holdWithUnit(holder, unit)`** adapts a numeric holder between a base unit stored in
   the model and a display `Unit` (see [Units](validation-units-reactivity.md#units-and-numbers)).
 
 ```ts
@@ -76,6 +78,24 @@ const h = holdProps(tank, ['name', 'volume'], {
   },
 });
 // h.name.$name === 'primary.name'
+```
+
+## A form with validation
+
+For a few independent fields, use one `useHeldState` per field. Pass validation messages straight
+to each editor. This works without a reactivity adapter.
+
+```tsx demo
+import { Message } from '@loyc/hydral';
+
+const name = useHeldState('');
+const errors = name.get().trim() ? [] : [new Message('Enter a name')];
+return (
+    <c.FlexCol>
+        <e.TextBox label="Name" value={name} messages={errors}/>
+        <m.Button disabled={!!errors.length} onClick={() => console.log(name.get())}>Save</m.Button>
+    </c.FlexCol>
+);
 ```
 
 ## Nested models with `holdTree`
@@ -108,3 +128,46 @@ Keep these rules in mind when using `holdTree`:
   functions) expose only the holder API in TypeScript rather than child holders.
 - **Options:** `options.onChanging` receives the unprefixed dotted path as its third argument;
   `options.prefix` affects only `$name`.
+
+### Validating a nested form
+
+Install [a tracking adapter](validation-units-reactivity.md#reactivity) at startup. Create the
+model and its bindings once per form. `makeReactiveState` is shallow, so call it for each editable
+object. If you replace a nested object, make its replacement reactive too.
+
+```tsx demo
+import { useState } from 'react';
+import { holdTree, Message } from '@loyc/hydral';
+import { IssuesContext, makeReactiveState, Observer } from '@loyc/hydral/react';
+
+function ShippingForm() {
+    const [order] = useState(() => makeReactiveState({
+        name: '', email: '', express: false,
+        address: makeReactiveState({ street: '', city: '', postalCode: '' }),
+    }));
+    const [h] = useState(() => holdTree(order));
+    return <Observer>{() => {
+        const issues = new Map<string, Message[]>();
+        if (!order.name.trim())
+            issues.set('name', [new Message('Enter a name')]);
+        if (order.express && !order.address.postalCode.trim())
+            issues.set('address.postalCode', [new Message('Required for express shipping')]);
+        return (
+            <IssuesContext.Provider value={issues}>
+                <c.FlexCol gap={8}>
+                    <e.TextBox label="Name" value={h.name}/>
+                    <e.TextBox label="Email" value={h.email}/>
+                    <e.TextBox label="Street" value={h.address.street}/>
+                    <e.TextBox label="City" value={h.address.city}/>
+                    <e.TextBox label="Postal code" value={h.address.postalCode}/>
+                    <e.CheckBox label="Express shipping" value={h.express}/>
+                    <m.Button disabled={!!issues.size} onClick={() => console.log(order)}>Save</m.Button>
+                </c.FlexCol>
+            </IssuesContext.Provider>
+        );
+    }}</Observer>;
+}
+```
+
+`Observer` runs validation again when a property it read changes. The postal code editor finds its
+message by `h.address.postalCode.$name`. Replace `console.log(order)` with your save function.

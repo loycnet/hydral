@@ -1,8 +1,20 @@
 import { describe, expect, expectTypeOf, test } from 'vitest';
 
-import { hold, holdProp, holdProps, holdTree, holdValue, type Holder, type HolderGet } from './holders.js';
+import { hold, holdProp, holdProps, holdTree, holdValue, mapHolder, type Holder, type HolderGet } from './holders.js';
 
 describe('holders', () => {
+    test('mapHolder preserves names, live reads, method receivers and read-only bindings', () => {
+        const ratio = holdProp({ ratio: 0.25 }, 'ratio');
+        const percent = mapHolder(ratio, n => n * 100, n => n / 100);
+        expect([percent.$name, percent.get()]).toEqual(['ratio', 25]);
+        percent.set(50);
+        expect(ratio.get()).toBe(0.5);
+        const label = mapHolder(percent, n => n + '%');
+        ratio.set(0.75);
+        expect([label.get(), label.set]).toEqual(['75%', undefined]);
+        expect(mapHolder(hold(3), String, Number).set).toBeUndefined();
+    });
+
     test('holdValue keeps what set() receives', () => {
         const held = holdValue(1);
         held.set(2);
