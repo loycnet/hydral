@@ -1,6 +1,6 @@
 import { formatColorCode } from '@loyc/hydral';
 import {
-    getDefaultStyles, isColorProperty, parseColor, StyleEngine, watchDefaultStyles, type ComputedStyle, type StyleSheet,
+    getDefaultStyles, isColorProperty, parseColor, StyleEngine, watchStyleAdditions, type ComputedStyle, type StyleSheet,
 } from '@loyc/hydral/css';
 import { m, makeEngineStyler, wrapBareText, type StyledPartBase } from '@loyc/hydral/react';
 import { type ReactElement, type ReactNode } from 'react';
@@ -43,7 +43,7 @@ export type TextLines = Pick<TextProps, 'numberOfLines' | 'ellipsizeMode'>;
 
 const themes: StyleSheet[] = [];
 let engine: StyleEngine | undefined;
-watchDefaultStyles(() => { engine = undefined; });
+watchStyleAdditions(() => { engine = undefined; });
 // Yoga defaults alignContent to flex-start; the engine defaults it to stretch.
 const initialStyle: ComputedStyle = { ...new StyleEngine([]).computeStyle({}), alignContent: 'flex-start' };
 

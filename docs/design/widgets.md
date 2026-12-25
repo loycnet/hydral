@@ -460,6 +460,8 @@ accidental use of these props.
   In heads that do not render HTML,
   `initUi({ globallyReplaceElementCreation: replaceElementCreation })` goes further: it replaces React's `createElement`, `jsx`, `jsxs` and `jsxDEV` for the whole app, so
   that the same tags become widgets even where libraries create them (without checking props).
+  Apps add tags, or change the props of those above, with `addTagConversions`, which changes the one
+  `Map` of conversions that every wrapped runtime uses, so that an element still costs one lookup.
   `UiSettings.globallyReplaceElementCreation` lists its pitfalls, such as code that inspects
   `element.type` and code that copied React's functions before `initUi` ran.
 - **Blocks:** a container with `display: 'block'` lays out its children as a CSS block does: they

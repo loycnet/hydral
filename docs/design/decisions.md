@@ -1074,3 +1074,16 @@ library's map: "this part is ugly, I wonder if libraries can/should independentl
   3 KiB, which apps with partial heads must add.
 - **`installReactivityAdapter`** is `setReactivityAdapter` again, since like `setTranslators` it replaces
   what was set, while `installTheme` adds to it.
+
+## 2026-12-25: letting apps support more HTML and CSS
+
+"I think we should offer hooks (In the generic sense, not the react sense) so users can expand the set of
+supported HTML tags, props and CSS features. That way a user's own agents could potentially support
+third-party React components in Terminal and React Native." And: "Make sure not to complicate usage for
+users who don't need customization". So these are functions that apps can call, and neither `initUi` nor
+the heads have a setting for them:
+
+- **`addTagConversions`** takes functions that return a component, rather than a component per tag, so that
+  one function can also change the props of a tag that Hydral converts already.
+- **`addStyleRewrites`** turns CSS into CSS that the engine has. Heads that render HTML ignore it.
+- **Not covered:** the DOM, `calc()`, `@media`, more selectors, and new drawing in the terminal.

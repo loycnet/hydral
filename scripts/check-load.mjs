@@ -15,7 +15,8 @@ const expectedExports = {
         'parseTypedDate', 'formatTime', 'combineDateAndTime', 'parseColorCode', 'convertHslaToColor',
         'colorBlindPresets',
     ],
-    '@loyc/hydral/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets', 'addDefaultStyles'],
+    '@loyc/hydral/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets', 'addDefaultStyles',
+                          'addStyleRewrites'],
     // Registers the names of CSS's colors when imported
     '@loyc/hydral/css/namedColors': [],
     '@loyc/hydral/react': [
@@ -37,7 +38,7 @@ const expectedExports = {
     '@loyc/hydral/react/colorChoice': ['PlainColorChoice', 'ColorTextBox'],
     '@loyc/hydral/react/colorSelect': ['PlainColorSelect'],
     '@loyc/hydral/mobx': ['mobxReactivityAdapter'],
-    '@loyc/hydral/jsx': ['convertJsxTagsToWidgets', 'createElement'],
+    '@loyc/hydral/jsx': ['convertJsxTagsToWidgets', 'createElement', 'addTagConversions'],
     '@loyc/hydral/jsx/jsx-runtime': ['jsx', 'jsxs', 'Fragment'],
     '@loyc/hydral/jsx/jsx-dev-runtime': ['jsxDEV', 'Fragment'],
     '@loyc/hydral-html/partial-heads': ['Select', 'TextBox', 'FlexCol', 'Button', 'Translations'],

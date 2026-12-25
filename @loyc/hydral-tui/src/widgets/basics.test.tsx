@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { holdValue, Unit } from '@loyc/hydral';
-import { addDefaultStyles } from '@loyc/hydral/css';
+import { addDefaultStyles, addStyleRewrites } from '@loyc/hydral/css';
+import { addTagConversions, createElement } from '@loyc/hydral/jsx';
 import { c, e, initUi, LabelPlacementContext, m, type LabelPlacement } from '@loyc/hydral/react';
 import Visibility from '@loyc/hydral-icons/Visibility';
-import { beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { logEdits } from '../../../../test-kit/editLog.js';
 import { Attr, type CellBuffer } from '../cells/buffer.js';
@@ -46,6 +47,20 @@ describe('T65 basic widgets', () => {
         expect(await show()).toBe(' Tank');
         remove();
         expect(await show()).toBe('   Tank');
+    });
+
+    test('T82: apps can add tags and CSS, even after widgets have rendered', async () => {
+        const onClick = vi.fn(), style = { paddingInline: 30 };
+        const show = () => renderForTest(createElement('div', { style }, createElement('button', { onClick }, 'Go')));
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        addTagConversions({ button: () => m.Button });
+        const oldX = (await show()).screen().indexOf('Go');
+        addStyleRewrites({ paddingInline: value => ({ paddingLeft: value, paddingRight: value }) });
+        const t = await show();
+        expect(t.screen().indexOf('Go')).toBeGreaterThan(oldX);
+        await t.press('Tab', 'Enter');
+        expect(onClick).toHaveBeenCalledOnce();
+        warn.mockRestore();
     });
 
     test('Regression_2026_12_21: clicking the slider endpoints selects min and max', async () => {

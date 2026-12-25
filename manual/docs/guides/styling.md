@@ -79,6 +79,12 @@ out of its bundle: see [Minimizing bundle size](../minimizing-bundle-size.mdx#le
   styles of the head and of [libraries](library-author-guidelines.md#styles) and all earlier themes regardless of selector specificity. A widget's own `style`
   prop always beats all themes.
 
+## Adding CSS properties
+
+The React Native and terminal heads ignore CSS that `StyleEngine` lacks, with a warning in the console. To teach them
+more, rewrite it as CSS that they know, with `addStyleRewrites`; see
+[Supporting more HTML and CSS](../third-party-components.mdx#css).
+
 ## Inline widget styles
 
 A widget's `style` prop accepts flat properties as well as nested rules targeting its own states or

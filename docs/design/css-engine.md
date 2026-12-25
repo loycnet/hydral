@@ -36,8 +36,13 @@ theme extends a name of the head, `extendCss` changes the selectors of the head'
 
 Libraries add styles of their own widgets with `addDefaultStyles`. The core keeps them
 (`defaultStyles.ts`), since a library knows neither the head nor whether `initUi` has run. Every head
-puts them between its own style sheet and the themes, and `watchDefaultStyles` tells it when a
+puts them between its own style sheet and the themes, and `watchStyleAdditions` tells it when a
 library that loads later adds more.
+
+Apps teach the engine more CSS with `addStyleRewrites` (`rewrites.ts`), which turns a declaration into others
+before the engine validates it (in `makeDeclarations`), so a rewritten declaration keeps its place in the
+cascade. Rewrites are global rather than an option of the engine, since heads create the engines. They
+get values before `var()` substitution, and cannot add kinds of values, such as `calc()`.
 
 ## The style language
 

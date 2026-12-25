@@ -1,4 +1,4 @@
-import { getDefaultStyles, StyleEngine, watchDefaultStyles, type StyleSheet } from '@loyc/hydral/css';
+import { getDefaultStyles, StyleEngine, watchStyleAdditions, type StyleSheet } from '@loyc/hydral/css';
 import {
     m, makeEngineStyler, pickWidgetEvents, wrapBareText, type StyledPartBase, type WidgetEvents, type WidgetProps,
 } from '@loyc/hydral/react';
@@ -34,7 +34,7 @@ export interface StyledPart extends StyledPartBase<StyledPart> {
 
 const themes: StyleSheet[] = [];
 let engines = new Map<string, StyleEngine>();
-watchDefaultStyles(() => { engines = new Map(); });
+watchStyleAdditions(() => { engines = new Map(); });
 
 /** Adds a theme: a style sheet whose rules beat the default styles (and earlier themes)
  *  regardless of specificity. Returns a function that removes the theme. Widgets restyle when

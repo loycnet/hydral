@@ -12,6 +12,8 @@
       "@loyc/hydral/react": ["../hydral/src/react/index.ts"],
       // The modules of plain widgets, such as @loyc/hydral/react/dateBox
       "@loyc/hydral/react/*": ["../hydral/src/react/*.tsx"],
+      "@loyc/hydral/jsx": ["../hydral/src/jsx/index.ts"],
+      "@loyc/hydral/jsx/*": ["../hydral/src/jsx/*.ts"],
       "@loyc/hydral/mobx": ["../hydral/src/mobx.ts"]
     }
   },

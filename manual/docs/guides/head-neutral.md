@@ -99,6 +99,9 @@ against the corresponding Hydral widgets (and development builds warn in the con
 that the widgets lack). If your app uses another JSX runtime such as Emotion, `@loyc/hydral/jsx` exports
 `convertJsxTagsToWidgets()` and `convertCreateElementTags()` to wrap it.
 
+To use other tags, add them with `addTagConversions()`; see
+[Supporting more HTML and CSS](../third-party-components.mdx#supporting-more-html-and-css).
+
 ### Converting third-party elements (`globallyReplaceElementCreation`)
 
 `@loyc/hydral/jsx` only transforms JSX in files compiled with it; it does not affect elements created

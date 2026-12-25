@@ -1,5 +1,5 @@
 import {
-    compileNodeStyle, compileStyleSheets, extendCss, getDefaultStyles, watchDefaultStyles, type LayeredStyleSheet,
+    compileNodeStyle, compileStyleSheets, extendCss, getDefaultStyles, watchStyleAdditions, type LayeredStyleSheet,
     type StyleProperties, type StyleSheet,
 } from '@loyc/hydral/css';
 import type { Head } from '@loyc/hydral/react';
@@ -42,7 +42,7 @@ export const htmlStyles = {
     m: { installTheme },
     setUp() {
         setNestedStyleCompiler(compileNestedStyle);
-        watchDefaultStyles(updateStyles);
+        watchStyleAdditions(updateStyles);
     },
 } satisfies Head;
 

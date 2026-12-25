@@ -98,7 +98,7 @@ export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>
                                                  { checkProps = true }: JsxConversionOptions = {})
     : JsxRuntime<Element> {
     const { jsx, jsxs, jsxDEV, Fragment } = underlying;
-    const conversions = makeConversions(Fragment), warned = new Set<string>();
+    const warned = new Set<string>();
     return {
         Fragment,
         ...jsx && { jsx: convertTagsFor(jsx) },
@@ -118,9 +118,9 @@ export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>
         const convert = conversions.get(tag);
         if (!convert)
             return tag;
-        if (checkProps)
+        if (checkProps && !customTags.has(tag))
             warnIfNotWidgetProps(tag, props, warned);
-        return convert(props);
+        return convert(props, Fragment);
     }
 }
 
@@ -129,18 +129,59 @@ export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>
  *  is the type of `<>...</>` (React's `Fragment` by default). */
 export function convertCreateElementTags<Element>(create: CreateElementFunction<Element>,
                                                   fragment: JsxType = ReactFragment): CreateElementFunction<Element> {
-    const conversions = fragment === ReactFragment ? defaultConversions : makeConversions(fragment);
     return (type, props, ...children) => {
         if (typeof type === 'string') {
             const convert = conversions.get(type);
             if (convert) {
                 props = { ...props };
-                type = convert(props);
+                type = convert(props, fragment);
             }
         }
         return create(type, props, ...children);
     };
 }
+
+/** Converts more HTML tags, or more props of the tags that `@loyc/hydral/jsx` converts already, such
+ *  as those that a third-party component uses. It affects every runtime that converts tags, in every
+ *  head, and elements made from then on, so call it before the app renders. If a tag is added again,
+ *  the new conversion gets the previous one as `convert`. Development builds do not check
+ *  the props of these tags. To use a new tag in TypeScript code compiled with `@loyc/hydral/jsx`,
+ *  also add it to `JSX.IntrinsicElements`.
+ *  @example
+ *      addTagConversions({
+ *          button: props => {
+ *              delete props.type;
+ *              return m.Button;
+ *          },
+ *          div: (props, convert) => {
+ *              if (props.hidden)
+ *                  props.style = { ...props.style, display: 'none' };
+ *              return convert(props);
+ *          },
+ *      });
+ *
+ *      declare module '@loyc/hydral/jsx' {
+ *          namespace JSX {
+ *              interface IntrinsicElements { button: KeyedProps<ButtonProps & { type?: string }> }
+ *          }
+ *      } */
+export function addTagConversions(added: { readonly [tag: string]: TagConversion }): void {
+    for (const [tag, convertTag] of Object.entries(added)) {
+        const previous = conversions.get(tag);
+        conversions.set(tag, (props, fragment) =>
+            convertTag(props, props => previous ? previous(props, fragment) : tag));
+        customTags.add(tag);
+    }
+}
+
+/** Changes the props of an element with a certain tag, in place, to those of the component that it
+ *  returns, which replaces the tag. `convert` does what would happen without this conversion. It runs
+ *  whenever an element is created, so it cannot use hooks, but the component can. If the element was
+ *  made by `createElement`, `props` lacks its children, so let the component handle those. */
+export type TagConversion = (props: TagProps, convert: (props: TagProps) => JsxType) => JsxType;
+
+/** The props of an element whose tag is being converted. */
+export type TagProps = JsxProps & { style?: StyleProperties; class?: string; className?: string };
 
 /** The types of JSX in files compiled with `@loyc/hydral/jsx`: React's, except that the lowercase
  *  tags are only those that become widgets. */
@@ -161,7 +202,7 @@ export namespace JSX {
      *  `<th>` and `gridColumn: 'span N'` for `colSpan={N}`; `<thead>`, `<tbody>` and `<tfoot>`
      *  only group rows. A `c.Div` whose style has `display: 'flex'` is a row, as in CSS, unless
      *  the style says otherwise. `<a>` becomes an `m.Link`, `<img>` an `m.Image` and `<progress>` an
-     *  `m.ProgressBar`, taking their widgets' props. */
+     *  `m.ProgressBar`, taking their widgets' props. Apps can add tags (see `addTagConversions`). */
     export interface IntrinsicElements
         extends Record<SpanTag | 'span', KeyedProps<SpanProps>>,
             Record<`h${HeadingLevel}`, KeyedProps<Omit<HeadingProps, 'level'>>> {
@@ -185,11 +226,13 @@ export namespace JSX {
     }
 }
 
-/** Adds React's `key`, which the runtime consumes before calling a widget. */
-type KeyedProps<P> = P & ReactJSX.IntrinsicAttributes;
+/** The props of a tag in `JSX.IntrinsicElements`: adds React's `key`, which the runtime consumes before
+ *  calling a widget. */
+export type KeyedProps<P> = P & ReactJSX.IntrinsicAttributes;
 
-/** Converts a tag's props, in place, to those of its widget, and returns the widget. */
-type Conversion = (props: JsxProps) => JsxType;
+/** Converts a tag's props, in place, to those of its widget, and returns the widget. `fragment` is
+ *  the runtime's type of `<>...</>`. */
+type Conversion = (props: JsxProps, fragment: JsxType) => JsxType;
 
 /** The props of `WidgetProps`, and `children`, except the events and the `aria-*` props. */
 const plainWidgetProps = new Set(['children', 'className', 'class', 'style', 'id', 'role', 'title']);
@@ -201,7 +244,9 @@ const otherProps = new Map<string, readonly string[]>([
 /** Tags that only group the children of the tag around them, and take only children. */
 const groupingTags = new Set(['thead', 'tbody', 'tfoot']);
 
-const defaultConversions = makeConversions(ReactFragment);
+const conversions = makeConversions();
+/** Tags given to `addTagConversions`. */
+const customTags = new Set<string>();
 
 /** `React.createElement`, converting the tags that `convertJsxTagsToWidgets` converts. Compiled
  *  JSX calls it instead of `jsx` when a `key` follows a spread (`<b {...p} key="k"/>`). */
@@ -209,7 +254,7 @@ export const createElement: CreateElementFunction = convertCreateElementTags(cre
 
 /** Makes the conversions of the tags of `JSX.IntrinsicElements`. They read the registries when
  *  called, as `initUi` may fill them after this runs. */
-function makeConversions(fragment: JsxType): ReadonlyMap<string, Conversion> {
+function makeConversions(): Map<string, Conversion> {
     const conversions = new Map<string, Conversion>([
         ['span', () => m.Span],
         ['div', convertBlock],
@@ -217,7 +262,7 @@ function makeConversions(fragment: JsxType): ReadonlyMap<string, Conversion> {
             addClass(props, 'p');
             return convertBlock(props);
         }],
-        ['br', props => {
+        ['br', (props, fragment) => {
             if (isHtmlHead())
                 return 'br';
             props.children = '\n';
@@ -238,7 +283,7 @@ function makeConversions(fragment: JsxType): ReadonlyMap<string, Conversion> {
         }],
     ]);
     for (const tag of groupingTags)
-        conversions.set(tag, () => fragment);
+        conversions.set(tag, (_, fragment) => fragment);
     for (const tag of spanTags) {
         conversions.set(tag, props => {
             addClass(props, tag);

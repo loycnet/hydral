@@ -13,7 +13,7 @@ const watchers = new Set<() => void>();
 export function addDefaultStyles(sheet: StyleSheet): void {
     if (!defaultStyles.includes(sheet)) {
         defaultStyles = [...defaultStyles, sheet];
-        watchers.forEach(onChange => onChange());
+        notifyStyleWatchers();
         if (defaultStyles.length === 1 && 'document' in globalThis)
             setTimeout(warnIfUnused, 3000); // by when the app should have called initUi
     }
@@ -25,11 +25,16 @@ export function getDefaultStyles(): readonly StyleSheet[] {
     return defaultStyles;
 }
 
-/** Calls `onChange` when a library adds default styles, and now if any did. For heads. */
-export function watchDefaultStyles(onChange: () => void): void {
+/** Calls `onChange` when `addDefaultStyles` or `addStyleRewrites` changes how nodes are styled, and
+ *  now if there are default styles. For heads. */
+export function watchStyleAdditions(onChange: () => void): void {
     watchers.add(onChange);
     if (defaultStyles.length)
         onChange();
+}
+
+export function notifyStyleWatchers(): void {
+    watchers.forEach(onChange => onChange());
 }
 
 function warnIfUnused() {

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { c, initUi } from '../react/registry.js';
 import { jsxDEV as hydralJsxDEV } from './jsx-dev-runtime.js';
 import { jsx as hydralJsx, jsxs as hydralJsxs } from './jsx-runtime.js';
-import { convertJsxTagsToWidgets, createElement, type JsxProps, type JsxType } from './index.js';
+import { addTagConversions, convertJsxTagsToWidgets, createElement, type JsxProps, type JsxType } from './index.js';
 
 function Span() { return null; }
 function Div() { return null; }
@@ -159,6 +159,48 @@ describe('T73 the runtime modules and createElement', () => {
         expect(props).toEqual({ class: 'x', key: 'k' });
         expect(getTypeAndProps(createElement('br'))).toEqual([Fragment, { children: '\n' }]);
         expect(createElement(Component, null).type).toBe(Component);
+    });
+});
+
+describe('T80 addTagConversions', () => {
+    function Button() { return null; }
+
+    test('converts new tags in every runtime, including those made before, without checking props', () => {
+        expect(jsx('button', {}).type).toBe('button');
+        addTagConversions({ button: props => {
+            delete props.type;
+            return Button;
+        } });
+        expect(getTypeAndProps(jsx('button', { type: 'submit', id: 'b' }))).toEqual([Button, { id: 'b' }]);
+        expect(hydralJsx('button', {}).type).toBe(Button);
+        const props = { type: 'submit' };
+        expect(getTypeAndProps(createElement('button', props, 'Go'))).toEqual([Button, { children: 'Go' }]);
+        expect(props).toEqual({ type: 'submit' });
+        expect(getWarnings(() => jsxDEV('button', { formAction: 'x' }, undefined, false))).toEqual([]);
+    });
+
+    test('a conversion can change the props of a tag and leave the rest to the previous conversion', () => {
+        addTagConversions({ td: (props, convert) => {
+            if (props.hidden)
+                props.style = { ...props.style, display: 'none' };
+            delete props.hidden;
+            return convert(props);
+        } });
+        addTagConversions({ td: (props, convert) => convert({ ...props }) === Div ? Component : 'td' });
+        addTagConversions({ td: (props, convert) => {
+            props.class = 'cell';
+            return convert(props);
+        } });
+        expect(getTypeAndProps(jsx('td', {}))).toEqual([Component, { class: 'cell' }]);
+        addTagConversions({ th: (props, convert) => {
+            props.style = { ...props.style, color: 'red' };
+            return convert(props);
+        }, video: (_, convert) => convert({}), br: (props, convert) => convert(props) });
+        expect(getTypeAndProps(jsx('th', { colSpan: 2 })))
+            .toEqual([Div, { class: 'th', style: { color: 'red', gridColumn: 'span 2' } }]);
+        expect(jsx('video', {}).type).toBe('video');
+        expect(convertJsxTagsToWidgets({ Fragment: 'fragment', jsx: makeElement, jsxs: makeElement }).jsx('br', {}).type)
+            .toBe('fragment');
     });
 });
 

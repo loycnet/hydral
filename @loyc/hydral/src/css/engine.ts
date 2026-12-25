@@ -4,6 +4,7 @@ import {
     parsePropertyValue, shorthands, sides,
     type LonghandName, type ParsedValue, type ShorthandName,
 } from './properties.js';
+import { rewriteDeclaration } from './rewrites.js';
 import { matchesSelector, parseSelector, type Selector } from './selectors.js';
 import { flattenNodeStyle, flattenStyleSheet, type FlatRule } from './sheet.js';
 import type {
@@ -291,7 +292,7 @@ export class StyleEngine {
 
     private makeDeclarations(pairs: FlatRule['declarations']): Declaration[] {
         const declarations: Declaration[] = [];
-        for (const [property, value] of pairs) {
+        for (const [property, value] of pairs.flatMap(pair => rewriteDeclaration(...pair))) {
             const order = this.nextOrder++;
             const text = toText(property, value);
             const problem = this.findProblem(property, text);

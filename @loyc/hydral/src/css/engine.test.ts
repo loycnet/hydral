@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { StyleEngine } from './engine.js';
 import './namedColors.js';
+import { addStyleRewrites } from './rewrites.js';
 import type { ComputedStyle, StyledNode, StyleEngineOptions, StyleProperties, StyleSheet } from './types.js';
 import { parseColor } from './values.js';
 
@@ -489,6 +490,39 @@ describe('second-pass regressions', () => {
         });
         for (const name of ['--a', '--b', '--c'])
             expect(style[name]).toBeUndefined();
+    });
+});
+
+describe('T81 addStyleRewrites', () => {
+    test('rewrites unsupported CSS in style sheets, node styles and nested rules', () => {
+        const warnings: string[] = [], options = { onWarning: (w: string) => warnings.push(w) };
+        addStyleRewrites({
+            background: value => ({ backgroundColor: value }),
+            paddingInline: value => ({ paddingLeft: value, paddingRight: value, paddingTop: undefined }),
+            display: value => value === 'inline-block' ? { display: 'block', alignSelf: 'flex-start' } : undefined,
+        });
+        const sheet: StyleSheet = JSON.parse('{ "Button": { "&:hover": { "background": "red" }, "paddingInline": 5 } }');
+        expect(computeChain([sheet], [{ type: 'Button', states: hover, style: { display: 'inline-block' } }], options))
+            .toMatchObject({ backgroundColor: red, paddingLeft: 5, paddingRight: 5, display: 'block',
+                             alignSelf: 'flex-start' });
+        expect(computeOne(JSON.parse('{ "--c": "blue", "background": "var(--c)" }'), options).backgroundColor).toBe(blue);
+        expect(computeOne({ display: 'grid' }, options).display).toBe('grid');
+        expect(warnings).toEqual([]);
+        computeOne({ display: 'inline-flex' }, options);
+        expect(warnings).toEqual([expect.stringMatching(/inline-flex/)]);
+    });
+
+    test('a later rewrite of a property leaves the values that it ignores to the earlier one', () => {
+        addStyleRewrites({ float: value => value === 'left' ? { alignSelf: 'flex-start' } : undefined });
+        addStyleRewrites({ float: value => value === 'right' ? { alignSelf: 'flex-end' } : undefined });
+        const getAlignSelf = (float: string) => computeOne(JSON.parse(JSON.stringify({ float }))).alignSelf;
+        expect(['left', 'right', 'none'].map(getAlignSelf)).toEqual(['flex-start', 'flex-end', 'auto']);
+    });
+
+    test('a rewritten declaration keeps its place in the cascade', () => {
+        addStyleRewrites({ background: value => ({ backgroundColor: value }) });
+        expect(computeOne(JSON.parse('{ "backgroundColor": "red", "background": "blue" }')).backgroundColor).toBe(blue);
+        expect(computeOne(JSON.parse('{ "background": "blue", "backgroundColor": "red" }')).backgroundColor).toBe(red);
     });
 });
 
