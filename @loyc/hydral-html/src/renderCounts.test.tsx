@@ -1,8 +1,5 @@
-import { holdTree, holdValue } from '@loyc/hydral';
-import {
-    c, e, initUi, makeReactiveState, reactive, simpleReactivityAdapter, type AnyComponent,
-    type ReactivityAdapter,
-} from '@loyc/hydral/react';
+import { holdTree, holdValue, makeReactiveState, type ReactivityAdapter } from '@loyc/hydral';
+import { c, e, initUi, reactive, simpleReactivityAdapter, type AnyComponent } from '@loyc/hydral/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
@@ -15,8 +12,8 @@ import { htmlHead } from './head.js';
 let renders: Record<string, number> = {};
 const countingAdapter: ReactivityAdapter = {
     ...simpleReactivityAdapter,
-    observer<F extends AnyComponent>(component: F): F {
-        const render: AnyComponent = component;
+    observer<F extends (props: never) => unknown>(component: F): F {
+        const render = component as AnyComponent;
         return simpleReactivityAdapter.observer(((props: never) => {
             renders[component.name] = (renders[component.name] ?? 0) + 1;
             return render(props);

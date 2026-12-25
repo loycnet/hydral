@@ -44,8 +44,8 @@ see the holders guide.
 A form for a model object, with units, takes a line or a few for each field:
 
 ```tsx
-import { holdTree, Unit } from '@loyc/hydral';
-import { c, e, m, makeReactiveState, reactive } from '@loyc/hydral/react';
+import { holdTree, makeReactiveState, Unit } from '@loyc/hydral';
+import { c, e, m, reactive } from '@loyc/hydral/react';
 
 const cubicMeters = new Unit('m³', 1, { decimals: 2 });
 const liters = new Unit('L', 1000, { decimals: 0 });
@@ -142,7 +142,7 @@ Components do: every head and `@loyc/hydral/react`. Two modules load without Rea
 models, tests and server code can use them:
 
 - **`@loyc/hydral`**: holders and the `hold*` helpers, units, parsing and formatting of numbers and
-  dates, validation messages, color conversions, and translation.
+  dates, validation messages, color conversions, translation, and `makeReactiveState`.
 - **`@loyc/hydral/css`**: the style language, `StyleEngine`, and the compiler to CSS.
 
 The HTML head and the experimental 3D head also work with Preact 10 and 11, if your bundler replaces

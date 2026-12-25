@@ -1,7 +1,7 @@
 import { t, Unit, type Holder } from '@loyc/hydral';
 import {
-    getFieldFrameProps, getSliderValue, getStepsForKey, m, reactive, StepperDrawing, useDragging, useField,
-    useNumberEditing, type FullStepperButtonsProps, type NumberBoxProps, type SliderProps,
+    getClearing, getFieldFrameProps, getSliderValue, getStepsForKey, m, reactive, StepperDrawing, useDragging,
+    useField, useNumberEditing, type FullStepperButtonsProps, type NumberBoxProps, type SliderProps,
 } from '@loyc/hydral/react';
 import { useLayoutEffect, useRef } from 'react';
 import { View, type HostInstance, type KeyDownEvent, type ViewProps } from 'react-native';
@@ -38,7 +38,8 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
  *  input moves the thumb there, and dragging moves it on, in whole `step`s from `min`; if a native
  *  parent such as a ScrollView takes the touch over, the value is restored. The input is an
  *  adjustable control whose screen-reader actions `increment` and `decrement` step the value.
- *  The value follows as text in a part named `value`. */
+ *  The value is shown as text (see `FieldFrameProps.shownValue`), with a × that clears it if `blank`
+ *  is given. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
@@ -66,7 +67,8 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
         dragging.move(pageX, pageY);
     });
     return (
-        <m.Field {...getFieldFrameProps('Slider', p, field)}>
+        <m.Field {...getFieldFrameProps('Slider', p, field)}
+                 shownValue={<>{editing.valueText}{getClearing(p, editing, field).button}</>}>
             <SliderInput {...responder} {...field.editable && getStepActions(steps => editing.stepBy(steps))}
                          nativeID={field.controlId} role="slider" aria-label={field.labelText}
                          aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}
@@ -74,7 +76,6 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
                          aria-disabled={!field.editable} onLayout={onLayoutOf(0)}
                          thumbAt={thumbAt.get()} isBlank={editing.isBlank}
                          thumbStates={dragging.isDragging ? ['dragging'] : []}/>
-            <PartText part="value">{editing.valueText}</PartText>
         </m.Field>
     );
 });

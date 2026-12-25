@@ -37,6 +37,8 @@ export const widgetTranslations: TranslationMap = {
                            ru: 'Вертикальная прокрутка', zh: '垂直滚动' },
     'Close': { de: 'Schließen', es: 'Cerrar', fr: 'Fermer', ja: '閉じる', ko: '닫기', pt: 'Fechar', ru: 'Закрыть',
                zh: '关闭' },
+    'Clear': { de: 'Leeren', es: 'Borrar', fr: 'Effacer', ja: 'クリア', ko: '지우기', pt: 'Limpar', ru: 'Очистить',
+               zh: '清除' },
     'Show password': { de: 'Passwort anzeigen', es: 'Mostrar contraseña', fr: 'Afficher le mot de passe',
                        ja: 'パスワードを表示', ko: '비밀번호 표시', pt: 'Mostrar senha', ru: 'Показать пароль',
                        zh: '显示密码' },

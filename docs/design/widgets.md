@@ -21,10 +21,11 @@ const t = holdProps(tank, ['name', 'volume']);
 - **`@loyc/hydral`** (does not import React): `Holder` and the `hold*` functions, `Message` and
   `ValidationIssues`, `Unit`, number parsing (`parseTypedNumber`, `formatNumber`), dates and
   times as text (`parseTypedDate`, `formatTime`, `combineDateAndTime`...; see "Dates and times"),
-  colors as numbers and # codes (`parseColorCode`, `convertHslaToColor`...; see "Colors"), and
+  colors as numbers and # codes (`parseColorCode`, `convertHslaToColor`...; see "Colors"), the
+  `ReactivityAdapter` and what uses it without rendering (`runInAction`, `box`, `makeReactiveState`), and
   translation (`t`, `makeTranslator`, `widgetTranslations`; see translation.md).
 - **`@loyc/hydral/react`**: the widget contracts (props types), the registries, the contexts,
-  hooks such as `useHeldState`, the reactivity adapter, and the head-neutral behavior of editors
+  hooks such as `useHeldState`, `reactive` and `Observer`, and the head-neutral behavior of editors
   (`useTextEditing`, `useNumberEditing`, `useField`, `usePasswordReveal`, `getChoice`). React is an
   optional peer dependency of `@loyc/hydral`: this subpath, `/jsx`, `/mobx` and all heads need it.
 - **`@loyc/hydral/mobx`**: `mobxReactivityAdapter`.
@@ -531,6 +532,8 @@ accidental use of these props.
 2. Wrap the component in `reactive()`. For an editor, call `useField(p, ownError)` and render
    `<m.Field {...getFieldFrameProps(type, p, field)}>` around the control, with
    `getControlAttributes(p, field)` on the control.
+   An editor whose control does not show its value as text, such as a Slider, passes that text to the
+   Field as `shownValue`, which goes on the label's line if the label is above the control.
 3. Call a holder's `set` as a method (`p.value.set(x)`), never detached, since holders such as
    `holdValue`'s rely on `this`. Store nothing unless `field.editable`.
 4. Add the head-specific props to the head's `extras.ts`, and the widget to the head's `head.ts`.

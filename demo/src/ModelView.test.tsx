@@ -1,5 +1,6 @@
 import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
-import { initUi, installReactivityAdapter, dummyReactivityAdapter } from '@loyc/hydral/react';
+import { dummyReactivityAdapter, installReactivityAdapter } from '@loyc/hydral';
+import { initUi } from '@loyc/hydral/react';
 import { htmlHead } from '@loyc/hydral-html';
 import { act, cleanup, render } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';

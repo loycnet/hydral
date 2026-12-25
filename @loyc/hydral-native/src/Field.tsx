@@ -1,4 +1,4 @@
-import { m, reactive, type FullFieldFrameProps } from '@loyc/hydral/react';
+import { isValueByLabel, m, reactive, type FullFieldFrameProps } from '@loyc/hydral/react';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
@@ -9,7 +9,8 @@ import { useWidgetEvents } from './events.js';
  *  frame around the control, the tooltip, and the message. The root counts as a `Field` and as
  *  the editor's type, and has the state `label-<placement>` besides the editor's states.
  *  Parts: `line` (holding `label` and `control`), `control` (the frame and the InfoTip), `frame`,
- *  `adornment`, `message`. A hidden label (`labelPlacement="none"`) is not rendered: the editor
+ *  `adornment`, `value` (see `shownValue`; in the frame, or after `label` in a row, `labelLine`),
+ *  `message`. A hidden label (`labelPlacement="none"`) is not rendered: the editor
  *  names its control with `FieldState.labelText` instead. With `labelPlacement="border"`, the
  *  control holds `outline`, a column of the label and the frame. If the frame has a top border,
  *  it moves up by half the label's measured height, so that its border runs through the label's
@@ -22,14 +23,20 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
     const isOnBorder = placement === 'border';
     const outline = control.part('outline');
     const frame = (isOnBorder ? outline : control).part('frame'), adornment = frame.part('adornment');
-    const label = (isOnBorder ? outline : line).part('label'), below = root.part('below');
+    const isValueAbove = isValueByLabel(p, placement);
+    const aboveFrame = isOnBorder ? outline : line, labelLine = aboveFrame.part('labelLine');
+    const label = (isValueAbove ? labelLine : aboveFrame).part('label'), below = root.part('below');
+    const value = (isValueAbove ? labelLine : frame).part('value');
     const [labelHeight, setLabelHeight] = useState(0);
     const isFrameUnderLabel = isOnBorder && p.label !== undefined && !!frame.computed.borderTopWidth;
+    const valueView = p.shownValue !== undefined
+        && <View style={value.view}>{value.provideToView(p.shownValue)}</View>;
     const labelText = p.label !== undefined && placement !== 'none' &&
         <Text style={label.text} {...label.lines} nativeID={p.controlId && p.controlId + '-label'}
               onLayout={isFrameUnderLabel ? e => setLabelHeight(e.nativeEvent.layout.height) : undefined}>
             {label.provideToText(p.label)}
         </Text>;
+    const labelView = isValueAbove ? <View style={labelLine.view}>{labelText}{valueView}</View> : labelText;
     // With labels on the left, the message (and the control, if there is no label) line up with
     // the controls of other fields
     const labelWidth = placement === 'left' && typeof label.computed.width === 'number' ? label.computed.width : 0;
@@ -39,6 +46,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
         <View style={isFrameUnderLabel ? [frame.view, { marginTop: -labelHeight / 2 }] : frame.view}>
             {renderAdornment(p.atStart)}
             {frame.provideToView(p.children)}
+            {!isValueAbove && valueView}
             {renderAdornment(p.atEnd)}
         </View>
     );
@@ -46,9 +54,9 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
     return (
         <View {...events} style={root.view} nativeID={p.id}>
             <View style={line.view}>
-                {!isOnBorder && labelText}
+                {!isOnBorder && labelView}
                 <View style={labelText ? control.view : [control.view, indent]}>
-                    {isOnBorder ? <View style={outline.view}>{labelText}{frameView}</View> : frameView}
+                    {isOnBorder ? <View style={outline.view}>{labelView}{frameView}</View> : frameView}
                     {p.tooltip !== undefined && control.provideToView(<m.InfoTip>{p.tooltip}</m.InfoTip>)}
                 </View>
             </View>

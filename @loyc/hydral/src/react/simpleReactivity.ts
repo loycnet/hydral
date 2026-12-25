@@ -1,7 +1,8 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import type { Holder } from '../holders.js';
-import type { AnyComponent, ReactivityAdapter } from './reactivity.js';
+import type { ReactivityAdapter } from '../reactivity.js';
+import type { AnyComponent } from './reactivity.js';
 
 /** A lightweight, zero-dependency `ReactivityAdapter` that tracks `box()` reads: `reactive()`
  *  components re-render when a `box` (or a `makeReactiveState` field) they read while rendering
@@ -9,7 +10,7 @@ import type { AnyComponent, ReactivityAdapter } from './reactivity.js';
  *  simpleReactivityAdapter })` or `installReactivityAdapter(simpleReactivityAdapter)` when you
  *  want fine-grained reactivity without installing MobX. */
 export const simpleReactivityAdapter: ReactivityAdapter = {
-    observer: <F extends AnyComponent>(component: F) => observeRenders(component),
+    observer: component => observeRenders(component),
     runInAction: fn => {
         batchDepth += 1;
         try {
@@ -30,8 +31,8 @@ let batchDepth = 0;
 let pendingInvalidations: Set<RenderTracker> | undefined;
 
 /** The simple adapter's `observer`: renders `component` while tracking the cells it reads. */
-function observeRenders<F extends AnyComponent>(component: F): F {
-    const render: (props: never) => ReactNode = component;
+function observeRenders<F extends (props: never) => unknown>(component: F): F {
+    const render = component as AnyComponent;
     const Observed = (props: never) => {
         const [tracker] = useState(() => new RenderTracker());
         useSyncExternalStore(tracker.subscribe, tracker.getVersion, tracker.getVersion);

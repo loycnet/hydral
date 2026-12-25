@@ -4,7 +4,7 @@ import {
 } from '@loyc/hydral/react';
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
 
-import { framedEditorCss, noRevealButtonCss, revealCss, textAreaCss } from './css.js';
+import { framedEditorCss, noRevealButtonCss, textAreaCss } from './css.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
 import { installCss, partClass } from './styling.js';
 
@@ -12,7 +12,7 @@ import { installCss, partClass } from './styling.js';
  *  Its `<input>` has the class `h-input`, and its `unit`, if any, follows in a part named `unit`.
  *  A password box (`isPassword`) has the type `password` while its text is hidden. */
 export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>) {
-    installCss(framedEditorCss, revealCss, noRevealButtonCss);
+    installCss(framedEditorCss, noRevealButtonCss);
     const editing = useTextEditing(p);
     const field = useField(p, editing.error);
     const reveal = usePasswordReveal(p);

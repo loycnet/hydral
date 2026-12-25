@@ -131,7 +131,8 @@ export interface NumberEditorProps<T extends number | undefined = number> extend
     hideUnit?: boolean;
     /** Digits after the decimal point to round displayed numbers to; the unit's by default. */
     decimals?: number;
-    /** The value stored when the user erases the text. Without it, an empty box is an error. */
+    /** The value stored when the user erases the text. Without it, an empty box is an error. A Slider
+     *  or a Stepper has a × that stores it, as Delete and Backspace do. */
     blank?: T;
 }
 
@@ -300,6 +301,10 @@ export interface FieldFrameProps extends WidgetProps, FieldProps {
     message?: Message;
     /** States of the editor, such as `'invalid'` or `'read-only'`, for styling. */
     states?: readonly string[];
+    /** The value as text, if the control does not show it, as in a Slider. It goes at the end of the
+     *  label's line if the label is above the control (see `isValueByLabel`), or else after the
+     *  control. */
+    shownValue?: ReactNode;
     children: ReactNode;
 }
 

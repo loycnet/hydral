@@ -69,6 +69,10 @@ export const defaultSheet: StyleSheet = {
         '&:label-border outline': { flex: '1 1 0' },
         '&:label-border label': { alignSelf: 'flex-start', fontSize: '0.88em', color: text },
         '&:label-border frame': { flex: '0 0 auto' },
+        // A label with a value at the end of its line (see `FieldFrameProps.shownValue`)
+        '& labelLine': { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', columnGap: 8 },
+        '& labelLine > label': { flexShrink: 1 },
+        '&:label-border labelLine > label': { alignSelf: 'center' },
         '& > message': { fontSize: 13, color: error },
         '&:warning > message': { color: warning },
     },
@@ -154,6 +158,8 @@ export const defaultSheet: StyleSheet = {
         minWidth: touchSize, padding: 0, borderColor: 'transparent', backgroundColor: 'transparent', color: 'inherit',
         '&:pressed': { padding: 0, borderColor: 'transparent', boxShadow: 'none', opacity: 0.5 },
     },
+    // See `getClearing`. The margins let a touch target share a line with a label
+    'Button.clear': { margin: '-12px 0', '&:disabled': { opacity: 0 } },
 
     // A bar as wide as its container, whose part `fill` is as wide as the part of the task done
     ProgressBar: {
@@ -343,7 +349,10 @@ export const defaultSheet: StyleSheet = {
         },
         '& thumb:dragging': { transform: 'scale(1.2)' },
         '&:read-only input, &:disabled input': { opacity: 0.5 },
-        '& value': { minWidth: 48, textAlign: 'right', color: muted },
+        '& value': {
+            flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', minWidth: 48, color: muted,
+        },
+        '&:label-border value': { fontSize: '0.88em' },
     },
     // SplitPane's separator: a strip 24 pixels thick that overlaps the panes' edges, so that it is
     // easy to grab but takes 1px of space, with a thin line in the middle. These rules do not name

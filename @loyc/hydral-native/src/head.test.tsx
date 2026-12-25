@@ -1,9 +1,10 @@
 /// <reference lib="dom" />
-import { holdValue, makeTranslator, setTranslators, Unit, widgetTranslations } from '@loyc/hydral';
-import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
 import {
-    c, e, initUi, installReactivityAdapter, isHtmlHead, m, dummyReactivityAdapter, s, useClipboard, type DrawingHandle,
-} from '@loyc/hydral/react';
+    dummyReactivityAdapter, holdValue, installReactivityAdapter, makeTranslator, setTranslators, Unit,
+    widgetTranslations,
+} from '@loyc/hydral';
+import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
+import { c, e, initUi, isHtmlHead, m, s, useClipboard, type DrawingHandle } from '@loyc/hydral/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
 import { createRef, useState } from 'react';

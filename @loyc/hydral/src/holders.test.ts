@@ -1,8 +1,9 @@
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
 import {
-    hold, holdProp, holdProps, holdTree, holdValue, mapHolder, setWriteRunner, type Holder, type HolderGet,
+    hold, holdProp, holdProps, holdTree, holdValue, mapHolder, type Holder, type HolderGet,
 } from './holders.js';
+import { dummyReactivityAdapter, installReactivityAdapter } from './reactivity.js';
 
 describe('holders', () => {
     test('mapHolder preserves names, live reads, method receivers and read-only bindings', () => {
@@ -53,11 +54,30 @@ describe('holders', () => {
         expect(holdTree(model, { prefix: 'h.' }).pipeLength.$name).toBe('h.pipeLength');
     });
 
-    test('T22: HoldOptions works like the positional arguments', () => {
-        const model = { x: 1 }, changes: number[] = [];
-        const held = holdProp(model, 'x', { onChanging: newValue => { changes.push(newValue); }, delayedWrite: true });
-        held.set(2);
-        expect([changes, model.x]).toEqual([[2], 2]);
+    test('T22: HoldOptions works like the positional arguments, which override it', () => {
+        const model = { x: 1 }, log: unknown[] = [], counter = { count: 0 };
+        // Logs the model's value during the call, which is the old one if delayedWrite is true
+        function onChanging(this: { count: number }, newValue: number) {
+            log.push([model.x, newValue, ++this.count]);
+        }
+        const options = { onChanging, delayedWrite: true, onChangingThis: counter, prefix: 'p.' };
+        const holders = [
+            holdProp(model, 'x', options),
+            holdProp(model, 'x', onChanging, true, undefined, counter),
+            holdProps(model, ['x'], options).x,
+            holdProps(model, ['x'], onChanging, true, undefined, counter).x,
+            holdProp(model, 'x', options, false),
+            holdProp(model, 'x', options, undefined, undefined, { count: 9 }),
+        ];
+        holders.forEach((held, i) => held.set(i + 2));
+        expect(log).toEqual([[1, 2, 1], [2, 3, 2], [3, 4, 3], [4, 5, 4], [6, 6, 5], [6, 7, 10]]);
+        expect(holders.map(held => held.$name)).toEqual(['p.x', 'x', 'p.x', 'x', 'p.x', 'p.x']);
+        // By default, `this` is the model
+        holdProp(model, 'x', function() {
+            expectTypeOf(this).toEqualTypeOf<{ x: number }>();
+            log.push(this);
+        }).set(0);
+        expect(log.pop()).toBe(model);
     });
 
     test('holdTree creates cached recursive holders with dotted $names and nested .name properties', async () => {
@@ -131,19 +151,33 @@ describe('holders', () => {
         expect(onChanging).not.toHaveBeenCalled();
     });
 
-    test('setWriteRunner sets what runs each write of holdProp, holdProps and holdTree, including onChanging', () => {
+    test('holdProp, holdProps and holdTree write in an action of the adapter, unless runInAction is false', () => {
         const model = { count: 0, inner: { count: 0 } }, log: string[] = [];
-        const options = { onChanging() { log.push('change'); } };
-        const holders = [holdProp(model, 'count', options), holdProps(model, ['count'], options).count,
-                         holdTree(model, options).inner.count];
-        setWriteRunner(write => { log.push('start'); write(); log.push('end'); });
+        const onChanging = () => { log.push('change'); };
+        const makeHolders = (runInAction?: boolean) => [
+            holdProp(model, 'count', { onChanging, runInAction }),
+            holdProp(model, 'count', onChanging, false, runInAction),
+            holdProps(model, ['count'], { onChanging, runInAction }).count,
+            holdProps(model, ['count'], onChanging, false, runInAction).count,
+            holdProp(model, 'count', { onChanging, runInAction: !(runInAction ?? true) }, false, runInAction ?? true),
+            holdTree(model, { onChanging, runInAction }).inner.count,
+        ];
+        installReactivityAdapter({
+            ...dummyReactivityAdapter,
+            runInAction(write) { log.push('start'); write(); log.push('end'); },
+        });
         try {
-            holders.forEach((held, i) => held.set(i + 1));
+            for (const [runInAction, expected] of [
+                [undefined, ['start', 'change', 'end']], [true, ['start', 'change', 'end']], [false, ['change']],
+            ] as const) {
+                const holders = makeHolders(runInAction);
+                holders.forEach((held, i) => held.set(i + 1));
+                expect(model).toEqual({ count: 5, inner: { count: 6 } });
+                expect(log.splice(0)).toEqual(holders.flatMap(() => expected));
+            }
         } finally {
-            setWriteRunner(write => write());
+            installReactivityAdapter(dummyReactivityAdapter);
         }
-        expect(model).toEqual({ count: 2, inner: { count: 3 } });
-        expect(log).toEqual(holders.flatMap(() => ['start', 'change', 'end']));
     });
 
     test('Regression_2026_12_TreeReflection: reflects model children at the root and nested nodes', () => {

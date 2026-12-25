@@ -1,9 +1,9 @@
 import { t } from '@loyc/hydral';
 import {
-    getStepsForKey, m, reactive, StepperDrawing, useField, useNumberEditing, type FullStepperButtonsProps,
-    type NumberBoxProps, type NumberEditing, type SliderProps,
+    getClearing, getStepsForKey, m, reactive, StepperDrawing, useField, useNumberEditing, type Clearing,
+    type FullStepperButtonsProps, type NumberBoxProps, type NumberEditing, type SliderProps,
 } from '@loyc/hydral/react';
-import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react';
 
 import { blankSliderCss, framedEditorCss, numberBoxCss, sliderCss, stepperCss } from './css.js';
 import { getControlAttributes, getFieldFrameProps } from './Field.js';
@@ -67,30 +67,33 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
     );
 });
 
-/** A slider for numbers between `min` (0 by default) and `max` (100 by default), followed by the
- *  value as text in a part named `value`. Escape cancels a drag. */
+/** A slider for numbers between `min` (0 by default) and `max` (100 by default). The value is shown
+ *  as text (see `FieldFrameProps.shownValue`), with a × that clears it if `blank` is given, as Delete
+ *  and Backspace do. Escape cancels a drag. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
     installCss(sliderCss, blankSliderCss);
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
     const min = editing.min ?? 0, max = editing.max ?? 100;
-    const drag = useRangeDrag(editing, min, !!p.preview);
+    const clearing = getClearing(p, editing, field);
+    const drag = useRangeDrag(editing, min, !!p.preview, clearing);
     return (
-        <m.Field {...getFieldFrameProps('Slider', p, field)}>
+        <m.Field {...getFieldFrameProps('Slider', p, field)} shownValue={<>{editing.valueText}{clearing.button}</>}>
             <input type="range" {...mergeProps(p.htmlInput, {}, drag)} {...getControlAttributes(p, field)}
                    className={partClass('input')} min={min} max={max} step={editing.step}
                    value={editing.getShownValue() ?? min} data-state={editing.isBlank ? 'blank' : undefined}
                    aria-valuetext={editing.isBlank ? t('(None)') : undefined}
                    disabled={!field.editable} autoFocus={p.autoFocus}/>
-            <span className={partClass('value')}>{editing.valueText}</span>
         </m.Field>
     );
 });
 
 /** Handlers for a range `<input>`: the values that it reports while the pointer is down are
  *  previewed (see `NumberEditing.preview`) and stored when the pointer comes up, anywhere; Escape
- *  or a `pointercancel` cancels the drag. Other values, as from arrow keys, are stored at once. */
-function useRangeDrag<T extends number | undefined>(editing: NumberEditing<T>, min: number, hasPreview: boolean) {
+ *  or a `pointercancel` cancels the drag. Other values, as from arrow keys, are stored at once.
+ *  `clearing` handles keys while there is no drag. */
+function useRangeDrag<T extends number | undefined>(editing: NumberEditing<T>, min: number, hasPreview: boolean,
+                                                    clearing: Clearing) {
     /** A drag in progress, which Escape may have cancelled. */
     const drag = useRef<'dragging' | 'cancelled' | undefined>(undefined);
     const latest = useRef({ editing, min, hasPreview });
@@ -98,10 +101,13 @@ function useRangeDrag<T extends number | undefined>(editing: NumberEditing<T>, m
     const end = useRef(endDrag).current;
     useEffect(() => () => end(), [end]);
     return {
-        onPointerDown() {
-            drag.current = 'dragging';
-            for (const type of endEvents)
-                window.addEventListener(type, end);
+        onPointerDown(e: PointerEvent) {
+            // Another button opens a menu, after which there may be no `pointerup`
+            if (!e.button) {
+                drag.current = 'dragging';
+                for (const type of endEvents)
+                    window.addEventListener(type, end);
+            }
         },
         onChange(e: ChangeEvent<HTMLInputElement>) {
             const value = editing.check(Number(e.target.value));
@@ -117,7 +123,8 @@ function useRangeDrag<T extends number | undefined>(editing: NumberEditing<T>, m
                 drag.current = 'cancelled';
                 editing.revert();
                 e.preventDefault();
-            }
+            } else if (!drag.current)
+                clearing.onKeyDown(e);
         },
     };
 

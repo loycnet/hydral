@@ -156,11 +156,12 @@ export const NumberBox = /* @__PURE__ */ composeHeads(Field, StepperButtons, { e
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [Slider] })` */
-export const Slider = /* @__PURE__ */ composeHeads(Field, { e: { Slider: html.Slider } });
+export const Slider = /* @__PURE__ */ composeHeads(Field, Button, { e: { Slider: html.Slider } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [Stepper] })` */
-export const Stepper = /* @__PURE__ */ composeHeads(Field, StepperButtons, Span, { e: { Stepper: html.Stepper } });
+export const Stepper = /* @__PURE__ */ composeHeads(Field, StepperButtons, Span, Button,
+                                                      { e: { Stepper: html.Stepper } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [CheckBox] })` */

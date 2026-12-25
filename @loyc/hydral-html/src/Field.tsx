@@ -1,4 +1,6 @@
-import { m, reactive, type FieldState, type FullFieldFrameProps, type UntypedEditorProps } from '@loyc/hydral/react';
+import {
+    isValueByLabel, m, reactive, type FieldState, type FullFieldFrameProps, type UntypedEditorProps,
+} from '@loyc/hydral/react';
 
 import { fieldCss } from './css.js';
 import { installCss, partClass, useWidgetStyle } from './styling.js';
@@ -6,7 +8,8 @@ import { installCss, partClass, useWidgetStyle } from './styling.js';
 /** The frame around an editor's control: the label, the adornments (`atStart`, `atEnd`) in a
  *  frame around the control, the tooltip, and the message. The root has the classes `h-Field`
  *  and `h-<editor type>`, and the state `label-<placement>` besides the editor's states.
- *  Parts: `label`, `control` (the frame and the InfoTip), `frame`, `adornment`, `message`.
+ *  Parts: `label`, `control` (the frame and the InfoTip), `frame`, `value` (see `shownValue`; after
+ *  the label or in the frame), `adornment`, `message`.
  *  With `labelPlacement="border"`, the label is in `control` too, before the frame, and editors
  *  whose frame has a border draw it through the label's middle (see defaults.ts). */
 export const Field = reactive(function Field(p: FullFieldFrameProps) {
@@ -14,10 +17,14 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
     const placement = p.labelPlacement ?? 'left';
     const tooltipIsTitle = p.tooltipMode === 'title' && typeof p.tooltip === 'string';
     const root = useWidgetStyle(['Field', p.type], p, [...p.states ?? [], 'label-' + placement]);
-    const label = p.label !== undefined
-        && <label className={partClass('label')} id={p.controlId && p.controlId + '-label'} htmlFor={p.controlId}>
+    const value = p.shownValue !== undefined && <span className={partClass('value')}>{p.shownValue}</span>;
+    const isValueAbove = isValueByLabel(p, placement);
+    const label = p.label !== undefined && <>
+        <label className={partClass('label')} id={p.controlId && p.controlId + '-label'} htmlFor={p.controlId}>
             {p.label}
-        </label>;
+        </label>
+        {isValueAbove && value}
+    </>;
     return (
         <div {...root} title={tooltipIsTitle ? String(p.tooltip) : root.title}>
             {placement !== 'border' && label}
@@ -26,6 +33,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
                 <div className={partClass('frame')}>
                     {p.atStart !== undefined && <span className="h-adornment h-start">{p.atStart}</span>}
                     {p.children}
+                    {!isValueAbove && value}
                     {p.atEnd !== undefined && <span className="h-adornment h-end">{p.atEnd}</span>}
                 </div>
                 {p.tooltip !== undefined && !tooltipIsTitle && <m.InfoTip>{p.tooltip}</m.InfoTip>}

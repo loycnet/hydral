@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const expectedExports = {
     '@loyc/hydral': [
-        'hold', 'holdValue', 'holdProp', 'Unit', 'Message', 't', 'setTranslators', 'fillPlaceholders', 'choosePlural',
+        'hold', 'holdValue', 'holdProp', 'makeReactiveState', 'installReactivityAdapter', 'Unit', 'Message', 't', 'setTranslators', 'fillPlaceholders', 'choosePlural',
         'chooseLanguage', 'makeTranslator', 'mergeTranslationMaps', 'widgetTranslations', 'addDefaultTranslations',
         'dateTranslations', 'colorTranslations',
         'parseTypedDate', 'formatTime', 'combineDateAndTime', 'parseColorCode', 'convertHslaToColor',

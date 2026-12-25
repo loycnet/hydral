@@ -133,12 +133,20 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             '& adornment': { flexDirection: 'row', color: c.muted },
             '& > message': { color: c.error },
             '&:warning > message': { color: c.warning },
+            // A label with a value at the end of its line (see `FieldFrameProps.shownValue`)
+            '& labelLine': { flexDirection: 'row', justifyContent: 'space-between', columnGap: 10 },
+            '& labelLine > label': { flexShrink: 1 },
+            '& labelLine > value': { flexShrink: 0, minWidth: 0 },
             // Labels above: a row for the label, one for the control, and a blank one after
             '&:label-top': { marginBottom: 12 },
             // Labels in the border: the frame is a box whose top border holds the label, and the
             // borders of fields one after another join (the 8px gap lets them share a row)
             '&:label-border frame': { border: `1px solid ${c.line}` },
             '&:label-border label': { position: 'absolute', top: -20, left: 0, marginLeft: 10, color: c.text },
+            '&:label-border labelLine': { position: 'absolute', top: -20, left: 0, right: 0, margin: '0 10px' },
+            '&:label-border labelLine > label': {
+                position: 'relative', top: 0, marginLeft: 0, whiteSpace: 'nowrap', textOverflow: 'ellipsis',
+            },
             '&:label-border:focus frame, &:label-border:focus label': { borderColor: c.accent, color: c.bright },
         },
 
@@ -188,6 +196,8 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             '&:hover, &:pressed': { backgroundColor: 'transparent', color: c.bright },
             '&:focus': { ...looks.highlight, outline: 'none' },
         },
+        // See `getClearing`
+        'Button.clear': { padding: 0, '&:disabled': { opacity: 0 } },
         // A row of blocks (the part `fill`) on the field color, as wide as its container
         ProgressBar: {
             width: '100%', flexShrink: 1, height: 20, backgroundColor: c.field, '& fill': { color: c.accent },
@@ -237,7 +247,7 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             '& track': { color: c.line },
             '& input:focus': looks.focused,
             '& input:focus fill, & input:focus thumb, & input:focus track': underline,
-            '& value': { minWidth: 40 },
+            '& value': { flexDirection: 'row', columnGap: 10, minWidth: 40 },
         },
         // A row of colored cells, one of which holds the thumb
         'ColorBar input': { flex: '1 1 auto', flexDirection: 'row', minWidth: 200 },

@@ -1,7 +1,5 @@
-import { holdValue, type Holder } from '@loyc/hydral';
-import {
-    c, getReactivityAdapter, initUi, m, installReactivityAdapter, type PopupAnchor,
-} from '@loyc/hydral/react';
+import { getReactivityAdapter, holdValue, installReactivityAdapter, type Holder } from '@loyc/hydral';
+import { c, initUi, m, type PopupAnchor } from '@loyc/hydral/react';
 import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';

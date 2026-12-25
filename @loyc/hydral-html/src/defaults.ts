@@ -85,6 +85,10 @@ export const defaultSheets = {
             minWidth: 0, color: text,
             '&:label-left': { gridTemplateColumns: 'var(--h-label-width, 9em) minmax(0, 1fr)' },
             '&:label-left > control, &:label-left > message': { gridColumn: 2 },
+            // The second column is for a value beside the label (see `FieldFrameProps.shownValue`)
+            '&:label-top': { gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: 0 },
+            '&:label-top > value': { paddingLeft: 8 },
+            '&:label-top > control, &:label-top > message': { gridColumn: '1 / -1' },
             '& > label': { color: muted },
             '&:label-none > label': {
                 position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)',
@@ -93,17 +97,18 @@ export const defaultSheets = {
             '& > control': { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 },
             '& > control > frame': { display: 'flex', alignItems: 'center', flex: '1 1 auto', minWidth: 0,
                                      position: 'relative' },
-            // The label is above the frame, and the InfoTip beside the frame, in a grid of three rows
-            // (see labelOnBorder)
+            // The label (and maybe a value) is above the frame, and the InfoTip beside the frame, in a
+            // grid of three rows (see labelOnBorder)
             '&:label-border > control': {
-                display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gridTemplateRows: 'auto auto auto',
+                display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', gridTemplateRows: 'auto auto auto',
                 rowGap: 0,
             },
             '&:label-border > control > label': {
                 gridColumn: 1, gridRow: 1, alignSelf: 'start', justifySelf: 'start', fontSize: '0.88em',
             },
-            '&:label-border > control > frame': { gridColumn: 1, gridRow: '2 / 4' },
-            '&:label-border > control > InfoTip': { gridColumn: 2, gridRow: '2 / 4' },
+            '&:label-border > control > value': { gridColumn: 2, gridRow: 1, fontSize: '0.88em' },
+            '&:label-border > control > frame': { gridColumn: '1 / 3', gridRow: '2 / 4' },
+            '&:label-border > control > InfoTip': { gridColumn: 3, gridRow: '2 / 4' },
             '& > message': { fontSize: '0.85em', color: error },
             '&:warning > message': { color: warning },
             '& adornment': { display: 'flex', alignItems: 'center', color: muted, padding: '0 4px' },
@@ -199,7 +204,10 @@ export const defaultSheets = {
     slider: {
         Slider: {
             '& input': { flex: '1 1 auto', minWidth: 0, accentColor: accent },
-            '& value': { minWidth: '3em', textAlign: 'right', color: muted, fontVariantNumeric: 'tabular-nums' },
+            '& value': {
+                display: 'inline-flex', justifyContent: 'flex-end', alignItems: 'center', columnGap: 2,
+                flexShrink: 0, minWidth: '3em', color: muted, fontVariantNumeric: 'tabular-nums',
+            },
         },
     },
     button: {
@@ -209,15 +217,15 @@ export const defaultSheets = {
             '&:hover': { backgroundColor: 'color-mix(in srgb, var(--h-btn-face), white 20%)' },
             '&:disabled': { opacity: 0.5, cursor: 'default' },
         },
-    },
-    reveal: {
-        // The button of a password box that shows and hides its text (see `usePasswordReveal`): its
-        // face alone, in the adornment's color
+        // A button in a field, such as the one of a password box that shows and hides its text (see
+        // `usePasswordReveal`): its face alone, in the color around it
         'Button.reveal': {
             display: 'inline-flex', padding: 2, border: 'none', boxShadow: 'none', background: 'transparent',
             color: 'inherit',
             '&:hover, &:active': { padding: 2, boxShadow: 'none', background: 'transparent', color: text },
         },
+        // See `getClearing`
+        'Button.clear': { lineHeight: 1, '&:disabled': { visibility: 'hidden' } },
     },
     progressBar: {
         // A bar as wide as its container, whose part `fill` is as wide as the part of the task done

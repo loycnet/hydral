@@ -16,6 +16,7 @@ export * from './dragging.js';
 export type * from './layoutContracts.js';
 export * from './repeating.js';
 export * from './stepper.js';
+export * from './clearing.js';
 export * from './password.js';
 export * from './icon.js';
 export * from './colorEditing.js';

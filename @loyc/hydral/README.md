@@ -10,11 +10,11 @@ startup: plain HTML (`@loyc/hydral-html`), Material UI (`@loyc/hydral-html-mui`)
 This package provides everything every head shares:
 
 - `@loyc/hydral` *(works without React)*: `Holder<T>`, `hold*` helpers (`holdProps`, `holdTree`,
-  `holdWithUnit`, ...), `Unit`, number parsing/formatting, `Message` / `ValidationIssues`, and
-  translation (`t`, `makeTranslator`, `widgetTranslations`).
+  `holdWithUnit`, ...), `Unit`, number parsing/formatting, `Message` / `ValidationIssues`, reactive
+  state (`makeReactiveState`, `box`, `runInAction`), and translation (`t`, `makeTranslator`,
+  `widgetTranslations`).
 - `@loyc/hydral/react`: the `e`, `c`, `m`, and `s` widget registries, `initUi()`, contexts,
-  `useHeldState`, `reactive()`, `dummyReactivityAdapter`, `simpleReactivityAdapter`, `MessageBox`,
-  and head-neutral behavior hooks.
+  `useHeldState`, `reactive()`, `simpleReactivityAdapter`, `MessageBox`, and head-neutral behavior hooks.
 - `@loyc/hydral/react/plain`: registers plain composite widgets (`DateBox`, `TimeBox`,
   `DateTimeBox`, color pickers) lazily; individual widget subpaths (`@loyc/hydral/react/dateBox`,
   etc.) are also available.

@@ -1,6 +1,6 @@
 import { t } from '@loyc/hydral';
 import {
-    getFieldFrameProps, getSliderValue, getStepsForKey, m, mergeProps, reactive, useField,
+    getClearing, getFieldFrameProps, getSliderValue, getStepsForKey, m, mergeProps, reactive, useField,
     useNumberEditing, useRepeatWhileHeld, type FullStepperButtonsProps, type NumberBoxProps, type SliderProps,
     type WidgetKeyEvent, type WidgetPointerEvent,
 } from '@loyc/hydral/react';
@@ -82,8 +82,9 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
  *  (focusable, the control) holding a track drawn as ━ up to the value (part `fill`), the thumb ●
  *  (part `thumb`, with the state `dragging` during a drag) and ─ after it (part `track`). Clicking
  *  the input moves the thumb there, dragging moves it on, in whole `step`s from `min`, and Escape
- *  cancels the drag; arrow keys, Home and End move it too. The value follows as text in a part
- *  named `value`. */
+ *  cancels the drag; arrow keys, Home and End move it too. The value is shown as text (see
+ *  `FieldFrameProps.shownValue`), with a × that clears it if `blank` is given, as Delete and
+ *  Backspace do. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
@@ -101,9 +102,10 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
         editing.preview(editing.check(getSliderValue(box.width > 1 ? x / (box.width - 1) : 0, min, max,
                                                      editing.step)));
     };
+    const clearing = getClearing(p, editing, field);
     const keySteps: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
     return (
-        <m.Field {...getFieldFrameProps('Slider', p, field)}>
+        <m.Field {...getFieldFrameProps('Slider', p, field)} shownValue={<>{editing.valueText}{clearing.button}</>}>
             <SliderInput nodeRef={input} autoFocus={p.autoFocus} id={field.controlId}
                          aria-label={field.labelText} role="slider"
                          aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}
@@ -122,8 +124,11 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
                                  editing.stepBy((keySteps[e.key] ?? 0) + (e.key === 'PageUp' ? 10 : e.key === 'PageDown' ? -10 : 0));
                              else if (e.key === 'Home' || e.key === 'End')
                                  editing.store(editing.check(e.key === 'Home' ? min : max));
-                             else
+                             else {
+                                 if (!dragging)
+                                     clearing.onKeyDown(e);
                                  return;
+                             }
                              e.preventDefault();
                          }}
                          onPointerDown={e => {
@@ -141,7 +146,6 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
                              setDragging(false);
                              editing.commit();
                          }}/>
-            <PartText part="value">{editing.valueText}</PartText>
         </m.Field>
     );
 });

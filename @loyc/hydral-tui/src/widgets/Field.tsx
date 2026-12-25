@@ -1,6 +1,6 @@
 import {
-    m, mergeProps, pickAccessibilityProps, reactive, type FullFieldFrameProps, type WidgetFocusEvent,
-    type WidgetPointerEvent,
+    isValueByLabel, m, mergeProps, pickAccessibilityProps, reactive, type FullFieldFrameProps,
+    type WidgetFocusEvent, type WidgetPointerEvent,
 } from '@loyc/hydral/react';
 import { useState, type ReactNode } from 'react';
 
@@ -16,7 +16,8 @@ import { getStates, getStyleExtending, pickEvents, useFocused, useWidgetStyle } 
  *  opened), so that the style sheet can tell the two apart. Parts: `line` (holding `label` and
  *  `control`), `control` (the frame and the InfoTip), `frame`, `adornment`, `message`. With
  *  `labelPlacement="border"`, the label goes inside the frame, which the style sheet draws as a
- *  box with the label over its top border.
+ *  box with the label over its top border. A `shownValue` goes in the part `value`: in the frame, or
+ *  after a label above the control in a row (part `labelLine`).
  *  Hovering the field with the keyboard (F1) shows its tooltip, as hovering the ⓘ
  *  does; a tooltip in `title` mode has no ⓘ and shows only that way, or while the mouse hovers. */
 export const Field = reactive(function Field(p: FullFieldFrameProps) {
@@ -32,9 +33,15 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
     const line = root.part('line'), control = line.part('control'), message = root.part('message');
     const frame = control.part('frame'), adornment = frame.part('adornment');
     const isOnBorder = placement === 'border';
-    const label = (isOnBorder ? frame : line).part('label');
-    const labelNode = p.label !== undefined && placement !== 'none' &&
+    const isValueAbove = isValueByLabel(p, placement), aboveControl = isOnBorder ? frame : line;
+    const labelLine = aboveControl.part('labelLine');
+    const label = (isValueAbove ? labelLine : aboveControl).part('label');
+    const value = (isValueAbove ? labelLine : frame).part('value');
+    const valueNode = p.shownValue !== undefined
+        && <Box style={value.style}>{value.provideToBox(p.shownValue)}</Box>;
+    const labelText = p.label !== undefined && placement !== 'none' &&
         <Text id={p.controlId && p.controlId + '-label'} style={label.style}>{label.provideToText(p.label)}</Text>;
+    const labelNode = isValueAbove ? <Box style={labelLine.style}>{labelText}{valueNode}</Box> : labelText;
     // With labels on the left, the message (and the control, if there is no label) line up with
     // the controls of other fields
     const labelWidth = placement === 'left' && typeof label.computed.width === 'number' ? label.computed.width : 0;
@@ -58,6 +65,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
                         {isOnBorder && labelNode}
                         {renderAdornment(p.atStart)}
                         {frame.provideToBox(p.children)}
+                        {!isValueAbove && valueNode}
                         {renderAdornment(p.atEnd)}
                         {isOnBorder && tip && frame.provideToBox(tip)}
                     </Box>

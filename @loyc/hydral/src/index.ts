@@ -2,6 +2,7 @@ export * from './colors.js';
 export * from './dates.js';
 export * from './holders.js';
 export * from './numbers.js';
+export * from './reactivity.js';
 export * from './units.js';
 export * from './validation.js';
 

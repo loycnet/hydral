@@ -1,14 +1,13 @@
 import { t } from '@loyc/hydral';
 import {
-    m, reactive, useField, useNumberEditing, usePasswordReveal, useTextEditing, type NumberBoxProps, type SliderProps,
-    type TextAreaProps, type TextBoxProps,
+    getClearing, m, reactive, useField, useNumberEditing, usePasswordReveal, useTextEditing, type NumberBoxProps,
+    type SliderProps, type TextAreaProps, type TextBoxProps,
 } from '@loyc/hydral/react';
 import {
     getControlAttributes, getFieldFrameProps, getTextEvents, getTextInputAttributes, installCss, noRevealButtonCss,
 } from '@loyc/hydral-html';
 import InputAdornment from '@mui/material/InputAdornment';
 import MuiSlider from '@mui/material/Slider';
-import Typography from '@mui/material/Typography';
 import { mergeSlotProps } from '@mui/material/utils';
 import { useRef, type KeyboardEvent } from 'react';
 
@@ -27,7 +26,7 @@ export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>)
         <m.Field {...getFieldFrameProps('TextBox', p, field)}>
             <Input {...getInputProps('TextBox', { ...p, atEnd: reveal.atEnd }, field,
                                     renderInputAdornment('end', p.unit))}
-                   value={editing.text} placeholder={p.placeholder} sx={revealSx} {...p.muiInput}
+                   value={editing.text} placeholder={p.placeholder} {...p.muiInput}
                    inputProps={{
                        ...getTextInputAttributes(p, reveal), ...p.htmlInput, ...getControlAttributes(p, field),
                        ...getTextEvents(editing, p.htmlInput),
@@ -77,16 +76,18 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
     );
 });
 
-/** A MUI `Slider` for numbers between `min` (0 by default) and `max` (100 by default), followed by
- *  the value as text in a part named `value`. Escape cancels a drag. */
+/** A MUI `Slider` for numbers between `min` (0 by default) and `max` (100 by default). The value is
+ *  shown as text (see `FieldFrameProps.shownValue`), with a × that clears it if `blank` is given, as
+ *  Delete and Backspace do. Escape cancels a drag. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
     /** A drag in progress, which Escape may have cancelled. */
     const drag = useRef<'dragging' | 'cancelled' | undefined>(undefined);
     const min = editing.min ?? 0, max = editing.max ?? 100;
+    const clearing = getClearing(p, editing, field);
     return (
-        <m.Field {...getFieldFrameProps('Slider', p, field)}>
+        <m.Field {...getFieldFrameProps('Slider', p, field)} shownValue={<>{editing.valueText}{clearing.button}</>}>
             <MuiSlider size="small" value={editing.getShownValue() ?? min} min={min} max={max} step={editing.step}
                        disabled={!field.editable} sx={{ mx: 1 }} {...p.muiSlider}
                        onChange={(e, value) => {
@@ -117,27 +118,20 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
                            input: mergeSlotProps(p.muiSlider?.slotProps?.input,
                                                  { ...p.htmlInput, ...getControlAttributes(p, field),
                                                    ...editing.isBlank && { 'aria-valuetext': t('(None)') },
-                                                   autoFocus: p.autoFocus, onKeyDown: cancelDragOnEscape }),
+                                                   autoFocus: p.autoFocus, onKeyDown }),
                        }}/>
-            <Typography component="span" variant="body2" className="h-value"
-                        sx={{ minWidth: '3em', textAlign: 'right', color: 'text.secondary',
-                              fontVariantNumeric: 'tabular-nums' }}>
-                {editing.valueText}
-            </Typography>
         </m.Field>
     );
 
-    function cancelDragOnEscape(e: KeyboardEvent<HTMLInputElement>) {
+    function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
         p.htmlInput?.onKeyDown?.(e);
-        if (e.key === 'Escape' && drag.current === 'dragging' && !e.defaultPrevented) {
-            drag.current = 'cancelled';
-            editing.revert();
-            e.preventDefault();
+        if (!e.defaultPrevented) {
+            if (e.key === 'Escape' && drag.current === 'dragging') {
+                drag.current = 'cancelled';
+                editing.revert();
+                e.preventDefault();
+            } else if (!drag.current)
+                clearing.onKeyDown(e);
         }
     }
 });
-
-/** Makes the button of a password box look like a MUI `IconButton` (see `TextBox`). */
-const revealSx = {
-    '& .h-MuiButton.reveal': { minWidth: 0, p: 0.5, mr: -0.5, border: 0, borderRadius: '50%', color: 'action.active' },
-};

@@ -1,6 +1,6 @@
-import { holdValue } from '@loyc/hydral';
+import { dummyReactivityAdapter, holdValue, installReactivityAdapter } from '@loyc/hydral';
 import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
-import { e, initUi, dummyReactivityAdapter, installReactivityAdapter } from '@loyc/hydral/react';
+import { e, initUi } from '@loyc/hydral/react';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';

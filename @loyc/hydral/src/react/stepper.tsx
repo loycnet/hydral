@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { getClearing } from './clearing.js';
 import type { StepperButtonsProps, StepperProps } from './contracts.js';
 import { getFieldFrameProps, useField, useNumberEditing } from './editing.js';
 import { reactive } from './reactivity.js';
@@ -8,17 +9,20 @@ import { useRepeatWhileHeld } from './repeating.js';
 
 /** Shows the value of a number holder with `m.StepperButtons` before it (unless `hideValue`):
  *  a compact alternative to a NumberBox or a Slider, with the same props. The buttons are the
- *  control, named by the label; the value is a Span with the class `value`. */
+ *  control, named by the label; the value is a Span with the class `value`. If `blank` is given,
+ *  a × after it, Delete and Backspace clear the value (see `getClearing`). */
 export const Stepper = reactive(function Stepper<T extends number | undefined = number>(p: StepperProps<T>) {
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
+    const clearing = getClearing(p, editing, field);
     return (
         <m.Field {...getFieldFrameProps('Stepper', p, field)}>
             <m.StepperButtons stepBy={editing.stepBy} onRelease={editing.commit} disabled={!field.editable} control={{
                 id: field.controlId, label: field.labelText, value: editing.getShownValue(), min: editing.min,
                 max: editing.max, valueText: editing.valueText, autoFocus: p.autoFocus,
-            }}/>
+            }} onKeyDown={clearing.onKeyDown}/>
             {!p.hideValue && <m.Span class="value">{editing.valueText}</m.Span>}
+            {clearing.button}
         </m.Field>
     );
 });

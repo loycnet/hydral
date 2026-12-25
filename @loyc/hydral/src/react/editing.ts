@@ -1,6 +1,7 @@
 import { useContext, useId, useRef, useState, type ReactNode } from 'react';
 
 import { formatNumber, parseTypedNumber } from '../numbers.js';
+import { runInAction } from '../reactivity.js';
 import { t } from '../translation.js';
 import { Unit } from '../units.js';
 import { getThrownMessage, Message } from '../validation.js';
@@ -10,7 +11,6 @@ import type {
     TooltipMode, UntypedEditorProps,
 } from './contracts.js';
 import { pickWidgetEvents } from './events.js';
-import { runInAction } from './reactivity.js';
 import { getClassNames, pickAccessibilityProps } from './styling.js';
 import { getNodeText } from './text.js';
 
@@ -68,6 +68,12 @@ export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: F
         atEnd: p.atEnd, labelPlacement: field.labelPlacement, tooltipMode: field.tooltipMode,
         message: field.message, states: field.states, controlId: field.controlId, pointerTarget: p.pointerTarget,
     };
+}
+
+/** Whether a Field with this label placement shows its `shownValue` at the end of the label's line,
+ *  where there is usually room, rather than after the control. */
+export function isValueByLabel(p: FieldFrameProps, placement: LabelPlacement): boolean {
+    return p.shownValue !== undefined && p.label !== undefined && (placement === 'top' || placement === 'border');
 }
 
 /** What `useEditorAction` gives a non-text editor. */

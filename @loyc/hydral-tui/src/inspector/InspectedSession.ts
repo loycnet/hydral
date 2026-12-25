@@ -1,4 +1,4 @@
-import { box } from '@loyc/hydral/react';
+import { box } from '@loyc/hydral';
 
 import type { TerminalInput } from '../ansi/input.js';
 import { getKeyName, TuiSession } from '../host/session.js';

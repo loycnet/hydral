@@ -3,7 +3,8 @@ import { createElement, lazy, Suspense, type ReactNode } from 'react';
 import type { StyleSheet } from '../css/types.js';
 import { setLanguage, setTranslators, type Translator } from '../translation.js';
 import { makeEditorAliases, type GenericEditors } from './aliases.js';
-import { installReactivityAdapter, type AnyComponent, type ReactivityAdapter } from './reactivity.js';
+import { installReactivityAdapter, type ReactivityAdapter } from '../reactivity.js';
+import type { AnyComponent } from './reactivity.js';
 
 import type {
     CheckBoxProps, FullButtonBarProps, FullButtonProps, FullContextMenuProps, FullFieldFrameProps, FullFlexProps,
@@ -53,15 +54,20 @@ export interface Editors extends GenericEditors {
      *  return <e.NumberBox label="Volume" value={volume} unit={new Unit('L', 1000)} min={0} step={0.1}/>;
      *  ``` */
     NumberBox<T extends number | undefined = number>(props: NumberBoxProps<T>): ReactNode;
-    /** A slider that edits a number between `min` and `max`.
+    /** A slider that edits a number between `min` and `max`. With `blank`, a × after the value clears it.
      *  @example
      *  ```tsx demo
      *  const level = useHeldState(40);
      *  return <e.Slider label="Level" value={level} min={0} max={100} unit="%"/>;
+     *  ```
+     *  @example
+     *  ```tsx demo
+     *  const limit = useHeldState<number | undefined>(40);
+     *  return <e.Slider label="Limit" value={limit} unit="%" blank={undefined}/>;
      *  ``` */
     Slider<T extends number | undefined = number>(props: SliderProps<T>): ReactNode;
     /** The value of a number holder, after buttons that step it (see `Stepper` in this package,
-     *  which heads install).
+     *  which heads install). With `blank`, a × after the value clears it.
      *  @example
      *  ```tsx demo
      *  const copies = useHeldState(1);

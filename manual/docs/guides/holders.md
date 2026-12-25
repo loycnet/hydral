@@ -55,13 +55,16 @@ function ThresholdEditor() {
   for `box()`).
 - **`holdProp(model, attr, options?)`** and **`holdProps(model, propNames, options?)`** wrap properties
   of a model object and set each holder's `$name` to the property name, prefixed by `options.prefix`
-  when given. `HoldOptions` also supports `onChanging` and `delayedWrite`. The `onChanging` callback
+  when given. `HoldOptions` also supports `onChanging`, `delayedWrite` and `runInAction`. Instead of an
+  options object, you can pass the callback and the other options by position, as in
+  `holdProp(model, 'name', onChanging, true)`, which saves making the object. The `onChanging` callback
   can normalize a write by returning a replacement value or reject it by throwing an `Error`.
   Set `delayedWrite: true` whenever `onChanging` may
   throw to reject a value — by default, Hydral assigns the new value to `model` before calling
   `onChanging`.
   With `mobxReactivityAdapter` installed, `set()` works outside a MobX action too, since the
-  [reactivity adapter](validation-units-reactivity.md#reactivity) runs each write in one.
+  [reactivity adapter](validation-units-reactivity.md#reactivity) runs each write in one. If the model
+  is not reactive, `runInAction: false` skips that to save time.
 - **`mapHolder(holder, read, write?)`** adapts a binding in both directions, for example
   `mapHolder(ratio, n => n * 100, n => n / 100)`. Omit the inverse for a read-only view.
 - **`holdWithUnit(holder, unit)`** adapts a numeric holder between a base unit stored in
@@ -146,8 +149,8 @@ The form edits its properties directly, so it never needs React's setter to repl
 
 ```tsx demo
 import { useState } from 'react';
-import { holdTree, Message } from '@loyc/hydral';
-import { IssuesContext, makeReactiveState, Observer } from '@loyc/hydral/react';
+import { holdTree, makeReactiveState, Message } from '@loyc/hydral';
+import { IssuesContext, Observer } from '@loyc/hydral/react';
 
 function ShippingForm() {
     const [order] = useState(() => makeReactiveState({

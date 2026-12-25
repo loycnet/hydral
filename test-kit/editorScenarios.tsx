@@ -129,6 +129,58 @@ export function describeEditors(d: Driver) {
             expect(d.text()).toContain('20');
         });
 
+        test.each(['Slider', 'Stepper'] as const)('a × clears the value of a %s with `blank`, as Delete does',
+            async name => {
+                const Editor = e[name], level = holdValue<number | undefined>(5);
+                const show = (props?: object) =>
+                    d.render(<Editor label="Level" value={level} unit="kg" autoFocus blank={undefined} {...props}/>);
+                await show();
+                await d.click('×');
+                expect(level.get()).toBeUndefined();
+                await show();
+                // The × is hidden from screen readers too
+                expect(dom?.screen.queryByRole('button') ?? null).toBeNull();
+                // A native Slider does not take the focus
+                if (d.kind !== 'native' || name === 'Stepper') {
+                    level.set(5);
+                    await show();
+                    await d.press('Delete');
+                    expect(level.get()).toBeUndefined();
+                }
+                level.set(5);
+                for (const props of [{ readOnly: true }, { disabled: true }]) {
+                    await show(props);
+                    expect(d.text()).toContain('5 kg');
+                    expect(d.text()).not.toContain('×');
+                    await d.press('Delete');
+                }
+                await d.render(<Editor label="Level" value={level} autoFocus/>);
+                expect(d.text()).not.toContain('×');
+                await d.press('Delete');
+                expect(level.get()).toBe(5);
+            });
+
+        test('a Slider shows its value on the line of a label above it, and otherwise after the control', async () => {
+            const level = holdValue<number | undefined>(5);
+            for (const [labelPlacement, label, isAbove] of [
+                ['top', 'Level', true], ['border', 'Level', true], ['left', 'Level', false], ['none', undefined, false],
+                ['top', undefined, false], ['border', undefined, false],
+            ] as const) {
+                for (const props of [{}, { blank: undefined }]) {
+                    await d.render(<e.Slider {...props} label={label} labelPlacement={labelPlacement} value={level}
+                                             unit="kg"/>);
+                    if (dom) {
+                        const position = dom.screen.getByText(/^5 kg/)
+                            .compareDocumentPosition(dom.screen.getByRole('slider'));
+                        expect(!!(position & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(isAbove);
+                    } else {
+                        const line = d.terminal!.lines().find(text => text.includes('5 kg'))!;
+                        expect([line.includes('●'), line.includes('Level')]).toEqual([!isAbove, !!label]);
+                    }
+                }
+            }
+        });
+
         test('CheckBox and Switch toggle their holders', async () => {
             const heated = holdValue(false), alarms = holdValue(true);
             await d.render(<c.FlexCol>

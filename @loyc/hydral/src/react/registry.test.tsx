@@ -5,13 +5,14 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { holdProp, holdTree } from '../holders.js';
 import { mobxReactivityAdapter } from '../mobx.js';
+import {
+    box, dummyReactivityAdapter, getReactivityAdapter, installReactivityAdapter, makeReactiveState,
+    runInAction as runInAdapterAction,
+} from '../reactivity.js';
 import { getLanguage, setLanguage, setTranslators, t, type Translator } from '../translation.js';
 import { makeTranslator } from '../translationMaps.js';
 import { useHeldState } from './hooks.js';
-import {
-    box, dummyReactivityAdapter, getReactivityAdapter, installReactivityAdapter, makeReactiveState, reactive,
-    runInAction as runInAdapterAction,
-} from './reactivity.js';
+import { reactive } from './reactivity.js';
 import { simpleReactivityAdapter } from './simpleReactivity.js';
 import {
     composeHeads, e, initUi, isHtmlHead, m, s, setRegistryDefaults, useClipboard, type Editors,

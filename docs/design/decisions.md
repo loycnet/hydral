@@ -996,13 +996,21 @@ So a session on the process's own stdout or stderr sends console calls to `TuiOp
   |---|---|---|
   | `holdTree`: make and read | 10.8 µs, 25 KB | 2.0 µs, 5.3 KB |
   | `holdProps`: make and read | 3.9 µs, 2.2 KB | 0.7 µs, 1.2 KB |
-  | one `holdProp` | 2.4 µs, 1.4 KB | 0.01 µs, 57 bytes |
+  | one `holdProp` | 2.4 µs, 1.4 KB | 0.01 µs, 32 bytes |
 
-  With 100,000 properties, one call of the earlier `holdProps` took 14% less memory than now, since its
-  holders had one field instead of three; below about 90 properties, the class cost more than that.
+  A `PropHolder` has a field for each option that differs from its default, since "the requirement for
+  holders itself" is "a substantial efficiency hit": a holder with a change handler takes 40 bytes, and
+  one with `delayedWrite` too, 48.
 - **`runInAction`**: "why not just call it from holdTree without a `{ runInAction }` option?" So
-  `installReactivityAdapter` passes the adapter's to `setWriteRunner` in holders.ts, which must not
-  import `@loyc/hydral/react`, since it works without React.
+  holders call that of the installed `ReactivityAdapter`. But "holdProp isn't necessarily used on a
+  reactive property... how about an opt-out?" So `runInAction: false` is an option, which makes `set()`
+  take 5 ns rather than 38 with MobX.
+- **`reactivity.ts` is in the core, not in `react/`**: "`runInAction` isn't supposed to depend on React".
+  What renders (`reactive`, `Observer`, `useComputed`) stays in `react/`, as does
+  `simpleReactivityAdapter`, whose `observer` uses hooks.
+- **`holdProp` and `holdProps` keep positional parameters**, and take a `HoldOptions` in place of the
+  change handler: "I intentionally turned down an options object argument for efficiency"; "Just
+  _allow_ one".
 
 ## 2026-12-25: translations that apps opt out of
 
@@ -1035,7 +1043,13 @@ library's map: "this part is ugly, I wonder if libraries can/should independentl
   `isPassword`, which a TextArea would show, nor `unit`. `searchable` and `hideValue` are hints.
   `test-kit/aliasScenarios.tsx` checks each standard editor of each alias in every head.
 - **A Slider whose value is undefined has no thumb**, like a ColorBar without a color, and tells screen
-  readers "(None)". It cannot store undefined again.
+  readers "(None)".
+- **A × after the value of a Slider or a Stepper** stores `blank`, if the caller gave it, as Delete and
+  Backspace do (`getClearing`). It is hidden while the value is blank, but keeps its room.
+- **A Slider's value goes on the label's line** with `labelPlacement` `top` or `border`: "the value should
+  be shown right-justified beside the label which normally has lots of unused space. (unconditionally,
+  whether or not the X button for blank is present)". So a `Field` places the value
+  (`FieldFrameProps.shownValue`). A Stepper's value stays beside its buttons.
 - **Performance budgets** (`renderCounts.test.tsx`) "count operations rather than time them", with
   little code.
 - **Size** (2026-12-25): the translations added 4 KiB to `htmlHead`: "a minor detail in the scheme of

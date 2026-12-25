@@ -1,7 +1,6 @@
-import type { Holder } from '@loyc/hydral';
+import { box, runInAction, type Holder } from '@loyc/hydral';
 import {
-    box, initUi, LabelPlacementContext, MessageBoxProvider, runInAction, simpleReactivityAdapter, type Head,
-    type LabelPlacement,
+    initUi, LabelPlacementContext, MessageBoxProvider, simpleReactivityAdapter, type Head, type LabelPlacement,
 } from '@loyc/hydral/react';
 import { Component, useEffect, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';

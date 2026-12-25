@@ -1,8 +1,8 @@
 // @vitest-environment node
-import { holdValue } from '@loyc/hydral';
+import { box, dummyReactivityAdapter, holdValue } from '@loyc/hydral';
 import {
-    box, c, dummyReactivityAdapter, e, initUi, m, MessageBox, showYesNoQuestion, simpleReactivityAdapter,
-    useHeldState, type MenuItem, type MessageBoxFn, type ModalButton,
+    c, e, initUi, m, MessageBox, showYesNoQuestion, simpleReactivityAdapter, useHeldState, type MenuItem,
+    type MessageBoxFn, type ModalButton,
 } from '@loyc/hydral/react';
 import { useState, type ReactNode } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
