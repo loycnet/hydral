@@ -50,9 +50,7 @@ function writeComponents() {
         const write = (name: string, text: string) => writeFileSync(new URL(`${folder}/${name}.md`, root), text);
         for (const widget of members)
             write(widget.name, getWidgetPage(widget));
-        // The theme's CodeBlock shows it as a picker for all the examples of the page
-        const picker = registry === 'e' ? ['```text label-placement\n```'] : [];
-        write('index', [`# ${title}`, about, ...picker, ...members.flatMap(widget => [
+        write('index', [`# ${title}`, about, ...getLabelPlacementPicker(registry), ...members.flatMap(widget => [
             `## [${widget.name}](${widget.name}.md)`, linkTypes(widget.description),
             ...widget.examples.slice(0, 1).map(toDemo),
         ])].join('\n\n') + '\n');
@@ -75,6 +73,7 @@ function getAliasesPage(): string {
         + 'user can still see and store the same values. To get a particular widget, use its own name, such as '
         + '`e.CheckBox`, or `e.TextBox` for a password '
         + '(see [Editors](editors/index.md)).',
+        ...getLabelPlacementPicker('e'),
         ...aliases.flatMap(({ registry, name, description, examples }) =>
             [`## ${registry}.${name}`, linkEditors(linkTypes(description)), ...examples.map(toDemo)]),
     ].join('\n\n') + '\n';
@@ -82,11 +81,18 @@ function getAliasesPage(): string {
 
 function getWidgetPage({ registry, name, description, examples, props }: WidgetInfo): string {
     return [
-        `---\ntitle: ${name}\n---`, `# ${registry}.${name}`, linkTypes(description), ...examples.map(toDemo),
+        `---\ntitle: ${name}\n---`, `# ${registry}.${name}`, linkTypes(description),
+        ...getLabelPlacementPicker(registry), ...examples.map(toDemo),
         '## Props',
         // The theme's CodeBlock shows it as a table
         '```json props-table\n' + JSON.stringify(props) + '\n```',
     ].join('\n\n') + '\n';
+}
+
+/** On pages of editors, gets a block that the theme's CodeBlock shows as a picker, which applies to
+ *  all the examples of the page. */
+function getLabelPlacementPicker(registry: string): string[] {
+    return registry === 'e' ? ['```text label-placement\n```'] : [];
 }
 
 function toDemo(code: string): string {
