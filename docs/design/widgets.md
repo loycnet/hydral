@@ -522,7 +522,7 @@ accidental use of these props.
   `addDefaultTranslations`. See translation.md.
 - **Reactivity:** heads wrap widgets in `reactive()`, which applies the installed
   `ReactivityAdapter` when the widget first renders. With `initUi({ reactivity:
-  mobxReactivityAdapter })` or `installReactivityAdapter(mobxReactivityAdapter)`, a widget
+  mobxReactivityAdapter })` or `setReactivityAdapter(mobxReactivityAdapter)`, a widget
   re-renders when a MobX observable it read changes.
 
 ## Writing a widget for a head

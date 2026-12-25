@@ -1,5 +1,4 @@
 import type { StyleSheet } from '@loyc/hydral/css';
-import { installTheme } from '@loyc/hydral-html';
 
 /** Phase 1 unlighted CSS additions for `@loyc/hydral-html-3d`: keeps 3D-backed containers transparent
  *  so Layer 1's lit WebGL surfaces shine through while preserving normal HTML widget chrome. */
@@ -27,13 +26,3 @@ export const html3dDefaultSheet: StyleSheet = {
         textShadow: 'none',
     },
 };
-
-let installed = false;
-
-/** Installs `html3dDefaultSheet` once in the browser so Layer 1 backdrops show through 3D containers. */
-export function installHtml3dDefaultsOnce(): void {
-    if (!installed && typeof document !== 'undefined') {
-        installed = true;
-        installTheme(html3dDefaultSheet);
-    }
-}

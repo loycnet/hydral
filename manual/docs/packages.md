@@ -7,7 +7,7 @@ title: Packages
 
 | Package / subpath | Role |
 |---|---|
-| `@loyc/hydral` | Works without React: `Holder<T>`, `hold*` helpers, `Unit`, number parsing/formatting, `Message` / `ValidationIssues`, reactive state (`makeReactiveState`, `box`, `runInAction`, `installReactivityAdapter`), and translation (`t`, `makeTranslator`, `widgetTranslations`). |
+| `@loyc/hydral` | Works without React: `Holder<T>`, `hold*` helpers, `Unit`, number parsing/formatting, `Message` / `ValidationIssues`, reactive state (`makeReactiveState`, `box`, `runInAction`, `setReactivityAdapter`), and translation (`t`, `makeTranslator`, `widgetTranslations`). |
 | `@loyc/hydral/react` | Widget contracts, `e`/`c`/`m`/`s` registries, `initUi()`, contexts, `useHeldState`, `reactive()`, `simpleReactivityAdapter`, `MessageBox`, and head-neutral hooks. |
 | `@loyc/hydral/react/plain` | Registers all plain composite widgets (`DateBox`, `TimeBox`, `DateTimeBox`, color pickers) lazily; individual modules (`@loyc/hydral/react/dateBox`, etc.) are also importable directly. |
 | `@loyc/hydral/css` | Works without React: cross-head style language types, `compileStyleSheets()` / `compileNodeStyle()` for browser heads, and `StyleEngine` for non-browser heads. |

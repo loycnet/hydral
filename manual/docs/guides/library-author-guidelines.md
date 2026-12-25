@@ -56,9 +56,9 @@ the same reason.
 `initUi` belongs to the app, since its settings are global. If `acme-gauges` called `initUi({ translators: [...] })`,
 it would remove the app's translators, and if it called `initUi({ heads: htmlHead })`, it would replace the widgets of
 an app that uses Material UI. For the same reason, don't call `setTranslators`, `setLanguage` or
-`installReactivityAdapter`. (Your tests and demos are apps, so they do call `initUi`.)
+`setReactivityAdapter`. (Your tests and demos are apps, so they do call `initUi`.)
 
-A library can add things without replacing the app's choices by calling `setRegistryDefaults` and
+A library can add things without replacing the app's choices by calling `setRegistryDefaults`, `addDefaultStyles` and
 `addDefaultTranslations`, which the next sections describe.
 
 ## Export your widgets, and register those that others could replace
@@ -132,6 +132,39 @@ If you write another version of a widget that a library has already registered, 
 (`import type { GaugeProps } from 'acme-gauges'`) instead of declaring a different one, so that either version works
 wherever `<m.Gauge>` appears. List that library in your `dependencies`, since your `.d.ts` files refer to it; importing
 only types adds nothing to an app's bundle. If your props are too different for that, only export your component.
+
+## Styles
+
+If a style depends on nothing but your widget's props, put it in `style`. A style that apps should be able to change
+belongs in `addDefaultStyles` instead, under a class with your library's name:
+
+```tsx title="src/Badge.tsx"
+import { addDefaultStyles } from '@loyc/hydral/css';
+import { m, reactive } from '@loyc/hydral/react';
+
+addDefaultStyles({
+  '.acme-badge': {
+    padding: '2px 8px',
+    borderRadius: 8,
+    backgroundColor: 'var(--h-accent, #0b63c5)',
+    '&:hover': { opacity: 0.9 },
+  },
+});
+
+export const Badge = reactive(function Badge({ text }: { text: string }) {
+  return <m.Span class="acme-badge">{text}</m.Span>;
+});
+```
+
+This works in every head, and an app can restyle the badge with
+`m.installTheme({ '.acme-badge': { borderRadius: 0 } })`, because themes always beat default styles. Don't call
+`m.installTheme` yourself: the last theme wins, so if your module loaded after the app installed its theme, yours would
+override the app's. It also fails if your module loads before the app calls `initUi`.
+
+In the HTML heads, a compiler in the browser turns these styles into CSS. Whole heads such as `htmlHead` include it,
+but an app that uses [partial heads](/minimizing-bundle-size#partial-heads) must add `Styles`, about 2 KiB, or your
+widgets are unstyled and a warning in the console says why. So if a few properties are enough and apps needn't change
+them, prefer flat properties in `style`, which need no compiler.
 
 ## Translations
 

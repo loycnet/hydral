@@ -42,10 +42,8 @@
     "typecheck": "tsc --noEmit",
     "prepack": "npm run build"
   },
-  "dependencies": {
-    "@loyc/hydral": "^0.7.0"
-  },
   "peerDependencies": {
+    "@loyc/hydral": "^0.7.0",
     "react": ">=19",
     "react-native": ">=0.82",
     "react-native-svg": "^15.16.2"

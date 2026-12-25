@@ -3,7 +3,7 @@ import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 import {
     hold, holdProp, holdProps, holdTree, holdValue, mapHolder, type Holder, type HolderGet,
 } from './holders.js';
-import { dummyReactivityAdapter, installReactivityAdapter } from './reactivity.js';
+import { dummyReactivityAdapter, setReactivityAdapter } from './reactivity.js';
 
 describe('holders', () => {
     test('mapHolder preserves names, live reads, method receivers and read-only bindings', () => {
@@ -162,7 +162,7 @@ describe('holders', () => {
             holdProp(model, 'count', { onChanging, runInAction: !(runInAction ?? true) }, false, runInAction ?? true),
             holdTree(model, { onChanging, runInAction }).inner.count,
         ];
-        installReactivityAdapter({
+        setReactivityAdapter({
             ...dummyReactivityAdapter,
             runInAction(write) { log.push('start'); write(); log.push('end'); },
         });
@@ -176,7 +176,7 @@ describe('holders', () => {
                 expect(log.splice(0)).toEqual(holders.flatMap(() => expected));
             }
         } finally {
-            installReactivityAdapter(dummyReactivityAdapter);
+            setReactivityAdapter(dummyReactivityAdapter);
         }
     });
 

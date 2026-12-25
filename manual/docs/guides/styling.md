@@ -75,8 +75,8 @@ out of its bundle: see [Minimizing bundle size](../minimizing-bundle-size.mdx#le
 - **`extends`:** share rules or mixins between selectors without repeating declarations. (In the HTML
   head, an app that gives `initUi` its own choice of widgets gets a widget's rules when that widget
   first renders, so a style can extend only widgets that have rendered.)
-- **Cascade layers:** each `m.installTheme()` call creates a new cascade layer that beats the head's
-  default styles and all earlier themes regardless of selector specificity. A widget's own `style`
+- **Cascade layers:** each `m.installTheme()` call creates a new cascade layer that beats the default
+  styles of the head and of [libraries](library-author-guidelines.md#styles) and all earlier themes regardless of selector specificity. A widget's own `style`
   prop always beats all themes.
 
 ## Inline widget styles

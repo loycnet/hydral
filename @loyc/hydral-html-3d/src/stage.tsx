@@ -3,7 +3,6 @@ import {
     type CSSProperties, type ReactNode,
 } from 'react';
 
-import { installHtml3dDefaultsOnce } from './defaults.js';
 import {
     LIGHTING_PRESETS, type EdgeLightSpec, type LightingMode, type SurfaceMaterialOptions,
 } from './materials.js';
@@ -96,7 +95,6 @@ const DEFAULT_CONTAINER_DEFAULTS: Stage3dContainerDefaults = {
  *  Layer 2 HTML/CSS 3D widgets, and Layer 3 transparent front WebGL canvas (outer 3D bezel +
  *  visibly mounted sconce lamps). */
 export function Stage3d(p: Stage3dProps) {
-    installHtml3dDefaultsOnce();
     const config = pickStageConfig({ ...p, stageSurface: useStableOptions(p.stageSurface),
                                      lights: useStableOptions(p.lights) });
     const stageRef = useRef<HTMLDivElement>(null);

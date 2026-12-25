@@ -1,7 +1,9 @@
+import { addDefaultStyles } from '@loyc/hydral/css';
 import type { Head } from '@loyc/hydral/react';
 import { htmlHead } from '@loyc/hydral-html';
 
 import { Div, FlexCol, FlexRow, GroupBox } from './containers.js';
+import { html3dDefaultSheet } from './defaults.js';
 import { ListBox } from './ListBox.js';
 import { Scroller } from './Scroller.js';
 import { SplitPane } from './SplitPane.js';
@@ -23,5 +25,9 @@ export const html3dHead = {
         SplitPane,
         Scroller,
         GroupBox,
+    },
+    setUp() {
+        htmlHead.setUp();
+        addDefaultStyles(html3dDefaultSheet);
     },
 } satisfies Head;

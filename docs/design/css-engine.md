@@ -34,6 +34,11 @@ fixes the order of the chunks on the page whichever widget renders first. Themes
 are compiled in the browser by code that apps can leave out (`htmlStyles` in `themes.ts`). When a
 theme extends a name of the head, `extendCss` changes the selectors of the head's CSS.
 
+Libraries add styles of their own widgets with `addDefaultStyles`. The core keeps them
+(`defaultStyles.ts`), since a library knows neither the head nor whether `initUi` has run. Every head
+puts them between its own style sheet and the themes, and `watchDefaultStyles` tells it when a
+library that loads later adds more.
+
 ## The style language
 
 - **Properties** use React's camelCase names. In properties that take lengths, a number means

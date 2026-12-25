@@ -1,8 +1,9 @@
 /// <reference lib="dom" />
 import {
-    dummyReactivityAdapter, holdValue, installReactivityAdapter, makeTranslator, setTranslators, Unit,
+    dummyReactivityAdapter, holdValue, setReactivityAdapter, makeTranslator, setTranslators, Unit,
     widgetTranslations,
 } from '@loyc/hydral';
+import { addDefaultStyles } from '@loyc/hydral/css';
 import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
 import { c, e, initUi, isHtmlHead, m, s, useClipboard, type DrawingHandle } from '@loyc/hydral/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -218,7 +219,7 @@ describe('T22 the React Native head', () => {
         } finally {
             cleanup();
             setTranslators();
-            installReactivityAdapter(dummyReactivityAdapter);
+            setReactivityAdapter(dummyReactivityAdapter);
         }
     });
 
@@ -287,6 +288,19 @@ describe('T22 the React Native head', () => {
         } finally {
             act(remove);
         }
+    });
+
+    test('the default styles of a library beat the head\'s, and themes beat them', () => {
+        const getPadding = () => {
+            cleanup();
+            render(<m.Button class="acme">Go</m.Button>);
+            return getComputedStyle(screen.getByRole('button')).paddingLeft;
+        };
+        const remove = m.installTheme({ '.acme': { paddingLeft: 3 } });
+        addDefaultStyles({ '.acme': { paddingLeft: 5 } });
+        expect(getPadding()).toBe('3px');
+        remove();
+        expect(getPadding()).toBe('5px');
     });
 
     test('Regression_2026_12_5: a theme styles the stepper of a NumberBox', () => {

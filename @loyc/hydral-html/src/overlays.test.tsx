@@ -1,4 +1,4 @@
-import { getReactivityAdapter, holdValue, installReactivityAdapter, type Holder } from '@loyc/hydral';
+import { getReactivityAdapter, holdValue, setReactivityAdapter, type Holder } from '@loyc/hydral';
 import { c, initUi, m, type PopupAnchor } from '@loyc/hydral/react';
 import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -121,7 +121,7 @@ describe('T34 HTML popups, menus and modals', () => {
 
     test('Regression_2026_12_MenuChecksObserveHolderChanges', () => {
         const previousAdapter = getReactivityAdapter();
-        installReactivityAdapter(mobxReactivityAdapter);
+        setReactivityAdapter(mobxReactivityAdapter);
         try {
             const checked = observable.box(false);
             render(<m.Menu open={holdValue(true)} items={[{ label: 'Wrap', checked }]}/>);
@@ -129,7 +129,7 @@ describe('T34 HTML popups, menus and modals', () => {
             expect(screen.getByRole('menuitemcheckbox').getAttribute('aria-checked')).toBe('true');
         } finally {
             cleanup();
-            installReactivityAdapter(previousAdapter);
+            setReactivityAdapter(previousAdapter);
         }
     });
 

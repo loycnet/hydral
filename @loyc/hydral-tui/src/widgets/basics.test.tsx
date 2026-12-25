@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { holdValue, Unit } from '@loyc/hydral';
+import { addDefaultStyles } from '@loyc/hydral/css';
 import { c, e, initUi, LabelPlacementContext, m, type LabelPlacement } from '@loyc/hydral/react';
 import Visibility from '@loyc/hydral-icons/Visibility';
 import { beforeAll, describe, expect, test } from 'vitest';
@@ -35,6 +36,16 @@ describe('T65 basic widgets', () => {
             remove();
         }
         expect((await renderForTest(<c.FlexCol>Tank</c.FlexCol>)).screen()).toBe('Tank');
+    });
+
+    test('the default styles of a library beat the head\'s, and themes beat them', async () => {
+        const show = async () => (await renderForTest(<c.FlexCol class="acme">Tank</c.FlexCol>)).screen();
+        expect(await show()).toBe('Tank');
+        const remove = m.installTheme({ '.acme': { paddingLeft: 10 } });
+        addDefaultStyles({ '.acme': { paddingLeft: 30 } });
+        expect(await show()).toBe(' Tank');
+        remove();
+        expect(await show()).toBe('   Tank');
     });
 
     test('Regression_2026_12_21: clicking the slider endpoints selects min and max', async () => {

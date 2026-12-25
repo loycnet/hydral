@@ -42,12 +42,12 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@loyc/hydral": "^0.7.0",
     "@loyc/hydral-html": "^0.7.0"
   },
   "peerDependencies": {
     "@emotion/react": "^11.5.0",
     "@emotion/styled": "^11.3.0",
+    "@loyc/hydral": "^0.7.0",
     "@mui/material": "^9.6.0",
     "react": ">=18",
     "react-dom": ">=18"

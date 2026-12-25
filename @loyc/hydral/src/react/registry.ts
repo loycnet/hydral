@@ -3,7 +3,7 @@ import { createElement, lazy, Suspense, type ReactNode } from 'react';
 import type { StyleSheet } from '../css/types.js';
 import { setLanguage, setTranslators, type Translator } from '../translation.js';
 import { makeEditorAliases, type GenericEditors } from './aliases.js';
-import { installReactivityAdapter, type ReactivityAdapter } from '../reactivity.js';
+import { setReactivityAdapter, type ReactivityAdapter } from '../reactivity.js';
 import type { AnyComponent } from './reactivity.js';
 
 import type {
@@ -515,7 +515,7 @@ export interface MiscComponents {
      *  );
      *  ``` */
     VScrollBar(props: FullScrollBarProps): ReactNode;
-    /** Adds a theme: a style sheet whose rules beat those of the head and of earlier themes,
+    /** Adds a theme: a style sheet whose rules beat the default styles and those of earlier themes,
      *  regardless of specificity. Not a widget; call it after `initUi`. Returns a function that
      *  removes the theme. Heads without CSS restyle a widget when it next renders. (Each head also
      *  exports its own `installTheme`, for themes that suit one head.)
@@ -599,7 +599,7 @@ export interface UiSettings {
      *  They replace everything that heads have put in the `e`, `c`, `m` and `s` registries before,
      *  but not the widgets that modules added with `setRegistryDefaults`. */
     heads?: Head | readonly Head[];
-    /** The reactivity adapter, installed with `installReactivityAdapter`. */
+    /** The reactivity adapter, installed with `setReactivityAdapter`. */
     reactivity?: ReactivityAdapter;
     /** The user's language, installed with `setLanguage`. If the app never sets it, it is that of the
      *  browser (or outside a browser, of the OS or device), which widgets show their own phrases in
@@ -694,7 +694,7 @@ export function initUi(settings: UiSettings): void {
         head.setUp?.();
     }
     if (settings.reactivity)
-        installReactivityAdapter(settings.reactivity);
+        setReactivityAdapter(settings.reactivity);
     if (settings.language !== undefined)
         setLanguage(settings.language);
     if (settings.translators)

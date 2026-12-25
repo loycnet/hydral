@@ -8,13 +8,14 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const expectedExports = {
     '@loyc/hydral': [
-        'hold', 'holdValue', 'holdProp', 'makeReactiveState', 'installReactivityAdapter', 'Unit', 'Message', 't', 'setTranslators', 'fillPlaceholders', 'choosePlural',
+        'hold', 'holdValue', 'holdProp', 'makeReactiveState', 'setReactivityAdapter', 'Unit', 'Message', 't',
+        'setTranslators', 'fillPlaceholders', 'choosePlural',
         'chooseLanguage', 'makeTranslator', 'mergeTranslationMaps', 'widgetTranslations', 'addDefaultTranslations',
         'dateTranslations', 'colorTranslations',
         'parseTypedDate', 'formatTime', 'combineDateAndTime', 'parseColorCode', 'convertHslaToColor',
         'colorBlindPresets',
     ],
-    '@loyc/hydral/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets'],
+    '@loyc/hydral/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets', 'addDefaultStyles'],
     // Registers the names of CSS's colors when imported
     '@loyc/hydral/css/namedColors': [],
     '@loyc/hydral/react': [

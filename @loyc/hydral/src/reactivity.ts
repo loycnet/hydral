@@ -2,7 +2,7 @@ import { holdValue, type Holder } from './holders.js';
 
 /** Connects Hydral to a reactivity library such as MobX, so that a widget re-renders when an
  *  observable value it read changes, even if its parent does not re-render, and holders write to
- *  the model in an action. Install one once at startup with `installReactivityAdapter()` (or with
+ *  the model in an action. Install one once at startup with `setReactivityAdapter()` (or with
  *  the `reactivity` setting of `initUi()`): `@loyc/hydral/mobx` provides `mobxReactivityAdapter`,
  *  and `@loyc/hydral/react` provides `simpleReactivityAdapter` for zero-dependency box tracking.
  *  Until one is installed, `dummyReactivityAdapter` is in effect. */
@@ -29,7 +29,7 @@ let adapter = dummyReactivityAdapter;
  *  and the `set()` of holders of properties. Call once at startup, before rendering or making state
  *  with `box()`: state keeps the adapter it was made with, and changing the adapter after a
  *  `reactive()` widget has rendered replaces the wrapped component and resets its subtree's state. */
-export function installReactivityAdapter(next: ReactivityAdapter): void {
+export function setReactivityAdapter(next: ReactivityAdapter): void {
     adapter = next;
 }
 

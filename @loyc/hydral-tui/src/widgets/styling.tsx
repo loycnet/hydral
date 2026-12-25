@@ -1,4 +1,4 @@
-import { StyleEngine, type StyleSheet } from '@loyc/hydral/css';
+import { getDefaultStyles, StyleEngine, watchDefaultStyles, type StyleSheet } from '@loyc/hydral/css';
 import {
     m, makeEngineStyler, pickWidgetEvents, wrapBareText, type StyledPartBase, type WidgetEvents, type WidgetProps,
 } from '@loyc/hydral/react';
@@ -34,8 +34,9 @@ export interface StyledPart extends StyledPartBase<StyledPart> {
 
 const themes: StyleSheet[] = [];
 let engines = new Map<string, StyleEngine>();
+watchDefaultStyles(() => { engines = new Map(); });
 
-/** Adds a theme: a style sheet whose rules beat the head's defaults (and earlier themes)
+/** Adds a theme: a style sheet whose rules beat the default styles (and earlier themes)
  *  regardless of specificity. Returns a function that removes the theme. Widgets restyle when
  *  they next render. */
 export function installTheme(sheet: StyleSheet): () => void {
@@ -57,7 +58,7 @@ export function getEngine(info: Pick<TuiSessionInfo, 'columns' | 'rows' | 'isDar
     if (!engine) {
         if (engines.size > 50)
             engines.clear();
-        engine = new StyleEngine([getDefaultSheet(info.isDark), ...themes], {
+        engine = new StyleEngine([getDefaultSheet(info.isDark), ...getDefaultStyles(), ...themes], {
             viewport: { width: info.columns * cellWidth, height: info.rows * cellHeight },
             onWarning: message => console.warn(`@loyc/hydral-tui: ${message}`),
         });

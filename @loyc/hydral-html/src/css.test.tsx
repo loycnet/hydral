@@ -53,3 +53,39 @@ test('without `htmlStyles`, flat styles work and nested ones explain what is mis
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<Button style={{ '&:hover': { color: 'red' } }}/>)).toThrow('needs `htmlStyles`');
 });
+
+test('the default styles of a library come after the head\'s and before themes, whenever it adds them', async () => {
+    const { Button, htmlStyles, installTheme, render } = await loadHead();
+    const { addDefaultStyles } = await import('@loyc/hydral/css');
+    const early = { '.acme': { color: 'red', extends: ['Button'] } };
+    addDefaultStyles(early);
+    addDefaultStyles(early);
+    installTheme({ '.acme': { color: 'green' } });
+    htmlStyles.setUp();
+    addDefaultStyles({ '.acme': { color: 'blue' } });
+    render(<Button className="acme"/>);
+    const css = document.head.textContent!;
+    expect(css).toMatch(/@layer hydral-head, hydral-library-1, hydral-library-2, hydral-theme-1;/);
+    expect(css).toMatch(/@layer hydral-library-1 \{\s*\.acme \{\s*color: red/);
+    expect(css).toContain(':is(.h-Button, .acme):hover{');
+});
+
+test('a library\'s default styles explain what is missing if no head applies them', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+        for (const hasStyles of [true, false]) {
+            const { htmlStyles } = await loadHead();
+            const { addDefaultStyles } = await import('@loyc/hydral/css');
+            addDefaultStyles({ '.acme': { color: 'red' } });
+            if (hasStyles)
+                htmlStyles.setUp();
+            vi.runAllTimers();
+            expect(warn).toHaveBeenCalledTimes(hasStyles ? 0 : 1);
+        }
+        expect(warn.mock.lastCall![0]).toContain('add `Styles`');
+    } finally {
+        vi.useRealTimers();
+        warn.mockRestore();
+    }
+});

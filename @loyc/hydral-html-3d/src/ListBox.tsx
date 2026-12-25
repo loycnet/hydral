@@ -4,7 +4,6 @@ import {
 import { joinClasses, ListBox as HtmlListBox } from '@loyc/hydral-html';
 import { useRef, type UIEvent } from 'react';
 
-import { installHtml3dDefaultsOnce } from './defaults.js';
 import { useStage3d } from './stage.js';
 import { useSurface3d } from './surface.js';
 
@@ -12,7 +11,6 @@ import { useSurface3d } from './surface.js';
  *  (`containerDefaults.listBox = false`), and supports opt-in lit textured WebGL backdrops with
  *  `scrollSync` via `surface3d` or `<Stage3d containerDefaults={{ listBox: ... }}>`. */
 export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T>) {
-    installHtml3dDefaultsOnce();
     const stage = useStage3d();
     const listRef = useRef<HTMLDivElement | null>(null);
     const surface = !stage ? false

@@ -1057,3 +1057,15 @@ library's map: "this part is ugly, I wonder if libraries can/should independentl
   editors bring their own (`dateTranslations`, `colorTranslations`), since only the terminal head
   contains any of these editors, and phrases were shortened or merged. A phrase costs about 100 bytes, and a long sentence 600.
   Packing the table more tightly saves only 100 bytes, since gzip already removes the repetition.
+
+## 2026-12-25: heads share the app's core, and libraries have default styles
+
+- **Peer dependency**: the heads now list `@loyc/hydral` in `peerDependencies`, as the manual tells
+  library authors to do. With `dependencies`, an app that upgraded only the core got two copies of it,
+  of which `initUi` set up one.
+- **`addDefaultStyles`**: a library could only call `m.installTheme`, and since the last theme wins, its
+  styles could beat the app's. The 3D head had that problem: it installed its style sheet when it first
+  rendered, after the app's themes. In the HTML head, it needs the style compiler (`htmlStyles`), about
+  2 KiB, which apps with partial heads must add.
+- **`installReactivityAdapter`** is `setReactivityAdapter` again, since like `setTranslators` it replaces
+  what was set, while `installTheme` adds to it.

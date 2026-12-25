@@ -55,7 +55,6 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@loyc/hydral": "^0.7.0",
     "get-east-asian-width": "^1.7.0",
     "react-reconciler": "^0.34.0",
     "yoga-layout": "^3.2.1"
@@ -64,6 +63,7 @@
     "@types/react-reconciler": "^0.34.1"
   },
   "peerDependencies": {
+    "@loyc/hydral": "^0.7.0",
     "react": ">=19.3"
   }
 }

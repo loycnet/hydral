@@ -7,7 +7,7 @@ import type { AnyComponent } from './reactivity.js';
 /** A lightweight, zero-dependency `ReactivityAdapter` that tracks `box()` reads: `reactive()`
  *  components re-render when a `box` (or a `makeReactiveState` field) they read while rendering
  *  changes, and `runInAction()` batches invalidations. Pass it to `initUi({ reactivity:
- *  simpleReactivityAdapter })` or `installReactivityAdapter(simpleReactivityAdapter)` when you
+ *  simpleReactivityAdapter })` or `setReactivityAdapter(simpleReactivityAdapter)` when you
  *  want fine-grained reactivity without installing MobX. */
 export const simpleReactivityAdapter: ReactivityAdapter = {
     observer: component => observeRenders(component),

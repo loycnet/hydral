@@ -46,10 +46,8 @@
     "css": "tsx scripts/writeCss.mts",
     "prepack": "npm run build"
   },
-  "dependencies": {
-    "@loyc/hydral": "^0.7.0"
-  },
   "peerDependencies": {
+    "@loyc/hydral": "^0.7.0",
     "react": ">=18",
     "react-dom": ">=18"
   }

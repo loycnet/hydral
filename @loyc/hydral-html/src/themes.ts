@@ -1,5 +1,6 @@
 import {
-    compileNodeStyle, compileStyleSheets, extendCss, type LayeredStyleSheet, type StyleProperties, type StyleSheet,
+    compileNodeStyle, compileStyleSheets, extendCss, getDefaultStyles, watchDefaultStyles, type LayeredStyleSheet,
+    type StyleProperties, type StyleSheet,
 } from '@loyc/hydral/css';
 import type { Head } from '@loyc/hydral/react';
 
@@ -19,34 +20,41 @@ export const headExtends: StyleSheet = {
 const themes: LayeredStyleSheet[] = [];
 let nextThemeId = 0;
 
-/** Adds a theme: a style sheet whose rules beat the head's defaults (and earlier themes)
+/** Adds a theme: a style sheet whose rules beat the default styles (and earlier themes)
  *  regardless of specificity. Returns a function that removes the theme. */
 export function installTheme(sheet: StyleSheet): () => void {
     const layered = { layer: `hydral-theme-${++nextThemeId}`, sheet };
     themes.push(layered);
-    updateThemes();
+    updateStyles();
     return () => {
         const index = themes.indexOf(layered);
         if (index >= 0) {
             themes.splice(index, 1);
-            updateThemes();
+            updateStyles();
         }
     };
 }
 
-/** Lets apps use themes and nested styles. `htmlHead` includes it; an app that gives `initUi` its own
- *  choice of widgets adds it if it needs it: `initUi({ heads: [widgets, htmlStyles] })`. */
+/** Lets apps use themes, nested styles, and the default styles of libraries (`addDefaultStyles`).
+ *  `htmlHead` includes it; an app that gives `initUi` its own choice of widgets adds it if it needs
+ *  it: `initUi({ heads: [widgets, htmlStyles] })`. */
 export const htmlStyles = {
     m: { installTheme },
-    setUp: () => setNestedStyleCompiler(compileNestedStyle),
+    setUp() {
+        setNestedStyleCompiler(compileNestedStyle);
+        watchDefaultStyles(updateStyles);
+    },
 } satisfies Head;
 
-function updateThemes(): void {
-    const sheets = themes.map(theme => theme.sheet);
+function updateStyles(): void {
+    const layers = [
+        { layer: 'hydral-head', sheet: headExtends },
+        ...getDefaultStyles().map((sheet, i) => ({ layer: `hydral-library-${i + 1}`, sheet })),
+        ...themes,
+    ];
     // The head's CSS already has the classes of `headExtends`
-    setHeadCssAdapter(css => extendCss(css, sheets));
-    setStyle(themesOrder, compileStyleSheets([{ layer: 'hydral-head', sheet: headExtends }, ...themes],
-                                             { onWarning: warn }));
+    setHeadCssAdapter(css => extendCss(css, layers.slice(1).map(({ sheet }) => sheet)));
+    setStyle(themesOrder, compileStyleSheets(layers, { onWarning: warn }));
 }
 
 const nestedClasses = new Map<string, string>();

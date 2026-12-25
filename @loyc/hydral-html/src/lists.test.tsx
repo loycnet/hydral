@@ -1,4 +1,4 @@
-import { dummyReactivityAdapter, holdValue, installReactivityAdapter } from '@loyc/hydral';
+import { dummyReactivityAdapter, holdValue, setReactivityAdapter } from '@loyc/hydral';
 import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
 import { e, initUi } from '@loyc/hydral/react';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
@@ -13,7 +13,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     afterEach(() => {
         cleanup();
         vi.unstubAllGlobals();
-        installReactivityAdapter(dummyReactivityAdapter);
+        setReactivityAdapter(dummyReactivityAdapter);
     });
 
     const items = Array.from({ length: 1000 }, (_, i) => `Item ${i}`);
@@ -126,7 +126,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     });
 
     test('Regression_2026_12_OpenSelectTracksObservableOptions', () => {
-        installReactivityAdapter(mobxReactivityAdapter);
+        setReactivityAdapter(mobxReactivityAdapter);
         const options = observable(['a', 'b']);
         render(<e.Select label="Letter" value={holdValue('a')} list={options} searchable/>);
         fireEvent.click(screen.getByRole('combobox', { name: 'Letter' }));
@@ -137,7 +137,7 @@ describe('T48 HTML lists, searchable selects and combo boxes', () => {
     });
 
     test('Regression_2026_12_ComboBoxTracksObservableSuggestions', () => {
-        installReactivityAdapter(mobxReactivityAdapter);
+        setReactivityAdapter(mobxReactivityAdapter);
         const options = observable(['a', 'b']);
         render(<e.ComboBox label="Letter" value={holdValue('')} list={options}/>);
         fireEvent.change(screen.getByRole('combobox', { name: 'Letter' }), { target: { value: 'a' } });

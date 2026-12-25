@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { holdProp, holdTree } from '../holders.js';
 import { mobxReactivityAdapter } from '../mobx.js';
 import {
-    box, dummyReactivityAdapter, getReactivityAdapter, installReactivityAdapter, makeReactiveState,
+    box, dummyReactivityAdapter, getReactivityAdapter, setReactivityAdapter, makeReactiveState,
     runInAction as runInAdapterAction,
 } from '../reactivity.js';
 import { getLanguage, setLanguage, setTranslators, t, type Translator } from '../translation.js';
@@ -103,7 +103,7 @@ describe('T16 registry', () => {
             initUi({ translators: [] });
             expect(t('Cancel')).toBe('Cancel');
         } finally {
-            installReactivityAdapter(dummyReactivityAdapter);
+            setReactivityAdapter(dummyReactivityAdapter);
             setLanguage(defaultLanguage);
             setTranslators();
         }
@@ -111,7 +111,7 @@ describe('T16 registry', () => {
 });
 
 describe('T21 reactivity', () => {
-    afterEach(() => installReactivityAdapter(dummyReactivityAdapter));
+    afterEach(() => setReactivityAdapter(dummyReactivityAdapter));
 
     test('with the MobX adapter, holders of properties can be set outside an action', () => {
         const model = observable({ name: 'Ann', tank: { volume: 1 } }), warn = vi.spyOn(console, 'warn');
@@ -119,7 +119,7 @@ describe('T21 reactivity', () => {
         try {
             holdProp(model, 'name').set('Bob');
             expect(warn).toHaveBeenCalledTimes(1); // MobX's complaint about writes outside actions
-            installReactivityAdapter(mobxReactivityAdapter);
+            setReactivityAdapter(mobxReactivityAdapter);
             holdProp(model, 'name').set('Cid');
             holdTree(model).tank.volume.set(2);
             expect(warn).toHaveBeenCalledTimes(1);
@@ -141,7 +141,7 @@ describe('T21 reactivity', () => {
     });
 
     test('with the MobX adapter, a reactive widget re-renders when an observable it read changes', () => {
-        installReactivityAdapter(mobxReactivityAdapter);
+        setReactivityAdapter(mobxReactivityAdapter);
         const box = observable.box('before');
         const Show = reactive(function Show(p: { value: { get(): string } }) { return <span>{p.value.get()}</span>; });
         render(<Show value={box}/>);
@@ -150,7 +150,7 @@ describe('T21 reactivity', () => {
     });
 
     test('a reactive widget that called t() re-renders when its translator reads a changed observable', () => {
-        installReactivityAdapter(mobxReactivityAdapter);
+        setReactivityAdapter(mobxReactivityAdapter);
         const language = observable.box('en');
         setTranslators((untranslated, values, key) =>
             makeTranslator({ Cancel: { de: 'Abbrechen' } }, language.get())(untranslated, values, key));
@@ -166,10 +166,10 @@ describe('T21 reactivity', () => {
 });
 
 describe('T22 simpleReactivityAdapter tracks boxes', () => {
-    afterEach(() => installReactivityAdapter(dummyReactivityAdapter));
+    afterEach(() => setReactivityAdapter(dummyReactivityAdapter));
 
     test('a reactive widget re-renders when a box it read changes, and runInAction batches changes', () => {
-        installReactivityAdapter(simpleReactivityAdapter);
+        setReactivityAdapter(simpleReactivityAdapter);
         const state = makeReactiveState({ a: 1, b: 2 }), renders: string[] = [];
         const Show = reactive(function Show() {
             renders.push(`${state.a}+${state.b}`);
@@ -184,7 +184,7 @@ describe('T22 simpleReactivityAdapter tracks boxes', () => {
     });
 
     test('a widget stops re-rendering for a box it no longer reads', () => {
-        installReactivityAdapter(simpleReactivityAdapter);
+        setReactivityAdapter(simpleReactivityAdapter);
         const flag = box(true), other = box('x');
         let renders = 0;
         const Show = reactive(function Show() {
@@ -199,7 +199,7 @@ describe('T22 simpleReactivityAdapter tracks boxes', () => {
     });
 
     test('the MobX adapter makes boxes that MobX observers track', () => {
-        installReactivityAdapter(mobxReactivityAdapter);
+        setReactivityAdapter(mobxReactivityAdapter);
         const value = box('mobx before');
         const Show = reactive(function Show() { return <span>{value.get()}</span>; });
         render(<Show/>);

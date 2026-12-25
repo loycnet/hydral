@@ -1,5 +1,5 @@
 import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
-import { dummyReactivityAdapter, installReactivityAdapter } from '@loyc/hydral';
+import { dummyReactivityAdapter, setReactivityAdapter } from '@loyc/hydral';
 import { initUi } from '@loyc/hydral/react';
 import { htmlHead } from '@loyc/hydral-html';
 import { act, cleanup, render } from '@testing-library/react';
@@ -10,7 +10,7 @@ import { ModelView } from './ModelView.js';
 
 afterEach(() => {
     cleanup();
-    installReactivityAdapter(dummyReactivityAdapter);
+    setReactivityAdapter(dummyReactivityAdapter);
 });
 
 test('Regression_2026_12_20: the shared demo model display follows observable changes', () => {

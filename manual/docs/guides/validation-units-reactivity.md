@@ -90,7 +90,7 @@ behave depends on the installed `ReactivityAdapter`:
 | `mobxReactivityAdapter` | `@loyc/hydral/mobx` | Connects Hydral widgets to MobX and `mobx-react-lite`: widgets observe MobX observables automatically, `box()` creates MobX boxes, `useComputed()` memoizes with MobX `computed()`, and edits run in MobX actions. |
 
 Install an adapter once at startup via `initUi({ reactivity: ... })` (or
-`installReactivityAdapter(...)`), before rendering or creating boxes:
+`setReactivityAdapter(...)`), before rendering or creating boxes:
 
 ```tsx
 import { observable } from 'mobx';

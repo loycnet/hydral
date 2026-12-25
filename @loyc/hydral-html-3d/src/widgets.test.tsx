@@ -1,5 +1,5 @@
 import { holdValue } from '@loyc/hydral';
-import { c, e, initUi } from '@loyc/hydral/react';
+import { c, e, initUi, m } from '@loyc/hydral/react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,6 +27,16 @@ function CaptureEngine({ onEngine }: { onEngine: (engine: StageEngine) => void }
     }
     return null;
 }
+
+it('Regression_2026_12: the app\'s themes beat the styles of the 3D head, which come first', () => {
+    initUi({ heads: html3dHead });
+    const remove = m.installTheme({ '.app-theme': { color: 'green' } });
+    render(<Stage3d><c.GroupBox title="Tank">Text</c.GroupBox></Stage3d>);
+    const css = document.head.textContent!;
+    expect(css.indexOf('h-3d-surface')).toBeGreaterThan(0);
+    expect(css.indexOf('h-3d-surface')).toBeLessThan(css.indexOf('.app-theme {'));
+    remove();
+});
 
 describe('@loyc/hydral-html-3d widgets inside Stage3d', () => {
     beforeEach(() => {

@@ -2,7 +2,6 @@ import { reactive, type FullScrollerProps } from '@loyc/hydral/react';
 import { assignRef, joinClasses, Scroller as HtmlScroller } from '@loyc/hydral-html';
 import { useLayoutEffect, useRef } from 'react';
 
-import { installHtml3dDefaultsOnce } from './defaults.js';
 import { useStage3d } from './stage.js';
 import { useSurface3d } from './surface.js';
 
@@ -10,7 +9,6 @@ import { useSurface3d } from './surface.js';
  *  scroll bars, adornments, wheel forwarding, and scroll holders) and attaches a Layer 1 lit
  *  bump-mapped backdrop + optional edge-mounted lights that stay synced to `scrollX`/`scrollY`. */
 export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
-    installHtml3dDefaultsOnce();
     const stage = useStage3d();
     const viewportRef = useRef<HTMLDivElement | null>(null);
     const surface = !stage ? false

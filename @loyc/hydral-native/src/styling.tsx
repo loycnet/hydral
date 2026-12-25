@@ -1,5 +1,7 @@
 import { formatColorCode } from '@loyc/hydral';
-import { isColorProperty, parseColor, StyleEngine, type ComputedStyle, type StyleSheet } from '@loyc/hydral/css';
+import {
+    getDefaultStyles, isColorProperty, parseColor, StyleEngine, watchDefaultStyles, type ComputedStyle, type StyleSheet,
+} from '@loyc/hydral/css';
 import { m, makeEngineStyler, wrapBareText, type StyledPartBase } from '@loyc/hydral/react';
 import { type ReactElement, type ReactNode } from 'react';
 import {
@@ -41,10 +43,11 @@ export type TextLines = Pick<TextProps, 'numberOfLines' | 'ellipsizeMode'>;
 
 const themes: StyleSheet[] = [];
 let engine: StyleEngine | undefined;
+watchDefaultStyles(() => { engine = undefined; });
 // Yoga defaults alignContent to flex-start; the engine defaults it to stretch.
 const initialStyle: ComputedStyle = { ...new StyleEngine([]).computeStyle({}), alignContent: 'flex-start' };
 
-/** Adds a theme: a style sheet whose rules beat the head's defaults (and earlier themes)
+/** Adds a theme: a style sheet whose rules beat the default styles (and earlier themes)
  *  regardless of specificity. Returns a function that removes the theme. Widgets restyle when
  *  they next render. */
 export function installTheme(sheet: StyleSheet): () => void {
@@ -63,7 +66,7 @@ export function installTheme(sheet: StyleSheet): () => void {
 export function getEngine(): StyleEngine {
     const viewport = Dimensions.get('window');
     if (!engine || engine.viewport.width !== viewport.width || engine.viewport.height !== viewport.height) {
-        engine = new StyleEngine([defaultSheet, ...themes], {
+        engine = new StyleEngine([defaultSheet, ...getDefaultStyles(), ...themes], {
             viewport,
             onWarning: message => console.warn(`@loyc/hydral-native: ${message}`),
         });

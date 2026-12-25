@@ -7,7 +7,6 @@ import {
     useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject,
 } from 'react';
 
-import { installHtml3dDefaultsOnce } from './defaults.js';
 import type { SplitPaneSurfaces3d } from './extras.js';
 import type { SurfaceMaterialOptions } from './materials.js';
 import { PaneTransformContext, useStage3d, type Stage3dContextValue } from './stage.js';
@@ -20,7 +19,6 @@ import { useSurface3d } from './surface.js';
  *  and applies a live `clip-path: inset(...)` so its HTML never bleeds through the focused pane's
  *  WebGL-backed background. Nested `SplitPane`s and `Surface3d`s compose their 3D transforms. */
 export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
-    installHtml3dDefaultsOnce();
     const stage = useStage3d();
     const rootRef = useRef<HTMLDivElement>(null);
     const paneRefs = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)] as const;

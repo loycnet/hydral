@@ -7,14 +7,12 @@ import {
 } from '@loyc/hydral-html';
 import { useRef, type CSSProperties } from 'react';
 
-import { installHtml3dDefaultsOnce } from './defaults.js';
 import { useStage3d } from './stage.js';
 import { useSurface3d } from './surface.js';
 
 /** 3D-aware GroupBox for `@loyc/hydral-html-3d`: attaches a subtle lit backdrop inside `<Stage3d>`
  *  while preserving the `<fieldset>`/`<legend>` semantics of `@loyc/hydral-html`'s `GroupBox`. */
 export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
-    installHtml3dDefaultsOnce();
     const stage = useStage3d();
     const rootRef = useRef<HTMLFieldSetElement>(null);
     const surface = !stage ? false
@@ -57,7 +55,6 @@ export const Div = reactive(function Div(p: FullDivProps) {
 });
 
 function useDivSurface3dProps(p: FullFlexProps | FullDivProps) {
-    installHtml3dDefaultsOnce();
     const stage = useStage3d();
     const divRef = useRef<HTMLDivElement | null>(null);
     const surface = stage ? p.surface3d : false;
