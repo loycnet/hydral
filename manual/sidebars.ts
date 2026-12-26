@@ -10,12 +10,12 @@ export default {
         'getting-started',
         'why-hydral-is-awesome',
         { type: 'category', label: 'Components', collapsed: false, items: components },
+        'icons',
         { type: 'category', label: 'Building apps', collapsed: false, items: [
             'guides/holders',
             'guides/validation-units-reactivity',
             'guides/lists',
             'guides/events-and-svg',
-            'icons',
             'guides/styling',
             'guides/customizing-widgets',
             'guides/translation',

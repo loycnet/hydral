@@ -774,10 +774,13 @@ The page searches both icon packages. Only the manual, which is private, depends
 > **D2. Plain `<svg>` elements, or a Hydral UI?** "I'm not seeing why a Hydral UI for this shouldn't be
 > fast, so let's start with that."
 
-- The published icons have no synonyms (Google's search tags) or terminal quality (the stars of
+- The published icons have no synonyms or terminal quality (the stars of
   `terminal.json`), so `loycnet/hydral-icons` writes both to `iconInfo.json` here, which is committed. That
   needs no release of the icon packages, and keeps the data out of them.
-- Search ranks a whole word of an icon's tags as high as one of its name, and then goes by popularity.
+- Google's search tags were the synonyms at first, but found too much ("'options' finds like 200 icons").
+  Hundreds of icons have such tags, even `search` and `share`. So Claude Sonnet 5.6 chose 2 to 10 synonyms for each
+  icon ("OK use Sonnet 5.6 on Medium for this"), and "options" now finds 27.
+- Search ranks a whole word of an icon's synonyms as high as one of its name, and then goes by popularity.
   When name words ranked higher, "gear" found dozens of icons such as `MailGear` before `Settings`.
 
 ## 2026-12-22: the reference manual (`manual/`)

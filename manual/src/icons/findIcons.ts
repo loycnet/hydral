@@ -8,14 +8,14 @@ export interface IconEntry {
     name: string;
     /** How well `icon.terminalText` depicts it, from 1 to 4. */
     quality: number;
-    /** Synonyms and related words, from Google's search tags. */
+    /** Synonyms, from synonyms.json of loycnet/hydral-icons. */
     searchWords: string;
     icon: IconData;
 }
 
 /** Finds the icons that match every word of a query, in any order: best matches first, and icons
  *  that match equally well in their given order (by popularity). Unlike `findMatches`, it
- *  prefers whole words, since "car" begins many of the tags, such as "card" and "care". */
+ *  prefers whole words, since "car" begins many synonyms, such as "card" and "care". */
 export function findIcons(icons: readonly IconEntry[], query: string): readonly IconEntry[] {
     // Splits CheckCircle and check_circle too
     const words = query.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);

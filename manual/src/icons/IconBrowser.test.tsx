@@ -38,6 +38,8 @@ test('searches as the user types, renders only the rows in view, and shows the i
     expect(state.get().search).toBe('trash');
     await act(async () => fireEvent.click(view.getByRole('button', { name: 'Delete' })));
     view.getByText("import Delete from '@loyc/hydral-icons/Delete';");
+    // In the grid and in the details
+    expect(view.getAllByTitle(/^Delete Synonyms: .*\btrash\b/)).toHaveLength(2);
     expect(element.textContent).toMatch(/Terminal quality: [1-4]/);
     // An icon of the extended package stays selected, though it is not in the grid without a search
     await act(async () => state.set('selected', 'Icon3dRotation'));
