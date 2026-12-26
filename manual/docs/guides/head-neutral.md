@@ -120,7 +120,7 @@ initUi({ heads: nativeHead, globallyReplaceElementCreation: replaceElementCreati
 Use it only as a last resort on non-HTML heads: `initUi()` rejects it when an HTML head is active,
 it breaks `react-native-web` (whose `View` renders `<div>`), it leaves unsupported props unchecked,
 and ESM named imports or bundlers that copy `createElement` before `initUi()` runs bypass the patch.
-See `UiSettings.globallyReplaceElementCreation` for the complete list of caveats.
+See `UiOptions.globallyReplaceElementCreation` for the complete list of caveats.
 
 ## Escaping to HTML with `c.Html` and `isHtmlHead()`
 

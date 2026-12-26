@@ -11,18 +11,18 @@ type WidgetNames = { [R in 'e' | 'c' | 'm']?: readonly (keyof NonNullable<Head[R
 /** The widgets of `htmlHead` that each example needs, by the name of its component, which is in one of
  *  the manual's pages (or for HydraForm, the homepage's): those it uses, and those that they use. */
 export const bundleExamples = {
-    SignUpForm: { e: ['CheckBox', 'TextBox'], c: ['FlexCol'], m: ['Button', 'Field'] },
-    HydraForm: { e: ['SegmentedControl', 'Slider', 'Switch', 'TextBox'], c: ['FlexCol'], m: ['Button', 'Field'] },
+    SignUpForm: { e: ['CheckBox', 'TextBox'], c: ['FlexCol'], m: ['Button', 'FieldEditorFrame'] },
+    HydraForm: { e: ['SegmentedControl', 'Slider', 'Switch', 'TextBox'], c: ['FlexCol'], m: ['Button', 'FieldEditorFrame'] },
     TankPanel: {
         e: ['NumberBox', 'SegmentedControl', 'Select', 'Slider', 'Switch', 'TextBox'],
         c: ['FlexCol', 'FlexRow', 'GroupBox', 'Tabs', 'TabPanels'],
-        m: ['Button', 'Field', 'InfoTip', 'ProgressBar', 'Span', 'StepperButtons', 'Svg', 'TabStrip'],
+        m: ['Button', 'FieldEditorFrame', 'InfoTip', 'ProgressBar', 'Span', 'StepperButtons', 'Svg', 'TabStrip'],
         hasNestedStyles: true,
     },
     TankTable: {
         e: ['ListBox', 'NumberBox', 'Select', 'Slider', 'Switch', 'TextBox'],
         c: ['Div', 'FlexCol', 'FlexRow', 'Popup', 'Scroller'],
-        m: ['Button', 'Draggable', 'Field', 'HScrollBar', 'Icon', 'ProgressBar', 'Span', 'StepperButtons', 'Svg',
+        m: ['Button', 'Draggable', 'FieldEditorFrame', 'HScrollBar', 'Icon', 'ProgressBar', 'Span', 'StepperButtons', 'Svg',
             'VScrollBar'],
     },
 } satisfies Record<string, WidgetNames>;

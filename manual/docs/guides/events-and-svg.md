@@ -2,14 +2,14 @@
 
 ## Head-neutral widget events
 
-Every widget accepts DOM-style input handlers on its root (`WidgetProps`), and SVG shapes inside
+Every widget accepts DOM-style input handlers on its root (`ElementProps`), and SVG shapes inside
 `m.Svg` accept the pointer handlers. Their names and fields match a portable subset of DOM events:
 HTML heads pass browser events directly, while `@loyc/hydral-native` and `@loyc/hydral-tui` construct
 matching events from their platform input.
 
 Supported event groups:
 
-- **Pointer events (`WidgetPointerEvent`):** bubbling events (`onPointerDown`, `onPointerMove`,
+- **Pointer events (`ElementPointerEvent`):** bubbling events (`onPointerDown`, `onPointerMove`,
   `onPointerUp`, `onPointerCancel`, `onPointerOver`, `onPointerOut`) with capture-phase variants
   (`onPointerDownCapture`, etc.), plus non-bubbling `onPointerEnter` and `onPointerLeave` (which
   have no capture variants). Includes `pointerId`, `pointerType` (`'mouse' | 'pen' | 'touch'`),
@@ -19,10 +19,10 @@ Supported event groups:
   `releasePointerCapture(pointerId)`, and `hasPointerCapture(pointerId)` across every head, so drag
   gestures keep receiving move and up events even after the pointer leaves the element.
 - **Click, context menu, and wheel:** `onClick`, `onContextMenu` (right-click on desktop, long
-  press on touch screens), and `onWheel` (`WidgetWheelEvent` with `deltaX`, `deltaY`, `deltaMode`).
-- **Keyboard and focus:** `onKeyDown`, `onKeyUp` (`WidgetKeyEvent` with `key`, `code`, `repeat`,
+  press on touch screens), and `onWheel` (`ElementWheelEvent` with `deltaX`, `deltaY`, `deltaMode`).
+- **Keyboard and focus:** `onKeyDown`, `onKeyUp` (`ElementKeyEvent` with `key`, `code`, `repeat`,
   and modifiers), `onFocus`, and `onBlur`.
-- **Multi-touch (`WidgetTouchEvent`):** `onTouchStart`, `onTouchMove`, `onTouchEnd`,
+- **Multi-touch (`ElementTouchEvent`):** `onTouchStart`, `onTouchMove`, `onTouchEnd`,
   `onTouchCancel` with `touches`, `targetTouches`, and `changedTouches` for multi-finger gestures
   such as pinch-to-zoom.
 
@@ -31,13 +31,13 @@ cannot deliver a particular event (for example, `onTouchStart` in a terminal) si
 handler.
 
 ```tsx
-import { c, type WidgetPointerEvent } from '@loyc/hydral/react';
+import { c, type ElementPointerEvent } from '@loyc/hydral/react';
 
 function DragSurface() {
-  const onDown = (ev: WidgetPointerEvent) => {
+  const onDown = (ev: ElementPointerEvent) => {
     ev.currentTarget.setPointerCapture(ev.pointerId);
   };
-  const onMove = (ev: WidgetPointerEvent) => {
+  const onMove = (ev: ElementPointerEvent) => {
     if (ev.currentTarget.hasPointerCapture(ev.pointerId)) {
       // Track ev.clientX, ev.clientY in layout pixels
     }
@@ -112,11 +112,11 @@ independently of DOM hit testing:
 
 ```tsx
 import { useRef } from 'react';
-import { m, s, type DrawingHandle, type WidgetPointerEvent } from '@loyc/hydral/react';
+import { m, s, type DrawingHandle, type ElementPointerEvent } from '@loyc/hydral/react';
 
 function InteractiveDiagram() {
   const drawing = useRef<DrawingHandle>(null);
-  const onPointerDown = (ev: WidgetPointerEvent) => {
+  const onPointerDown = (ev: ElementPointerEvent) => {
     const pt = drawing.current?.getScreenCTM()?.inverse().transformPoint({ x: ev.clientX, y: ev.clientY });
     if (pt) {
       const hit = drawing.current?.hitTest(pt.x, pt.y);

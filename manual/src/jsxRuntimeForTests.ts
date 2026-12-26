@@ -1,4 +1,4 @@
-import type { JsxFunction, JsxProductionRuntime } from '@loyc/hydral/jsx';
+import type { JsxFunc, JsxProductionRuntime } from '@loyc/hydral/jsx';
 import * as hydral from '@loyc/hydral/jsx/jsx-runtime';
 import { isHtmlHead } from '@loyc/hydral/react';
 import * as react from 'react/jsx-runtime';
@@ -8,8 +8,8 @@ import * as react from 'react/jsx-runtime';
 // time.
 
 export const { Fragment } = react;
-export const jsx: JsxFunction = (...args) => getRuntime().jsx(...args);
-export const jsxs: JsxFunction = (...args) => getRuntime().jsxs(...args);
+export const jsx: JsxFunc = (...args) => getRuntime().jsx(...args);
+export const jsxs: JsxFunc = (...args) => getRuntime().jsxs(...args);
 
 function getRuntime(): JsxProductionRuntime {
     return isHtmlHead() ? react as JsxProductionRuntime : hydral;

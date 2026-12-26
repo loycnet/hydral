@@ -26,11 +26,13 @@ export default {
         theme: { customCss: './src/css/custom.css' },
     } satisfies PresetOptions]],
     plugins: [['docusaurus-plugin-typedoc', {
-        entryPoints: ['index', 'react/index', 'css/index', 'mobx'].map(name => `../@loyc/hydral/src/${name}.ts`),
+        entryPoints: ['index', 'react/index', 'impl/index', 'css/index', 'mobx']
+            .map(name => `../@loyc/hydral/src/${name}.ts`),
         tsconfig: '../@loyc/hydral/tsconfig.json',
         plugin: ['./scripts/nameModules.mjs'],
         out: 'docs/api',
-        readme: 'none',
+        readme: './src/api-overview.md',
+        mergeReadme: true,
         excludeExternals: true,
         excludePrivate: true,
         excludeInternal: true,

@@ -17,7 +17,7 @@ const litersPerHour = liters.over(hours); // derived ratio unit
 
 - Pass a `Unit` (or a plain suffix string like `"%"`) directly to `<e.NumberBox unit={...}/>` or
   `<e.Slider unit={...}/>`.
-- `NumberBox` parses typed numbers in the user's locale (`parseTypedNumber`), groups thousands when
+- `NumberBox` parses typed numbers in the user's locale (`parseNumericInput`), groups thousands when
   unfocused, and steps values with arrow keys or optional `step` buttons.
 - Use `unit.over(denominator)` and `unit.times(other)` to build derived ratio and product units
   (units with a non-zero `offset` cannot be multiplied or divided).

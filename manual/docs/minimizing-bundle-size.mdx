@@ -69,11 +69,11 @@ Until they have loaded, such widgets show nothing, so this suits apps whose firs
 `rendersHtml` tells the core that the browser can show HTML elements (see `isHtmlHead`).
 
 List the widgets that your components use, and also those that these widgets use in turn. If one is missing,
-rendering throws an error that names it, such as "m.Field is missing". The most common ones are:
+rendering throws an error that names it, such as "m.FieldEditorFrame is missing". The most common ones are:
 
 | Widgets | Need |
 |---|---|
-| All editors (`e`) | `m.Field`, and `m.InfoTip` if they have a `tooltip` |
+| All editors (`e`) | `m.FieldEditorFrame`, and `m.InfoTip` if they have a `tooltip` |
 | `NumberBox` with a `step`, `Stepper` | `m.StepperButtons`, `m.Svg` and `s: htmlSvg` |
 | `Slider` or `Stepper` with `blank` | `m.Button` |
 | `Select` with more than 20 options or `searchable` | `c.Popup`, `e.ListBox`, `e.TextBox` |
@@ -86,7 +86,7 @@ rendering throws an error that names it, such as "m.Field is missing". The most 
 
 Browsers understand CSS, not Hydral's style sheets, whose selectors name widgets, parts and states (`TextBox`, `label`,
 `:invalid`) and can be nested. Hydral's own styles are compiled to CSS when Hydral is built, but a compiler in the head
-must compile, in the browser, what Hydral does not know in advance: themes (`m.installTheme`), the default styles of
+must compile, in the browser, what Hydral does not know in advance: themes (`installTheme`), the default styles of
 [widget libraries](guides/library-author-guidelines.md#styles) (`addDefaultStyles`), and styles with nested rules, such
 as `style={{ '&:hover': { opacity: 0.9 } }}`. It takes about 3 KiB. `htmlHead` always includes it. An app
 that picks its widgets does not, so there is nothing to turn off; if you need it, add `htmlStyles`:
@@ -97,7 +97,7 @@ import { htmlStyles } from '@loyc/hydral-html';
 initUi({ heads: [widgets, htmlStyles], reactivity: simpleReactivityAdapter });
 ```
 
-Without it, a nested style throws an error that says so, `m.installTheme` is missing, and the default styles of
+Without it, a nested style throws an error that says so, `installTheme` is missing, and the default styles of
 libraries have no effect, which a warning in the console explains. You can still use flat
 styles, such as `style={{ color: 'red' }}`, and your own CSS files (see
 [Styling](guides/styling.md#styling-the-html-head-with-plain-css)).

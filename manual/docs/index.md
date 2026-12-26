@@ -37,14 +37,16 @@ You can also use [React components that were not made for Hydral](third-party-co
 |---|---|---|
 | `e` (editors) | Value editors bound to `Holder<T>` | `TextBox`, `NumberBox`, `Slider`, `Select`, `ListBox`, `ComboBox`, plus plain date/color widgets (`@loyc/hydral/react/plain`) |
 | `c` (containers) | Layout, overlays, and HTML escape hatch | `FlexRow`, `FlexCol`, `Div`, `Grid`, `GridRow`, `SplitPane`, `Scroller`, `Tabs`, `Modal`, `Popup`, `Html` |
-| `m` (misc) | Buttons, text, menus, icons, and drawing surfaces | `Button`, `Field`, `Span`, `Heading`, `Icon`, `Svg`, `Menu`, `Link`, `Image`, `ProgressBar` |
+| `m` (misc) | Buttons, text, menus, icons, and drawing surfaces | `Button`, `FieldEditorFrame`, `Span`, `Heading`, `Icon`, `Svg`, `Menu`, `Link`, `Image`, `ProgressBar` |
 | `s` (SVG) | Portable vector elements inside `<m.Svg>` | `G`, `Path`, `Circle`, `Rect`, `Text`, `LinearGradient`, `ClipPath` |
 
 Widgets share data-oriented prop contracts (so editors for the same type, such as `e.NumberBox` and
-`e.Slider`, are interchangeable), non-colliding head-specific `*Extras` props (such as `htmlInput`
-or `nativeTextInput`), standard `role` / `aria-*` accessibility props, head-neutral dialogs
-(`useMessageBox()`), and subtree contexts (`LabelPlacementContext`, `TooltipModeContext`,
-`ReadOnlyContext`, `IssuesContext`). See [the design notes](https://github.com/loycnet/hydral/blob/master/docs/design/widgets.md) for the
+`e.Slider`, are interchangeable), non-colliding head-specific `ComponentExtras` props (such as
+`htmlInput` or `nativeTextInput`), standard `role` / `aria-*` accessibility props, head-neutral
+dialogs (`useMessageBox()`), and subtree contexts (`LabelPlacementContext`, `TooltipModeContext`,
+`ReadOnlyContext`, `IssuesContext`). See the [naming conventions](api/index.md#naming-conventions)
+for how types and functions are named across packages, and
+[the design notes](https://github.com/loycnet/hydral/blob/master/docs/design/widgets.md) for the
 full catalog.
 
 ## Why Hydral?

@@ -481,7 +481,7 @@ CSS files have no effect outside browsers, and Metro and Node.js cannot even imp
 calls `initUi`. For the other heads, write the rules that matter in
 [Hydral's style language](guides/styling.md). Elements keep their class names, so a rule can select
 `.dtbl-selected`, or `GridRow` for every `<tr>`. The example passes such rules to a container's `style`
-(`styleWithoutCss`); `m.installTheme` would apply them to the whole app.
+(`styleWithoutCss`); `installTheme` would apply them to the whole app.
 
 ### 4. Give tables their column widths
 
@@ -529,7 +529,7 @@ declare module '@loyc/hydral/jsx' {
     }
 }
 declare module '@loyc/hydral/css' {
-    interface ExtraStyleProps { background?: string }
+    interface StyleExtras { background?: string }
 }
 
 function ListItem({ children, ...p }: DivProps) {

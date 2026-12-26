@@ -196,7 +196,7 @@ initUi({ heads: htmlHead, language, translators: [makeTranslator(translations)] 
 `widgetTranslations` translates the phrases that the widgets of the heads pass to `t()`, into de, es,
 fr, ja, ko, pt, ru and zh. The date, time and color editors have their own maps, `dateTranslations`
 and `colorTranslations`, which they add with `addDefaultTranslations` when imported. (So does the
-terminal head, which has its own `ColorWheel` and `ColorBar`.) An app that calls `parseTypedDate`
+terminal head, which has its own `ColorWheel` and `ColorBar`.) An app that calls `parseDateInput`
 without such an editor can add `dateTranslations` itself. A test checks that the three maps have exactly the
 phrases passed to `t()`, so a widget that shows a new phrase must add it to one of them. Keep phrases
 short: each word is bundled in nine languages.

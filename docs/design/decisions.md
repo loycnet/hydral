@@ -1090,3 +1090,61 @@ the heads have a setting for them:
   wouldn't just do P3 right away." It calls the core's `addStyleProperties`, which replaced the engine's
   option `extraProperties`, as no head offered that to apps.
 - **Not covered:** the DOM, `calc()`, `@media`, more selectors, and new drawing in the terminal.
+
+## 2026-12-26: naming conventions, `@loyc/hydral/impl` split, `ComponentExtras`, `selMode`, and `otherMinSize`
+
+A systematic naming audit established predictable patterns (documented in
+`manual/src/api-overview.md` and linked from the manual's API reference) and settled these
+questions:
+
+- **`Props` vs `Full*Props` and `*Extras` / `*OwnProps`:** Remove all 28 `Full*Props` types so
+  `<Component>Props` always includes its head extras directly; inline `*OwnProps` types; group the
+  53 flat `*Extras` interfaces into one `export namespace ComponentExtras` (`ComponentExtras.Button`,
+  etc.), and rename `ExtraStyleProps` to `StyleExtras`.
+  > "Regardless I prefer the editor pattern over the Full*Props pattern, so P1 ✓"
+  > "P2 ✓ approved"
+  > "Regardless I like the `namespace` idea"
+  > "P3b ✓ let's inline these Own types."
+- **`m.Field`, `FieldProps`, and `WidgetProps`:** Rename `m.Field` → `m.FieldEditorFrame`
+  (`FieldEditorFrameProps`) and `WidgetProps` / `WidgetEvents` / `WidgetAccessibilityProps` →
+  `ElementProps` / `ElementEventProps` / `ElementAccessibilityProps`. Consolidate `FieldProps` into
+  `EditorProps` and derive `FieldEditorFrameProps` via `Pick<EditorProps<unknown>, ...>` (leaving
+  `messages` on `EditorProps` only).
+  > "I feel like FieldEditorFrame would be a good name for Field, and I would prefer FieldEditorProps over EditorFieldProps (over FieldProps). And of course FieldEditorFrameProps for FieldEditorFrame's props."
+  > "Related: `WidgetProps` has a strange name in my opinion, since the props look like they would apply to any HTML element. Could we call them ElementProps?"
+  > "After careful consideration, I think consolidation is better. `Pick` 6 in `FieldEditorFrameProps`"
+- **Splitting head-author internals out of `@loyc/hydral/react`:** Create `@loyc/hydral/impl` for
+  head-neutral `*Logic` hooks, layout/virtualization helpers, styling engine integration, and
+  internal types (`nully`, `Optionalize`, `CoreStyleProps`, `ControlAria`, `UntypedEditorProps`).
+  > "✓ agreed except I'm inclined to call it `@loyc/hydral/impl`, for implementers/implementations of hydral"
+  > "P8 ✓ accepted, and I like `*Logic` as more memorable."
+  > "keep `StyleProps` as-is. The mental mnemonic is that Props is shorter than Properties so has less stuff in it. I would like `CoreStyleProps` over `WidgetStyleProps`."
+- **Text entry props, option bags, generic types, and `ReadOnlyHolder`:** Flip `TypedTextOptions` /
+  `TextOptions` into base `TextEntryProps<T>` + derived `ParsedTextEntryProps<T>`. Rename
+  `UiSettings` → `UiOptions` (keep `StageEngineConfig` because most fields are required),
+  `HolderGet` → `ReadOnlyHolder`, `MessageBoxFn` / `JsxFunction` / `JsxDevFunction` /
+  `CreateElementFunction` → `*Func`, `AdornmentPlace` → `AdornmentPlacement`, `TabInfo` → `TabItem`,
+  `BoolEditorProps` → `BooleanEditorProps`, `ScrollerInfo` / `GridLayout` / `TuiSessionInfo` →
+  `*ContextValue`, `parseTyped*` → `parse*Input`, `WindowArea` → `PointOrRect`, `AnchorRect` →
+  `EdgeRect`, `DrawingMatrix` → `Matrix2D`, `TrianglePointing` / `PointerDirection` → `Direction`,
+  and move `installTheme` off `m` onto `Head.installTheme` + top-level `installTheme()`. Keep
+  `GenericEditors` (renaming `aliases.ts` → `genericEditors.ts` and `/components/aliases` →
+  `/components/generic`). Use `PascalCase` for true value/preset constants (`ColorBlindPresets`,
+  `MsPerMinute`, `LightingPresets`, etc.), keeping registries, heads, adapters, codecs, sheets, and
+  translation maps `camelCase`.
+  > "Rename UiSettings => UiOptions ✓."
+  > "go with TextEntryProps and ParsedTextEntryProps, I guess"
+  > "OK use GenericEditors with `/components/aliases` → "/components/generic" I guess, and use `ReadOnlyHolder`."
+  > "I'd like `parseNumericInput`, `parseDateInput` etc."
+  > "I would prefer PascalCase for constants and definitely not camelCase."
+- **`SplitPaneSide.minSizeLT` → `otherMinSize`:** `minSizeLT` always constrained pane 0 even when
+  placed on `left` or `top`, leaving no way to constrain pane 1. Replaced with symmetric
+  `otherMinSize` (the minimum size of the opposite pane).
+  > "Ahh, an agent didn't understand me. P18 OK use `otherMinSize`"
+- **`ListBox` selection mode (`selMode`):** Replace `multiple` + `toggleOnClick` with
+  `selMode?: 'single' | 'multi' | 'invertCtrl' | 'none'` (`SelectionMode`).
+  > "✓ I prefer selMode." / "P19: OK I like 'none', let's do that"
+- **Forwarded child props & boolean props:** Keep `SplitPaneProps.inSeparator` (`in<Child>` is the
+  pattern for forwarded child props) and `TextBoxProps.isPassword` (noun-stem boolean props keep `is`).
+  > "If there are other props that forward child props, I want to use the `in` prefix on those."
+  > "a prop called password seems to me like it should contain a password."

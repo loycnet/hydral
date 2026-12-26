@@ -2,7 +2,7 @@
 
 Hydral's registries (`e`, `c`, `m`, and `s`) are plain objects populated by `initUi()`. Because
 Hydral's own widgets call each other through those registries — for example, every editor renders
-`<m.Field>`, and searchable `e.Select` renders `<e.ListBox>` inside `<c.Popup>` — replacing one
+`<m.FieldEditorFrame>`, and searchable `e.Select` renders `<e.ListBox>` inside `<c.Popup>` — replacing one
 widget automatically updates every widget built on top of it.
 
 If you publish widgets as an npm package, see also
@@ -33,9 +33,9 @@ the uninitialized stubs that throw when rendered.
 
 ## Changing the default editor of a type
 
-`e.Boolean`, `e.Number`, `e.String` and the other [aliases](/components/aliases) are named after the
-type of value that they edit, and render the app's default editor of it. Change a default by
-replacing the alias:
+`e.Boolean`, `e.Number`, `e.String` and the other [generic editors](/components/generic) are named
+after the type of value that they edit, and render the app's default editor of it. Change a default
+by replacing the generic editor:
 
 ```tsx
 initUi({ heads: [htmlHead, { e: {
@@ -47,8 +47,8 @@ initUi({ heads: [htmlHead, { e: {
 } }] });
 ```
 
-An alias finds its widget in the registry when it renders, so if you replace `e.Switch` instead,
-`e.Boolean` renders your Switch too.
+A generic editor finds its widget in the registry when it renders, so if you replace `e.Switch`
+instead, `e.Boolean` renders your Switch too.
 
 ## Extending an existing head
 
@@ -79,17 +79,19 @@ export const myCustomHead: Head = {
 };
 ```
 
-## Adding head-specific props (`*Extras`)
+## Adding head-specific props (`ComponentExtras`)
 
-Each widget prop contract in `@loyc/hydral/react` intersects an empty `...Extras` interface (such as
-`TextBoxExtras` or `ButtonExtras`). Heads augment those interfaces with a head-specific prefix via
-TypeScript module augmentation so head-specific props cannot collide across heads and other heads
-ignore them safely:
+Each component prop contract in `@loyc/hydral/react` intersects an empty interface inside the
+`ComponentExtras` namespace (such as `ComponentExtras.TextBox` or `ComponentExtras.Button`). Heads
+augment those interfaces with a head-specific prefix via TypeScript module augmentation so
+head-specific props cannot collide across heads and other heads ignore them safely:
 
 ```ts
 declare module '@loyc/hydral/react' {
-  interface TextBoxExtras {
-    myHeadSpellCheck?: boolean;
+  namespace ComponentExtras {
+    interface TextBox {
+      myHeadSpellCheck?: boolean;
+    }
   }
 }
 ```
@@ -106,6 +108,7 @@ export interface Head {
   m?: Partial<MiscComponents>;
   s?: Partial<SvgImplementations>;
   rendersHtml?: boolean;
+  installTheme?(sheet: StyleSheet): () => void;
   useClipboard?(): TextClipboard;
   setUp?(): void;
 }
@@ -113,10 +116,12 @@ export interface Head {
 
 Practical tips when implementing a new head:
 
-- **Reuse core's head-neutral hooks:** `@loyc/hydral/react` provides `useField`, `useTextBase`,
-  `useNumberEditing`, `useSelectSearch`, `useComboBox`, `useRowPlan`, `useMenuItems`, `useTabs`,
-  `useSplitPane`, `useDraggable`, `createSvgDrawing`, and `useSvgPaint` so you only write the
-  rendering layer.
+- **Reuse core's head-neutral hooks:** `@loyc/hydral/impl` provides `useField`, `useTextEditing`,
+  `useNumberEditing`, `useChoice`, `useMultiChoice`, `useListEditing`, `useSelectSearch`,
+  `useSelectPopup`, `useComboBoxList`, `planRows`, `getMenuKeyAction`, `getTabKeyAction`,
+  `useSplitPane`, `useDragging`, `useScrollBar`, `makeSvgDrawing`, and `useSvgPaint` so you only
+  write the rendering layer. See [Naming conventions](/api/#naming-conventions) for how `@loyc/hydral/impl`
+  types and hooks are named.
 - **Wrap widgets in `reactive()`:** every widget should be wrapped in `reactive()` from
   `@loyc/hydral/react` so it works with both `simpleReactivityAdapter` and `mobxReactivityAdapter`.
 - **Translate the widgets' own phrases:** call `addDefaultTranslations(widgetTranslations)` (from

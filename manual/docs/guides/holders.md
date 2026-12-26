@@ -12,7 +12,7 @@ export type Holder<T, TSet = T> = {
 };
 ```
 
-- **`HolderGet<T, TSet = T>`** makes `set` optional. Passing a holder without `set` to any Hydral
+- **`ReadOnlyHolder<T, TSet = T>`** makes `set` optional. Passing a holder without `set` to any Hydral
   editor automatically makes that editor read-only.
 - **`$name`** identifies the held property (such as `'name'` or `'hydraulics.pumpSize'`) so editors
   can look up validation messages in `IssuesContext`.
@@ -28,7 +28,7 @@ tests and server code can use them too. `@loyc/hydral/react` adds hooks that wra
 - **`useHeldState(initial)`** wraps `React.useState(initial)` in a `Holder<S>` whose `set()`
   updates `get()` immediately (so reading `h.get()` on the next line returns the new value) and
   safely stores function values without React invoking them as updater callbacks.
-- **`useHeldStateIfNotGivenBy(override, initial)`** returns `override` when supplied, or local
+- **`useHeldStateIfMissing(override, initial)`** returns `override` when supplied, or local
   `useHeldState` otherwise — handy for components that accept an optional controlled holder.
 - **`useHeldStateIfNotHolder(holderOrInitial)`** accepts either a `Holder<S>` or an initial value
   `S`, as `c.SplitPane` does for pane sizes and `c.Expander` does for `open`.
@@ -49,7 +49,7 @@ function ThresholdEditor() {
 
 ### Model objects (`@loyc/hydral`)
 
-- **`hold(value)`** creates a trivial read-only `HolderGet<T>`.
+- **`hold(value)`** creates a trivial read-only `ReadOnlyHolder<T>`.
 - **`holdValue(initialValue, onChanging?, delayedWrite?, onChangingThis?)`** creates a mutable
   standalone `Holder<T>` (not reactive on its own; see [Reactivity](validation-units-reactivity.md#reactivity)
   for `box()`).

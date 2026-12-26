@@ -30,7 +30,7 @@ test('props are in groups: own ones, those of heads, then those of ever more com
     expect(own.map(prop => prop.name)).toEqual(['searchable?']);
     const names = groups.map(group => group.from ?? group.head!.packageName);
     expect(names.slice(0, 4)).toEqual(['@loyc/hydral-html', '@loyc/hydral-tui', 'NoneOptionProps', 'ChoiceEditorProps']);
-    expect(names.slice(-3)).toEqual(['WidgetProps', 'WidgetAccessibilityProps', 'WidgetEvents']);
+    expect(names.slice(-3)).toEqual(['ElementProps', 'ElementAccessibilityProps', 'ElementEventProps']);
     expect(groups.filter(group => group.head).every(group => group.isCollapsed)).toBe(true);
     expect(groups.find(group => group.from === 'EditorProps')).toMatchObject({ isCollapsed: false });
     expect(links.ChoiceEditorProps).toBe('/api/@loyc/hydral/react/interfaces/ChoiceEditorProps');
@@ -39,19 +39,19 @@ test('props are in groups: own ones, those of heads, then those of ever more com
 test('reads the type and description of a prop', () => {
     expect(getProps('Slider').groups.flatMap(group => group.props).concat(getProps('Slider').own)
         .find(prop => prop.name === 'value')).toEqual({
-        name: 'value', type: 'HolderGet<T>',
+        name: 'value', type: 'ReadOnlyHolder<T>',
         description: 'The value. The editor is read-only if the holder has no `set` function.',
     });
 });
 
 test('shows types as they are for the widget, including props of some members of a union', () => {
-    expect(getType('CheckBox', 'value')).toBe('HolderGet<boolean>');
+    expect(getType('CheckBox', 'value')).toBe('ReadOnlyHolder<boolean>');
     expect(getType('ToggleButtons', 'preview?')).toMatch(/^\(value: readonly T\[\], .* => void$/);
     expect(getType('Select', 'noneValue?')).toBe('NoInfer<T>');
-    expect(getType('ListBox', 'multiple?')).toBe('boolean');
-    expect(getType('ListBox', 'value?')).toBe('HolderGet<T>');
+    expect(getType('ListBox', 'selMode?')).toBe('SelectionMode');
+    expect(getType('ListBox', 'value?')).toBe('ReadOnlyHolder<T>');
     expect(getType('ListBox', 'preview?')).toMatch(/^\(\(value: T, .* => void\) \| \(\(value: readonly T\[\], .* => void\)$/);
-    expect(getType('ListBox', 'selection?')).toBe('HolderGet<readonly T[], T[]>');
+    expect(getType('ListBox', 'selection?')).toBe('ReadOnlyHolder<readonly T[], T[]>');
     expect(getType('ListBox', 'list')).toBe('readonly T[]');
 });
 

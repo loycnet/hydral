@@ -133,7 +133,7 @@ const features: { title: string; body: ReactNode; code: string }[] = [
         title: 'One style sheet for every head',
         body: <>Themes are written in one style language with nesting, states and variables. Browser heads
             compile it to CSS; the native and terminal heads evaluate it themselves.</>,
-        code: `m.installTheme({
+        code: `installTheme({
     Button: { borderRadius: 6, '&:hover': { opacity: 0.9 } },
 });`,
     },

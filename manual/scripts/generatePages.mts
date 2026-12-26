@@ -1,5 +1,5 @@
 // Writes the pages and the sidebar sections that are not written by hand:
-// - docs/components: a page of the aliases (such as `e.Number`), a gallery of each registry's widgets,
+// - docs/components: a page of generic editors (such as `e.Number`), a gallery of each registry's widgets,
 //   and a page for each widget, with live examples and a props table, from the packages' doc comments
 // - the code of examples/ in the pages that show it (see includeExamples)
 // - generated/sidebar.json: the sidebar's items for those, and for functions by topic (see sidebars.ts)
@@ -12,8 +12,7 @@ const manual = new URL('..', import.meta.url);
 const registries = {
     e: { folder: 'editors', title: 'Editors (e)', about: 'Widgets that edit a value in a [holder](/guides/holders).' },
     c: { folder: 'containers', title: 'Containers (c)', about: 'Widgets that contain and arrange other widgets.' },
-    m: { folder: 'misc', title: 'Misc (m)', about: 'Buttons, menus, text, pictures and other widgets. '
-         + '`m` also has a function, `m.installTheme`, which [adds a theme](/guides/styling#installing-a-theme).' },
+    m: { folder: 'misc', title: 'Misc (m)', about: 'Buttons, menus, text, pictures and other widgets.' },
 };
 const defaultTopic = 'For writing widgets and heads';
 /** The topics of functions and classes, with the source files that declare those of each. */
@@ -43,7 +42,7 @@ console.log(`Wrote the pages of ${widgets.length} widgets`);
 
 function writeComponents() {
     const root = emptyFolder('docs/components', manual);
-    writeFileSync(new URL('aliases.md', root), getAliasesPage());
+    writeFileSync(new URL('generic.md', root), getGenericEditorsPage());
     const galleries = Object.entries(registries).map(([registry, { folder, title, about }]) => {
         const members = widgets.filter(widget => widget.registry === registry);
         mkdirSync(new URL(folder, root));
@@ -59,19 +58,19 @@ function writeComponents() {
             items: members.map(({ name }) => ({ type: 'doc', id: `components/${folder}/${name}`, label: name })),
         };
     });
-    return [{ type: 'doc', id: 'components/aliases', label: 'Aliases' }, ...galleries];
+    return [{ type: 'doc', id: 'components/generic', label: 'Generic editors' }, ...galleries];
 }
 
 /** Makes the page of the entries of `e` that are named after types of values. */
-function getAliasesPage(): string {
+function getGenericEditorsPage(): string {
     const linkEditors = (text: string) => text.replace(/`e\.(\w+)`/g, (code, name) => `[${code}](editors/${name}.md)`);
     return [
-        '# Aliases',
-        'Use an alias to edit a value of some type without choosing a widget: `e.Boolean` is a Switch, unless the app '
-        + '[changes that default](/guides/extending-hydral#changing-the-default-editor-of-a-type). An alias takes the '
-        + 'props of the standard editors of its type, and the editor that it renders may ignore a prop only if the '
-        + 'user can still see and store the same values. To get a particular widget, use its own name, such as '
-        + '`e.CheckBox`, or `e.TextBox` for a password '
+        '# Generic editors',
+        'Use a generic editor to edit a value of some type without choosing a specific widget: `e.Boolean` is a Switch, '
+        + 'unless the app [changes that default](/guides/extending-hydral#changing-the-default-editor-of-a-type). '
+        + 'A generic editor takes the props of the standard editors of its type, and the editor that it renders may '
+        + 'ignore a prop only if the user can still see and store the same values. To get a particular widget, use '
+        + 'its own name, such as `e.CheckBox`, or `e.TextBox` for a password '
         + '(see [Editors](editors/index.md)).',
         ...getLabelPlacementPicker('e'),
         ...aliases.flatMap(({ registry, name, description, examples }) =>

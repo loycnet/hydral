@@ -102,7 +102,7 @@ get values before `var()` substitution, and cannot add kinds of values, such as 
   longhands. An invalid selector invalidates its entire comma-separated rule. Unknown properties
   are reported but passed through as text. Heads and apps declare extra properties twice: at run
   time with `addStyleProperties` (`addNativeProperties` in the React Native head, which also turns
-  them into React Native styles), and for TypeScript by augmenting the `ExtraStyleProps` interface
+  them into React Native styles), and for TypeScript by augmenting the `StyleExtras` interface
   of `@loyc/hydral/css`.
 
 Not supported yet: `@media`, `@container`, `calc()`, transitions, sibling combinators, `:has()`,

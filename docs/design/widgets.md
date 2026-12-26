@@ -18,16 +18,21 @@ const t = holdProps(tank, ['name', 'volume']);
 
 ## What goes where
 
-- **`@loyc/hydral`** (does not import React): `Holder` and the `hold*` functions, `Message` and
-  `ValidationIssues`, `Unit`, number parsing (`parseTypedNumber`, `formatNumber`), dates and
-  times as text (`parseTypedDate`, `formatTime`, `combineDateAndTime`...; see "Dates and times"),
-  colors as numbers and # codes (`parseColorCode`, `convertHslaToColor`...; see "Colors"), the
+- **`@loyc/hydral`** (does not import React): `Holder`, `ReadOnlyHolder`, `Codec`, and the `hold*` functions, `Message` and
+  `ValidationIssues`, `Unit`, number parsing (`parseNumericInput`, `formatNumber`), dates and
+  times as text (`parseDateInput`, `formatTime`, `combineDateAndTime`...; see "Dates and times"),
+  colors as numbers and # codes (`parseColorCode`, `convertHslaToColor`, `ColorBlindPresets`...; see "Colors"),
+  generic geometry types (`PointOrRect`, `EdgeRect`, `Insets`, `Size`, `Direction`, `Matrix2D`), the
   `ReactivityAdapter` and what uses it without rendering (`runInAction`, `box`, `makeReactiveState`), and
   translation (`t`, `makeTranslator`, `widgetTranslations`; see translation.md).
-- **`@loyc/hydral/react`**: the widget contracts (props types), the registries, the contexts,
-  hooks such as `useHeldState`, `reactive` and `Observer`, and the head-neutral behavior of editors
-  (`useTextEditing`, `useNumberEditing`, `useField`, `usePasswordReveal`, `getChoice`). React is an
-  optional peer dependency of `@loyc/hydral`: this subpath, `/jsx`, `/mobx` and all heads need it.
+- **`@loyc/hydral/react`**: the app-facing component contracts (props types), `ComponentExtras`,
+  the registries, `initUi`, `installTheme`, the contexts, holder hooks such as `useHeldState`,
+  `reactive` and `Observer`, `MessageBox`, and portable SVG/drawing types. React is an
+  optional peer dependency of `@loyc/hydral`: this subpath, `/impl`, `/jsx`, `/mobx` and all heads need it.
+- **`@loyc/hydral/impl`**: the implementation toolkit for head authors and low-level components:
+  head-neutral `*Logic` hooks (`useTextEditing`, `useNumberEditing`, `useField`, `usePasswordReveal`,
+  `useListEditing`, `useSplitPane`, ...), layout/virtualization helpers, styling engine integration,
+  and internal utility types (`nully`, `Optionalize`, `CoreStyleProps`, `ControlAria`, `UntypedEditorProps`).
 - **`@loyc/hydral/mobx`**: `mobxReactivityAdapter`.
 - **`@loyc/hydral/css`** (does not import React): the style language, `StyleEngine` for heads that
   do not render with a browser, and `compileStyleSheets` for heads that do (see css-engine.md).
@@ -39,7 +44,7 @@ const t = holdProps(tank, ['name', 'volume']);
 The registries are `e` (editors), `c` (containers), `m` (misc) and `s` (SVG elements). See
 `Editors`, `Containers`, `MiscComponents` and `SvgElements`. Until `initUi()` fills them, their
 entries throw an error that says so. `initUi({ heads: [htmlHead, { e: { TextBox: MyTextBox } }] })`
-installs a head and replaces one of its widgets. `initUi`'s settings (`UiSettings`) also take a
+installs a head and replaces one of its widgets. `initUi`'s options (`UiOptions`) also take a
 `ReactivityAdapter`, the user's language and translators, as in `initUi({ heads: htmlHead,
 reactivity: mobxReactivityAdapter, language, translators: [makeTranslator(appTranslations)] })`.
 Each setting left out keeps its current value. `heads` replaces everything that earlier heads
@@ -47,7 +52,7 @@ provided, so that a call gives the same result whatever came before it, except f
 modules added with `setRegistryDefaults` when they were imported.
 
 - **Library widgets reach other widgets only through the registries**, so that replacing an
-  entry changes every widget that uses it. For example, every editor renders `<m.Field>`.
+  entry changes every widget that uses it. For example, every editor renders `<m.FieldEditorFrame>`.
 - A registry entry *is* the head's component, not a wrapper, so `<e.TextBox/>` costs the same as
   the head's own `<TextBox/>`. Importing from a head ignores replacements, by design.
 - A package can add a widget by augmenting a registry interface with an *optional* entry and
@@ -62,15 +67,15 @@ modules added with `setRegistryDefaults` when they were imported.
   (`setClipboardModule` with `@react-native-clipboard/clipboard` or `expo-clipboard`), and until
   then writing does nothing. Without a head that has one, writing does nothing.
 
-**Aliases** (`GenericEditors`, in `aliases.ts`) are entries of `e` named after a type of value, such as
+**Generic editors** (`GenericEditors`, in `genericEditors.ts`) are entries of `e` named after a type of value, such as
 `e.Boolean` and `e.Number`, for code that leaves the choice of widget to the app. Each renders
 another entry (`e.Switch`, `e.NumberBox`), which it looks up when it renders, so that replacing that
-entry changes the alias too; heads do not provide aliases. An alias's props are the intersection of
+entry changes the generic editor too; heads do not provide generic editors. A generic editor's props are the intersection of
 those of the standard editors of its type (`NumberProps` is `NumberBoxProps & SliderProps &
 StepperProps`), including the props that heads add, except that `e.String` takes neither `isPassword`
 nor `unit`, which a TextArea cannot honor. An editor may ignore a prop only if the user can still see
 and store the same values, as `test-kit/aliasScenarios.tsx` checks.
-The modules of plain widgets declare the aliases of their types (`e.Date` comes with `dateBox`).
+The modules of plain widgets declare the generic editors of their types (`e.Date` comes with `dateBox`).
 
 **Plain widgets** are made only of registry widgets (`e.TextBox`, `c.Popup`, `m.Button`,
 `e.ListBox`...), so they work in every head without head code. Each has a module of
@@ -121,17 +126,17 @@ one `initUi({ heads: [...] })`, the last that has it decides, so overrides such 
 
 ## Events
 
-Every widget takes the handlers of `WidgetEvents` (in `events.ts`) on its root, and SVG shapes
+Every widget takes the handlers of `ElementEventProps` (in `events.ts`) on its root, and SVG shapes
 take the pointer handlers. Their names, fields and order follow the DOM's. The HTML head passes
 browser events through, adding `pointerType` and `pointerId` to React's context menu events:
 
 - Pointers: `onPointerDown`, `onPointerMove`, `onPointerUp`, `onPointerCancel`, `onPointerOver`,
   `onPointerOut`, `onPointerEnter`, `onPointerLeave`, `onClick`, `onContextMenu` and `onWheel`.
-  The event (`WidgetPointerEvent`, `WidgetMouseEvent`, `WidgetWheelEvent`) has client and page
+  The event (`ElementPointerEvent`, `ElementMouseEvent`, `ElementWheelEvent`) has client and page
   coordinates, `button`, `buttons`, the modifier keys, `pointerId`, `pointerType` and a
   `currentTarget` with the pointer capture methods.
 - Touches: `onTouchStart`, `onTouchMove`, `onTouchEnd` and `onTouchCancel`, whose event
-  (`WidgetTouchEvent`) lists every finger, as the DOM's `TouchEvent` does: `touches` (all fingers
+  (`ElementTouchEvent`) lists every finger, as the DOM's `TouchEvent` does: `touches` (all fingers
   down), `targetTouches` (those that started on the same element) and `changedTouches`. Use them
   for gestures of several fingers, such as pinching; pointer events report one finger at a time,
   and their `isPrimary` is true only for the first finger.
@@ -141,7 +146,7 @@ browser events through, adding `pointerType` and `pointerId` to React's context 
 
 Every bubbling event also has a capture-phase handler, such as `onPointerDownCapture`. Capture
 handlers run from the outermost widget inward, then bubbling handlers from the target outward;
-`stopPropagation()` skips the rest. An editor's handlers go on its frame (`m.Field`).
+`stopPropagation()` skips the rest. An editor's handlers go on its frame (`m.FieldEditorFrame`).
 
 **Default actions.** Where a widget handles an event itself, the user's handlers (on the widget and
 in escape hatches such as `htmlDiv`) run first, and `preventDefault()` in them cancels the widget's
@@ -362,21 +367,21 @@ same type are interchangeable (see `contracts.ts`):
 |---|---|
 | `StringEditorProps<T>` (with `parse`, `stringify`; TextBox also takes a `unit` string and `isPassword`) | TextBox, TextArea |
 | `NumberEditorProps<T>` (`min`, `max`, `step`, `displayRange`, `integer`, `unit`, `hideUnit`, `decimals`, `blank`) | NumberBox, Slider, Stepper |
-| `BoolEditorProps` | CheckBox, Switch |
+| `BooleanEditorProps` | CheckBox, Switch |
 | `ChoiceEditorProps<T>` (`list`, `getLabel`, `getKey`, `equals`) and `NoneOptionProps<T>` | RadioGroup, SegmentedControl, Select |
-| `DateEditorProps<T>` (`blank`, `placeholder`, `keepBadText`, `showErrorEarly`) and `CodecProps` (`codec`); TimeBox and DateTimeBox also take `TimeEditorOwnProps` (`precision`, `step`) | DateBox, TimeBox, DateTimeBox |
+| `DateEditorProps<T>` (`blank`, `placeholder`, `keepBadText`, `showErrorEarly`) and `CodecProps` (`codec`); TimeBox and DateTimeBox also take `precision` and `step` | DateBox, TimeBox, DateTimeBox |
 | `ColorEditorProps<T>` (`codec`, `noneValue`, `noneColor`; see "Colors") | ColorWheel, ColorBar, ColorChoice, ColorSelect |
 
-Every editor's props include `EditorProps<T>` (`value: HolderGet<T>`, `readOnly`, `disabled`,
-`autoFocus`, `preview`), `FieldProps` (`label`, `tooltip`, the adornments `atStart` and `atEnd`,
-`labelPlacement`, `tooltipMode`, `messages`) and `WidgetProps` (`className`, `class`, `style`,
-`id`, the events, and `WidgetAccessibilityProps`). `className` and `class` add to the widget's
+Every editor's props include `EditorProps<T>` (`value: ReadOnlyHolder<T>`, `readOnly`, `disabled`,
+`autoFocus`, `preview`, `label`, `tooltip`, the adornments `atStart` and `atEnd`, `labelPlacement`,
+`tooltipMode`, `messages`) and `ElementProps` (`className`, `class`, `style`,
+`id`, the events, and `ElementAccessibilityProps`). `className` and `class` add to the widget's
 default classes; `class` exists for code written as HTML, and a head reads both with
 `getClassNames`.
 
-**Accessibility props.** Every widget takes `WidgetAccessibilityProps`: React's `aria-*` props
+**Accessibility props.** Every widget takes `ElementAccessibilityProps`: React's `aria-*` props
 (`AriaAttributes`), `role` and `title` (advisory text, such as a tooltip), which go on its root
-(`pickAccessibilityProps` picks them). An editor's root is its frame, so they do not replace the
+(`pickAccessibilityProps` picks them). An editor's root is its frame (`m.FieldEditorFrame`), so they do not replace the
 name that its label gives its control. GroupBox, Expander and Modal have a `title` of their own,
 their heading, instead. Where a widget sets an attribute itself, such as a Menu's role `menu`,
 its own value may win. The HTML head passes them all; the React Native head passes `role` and the
@@ -384,13 +389,13 @@ its own value may win. The HTML head passes them all; the React Native head pass
 `aria-busy`, `aria-checked`, `aria-disabled`, `aria-expanded`, `aria-selected`, `aria-live`,
 `aria-modal` and `aria-valuemin`, `-max`, `-now` and `-text`), and ignores `title`.
 
-**Head-specific props.** Each widget's props type includes an empty `...Extras` interface
-(`TextBoxExtras`...). A head augments it with props whose names start with the head's name, such
-as `htmlInput={{ autoComplete: 'off' }}`, so that other heads ignore them and names cannot
-collide. A prop that other heads may support later can go without the prefix. The augmentations
-are types only, so `import type { HtmlInputProps } from '@loyc/hydral-html'` enables them without
-bundling the head. Head-neutral libraries should typecheck without any head installed, to catch
-accidental use of these props.
+**Head-specific props.** Each component's props type includes an empty interface inside
+`ComponentExtras` (`ComponentExtras.TextBox`...). A head augments it with props whose names start
+with the head's name, such as `htmlInput={{ autoComplete: 'off' }}`, so that other heads ignore them
+and names cannot collide. A prop that other heads may support later can go without the prefix. The
+augmentations are types only, so `import type { HtmlInputProps } from '@loyc/hydral-html'` enables
+them without bundling the head. Head-neutral libraries should typecheck without any head installed,
+to catch accidental use of these props.
 
 ## Behavior shared by all heads
 
@@ -446,7 +451,7 @@ accidental use of these props.
   `display: 'flex'` gets `flexDirection: 'row'`, CSS's default. `<a>` becomes an
   `m.Link`, `<img>` an `m.Image` and `<progress>` an `m.ProgressBar`, taking their widgets' props
   (`href`, `newTab`; `src`, `alt`, `fit`; `value`, `max`). Besides these props, converted tags take
-  only `WidgetProps` (`class`,
+  only `ElementProps` (`class`,
   `style`, `onClick`, `aria-*`...), plus React's `key`; other props and tags are type errors,
   and `jsxDEV` warns if a converted tag has another prop. Other lowercase tags reach the head
   unchanged, so `c.Html`'s HTML children need `React.createElement` or a file without the
@@ -462,7 +467,7 @@ accidental use of these props.
   that the same tags become widgets even where libraries create them (without checking props).
   Apps add tags, or change the props of those above, with `addTagConversions`, which changes the one
   `Map` of conversions that every wrapped runtime uses, so that an element still costs one lookup.
-  `UiSettings.globallyReplaceElementCreation` lists its pitfalls, such as code that inspects
+  `UiOptions.globallyReplaceElementCreation` lists its pitfalls, such as code that inspects
   `element.type` and code that copied React's functions before `initUi` ran.
 - **Blocks:** a container with `display: 'block'` lays out its children as a CSS block does: they
   stack, each as wide as the container, and its flex container properties (`flexDirection`,
@@ -529,13 +534,13 @@ accidental use of these props.
 
 ## Writing a widget for a head
 
-1. Declare its props type and an `...Extras` interface in `contracts.ts`, and its entry in the
-   right registry interface in `registry.ts` (with its name in the `makeRegistry` call).
+1. Declare its props type and a `ComponentExtras.<Name>` interface in `contracts.ts`, and its entry
+   in the right registry interface in `registry.ts` (with its name in the `makeRegistry` call).
 2. Wrap the component in `reactive()`. For an editor, call `useField(p, ownError)` and render
-   `<m.Field {...getFieldFrameProps(type, p, field)}>` around the control, with
+   `<m.FieldEditorFrame {...getFieldFrameProps(type, p, field)}>` around the control, with
    `getControlAttributes(p, field)` on the control.
    An editor whose control does not show its value as text, such as a Slider, passes that text to the
-   Field as `shownValue`, which goes on the label's line if the label is above the control.
+   frame as `shownValue`, which goes on the label's line if the label is above the control.
 3. Call a holder's `set` as a method (`p.value.set(x)`), never detached, since holders such as
    `holdValue`'s rely on `this`. Store nothing unless `field.editable`.
 4. Add the head-specific props to the head's `extras.ts`, and the widget to the head's `head.ts`.
@@ -550,8 +555,9 @@ accidental use of these props.
   `h-adornment`, `h-message`, `h-input`. A root's `data-state` lists its states, such as
   `read-only`, `disabled`, `invalid`, `warning`, `checked`, `primary` and `label-left`.
 - **Styles:** the head's look is a style sheet in the core's style language (`defaults.ts`),
-  compiled to CSS in the layer `hydral-head` the first time a widget renders. `m.installTheme(
-  sheet)`, which every head provides, adds a later layer. In a theme, `TextBox` means `.h-TextBox`, `label` means `.h-label`,
+  compiled to CSS in the layer `hydral-head` the first time a widget renders. `installTheme(
+  sheet)` (from `@loyc/hydral/react`, delegating to `Head.installTheme`) adds a later layer. In a
+  theme, `TextBox` means `.h-TextBox`, `label` means `.h-label`,
   and `:invalid` means `[data-state~="invalid"]` (see `compile.ts` for the full mapping).
 - **A widget's own `style`:** flat CSS properties become an inline style (unless overridden by a
   nested rule targeting the node itself, such as `&:hover`); nested rules and `extends` are
@@ -580,7 +586,7 @@ the repository root starts an emulator if needed and runs it there.
 
 - **Styles:** React Native has no CSS, so `StyleEngine` computes each node's style from the head's
   style sheet (`defaults.ts`, in the same style language as the HTML head's) and the app's themes
-  (`m.installTheme(sheet)`). `toViewStyle` and `toTextStyle` turn the result into React Native
+  (`installTheme(sheet)`). `toViewStyle` and `toTextStyle` turn the result into React Native
   styles, leaving out values that equal React Native's defaults. Text styles do not inherit
   outside `<Text>` in React Native, so the engine does the inheriting: every node knows its
   ancestors, through a context across widgets and through `StyledPart.part()` within a widget.
@@ -665,7 +671,7 @@ the repository root starts an emulator if needed and runs it there.
   with the states `selected`, `cursor` and `pressed`), at least 44 pixels tall, and parts `gap`. It
   virtualizes as the HTML head's does, through the core's `useRowPlan`, measuring the visible part
   with `onScroll` and `onLayout`. A touch screen has no Ctrl or Shift key, so pressing a row of a
-  multiple-choice ListBox toggles it (`toggleOnClick` is true by default), and a long press chooses
+  multiple-choice ListBox toggles it (`selMode` defaults to `'invertCtrl'`), and a long press chooses
   the rows from the row pressed last to the row pressed, as Shift+click does. Lists do not handle
   keys. `nativeScrollView` passes props to the ScrollView.
 - **Select** lists its rows in an `e.ListBox` (so that long lists are virtualized) in a `c.Popup`
@@ -675,7 +681,7 @@ the repository root starts an emulator if needed and runs it there.
 - **ComboBox** is a TextBox (`extends: ['TextBox']` in the style sheet) whose TextInput has the
   role `combobox`, with an arrow button (part `arrow`, named "Show suggestions"). It lists its
   suggestions in an `e.ListBox` under the text box (the Field's part `below`, from the native-only
-  prop `FieldExtras.nativeBelow`), not in a popup: a popup is a Modal, which takes the focus and
+  prop `ComponentExtras.FieldEditorFrame.nativeBelow`), not in a popup: a popup is a Modal, which takes the focus and
   the soft keyboard from the TextInput on Android, so typing stopped after the first letter.
   `nativeTextInput` passes props to the TextInput.
 - **Touch and layout:** Draggable, SplitPane, Scroller, HScrollBar, VScrollBar and Slider follow
@@ -711,7 +717,7 @@ the repository root starts an emulator if needed and runs it there.
 ## The MUI head
 
 `@loyc/hydral-html-mui` renders the widgets with Material UI 9 (`@mui/material` and Emotion). Its
-`htmlMuiHead` is like `htmlHead`, with the widgets that MUI has replaced: the editors, `m.Field`,
+`htmlMuiHead` is like `htmlHead`, with the widgets that MUI has replaced: the editors, `m.FieldEditorFrame`,
 `m.Button`, `c.ButtonBar` (a `ButtonGroup`), `c.Popup` (a `Paper`), `c.Modal` (a `Dialog`), `m.Menu`
 (a `MenuList` of `MenuItem`s), `m.TabStrip` (MUI's `Tabs`), `c.GroupBox` (an outlined `Paper`
 fieldset), `c.Expander` (an `Accordion`), `m.ProgressBar` (a determinate `LinearProgress`, whose
@@ -742,7 +748,7 @@ initUi({ heads: htmlMuiHead });
 
 - **Styles:** MUI's theme styles the MUI components. A widget's root has the class `h-Mui<Type>`
   (`h-MuiField h-MuiTextBox`), not `h-<Type>`, so that the HTML head's style sheet leaves it alone,
-  while themes (`m.installTheme`), the default styles of libraries (`addDefaultStyles`) and nested
+  while themes (`installTheme`), the default styles of libraries (`addDefaultStyles`) and nested
   rules in `style` can still style it as `MuiTextBox` (but themes and default styles cannot change
   the properties that MUI's CSS sets, since they are in cascade layers and MUI's CSS is not); `className`, `class`, `data-state` and flat `style` properties work as in the HTML
   head. Parts carry MUI's classes, and some also `h-<part>` (`h-frame`, `h-label`, `h-message`,
@@ -959,8 +965,8 @@ These are plain widgets (see "Registries"): import their modules, or `@loyc/hydr
 - **Text:** each is an `e.TextBox` whose text follows the user's language (`getLanguage`), in the
   locale's numeric format with the Gregorian calendar and Latin digits: 12/21/2026 and 2:30 PM in
   American English, 21.12.2026 and 14:30 in German. Times have 12 or 24 hours as in the locale, and
-  seconds with `precision="second"`. Typed text is read leniently (`parseTypedDate`,
-  `parseTypedTime` and `parseTypedDateTime` in `@loyc/hydral`): ISO dates (2026-12-21); numbers in
+  seconds with `precision="second"`. Typed text is read leniently (`parseDateInput`,
+  `parseTimeInput` and `parseDateTimeInput` in `@loyc/hydral`): ISO dates (2026-12-21); numbers in
   the locale's order with any separators, without a year (this year) or with two digits (the year
   within 50 years of now); times such as "14:30", "2:30pm", "2:30 p", "1430", "14.30" and the
   locale's AM and PM ("午後2:30"); and in a DateTimeBox, a date and then a time after a space, a
@@ -996,7 +1002,7 @@ that time. Convert with the functions of `@loyc/hydral` that use local fields, n
 | `PresetColorsProps<T>`: `ChoiceEditorProps<T>` and `columns` | PresetColors | `@loyc/hydral/react/presetColors` |
 | `ColorWheelProps<T>`: `ColorEditorProps<T>` | ColorWheel | `@loyc/hydral/react/colorWheel` |
 | `ColorBarProps<T>`: `ColorEditorProps<T>` and `channel` (`ColorChannel`) | ColorBar | `@loyc/hydral/react/colorBar` |
-| `ColorChoiceProps<T>`: `ColorEditorProps<T>`, `NoneOptionProps<T>` and `ColorChoiceOwnProps` (`presets`, `allowTransparent`) | ColorChoice | `@loyc/hydral/react/colorChoice` |
+| `ColorChoiceProps<T>`: `ColorEditorProps<T>`, `NoneOptionProps<T>`, `presets`, `allowTransparent` | ColorChoice | `@loyc/hydral/react/colorChoice` |
 | `ColorSelectProps<T>`: the same | ColorSelect | `@loyc/hydral/react/colorSelect` |
 
 These are plain widgets (see "Registries"). T is `string`, `number`, null or undefined
@@ -1026,7 +1032,7 @@ These are plain widgets (see "Registries"). T is `string`, `number`, null or und
   code). Arrow keys choose colors, as in other choice editors.
 - **ColorChoice** is a column of a CheckBox for the none option (see below), a ColorWheel, a
   lightness bar, an opacity bar if `allowTransparent`, a PresetColors for each group of `presets`
-  (by default one group, `colorBlindPresets`, colors that people with color blindness can tell
+  (by default one group, `ColorBlindPresets`, colors that people with color blindness can tell
   apart), and a text box for the # code (`ColorTextBox`), which refuses transparent codes without
   `allowTransparent`. All of them edit the same holder.
 - **ColorSelect** is a `ColorTextBox` after a sample of the color, with a button (`arrow_drop_down`) that opens a
@@ -1045,7 +1051,7 @@ These are plain widgets (see "Registries"). T is `string`, `number`, null or und
 
   ```tsx
   const recent = useHeldState<string[]>([]);
-  <e.ColorSelect label="Fill" value={fill} presets={[colorBlindPresets, recent.get()]}
+  <e.ColorSelect label="Fill" value={fill} presets={[ColorBlindPresets, recent.get()]}
                  preview={(color, isBeingSet) => {
                      if (isBeingSet)
                          recent.set([color, ...recent.get().filter(old => !isSameColor(old, color))].slice(0, 6));
@@ -1083,13 +1089,13 @@ These are plain widgets (see "Registries"). T is `string`, `number`, null or und
   Clicking a button calls its `onClick` and then closes the modal, unless `onClick` returns
   false. `closeOnBackdropClick` closes it on a click outside it.
 - **MessageBox / MessageBoxProvider**: wrap an app in `<MessageBoxProvider>` and call
-  `const show = useMessageBox()` to get its `MessageBoxFn`, or render `<MessageBox show={ref}/>`
+  `const show = useMessageBox()` to get its `MessageBoxFunc`, or render `<MessageBox show={ref}/>`
   directly with a `MessageBoxRef`. `show(msg, timeout)` shows content or a component, or a
   `MessageBoxContent` (`{ title, detail, buttons }`). `showQuestion(show, title, detail, buttons,
   defaultButton)` returns the clicked button's `value` (or index), typed as the union of the values
   when every button has one; `defaultButton` is an index or a `value`. `showYesNoQuestion`,
   `showYesNoCancelQuestion` and `showOkCancelQuestion` call it and return `'yes'`, `'no'`, `'ok'` or `'cancel'`;
-  all accept either a `MessageBoxFn` or a `MessageBoxRef`, and return undefined when the user
+  all accept either a `MessageBoxFunc` or a `MessageBoxRef`, and return undefined when the user
   closes the box with Escape.
 - **Tabs** (whose `atStart` and `atEnd` go beside the tabs, outside the `tablist`) is a `TabStrip` and
   the `TabPanels` of the same `tabs` (`{ id, label, icon, content,
@@ -1177,7 +1183,7 @@ widget events, so they serve where HTML code would put handlers on a `<div>`.
 
 The other layout widgets' contracts are in `layoutContracts.ts`; their head-neutral behavior and
 geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
-`computeOverlapSplit`) and `scrolling.ts` (`layoutAdornments`, `computeScrollThumb`, `useScrollBar`,
+`computeOverlapSplit`) and `scrolling.ts` (`layOutAdornments`, `computeScrollThumb`, `useScrollBar`,
 `ScrollerContext`).
 
 | Registry | Widgets |
@@ -1218,7 +1224,7 @@ geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
 - **Draggable** changes `xValue`/`yValue` by the distance dragged times `xPerPixel`/`yPerPixel`.
   `hasMovedEnough` delays the drag (releasing before then calls `onClick`), Escape cancels a drag
   and restores the values, and with `keyStep` it is focusable and arrow keys move it.
-- **SplitPane**: with one side's settings (`left: { size, minSize, minSizeLT, clampSize }`), that
+- **SplitPane**: with one side's settings (`left: { size, minSize, otherMinSize, clampSize }`), that
   pane has a size and the other takes the rest. With both `left` and `right` (or `top` and
   `bottom`), each pane has a preferred size: when both fit, the pane that had focus when the
   separator was last moved keeps its preferred size and the other takes the space left over, so
@@ -1226,7 +1232,8 @@ geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
   pane clicked or focused last is drawn on top, while the other gets the state `covered`, and
   as much of it as its `minSize` (up to a third of the container) stays visible; a
   `focused` holder (0 or 1) lets the caller choose or follow that pane.
-  `minSizeLT` is the minimum size of the left or top pane, whichever side's settings it is in.
+  `otherMinSize` is the minimum size of the opposite pane (the right/bottom pane when set on
+  `left`/`top`, or the left/top pane when set on `right`/`bottom`).
   The separator is the registered `m.Draggable`; `inSeparator` passes it props, and arrow keys
   move it 10px by default.
 - **Scroller** scrolls its children; `sizing="fill"` (the default) takes all the space it can,
@@ -1254,7 +1261,7 @@ geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
   "Button colors") with rounded outer corners, holding a triangle (`getTriangleStyle` in
   `@loyc/hydral/css`); screen readers do not see them.
 
-**How adornments stack** (decided without the user; see `layoutAdornments`). A place names an edge,
+**How adornments stack** (decided without the user; see `layOutAdornments`). A place names an edge,
 then the end of that edge where its stack starts: `top-left`, `top-center`, `top-right`,
 `right-top`, `right-center`, `right-bottom`, and so on. Adornments with the same place stack along
 the edge, in the order given, `gap` pixels apart (4 by default): two `top-right` adornments sit
@@ -1295,28 +1302,31 @@ parts are `start-arrow`, `track` (holding the thumb) and `end-arrow`, and each a
 
 | Props | Widgets (all in `e`) |
 |---|---|
-| `ListBoxProps<T>`: `ChoiceEditorProps<T>`, `ListBoxOwnProps<T>` and `ListBoxChoice<T>` | ListBox |
+| `ListBoxProps<T>`: `ChoiceEditorProps<T>`, `ListBoxChoice<T>`, `placeholder`, `rowHeight`, `virtualize`, `cursor`, `focusable`, `onPick` | ListBox |
 | `MultiChoiceEditorProps<T>` | ToggleButtons, CheckBoxGroup |
 | `ComboBoxProps<T>`: `StringEditorProps<T>` and `ChoiceEditorProps<T>` | ComboBox |
-| `SelectProps<T>`: `ChoiceEditorProps<T>`, `SelectOwnProps` (`searchable`) and `NoneOptionProps<T>` | Select |
+| `SelectProps<T>`: `ChoiceEditorProps<T>`, `searchable`, and `NoneOptionProps<T>` | Select |
 
-- **Multiple choices** are held in an array, `HolderGet<readonly T[], T[]>`, not a `Set`: models
+- **Multiple choices** are held in an array, `ReadOnlyHolder<readonly T[], T[]>`, not a `Set`: models
   and JSON usually store lists as arrays, and the two type arguments accept holders of both `T[]`
-  and `readonly T[]` (a `Holder<string[]>` is not a `HolderGet<readonly string[]>`, because `set`
+  and `readonly T[]` (a `Holder<string[]>` is not a `ReadOnlyHolder<readonly string[]>`, because `set`
   would get a read-only array). Editors store the chosen options in the order of `list`,
   followed by any values that are not options, which they keep. They build a `Set` of the value
   once per render, so membership tests stay cheap.
 - **What a ListBox chooses** (`ListBoxChoice<T>`): `value` holds one option, `selection` an array of
   them, and without either, the list only shows its options, though `onPick` still reports clicks and
-  Enter. `multiple={false}` limits a `selection` to one option; unlike overloads for each kind of
-  holder, this lets `multiple` be a variable. An `e.Choice` can be a ListBox, as it has a `value`.
+  Enter. `selMode` (`SelectionMode`: `'single' | 'multi' | 'invertCtrl' | 'none'`) controls selection
+  behavior: `'single'` (default with `value`) chooses one option, `'multi'` (default with `selection`
+  outside React Native) chooses several with Ctrl/Shift, `'invertCtrl'` (default with `selection` in
+  React Native) toggles rows on plain clicks, and `'none'` (default without a holder) leaves
+  selection unchanged and calls `onPick` only. An `e.Choice` can be a ListBox, as it has a `value`.
   With a `value`, `noneLabel` or `noneValue` adds a "(None)" row, which is number -1 everywhere, so that
-  options keep their indexes: heads draw it before the row plan's slots (`ListEditing.hasNone`), and
+  options keep their indexes: heads draw it before the row plan's slots (`ListEditLogic.hasNone`), and
   `useRowPlan` allows for its height. A cursor below the first row is on no row (`hasCursor`).
 - **ListBox** (`useListEditing`): in a single-choice list, the arrow keys, PageUp, PageDown, Home
   and End move the keyboard cursor and choose its row (or with `preview`, preview it). With
   several, a click or a cursor move chooses one row only; Ctrl+click (⌘ on a Mac) and Space
-  toggle a row (`toggleOnClick` makes a plain click toggle); Shift extends the choice from the
+  toggle a row (`selMode="invertCtrl"` makes a plain click toggle); Shift extends the choice from the
   last row chosen otherwise; Ctrl with arrow keys moves the cursor alone; Ctrl+A chooses all.
   `onPick` reports a row chosen by a click, Enter, or (in a single-choice list) Space. A `cursor`
   holder and `focusable={false}` let another widget, with the focus, move the cursor, as a

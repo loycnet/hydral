@@ -157,8 +157,8 @@ export const Badge = reactive(function Badge({ text }: { text: string }) {
 ```
 
 This works in every head, and an app can restyle the badge with
-`m.installTheme({ '.acme-badge': { borderRadius: 0 } })`, because themes always beat default styles. Don't call
-`m.installTheme` yourself: the last theme wins, so if your module loaded after the app installed its theme, yours would
+`installTheme({ '.acme-badge': { borderRadius: 0 } })`, because themes always beat default styles. Don't call
+`installTheme` yourself: the last theme wins, so if your module loaded after the app installed its theme, yours would
 override the app's. It also fails if your module loads before the app calls `initUi`.
 
 One exception: neither default styles nor themes can change a property that Material UI's own CSS sets, such as the

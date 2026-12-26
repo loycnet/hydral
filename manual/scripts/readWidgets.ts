@@ -43,12 +43,13 @@ const heads = {
 };
 type HeadPackage = keyof typeof heads;
 /** The interfaces of every widget's props, which come last. */
-const widgetInterfaces = ['WidgetProps', 'WidgetAccessibilityProps', 'WidgetEvents'];
+const widgetInterfaces = ['ElementProps', 'ElementAccessibilityProps', 'ElementEventProps'];
 
 export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; api: ApiSymbol[] } {
     const { config } = ts.readConfigFile(root + 'manual/tsconfig.json', ts.sys.readFile);
     const { options } = ts.parseJsonConfigFileContent({ ...config, include: [], files: [] }, ts.sys, root + 'manual');
-    const entryPoints = ['index.ts', 'react/index.ts', 'css/index.ts', 'mobx.ts'].map(name => core + name);
+    const entryPoints = ['index.ts', 'react/index.ts', 'impl/index.ts', 'css/index.ts', 'mobx.ts']
+        .map(name => core + name);
     const program = ts.createProgram([
         ...entryPoints, core + 'react/plain.tsx',
         ...Object.entries(heads).map(([name, { file }]) => `${root}@loyc/${name}/${file}`),
@@ -59,7 +60,6 @@ export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; ap
 
     const entries = Object.entries(registries).flatMap(([registry, interfaceName]) => {
         const type = checker.getDeclaredTypeOfSymbol(findExport(core + 'react/index.ts', interfaceName));
-        // Not `m.installTheme`, which is not a widget
         const symbols = checker.getPropertiesOfType(type).filter(symbol => /^[A-Z]/.test(symbol.name));
         return symbols.map(symbol => {
             const signatures = symbol.declarations!.filter(ts.isMethodSignature);
@@ -105,12 +105,15 @@ export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; ap
         return checker.getExportsOfModule(module).map(symbol => {
             const target = resolveAlias(symbol), { flags, declarations } = target;
             documented.add(target);
-            // TypeDoc shows a class exported with `export type { X }` as an interface
-            const isTypeOnly = symbol.declarations!.some(d => ts.isExportSpecifier(d) && d.parent.parent.isTypeOnly);
+            // TypeDoc shows a class exported as a type (`export type { X }` or `type X`) as an interface
+            const isTypeOnly = symbol.declarations!.some(d =>
+                ts.isExportSpecifier(d) && (d.isTypeOnly || d.parent.parent.isTypeOnly));
             const kind = flags & ts.SymbolFlags.Class ? isTypeOnly ? 'interfaces' : 'classes'
                 : flags & ts.SymbolFlags.Interface ? 'interfaces'
-                : flags & ts.SymbolFlags.TypeAlias ? 'type-aliases' : flags & ts.SymbolFlags.Function ? 'functions'
-                : flags & ts.SymbolFlags.Enum ? 'enumerations' : 'variables';
+                : flags & ts.SymbolFlags.TypeAlias ? 'type-aliases'
+                : flags & ts.SymbolFlags.Function ? 'functions'
+                : flags & ts.SymbolFlags.Enum ? 'enumerations'
+                : flags & ts.SymbolFlags.Module ? 'namespaces' : 'variables';
             return {
                 name: symbol.name, page: ['api/@loyc/hydral', subpath, kind, symbol.name].filter(Boolean).join('/'),
                 file: /([^/]+)\.tsx?$/.exec(declarations![0].getSourceFile().fileName)![1],
@@ -150,7 +153,7 @@ export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; ap
             if (from === 'AriaAttributes') {
                 props.set('aria-*', {
                     name: 'aria-*?', type: from, description: 'The ARIA attributes, such as `aria-label`.',
-                    from: 'WidgetAccessibilityProps', isDirect: false,
+                    from: 'ElementAccessibilityProps', isDirect: false,
                 });
             } else if (from) {
                 props.set(symbol.name, {
@@ -170,13 +173,14 @@ export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; ap
     function getTypeText(symbol: ts.Symbol, declaration: ts.Declaration): string {
         const isGeneric = findTypeNames(declaration).some(name =>
             checker.getSymbolAtLocation(name)!.flags & ts.SymbolFlags.TypeParameter);
-        if (!isGeneric)
+        const realDecls = symbol.declarations?.filter(d => !/: never;?$/.test(d.getText())) ?? [];
+        if (!isGeneric && realDecls.length <= 1)
             return getWrittenType(declaration);
         const text = checker.typeToString(checker.getTypeOfSymbol(symbol), undefined,
             ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope);
         // Omit a repeated default setter type. Optional functions also have an outer
         // `| undefined` and, unless they are a union of functions, an extra pair of parentheses.
-        return text.replace(/\b(HolderGet|EditorProps)<(\w+), \2>/g, '$1<$2>')
+        return text.replace(/\b(ReadOnlyHolder|EditorProps)<(\w+), \2>/g, '$1<$2>')
             .replace(/^\((\((?:(?!\) \| \().)*)\) \| undefined$/, '$1').replace(/ \| undefined$/, '');
     }
 
@@ -223,10 +227,10 @@ function toPropInfo({ name, type, description }: PropInfo): PropInfo {
 }
 
 /** Gets the name of the interface or type alias that a property's declaration is in. The event
- *  handlers, which are in several interfaces that apps do not use, count as those of WidgetEvents. */
+ *  handlers, which are in several interfaces that apps do not use, count as those of ElementEventProps. */
 function getDeclaringType(declaration: ts.Node): string {
     if (/\/react\/events\.ts$/.test(declaration.getSourceFile().fileName))
-        return 'WidgetEvents';
+        return 'ElementEventProps';
     let node = declaration.parent;
     while (!ts.isInterfaceDeclaration(node) && !ts.isTypeAliasDeclaration(node))
         node = node.parent;

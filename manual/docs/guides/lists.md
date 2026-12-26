@@ -18,9 +18,11 @@ of options as `selection` to let the user choose several, or neither just to sho
   `focusable={false}` when another widget (such as a search box) owns keyboard focus.
 - **Optional "(None)" row:** with `value`, supply `noneLabel` or `noneValue` to let users clear the
   choice, as in `e.Select` below. `onPick` and `cursor` give that row the index -1.
-- **Multiple selection:** with `selection`, clicking selects one row and Ctrl/Shift+click extends the
-  selection; set `toggleOnClick` so plain clicks toggle rows instead. `multiple={false}` limits the
-  selection to one option, for a list that allows several only sometimes.
+- **Selection mode (`selMode`):** with `selection`, `selMode` defaults to `'multi'` (clicking
+  selects one row and Ctrl/Shift+click extends the selection), or `'invertCtrl'` in React Native
+  (where tapping toggles a row and a long press extends the selection). Pass `selMode="invertCtrl"`
+  so plain clicks toggle rows on any head, `selMode="single"` to limit the selection to one option,
+  or `selMode="none"` to leave selection unchanged and fire `onPick` only.
 
 ```tsx
 import { e, useHeldState } from '@loyc/hydral/react';

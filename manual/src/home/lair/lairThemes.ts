@@ -1,5 +1,5 @@
 import type { StyleSheet } from '@loyc/hydral/css';
-import { m } from '@loyc/hydral/react';
+import { installTheme } from '@loyc/hydral/react';
 
 import type { HeadName } from '../../heads';
 
@@ -72,7 +72,7 @@ let isInstalled = false;
 export function installLairTheme(head: HeadName): void {
     if (!isInstalled) {
         isInstalled = true;
-        m.installTheme(common);
-        m.installTheme(byHead[head] ?? {});
+        installTheme(common);
+        installTheme(byHead[head] ?? {});
     }
 }

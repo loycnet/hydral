@@ -125,7 +125,7 @@ the core's hooks exactly as the other heads do.
 
 - **Styles** come from the core's `StyleEngine`, as in the native head. **P6 (done):** the half of
   the native head's `styling.tsx` that does not depend on React Native moved into the core as
-  `makeEngineStyler` (`@loyc/hydral/react`), which makes `useWidgetStyle`, `usePart`,
+  `makeEngineStyler` (`@loyc/hydral/impl`), which makes `useWidgetStyle`, `usePart`,
   `usePartIfNamed` and `givePositionStates` for a head from its `useEngine()` and its part class.
   The terminal head's `useEngine()` takes the engine for the session's size and darkness from
   `useTuiSession()`.
@@ -136,7 +136,7 @@ the core's hooks exactly as the other heads do.
 - **Units.** Public numbers stay in layout pixels, as in every head: one cell is 10px wide and 20px
   tall (the user's proposal). Event coordinates are the pixel at the center of the cell under the
   mouse, `getBoundingClientRect()` returns pixels, `scrollX`/`scrollY` are pixels (snapped to whole
-  cells), and the core's pixel constants keep their meaning (`tapSlop`, 10px, is one column;
+  cells), and the core's pixel constants keep their meaning (`TapSlop`, 10px, is one column;
   `scrollByLines`, 40px, is two rows).
 - **Tests** run in vitest without jsdom: a test renders into an in-memory terminal and reads the
   screen as text. `@xterm/headless` checks that the escape sequences the differ writes produce the
@@ -641,7 +641,7 @@ says that its own pointer behavior has no keyboard equivalent. Handlers that Hyd
 TextBox's caret clicks, a SplitPane's drag, a scroll bar's arrows). Each widget asks a helper of
 the head and sets the host prop `pointerTarget` on its `Box` or `Text`. Of a stop and a stop inside
 it with about the same area (within a cell on each side, as an editor's frame and its text box),
-only the outer one counts. The core's `WidgetProps.pointerTarget?: boolean` overrides the rule
+only the outer one counts. The core's `ElementProps.pointerTarget?: boolean` overrides the rule
 (true adds a stop; false removes one, with the focusable elements inside it); other heads ignore
 it.
 
@@ -661,7 +661,7 @@ renderTui(<App/>, {
         wheelUp: ['-'], wheelDown: ['=', '+'], wheelLeft: ['['], wheelRight: [']'],
         printableCharsExit: false,
         // Runs before the keys above; returns true if it handled the key.
-        onKey(e: WidgetKeyEvent, pointer: PointerControl): boolean { return false; },
+        onKey(e: ElementKeyEvent, pointer: PointerControl): boolean { return false; },
     },
 });
 ```

@@ -14,14 +14,14 @@ Hydral styles widgets in every head with one TypeScript-checked style language d
 
 ## Installing a theme
 
-After `initUi`, call `m.installTheme(sheet)`, which the active head provides. It returns a function
-that removes the theme. Browser heads restyle the page at once; the others restyle each widget when
-it next renders, so install themes before you render the app.
+After `initUi`, call `installTheme(sheet)` from `@loyc/hydral/react`, which forwards to the active
+head. It returns a function that removes the theme. Browser heads restyle the page at once; the
+others restyle each widget when it next renders, so install themes before you render the app.
 
 ```tsx
-import { m } from '@loyc/hydral/react';
+import { installTheme } from '@loyc/hydral/react';
 
-const removeTheme = m.installTheme({
+const removeTheme = installTheme({
   '*': {
     '--h-accent': '#0a66c2',
     '--h-label-width': '11em',
@@ -75,7 +75,7 @@ out of its bundle: see [Minimizing bundle size](../minimizing-bundle-size.mdx#le
 - **`extends`:** share rules or mixins between selectors without repeating declarations. (In the HTML
   head, an app that gives `initUi` its own choice of widgets gets a widget's rules when that widget
   first renders, so a style can extend only widgets that have rendered.)
-- **Cascade layers:** each `m.installTheme()` call creates a new cascade layer that beats the default
+- **Cascade layers:** each `installTheme()` call creates a new cascade layer that beats the default
   styles of the head and of [libraries](library-author-guidelines.md#styles) and all earlier themes regardless of selector specificity. A widget's own `style`
   prop always beats all themes.
 

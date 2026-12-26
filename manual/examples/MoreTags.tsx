@@ -27,7 +27,7 @@ declare module '@loyc/hydral/jsx' {
     }
 }
 declare module '@loyc/hydral/css' {
-    interface ExtraStyleProps { background?: string }
+    interface StyleExtras { background?: string }
 }
 
 function ListItem({ children, ...p }: DivProps) {
