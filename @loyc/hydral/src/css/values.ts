@@ -1,4 +1,4 @@
-import { convertHslaToColor, mixColors, packColor, parseColorCode } from '../colors.js';
+import { convertHslaToColor, mixColors, packColor, parseColorCode } from '../all-purpose/colors.js';
 import type { Length } from './types.js';
 
 /** Sizes that relative lengths refer to, in pixels. */

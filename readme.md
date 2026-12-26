@@ -57,5 +57,5 @@ they are as they are.
 ## License
 
 Hydral's code is under the [MIT License](LICENSE). The icons that its widgets draw
-(`@loyc/hydral/src/react/icons.ts`) are derived from Google's Material Icons and Material Symbols under
-the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+(`@loyc/hydral/src/react/contracts/icons.ts`) are derived from Google's Material Icons and Material
+Symbols under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

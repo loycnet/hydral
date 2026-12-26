@@ -29,15 +29,15 @@
   "type": "module",
   "sideEffects": [
     "./dist/css/namedColors.js",
-    "./dist/react/dateBox.js",
-    "./dist/react/timeBox.js",
-    "./dist/react/dateTimeBox.js",
-    "./dist/react/presetColors.js",
-    "./dist/react/colorWheel.js",
-    "./dist/react/colorBar.js",
-    "./dist/react/colorChoice.js",
-    "./dist/react/colorSelect.js",
-    "./dist/react/plain.js"
+    "./dist/react/widgets/dateBox.js",
+    "./dist/react/widgets/timeBox.js",
+    "./dist/react/widgets/dateTimeBox.js",
+    "./dist/react/widgets/presetColors.js",
+    "./dist/react/widgets/colorWheel.js",
+    "./dist/react/widgets/colorBar.js",
+    "./dist/react/widgets/colorChoice.js",
+    "./dist/react/widgets/colorSelect.js",
+    "./dist/react/widgets/plain.js"
   ],
   "exports": {
     ".": {
@@ -57,60 +57,60 @@
       "default": "./dist/react/index.js"
     },
     "./impl": {
-      "types": "./dist/impl/index.d.ts",
-      "default": "./dist/impl/index.js"
+      "types": "./dist/impl.d.ts",
+      "default": "./dist/impl.js"
     },
     "./react/dateBox": {
-      "types": "./dist/react/dateBox.d.ts",
-      "default": "./dist/react/dateBox.js"
+      "types": "./dist/react/widgets/dateBox.d.ts",
+      "default": "./dist/react/widgets/dateBox.js"
     },
     "./react/timeBox": {
-      "types": "./dist/react/timeBox.d.ts",
-      "default": "./dist/react/timeBox.js"
+      "types": "./dist/react/widgets/timeBox.d.ts",
+      "default": "./dist/react/widgets/timeBox.js"
     },
     "./react/dateTimeBox": {
-      "types": "./dist/react/dateTimeBox.d.ts",
-      "default": "./dist/react/dateTimeBox.js"
+      "types": "./dist/react/widgets/dateTimeBox.d.ts",
+      "default": "./dist/react/widgets/dateTimeBox.js"
     },
     "./react/presetColors": {
-      "types": "./dist/react/presetColors.d.ts",
-      "default": "./dist/react/presetColors.js"
+      "types": "./dist/react/widgets/presetColors.d.ts",
+      "default": "./dist/react/widgets/presetColors.js"
     },
     "./react/colorWheel": {
-      "types": "./dist/react/colorWheel.d.ts",
-      "default": "./dist/react/colorWheel.js"
+      "types": "./dist/react/widgets/colorWheel.d.ts",
+      "default": "./dist/react/widgets/colorWheel.js"
     },
     "./react/colorBar": {
-      "types": "./dist/react/colorBar.d.ts",
-      "default": "./dist/react/colorBar.js"
+      "types": "./dist/react/widgets/colorBar.d.ts",
+      "default": "./dist/react/widgets/colorBar.js"
     },
     "./react/colorChoice": {
-      "types": "./dist/react/colorChoice.d.ts",
-      "default": "./dist/react/colorChoice.js"
+      "types": "./dist/react/widgets/colorChoice.d.ts",
+      "default": "./dist/react/widgets/colorChoice.js"
     },
     "./react/colorSelect": {
-      "types": "./dist/react/colorSelect.d.ts",
-      "default": "./dist/react/colorSelect.js"
+      "types": "./dist/react/widgets/colorSelect.d.ts",
+      "default": "./dist/react/widgets/colorSelect.js"
     },
     "./react/plain": {
-      "types": "./dist/react/plain.d.ts",
-      "default": "./dist/react/plain.js"
+      "types": "./dist/react/widgets/plain.d.ts",
+      "default": "./dist/react/widgets/plain.js"
     },
     "./mobx": {
       "types": "./dist/mobx.d.ts",
       "default": "./dist/mobx.js"
     },
     "./jsx": {
-      "types": "./dist/jsx/index.d.ts",
-      "default": "./dist/jsx/index.js"
+      "types": "./dist/tsx/index.d.ts",
+      "default": "./dist/tsx/index.js"
     },
     "./jsx/jsx-runtime": {
-      "types": "./dist/jsx/jsx-runtime.d.ts",
-      "default": "./dist/jsx/jsx-runtime.js"
+      "types": "./dist/tsx/jsx-runtime.d.ts",
+      "default": "./dist/tsx/jsx-runtime.js"
     },
     "./jsx/jsx-dev-runtime": {
-      "types": "./dist/jsx/jsx-dev-runtime.d.ts",
-      "default": "./dist/jsx/jsx-dev-runtime.js"
+      "types": "./dist/tsx/jsx-dev-runtime.d.ts",
+      "default": "./dist/tsx/jsx-dev-runtime.js"
     }
   },
   "files": [

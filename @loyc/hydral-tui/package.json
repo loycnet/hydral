@@ -29,7 +29,7 @@
   ],
   "type": "module",
   "bin": {
-    "hydral-tui": "dist/inspector/main.js"
+    "hydral-tui": "dist/workbench/main.js"
   },
   "sideEffects": false,
   "exports": {
@@ -38,8 +38,8 @@
       "default": "./dist/index.js"
     },
     "./browser": {
-      "types": "./dist/browser/index.d.ts",
-      "default": "./dist/browser/index.js"
+      "types": "./dist/web-host/index.d.ts",
+      "default": "./dist/web-host/index.js"
     }
   },
   "files": [
@@ -50,8 +50,8 @@
   },
   "scripts": {
     "build": "node ../../scripts/build-package.mjs",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p src/browser",
-    "inspect": "tsx src/inspector/main.tsx",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/web-host",
+    "inspect": "tsx src/workbench/main.tsx",
     "prepack": "npm run build"
   },
   "dependencies": {

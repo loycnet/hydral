@@ -1,10 +1,10 @@
 import type { Head } from '@loyc/hydral/react';
 import { htmlHead } from '@loyc/hydral-html';
 
-import { Div, FlexCol, FlexRow, GroupBox } from './containers.js';
-import { ListBox } from './ListBox.js';
-import { Scroller } from './Scroller.js';
-import { SplitPane } from './SplitPane.js';
+import { Div, FlexCol, FlexRow, GroupBox } from './panels/containers.js';
+import { ListBox } from './value-editors/ListBox.js';
+import { Scroller } from './panels/Scroller.js';
+import { SplitPane } from './panels/SplitPane.js';
 
 /** The 3D-backdrop + HTML-foreground head of `@loyc/hydral`: includes every widget of `htmlHead`
  *  plus 3D-aware `SplitPane`, `Scroller`, `GroupBox`, `FlexRow`, `FlexCol`, `Div`, and `ListBox`

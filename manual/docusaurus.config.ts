@@ -26,7 +26,7 @@ export default {
         theme: { customCss: './src/css/custom.css' },
     } satisfies PresetOptions]],
     plugins: [['docusaurus-plugin-typedoc', {
-        entryPoints: ['index', 'react/index', 'impl/index', 'css/index', 'mobx']
+        entryPoints: ['index', 'react/index', 'impl', 'css/index', 'mobx']
             .map(name => `../@loyc/hydral/src/${name}.ts`),
         tsconfig: '../@loyc/hydral/tsconfig.json',
         plugin: ['./scripts/nameModules.mjs'],

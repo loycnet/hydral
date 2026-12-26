@@ -1,4 +1,4 @@
-import { formatIfColor } from '../colors.js';
+import { formatIfColor } from '../all-purpose/colors.js';
 import { addedProperties } from './addedProperties.js';
 import {
     areNumbersPixels, expandShorthand, isLonghandName, isShorthandName, longhandNames, longhands,

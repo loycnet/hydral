@@ -2,16 +2,16 @@ import { addDefaultTranslations, widgetTranslations } from '@loyc/hydral';
 import type { Head } from '@loyc/hydral/react';
 import { htmlStructureHead, InfoTip, Separator, StepperButtons } from '@loyc/hydral-html';
 
-import { Button, ButtonBar } from './Button.js';
-import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Select, Switch, ToggleButtons } from './Choices.js';
-import { FieldEditorFrame } from './FieldEditorFrame.js';
-import { Expander, GroupBox } from './GroupBox.js';
-import { ComboBox, ListBox } from './ListBox.js';
-import { Menu } from './Menu.js';
-import { Link, ProgressBar } from './Misc.js';
-import { Modal, Popup } from './Popup.js';
-import { TabStrip } from './Tabs.js';
-import { NumberBox, Slider, TextArea, TextBox } from './TextBox.js';
+import { Button, ButtonBar } from './panels/Button.js';
+import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Select, Switch, ToggleButtons } from './value-editors/Choices.js';
+import { FieldEditorFrame } from './panels/FieldEditorFrame.js';
+import { Expander, GroupBox } from './panels/GroupBox.js';
+import { ComboBox, ListBox } from './value-editors/ListBox.js';
+import { Menu } from './popups/Menu.js';
+import { Link, ProgressBar } from './panels/Misc.js';
+import { Modal, Popup } from './popups/Popup.js';
+import { TabStrip } from './panels/Tabs.js';
+import { NumberBox, Slider, TextArea, TextBox } from './value-editors/TextBox.js';
 
 /** The MUI head of `@loyc/hydral`, for `initUi({ heads: htmlMuiHead })`: `htmlStructureHead` and a few
  *  controls of `htmlHead` (InfoTip, Separator, StepperButtons), with widgets made of MUI components

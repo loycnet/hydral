@@ -1,20 +1,20 @@
-export * from './colors.js';
-export * from './dates.js';
-export * from './geometry.js';
-export * from './holders.js';
-export * from './numbers.js';
-export * from './reactivity.js';
-export * from './units.js';
-export * from './validation.js';
+export * from './all-purpose/colors.js';
+export * from './parsing/dates.js';
+export * from './all-purpose/geometry.js';
+export * from './holders/holders.js';
+export * from './parsing/numbers.js';
+export * from './holders/reactivity.js';
+export * from './parsing/units.js';
+export * from './all-purpose/validation.js';
 
 // Translation (see docs/design/translation.md). 1: `t` and translators, for any translation system
 export {
     getLanguage, setLanguage, setTranslators, t, type PhraseValues, type Translator,
-} from './translation.js';
+} from './language/translation.js';
 // 2: helpers for any translation system
-export { chooseLanguage, choosePlural, fillPlaceholders, splitLanguageCode } from './translationHelpers.js';
+export { chooseLanguage, choosePlural, fillPlaceholders, splitLanguageCode } from './language/translationHelpers.js';
 // 3: Hydral's own translation system, and translations of the widgets' phrases
-export * from './translationMaps.js';
-export * from './widgetTranslations.js';
-export * from './dateTranslations.js';
-export * from './colorTranslations.js';
+export * from './language/translationMaps.js';
+export * from './language/widgetTranslations.js';
+export * from './language/dateTranslations.js';
+export * from './language/colorTranslations.js';

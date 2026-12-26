@@ -14,10 +14,10 @@ import { G, Image, Path, Polygon, Svg, Text } from 'react-native-svg';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
-import { setClipboardModule } from './clipboard.js';
-import { toNativeAccessibilityProps } from './events.js';
+import { setClipboardModule } from './basics/clipboard.js';
+import { toNativeAccessibilityProps } from './hooks/events.js';
 import { nativeHead } from './head.js';
-import { addNativeProperties } from './styling.js';
+import { addNativeProperties } from './css/styling.js';
 
 // These tests run the React Native head with react-native-web in jsdom (see vitest.config.ts),
 // which renders Views as <div>s and logs an error for text outside a <Text>, as React Native

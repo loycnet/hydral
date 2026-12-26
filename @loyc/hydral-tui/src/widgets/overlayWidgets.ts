@@ -1,12 +1,12 @@
 import type { Head } from '@loyc/hydral/react';
 
-import { ButtonBar } from './ButtonBar.js';
-import { ComboBox } from './ComboBox.js';
-import { ListBox } from './ListBox.js';
-import { ContextMenu, Menu, MenuButton } from './Menu.js';
-import { Modal } from './Modal.js';
-import { Select } from './Select.js';
-import { TabPanels, Tabs, TabStrip } from './Tabs.js';
+import { ButtonBar } from './panels/ButtonBar.js';
+import { ComboBox } from './value-editors/ComboBox.js';
+import { ListBox } from './value-editors/ListBox.js';
+import { ContextMenu, Menu, MenuButton } from './popups/Menu.js';
+import { Modal } from './popups/Modal.js';
+import { Select } from './value-editors/Select.js';
+import { TabPanels, Tabs, TabStrip } from './panels/Tabs.js';
 
 /** Popups, menus, dialogs, tabs, lists, drop-downs and combo boxes (milestone M2). */
 export const overlayWidgets = {

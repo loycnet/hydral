@@ -28,7 +28,7 @@ A head describes each widget or part of a widget as a `StyledNode`: its `type` (
 Heads that render with a browser do not need the engine: `compileStyleSheets()` and
 `compileNodeStyle()`, also in `@loyc/hydral/css`, turn style sheets and node styles into CSS
 whose cascade matches the engine's (see `compile.ts` and widgets.md). The HTML head compiles its own
-style sheet in advance (`npm run css -w @loyc/hydral-html` writes `css.ts` from `defaults.ts`), in one
+style sheet in advance (`npm run css -w @loyc/hydral-html` writes `css/defaultCss.ts` from `css/defaults.ts`), in one
 chunk per widget, so that apps bundle only the CSS of their widgets. Each chunk has a number, which
 fixes the order of the chunks on the page whichever widget renders first. Themes and nested styles
 are compiled in the browser by code that apps can leave out (`htmlStyles` in `themes.ts`). When a
@@ -78,7 +78,7 @@ get values before `var()` substitution, and cannot add kinds of values, such as 
   `color-mix(in srgb, ...)`, `transparent`, `black`, `white` and `currentColor`. The other named colors
   take 1.3 KiB, so they are in a module of their own, which registers them when an app imports it:
   `import '@loyc/hydral/css/namedColors'`. A computed color is a number 0xTTRRGGBB whose top byte is
-  transparency (0 is opaque), as in the color editors (`src/colors.ts`). Since other computed values
+  transparency (0 is opaque), as in the color editors (`src/all-purpose/colors.ts`). Since other computed values
   are numbers too, `isColorProperty(name)` tells which properties hold colors. A style object can use
   such numbers in properties whose names end in `color`; `formatIfColor` turns them into # codes in the
   engine, in the compiler and, since inline styles use neither, in the HTML head's `useWidgetStyle`.

@@ -7,5 +7,5 @@
     "paths": {}
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.*", "src/defaults.ts", "src/compileDefaults.ts"]
+  "exclude": ["src/**/*.test.*", "src/css/defaults.ts"]
 }

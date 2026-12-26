@@ -35,11 +35,11 @@ const core = root + '@loyc/hydral/src/';
 const registries = { e: 'Editors', c: 'Containers', m: 'MiscComponents' } as const;
 /** The heads whose props the tables show, by package, with the files that declare those props. */
 const heads = {
-    'hydral-html': { label: 'HTML', file: 'src/extras.ts' },
-    'hydral-html-mui': { label: 'MUI', file: 'src/extras.ts' },
-    'hydral-html-3d': { label: '3D', file: 'src/extras.ts' },
-    'hydral-native': { label: 'Native', file: 'src/extras.ts' },
-    'hydral-tui': { label: 'Terminal', file: 'src/widgets/extras.ts' },
+    'hydral-html': { label: 'HTML', file: 'src/basics/extras.ts' },
+    'hydral-html-mui': { label: 'MUI', file: 'src/basics/extras.ts' },
+    'hydral-html-3d': { label: '3D', file: 'src/graphics/extras.ts' },
+    'hydral-native': { label: 'Native', file: 'src/basics/extras.ts' },
+    'hydral-tui': { label: 'Terminal', file: 'src/widgets/basics/extras.ts' },
 };
 type HeadPackage = keyof typeof heads;
 /** The interfaces of every widget's props, which come last. */
@@ -48,10 +48,10 @@ const widgetInterfaces = ['ElementProps', 'ElementAccessibilityProps', 'ElementE
 export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; api: ApiSymbol[] } {
     const { config } = ts.readConfigFile(root + 'manual/tsconfig.json', ts.sys.readFile);
     const { options } = ts.parseJsonConfigFileContent({ ...config, include: [], files: [] }, ts.sys, root + 'manual');
-    const entryPoints = ['index.ts', 'react/index.ts', 'impl/index.ts', 'css/index.ts', 'mobx.ts']
+    const entryPoints = ['index.ts', 'react/index.ts', 'impl.ts', 'css/index.ts', 'mobx.ts']
         .map(name => core + name);
     const program = ts.createProgram([
-        ...entryPoints, core + 'react/plain.tsx',
+        ...entryPoints, core + 'react/widgets/plain.tsx',
         ...Object.entries(heads).map(([name, { file }]) => `${root}@loyc/${name}/${file}`),
     ], options);
     const checker = program.getTypeChecker();
@@ -229,7 +229,7 @@ function toPropInfo({ name, type, description }: PropInfo): PropInfo {
 /** Gets the name of the interface or type alias that a property's declaration is in. The event
  *  handlers, which are in several interfaces that apps do not use, count as those of ElementEventProps. */
 function getDeclaringType(declaration: ts.Node): string {
-    if (/\/react\/events\.ts$/.test(declaration.getSourceFile().fileName))
+    if (/\/react\/all-purpose\/events\.ts$/.test(declaration.getSourceFile().fileName))
         return 'ElementEventProps';
     let node = declaration.parent;
     while (!ts.isInterfaceDeclaration(node) && !ts.isTypeAliasDeclaration(node))

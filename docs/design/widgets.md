@@ -941,8 +941,8 @@ import CheckCircle from '@loyc/hydral-icons/CheckCircle';
   `aria-label`, which makes it an image (role `img`, in heads that pass roles) of that name
   (`getIconAccessibility`). Name the button around an icon, rather than the icon.
 - **Core's own icons:** the widgets of `@loyc/hydral` draw a few Material icons, whose data
-  `@loyc/hydral/src/react/icons.ts` copies (the icon packages' generator writes it): the eye of a
-  password box's reveal button (`visibility`, `visibility_off`), the picker buttons of DateBox
+  `@loyc/hydral/src/react/contracts/icons.ts` copies (the icon packages' generator writes it): the
+  eye of a password box's reveal button (`visibility`, `visibility_off`), the picker buttons of DateBox
   (`calendar_today`), TimeBox (`schedule`) and ColorSelect (`arrow_drop_down`).
 
 ## Dates and times

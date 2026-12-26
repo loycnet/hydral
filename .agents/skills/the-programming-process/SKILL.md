@@ -51,7 +51,7 @@ While making changes:
 
 - "When in Rome": mimic existing patterns.
 - Reuse shared functions/types (e.g. the `Holder` types and `hold*` functions in
-  `@loyc/hydral/src/holders.ts`). Put new code in the lowest-level package it can reasonably go in:
+  `@loyc/hydral/src/holders/holders.ts`). Put new code in the lowest-level package it can reasonably go in:
   `@loyc/hydral` rather than a head such as `@loyc/hydral-html`.
 - Do not make major assumptions without confirmation. If necessary, stop and ask questions in the middle of
   implementation. Small assumptions are what timed questions are for: ask, keep working on independent parts, and

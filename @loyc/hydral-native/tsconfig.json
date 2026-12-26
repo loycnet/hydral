@@ -10,11 +10,11 @@
       "@loyc/hydral/css": ["../hydral/src/css/index.ts"],
       "@loyc/hydral/css/namedColors": ["../hydral/src/css/namedColors.ts"],
       "@loyc/hydral/react": ["../hydral/src/react/index.ts"],
-      "@loyc/hydral/impl": ["../hydral/src/impl/index.ts"],
+      "@loyc/hydral/impl": ["../hydral/src/impl.ts"],
       // The modules of plain widgets, such as @loyc/hydral/react/dateBox
-      "@loyc/hydral/react/*": ["../hydral/src/react/*.tsx"],
-      "@loyc/hydral/jsx": ["../hydral/src/jsx/index.ts"],
-      "@loyc/hydral/jsx/*": ["../hydral/src/jsx/*.ts"],
+      "@loyc/hydral/react/*": ["../hydral/src/react/widgets/*.tsx"],
+      "@loyc/hydral/jsx": ["../hydral/src/tsx/index.ts"],
+      "@loyc/hydral/jsx/*": ["../hydral/src/tsx/*.ts"],
       "@loyc/hydral/mobx": ["../hydral/src/mobx.ts"]
     }
   },

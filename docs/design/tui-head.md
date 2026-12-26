@@ -504,7 +504,7 @@ black, whichever contrasts with that. A modal's backdrop instead leaves default 
   black on a light background) plus SGR 1. Italic: SGR 3 plus a slight tint. `<m.Span
   class="code">` gets a background.
 - Focus must be visible without a mouse, and it has one look everywhere (`SharedLooks` in
-  `src/widgets/defaults.ts`): the focused element's background shifts, and its text becomes
+  `src/widgets/css/defaults.ts`): the focused element's background shifts, and its text becomes
   underlined without dimming. What has no background of its own (a check box, a radio button, a
   switch, a link, a slider, an Expander's header, a field's frame) gets `--h-field-focus`, which is
   tinted toward the accent and clearly brighter (dark palette) or bluer (light palette) than
@@ -794,7 +794,7 @@ Later (M4), `npm run demo:tui -- --ssh 2222` would serve it over SSH with the `s
 - **M3. Layout widgets:** Scroller and scroll bars, SplitPane, Draggable, Slider, GroupBox,
   Expander, Separator, Stepper.
 - **M4. Extras:** the SSH demo server, pointer mode (S6.4, built), `m.Svg`.
-- **The terminal inspector** (`src/inspector/`, 2026-12-24), which `npx @loyc/hydral-tui` runs. The user: "rather
+- **The terminal inspector** (`src/workbench/`, 2026-12-24), which `npx @loyc/hydral-tui` runs. The user: "rather
   than just a demo I would think it should help users of hydra-tui in some way while incidentally being a demo".
   So it shows the input that apps get and what the terminal supports, beside a page of widgets. Its session is a
   `TuiSession` that logs what its own `dispatchInput` and parser get, so that the log cannot differ

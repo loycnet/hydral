@@ -6,7 +6,7 @@ import { observable, runInAction } from 'mobx';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { htmlHead } from './head.js';
-import { useVirtualRows } from './virtualRows.js';
+import { useVirtualRows } from './hooks/useVirtualRows.js';
 
 describe('T48 HTML lists, searchable selects and combo boxes', () => {
     beforeAll(() => initUi({ heads: htmlHead }));

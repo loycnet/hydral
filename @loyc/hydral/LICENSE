@@ -1,6 +1,6 @@
 The code of @loyc/hydral is under the MIT License below, except the icon data in
-src/react/icons.ts (and the modules built from it in dist/*/react/icons.*), which comes from
-Google's Material Icons and Material Symbols, under the Apache License 2.0 further below.
+src/react/contracts/icons.ts (and the modules built from it in dist/react/contracts/icons.*),
+which comes from Google's Material Icons and Material Symbols, under the Apache License 2.0 further below.
 @loyc/hydral-icons/scripts/generate.mjs derived those icons from Google's SVG files by extracting
 their path data, converting circles and ellipses to paths, and joining the paths of each layer.
 

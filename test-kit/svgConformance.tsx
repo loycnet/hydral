@@ -1,5 +1,5 @@
 import {
-    type DrawingHandle, type Head, initUi, linearGradient, m, radialGradient, s, SvgGradients,
+    type DrawingHandle, type Head, initUi, linearGradient, m, radialGradient, s, type SvgGradient, SvgGradients,
 } from '@loyc/hydral/react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
@@ -78,6 +78,19 @@ export function describeSvgConformance(head: Head) {
                 expect(svg.querySelector('rect')!.getAttribute('stroke')).toBe(`url(#${radial.id})`);
             }
             expect(ids.size).toBe(4);
+        });
+
+        test('Regression_2026_12_1 accepts SvgGradient objects on surfaces and child shapes', () => {
+            const paint: SvgGradient = { type: 'LinearGradient', colors: ['red', 'blue'] };
+            const { container } = render(<m.Svg fill={paint}>
+                <s.G><s.Circle r={5} fill={paint} stroke={paint}/></s.G>
+            </m.Svg>);
+            const gradient = container.querySelector('linearGradient')!;
+            const circle = container.querySelector('circle')!;
+            expect(container.querySelectorAll('linearGradient')).toHaveLength(1);
+            for (const element of [container.querySelector('svg')!, circle])
+                expect(element.getAttribute('fill')).toBe(`url(#${gradient.id})`);
+            expect(circle.getAttribute('stroke')).toBe(`url(#${gradient.id})`);
         });
 
         test('custom components can define gradients inside their own JSX', () => {

@@ -1,17 +1,17 @@
 import { type Head, Icon, lazyWidget, reactive, type SelectProps } from '@loyc/hydral/react';
 import { type AnyComponent, isSearchable } from '@loyc/hydral/impl';
 
-import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js';
-import { CheckBox, Switch } from './CheckBox.js';
-import { NativeSelect, RadioGroup, SegmentedControl } from './Choices.js';
-import { useBrowserClipboard } from './clipboard.js';
-import { FieldEditorFrame } from './FieldEditorFrame.js';
+import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './panels/Button.js';
+import { CheckBox, Switch } from './value-editors/CheckBox.js';
+import { NativeSelect, RadioGroup, SegmentedControl } from './value-editors/Choices.js';
+import { useBrowserClipboard } from './basics/clipboard.js';
+import { FieldEditorFrame } from './panels/FieldEditorFrame.js';
 import type { htmlHeadWithoutTranslations } from './headWithoutTranslations.js';
-import { Link } from './Misc.js';
-import { NumberBox, Slider } from './NumberBox.js';
-import { htmlSvg, Svg } from './Svg.js';
-import { TextArea, TextBox } from './TextBox.js';
-import { htmlStyles } from './themes.js';
+import { Link } from './panels/Misc.js';
+import { NumberBox, Slider } from './value-editors/NumberBox.js';
+import { htmlSvg, Svg } from './panels/Svg.js';
+import { TextArea, TextBox } from './value-editors/TextBox.js';
+import { htmlStyles } from './css/themes.js';
 
 // The other widgets. They start to load when the app's code does, not when a widget is first used,
 // so that opening a menu, for example, need not wait for the network.

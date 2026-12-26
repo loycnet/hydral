@@ -2,7 +2,7 @@
 // holders hooks, reactivity helpers, MessageBox, and portable SVG/drawing types.
 // Head and low-level component implementation helpers live in `@loyc/hydral/impl`.
 
-export * from './contexts.js';
+export * from './framework/contexts.js';
 export type {
     BooleanEditorProps, ButtonBarProps, ButtonProps, CheckBoxGroupProps, CheckBoxProps, ChoiceEditorProps, CodecProps,
     ColorBarProps, ColorChoiceProps, ColorEditorProps, ColorSelectProps, ColorWheelProps, ComboBoxProps,
@@ -16,31 +16,30 @@ export type {
     SelectionMode, SelectProps, SliderProps, SpanProps, StepperButtonsProps, StepperControl, StepperProps,
     StringEditorProps, SwitchProps, TabItem, TabPanelsProps, TabsProps, TabStripProps, TextAreaProps, TextBoxProps,
     TextEntryProps, TimeBoxProps, ToggleButtonsProps, TooltipMode,
-} from './contracts.js';
+} from './contracts/contracts.js';
 export type {
     ElementEvent, ElementEventProps, ElementFocusEvent, ElementKeyEvent, ElementMouseEvent, ElementPointerEvent,
     ElementTouch, ElementTouchEvent, ElementTouchList, ElementWheelEvent, FocusHandlers, KeyHandlers, KeyPress,
     ModifierKeys, PointerCaptureTarget, PointerHandlers, TouchHandlers,
-} from './events.js';
-export * from './hooks.js';
-export { Observer, reactive, reactiveWithRef, useComputed } from './reactivity.js';
-export * from './simpleReactivity.js';
-export * from './registry.js';
+} from './all-purpose/events.js';
+export * from './all-purpose/hooks.js';
+export { Observer, reactive, reactiveWithRef, useComputed } from './all-purpose/reactivity.js';
+export * from './all-purpose/simpleReactivity.js';
+export * from './framework/registry.js';
 export type {
     BooleanProps, ChoiceProps, GenericEditors, MultiChoiceProps, NumberProps, StringProps,
-} from './genericEditors.js';
+} from './framework/genericEditors.js';
 export type {
-    SvgCircleProps, SvgElementProps, SvgElements, SvgLength, SvgPaint, SvgPathProps, SvgProps, SvgRectProps,
-    SvgShapeProps, SvgTextProps,
-} from './svg.js';
-export { linearGradient, radialGradient, SvgGradients, type SvgGradient } from './svgGradients.js';
-export type { DrawingHandle, DrawingHit, HitTestOptions } from './svgHitTesting.js';
-export * from './messageBox.js';
-export type * from './layoutContracts.js';
-export { Stepper } from './stepper.js';
-export { Icon } from './icon.js';
-export { colorCodec } from './colorEditing.js';
-export type { ButtonColor } from './buttonColors.js';
-export { ScrollerContext, type ScrollAxis, type ScrollerContextValue } from './scrolling.js';
-export * from './search.js';
-export type { SpanTag } from './styling.js';
+    DrawingHandle, DrawingHit, HitTestOptions, SvgCircleProps, SvgElementProps, SvgElements, SvgGradient, SvgLength,
+    SvgPaint, SvgPathProps, SvgProps, SvgRectProps, SvgShapeProps, SvgTextProps,
+} from './contracts/svg.js';
+export { linearGradient, radialGradient, SvgGradients } from './logic/svgGradients.js';
+export * from './widgets/messageBox.js';
+export type * from './contracts/layoutContracts.js';
+export { Stepper } from './widgets/stepper.js';
+export { Icon } from './widgets/icon.js';
+export { colorCodec } from './logic/colorEditing.js';
+export type { ButtonColor } from './contracts/buttonColors.js';
+export { ScrollerContext, type ScrollAxis, type ScrollerContextValue } from './logic/scrolling.js';
+export * from './all-purpose/search.js';
+export type { SpanTag } from './framework/styling.js';

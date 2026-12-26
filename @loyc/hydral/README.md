@@ -55,6 +55,6 @@ documentation.
 
 ## License
 
-Code is under the MIT License; built-in Material icon path data in `src/react/icons.ts` is derived
+Code is under the MIT License; built-in Material icon path data in `src/react/contracts/icons.ts` is derived
 from Google's Material Icons and Material Symbols under the
 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (see [LICENSE](LICENSE)).

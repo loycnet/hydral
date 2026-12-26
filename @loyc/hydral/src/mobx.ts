@@ -1,8 +1,8 @@
 import { computed, observable, runInAction } from 'mobx';
 import { observer } from 'mobx-react-lite';
 
-import type { AnyComponent } from './react/reactivity.js';
-import type { ReactivityAdapter } from './reactivity.js';
+import type { AnyComponent } from './react/all-purpose/reactivity.js';
+import type { ReactivityAdapter } from './holders/reactivity.js';
 
 /** Makes widgets re-render when MobX observables they read change. Install it at startup with
  *  `initUi({ reactivity: mobxReactivityAdapter })` or

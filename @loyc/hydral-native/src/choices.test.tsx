@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { nativeHead } from './head.js';
-import { installTheme } from './styling.js';
+import { installTheme } from './css/styling.js';
 
 // Tests of the React Native head's choice editors and containers, which run with react-native-web
 // in jsdom, as head.test.tsx does.

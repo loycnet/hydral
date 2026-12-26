@@ -6,9 +6,9 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { html3dHead } from './head.js';
-import { Stage3d, useStage3d } from './stage.js';
-import { resolveStageConfig, type StageEngine } from './stageEngine.js';
-import { Surface3d } from './surface.js';
+import { Stage3d, useStage3d } from './graphics/stage.js';
+import { resolveStageConfig, type StageEngine } from './graphics/stageEngine.js';
+import { Surface3d } from './graphics/surface.js';
 
 function setBoxMetrics(el: HTMLElement, width: number, height: number, left = 0, top = 0): void {
     Object.defineProperty(el, 'clientWidth', { configurable: true, value: width });

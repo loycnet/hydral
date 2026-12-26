@@ -117,4 +117,4 @@ judge real performance, use `--release` on a phone:
 
 `@loyc/hydral-icons` and `@loyc/hydral-icons-more` are in another repository,
 [loycnet/hydral-icons](https://github.com/loycnet/hydral-icons), which also generates the core's own icons
-(`@loyc/hydral/src/react/icons.ts`); its AGENTS.md says how.
+(`@loyc/hydral/src/react/contracts/icons.ts`); its AGENTS.md says how.

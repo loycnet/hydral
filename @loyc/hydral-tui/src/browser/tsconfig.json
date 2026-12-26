@@ -1,9 +1,0 @@
-{
-  // This folder draws terminals in web pages, so unlike the rest of the package, it has DOM types.
-  "extends": "../../tsconfig.json",
-  "compilerOptions": {
-    "lib": ["es2022", "dom", "dom.iterable"]
-  },
-  "include": [".", "../widgets/extras.ts", "../../../hydral/src/timers.d.ts"],
-  "exclude": []
-}

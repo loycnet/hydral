@@ -565,7 +565,7 @@ are quoted.
 > "Next: do P18 in one commit"
 
 So `UiSettings.globallyReplaceElementCreation` replaces `createElement`, `jsx`, `jsxs` and
-`jsxDEV` on the CommonJS module objects of React's modules (`jsx/global.ts`), which compiled code
+`jsxDEV` on the CommonJS module objects of React's modules (`tsx/global.ts`), which compiled code
 reads them from at each call; false restores them. Its doc comment lists the pitfalls. Decided
 without asking (revisit if wrong): `initUi` throws if the head renders HTML (pitfall 2), and the
 replaced `jsxDEV` ignores props that a widget lacks instead of throwing, since the app cannot fix
@@ -828,7 +828,7 @@ and 11. What it took:
 - **`ref`:** React 18 and Preact 10 pass it only through `forwardRef`, so `m.Button` ignored its `ref`
   there. `reactiveWithRef` makes such widgets; `m.Svg` uses it too.
 - **`autoFocus`:** Preact only sets the attribute, so in Preact the HTML head watches for controls
-  that are added with it, and focuses them (`hydral-html/src/autoFocus.ts`), a moment later than React.
+  that are added with it, and focuses them (`hydral-html/src/basics/autoFocus.ts`), a moment later than React.
 - **Events are the browser's own** in Preact: their fields are read-only (`addPointerFields`), and they
   do not pass from a portal to the component that rendered it (`InfoTip`).
 - **MUI's head** fails about 100 tests with Preact; whether MUI, Emotion or the test setup is at fault
@@ -871,7 +871,7 @@ page about bundle size shows measured sizes; `manual/src/bundleSizes.json` recor
   Native CSS nesting would win back only 0.2 KiB.
 - **Server-side rendering**: "I don't need to support server side rendering right now, but would like to
   adjust things so that it's possible in the future." So classes of nested styles are named by a hash,
-  all CSS goes through `setStyle` (hydral-html/src/styling.ts), which a server could redirect, and
+  all CSS goes through `setStyle` (hydral-html/src/css/styling.ts), which a server could redirect, and
   `serverRendering.test.tsx` renders each widget without a DOM and hydrates it. What is missing: the
   styles in the server's HTML, and a language per request, since `setLanguage` is global.
 

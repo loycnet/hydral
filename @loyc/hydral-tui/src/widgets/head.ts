@@ -3,17 +3,17 @@ import { Stepper, type Head, type TextClipboard } from '@loyc/hydral/react';
 
 import { useTuiSession } from '../host/session.js';
 
-import { Button, Div, FlexCol, FlexRow, Heading, Html, Icon, Span } from './Button.js';
-import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Switch, ToggleButtons } from './CheckBox.js';
-import { ColorBar, ColorWheel } from './Colors.js';
-import { FieldEditorFrame } from './FieldEditorFrame.js';
+import { Button, Div, FlexCol, FlexRow, Heading, Html, Icon, Span } from './panels/Button.js';
+import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Switch, ToggleButtons } from './value-editors/CheckBox.js';
+import { ColorBar, ColorWheel } from './value-editors/Colors.js';
+import { FieldEditorFrame } from './panels/FieldEditorFrame.js';
 import { layoutWidgets } from './layoutWidgets.js';
-import { Image, Link, ProgressBar } from './Misc.js';
-import { NumberBox, Slider, StepperButtons } from './NumberBox.js';
+import { Image, Link, ProgressBar } from './panels/Misc.js';
+import { NumberBox, Slider, StepperButtons } from './value-editors/NumberBox.js';
 import { overlayWidgets } from './overlayWidgets.js';
-import { InfoTip, Popup } from './Popup.js';
-import { installTheme } from './styling.js';
-import { TextArea, TextBox } from './TextBox.js';
+import { InfoTip, Popup } from './popups/Popup.js';
+import { installTheme } from './css/styling.js';
+import { TextArea, TextBox } from './value-editors/TextBox.js';
 
 /** The basic widgets: containers, text, icons, buttons, editors, progress bars, images and links,
  *  and the parts of a color picker that the plain ones draw with `m.Svg`. */

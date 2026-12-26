@@ -73,10 +73,10 @@
       "vitest.testpack.config.ts"
     ],
     "nontest": [
-      "@loyc/hydral-html/src/compileDefaults.test.ts",
+      "@loyc/hydral-html/scripts/compileDefaults.test.ts",
       "@loyc/hydral-html/src/lazyHeadFailure.test.tsx",
       "@loyc/hydral/src/sideEffects.test.ts",
-      "@loyc/hydral/src/widgetTranslations.test.ts"
+      "@loyc/hydral/src/language/widgetTranslations.test.ts"
     ],
     "keep": [
       "@loyc/hydral-icons",

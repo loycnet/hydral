@@ -1,29 +1,29 @@
 import { Icon, Stepper, type Head } from '@loyc/hydral/react';
 
-import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js';
-import { ButtonBar } from './ButtonBar.js';
-import { CheckBox, Switch } from './CheckBox.js';
-import { useBrowserClipboard } from './clipboard.js';
-import { RadioGroup, SegmentedControl, Select } from './Choices.js';
-import { ComboBox } from './ComboBox.js';
-import { Draggable } from './Draggable.js';
-import { FieldEditorFrame } from './FieldEditorFrame.js';
-import { Grid, GridRow } from './Grid.js';
-import { Expander, GroupBox, Separator } from './GroupBox.js';
-import { InfoTip } from './InfoTip.js';
-import { ListBox } from './ListBox.js';
-import { ContextMenu, Menu, MenuButton } from './Menu.js';
-import { Image, Link, ProgressBar } from './Misc.js';
-import { Modal } from './Modal.js';
-import { CheckBoxGroup, ToggleButtons } from './MultiChoices.js';
-import { NumberBox, Slider, StepperButtons } from './NumberBox.js';
-import { Popup } from './Popup.js';
-import { HScrollBar, Scroller, VScrollBar } from './Scroller.js';
-import { SplitPane } from './SplitPane.js';
-import { htmlSvg, Svg } from './Svg.js';
-import { TabPanels, Tabs, TabStrip } from './Tabs.js';
-import { TextArea, TextBox } from './TextBox.js';
-import { htmlStyles } from './themes.js';
+import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './panels/Button.js';
+import { ButtonBar } from './panels/ButtonBar.js';
+import { CheckBox, Switch } from './value-editors/CheckBox.js';
+import { useBrowserClipboard } from './basics/clipboard.js';
+import { RadioGroup, SegmentedControl, Select } from './value-editors/Choices.js';
+import { ComboBox } from './value-editors/ComboBox.js';
+import { Draggable } from './panels/Draggable.js';
+import { FieldEditorFrame } from './panels/FieldEditorFrame.js';
+import { Grid, GridRow } from './panels/Grid.js';
+import { Expander, GroupBox, Separator } from './panels/GroupBox.js';
+import { InfoTip } from './popups/InfoTip.js';
+import { ListBox } from './value-editors/ListBox.js';
+import { ContextMenu, Menu, MenuButton } from './popups/Menu.js';
+import { Image, Link, ProgressBar } from './panels/Misc.js';
+import { Modal } from './popups/Modal.js';
+import { CheckBoxGroup, ToggleButtons } from './value-editors/MultiChoices.js';
+import { NumberBox, Slider, StepperButtons } from './value-editors/NumberBox.js';
+import { Popup } from './popups/Popup.js';
+import { HScrollBar, Scroller, VScrollBar } from './panels/Scroller.js';
+import { SplitPane } from './panels/SplitPane.js';
+import { htmlSvg, Svg } from './panels/Svg.js';
+import { TabPanels, Tabs, TabStrip } from './panels/Tabs.js';
+import { TextArea, TextBox } from './value-editors/TextBox.js';
+import { htmlStyles } from './css/themes.js';
 
 /** The widgets of the HTML head that a head for a design system (such as `htmlMuiHead`) can
  *  borrow without bundling the HTML head's controls: layout (including grids), scrolling,

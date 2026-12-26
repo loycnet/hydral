@@ -1,4 +1,4 @@
-import type { Direction } from '../geometry.js';
+import type { Direction } from '../all-purpose/geometry.js';
 import type { StyleProperties } from './types.js';
 
 /** Gets the style of an empty box whose borders draw a triangle of the given color, such as a

@@ -149,7 +149,7 @@ describe('HTML head', () => {
     test('a nested style has the same class in two copies of the head, such as a server and a browser', async () => {
         const getClass = async (color: string) => {
             vi.resetModules();
-            const { htmlStyles } = await import('./themes.js'), { useWidgetStyle } = await import('./styling.js');
+            const { htmlStyles } = await import('./css/themes.js'), { useWidgetStyle } = await import('./css/styling.js');
             htmlStyles.setUp();
             let className = '';
             function Probe() {

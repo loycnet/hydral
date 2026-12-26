@@ -36,7 +36,7 @@ export default defineConfig({
         ],
         // globallyReplaceElementCreation is for heads that do not render HTML, which need React itself,
         // and rendering on a server with Preact needs another package
-        exclude: isPreact ? ['**/jsx/global.test.ts', '**/serverRendering.test.tsx'] : [],
+        exclude: isPreact ? ['**/tsx/global.test.ts', '**/serverRendering.test.tsx'] : [],
     },
 });
 

@@ -1,8 +1,8 @@
 import type { Head } from '@loyc/hydral/react';
 
-import * as css from './css.js';
+import * as css from './css/defaultCss.js';
 import { htmlControlsHead, htmlStructureHead } from './headParts.js';
-import { installCss } from './styling.js';
+import { installCss } from './css/styling.js';
 
 // This head has a module of its own because bundlers keep a spread of an object even when nothing
 // uses the result, so heads that import htmlStructureHead would otherwise bundle every HTML control.

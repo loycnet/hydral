@@ -15,8 +15,8 @@ const coreModules: ModuleLoaders = {
     '@loyc/hydral/react': () => import('@loyc/hydral/react'),
     '@loyc/hydral/react/plain': () => import('@loyc/hydral/react/plain'),
     ...makeLoaders('@loyc/hydral/react/', import.meta.glob([
-        '../../@loyc/hydral/src/react/{date,time,dateTime}Box.tsx',
-        '../../@loyc/hydral/src/react/{presetColors,colorWheel,colorBar,colorChoice,colorSelect}.tsx',
+        '../../@loyc/hydral/src/react/widgets/{date,time,dateTime}Box.tsx',
+        '../../@loyc/hydral/src/react/widgets/{presetColors,colorWheel,colorBar,colorChoice,colorSelect}.tsx',
     ])),
     // A few icons, since each would be a file in each head's bundle
     ...makeLoaders('@loyc/hydral-icons/', import.meta.glob(

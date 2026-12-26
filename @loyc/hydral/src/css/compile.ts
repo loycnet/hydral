@@ -1,4 +1,4 @@
-import { formatIfColor } from '../colors.js';
+import { formatIfColor } from '../all-purpose/colors.js';
 import { toCssGridColumns } from './grid.js';
 import { parseSelector, type CompoundSelector, type Selector } from './selectors.js';
 import { flattenNodeStyle, flattenStyleSheet, type FlatRule } from './sheet.js';

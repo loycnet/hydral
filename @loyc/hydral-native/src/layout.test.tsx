@@ -8,7 +8,7 @@ import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { logEdits } from '../../../test-kit/editLog.js';
 import { nativeHead } from './head.js';
-import { installTheme } from './styling.js';
+import { installTheme } from './css/styling.js';
 
 // These tests run the React Native head with react-native-web in jsdom, whose responder system
 // turns mouse and touch events into responder events. jsdom has no layout, so `layOut` reports

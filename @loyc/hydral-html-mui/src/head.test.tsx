@@ -9,7 +9,7 @@ import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { logEdits } from '../../../test-kit/editLog.js';
 import { describeHeadConformance, WithHeld } from '../../../test-kit/headConformance.js';
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
-import { getHtmlHeadColors } from './colors.js';
+import { getHtmlHeadColors } from './css/colors.js';
 import { htmlMuiHead } from './head.js';
 
 // MUI's transitions leave timers running after their components unmount, which the conformance tests
