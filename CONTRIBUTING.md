@@ -45,7 +45,7 @@ comment:
 
 The manual wraps it in a component and imports `c`, `e`, `m` and `useHeldState`; write the other
 imports in the example. Three options can follow `demo`: `code-below` shows the code at first,
-`height=300` gives the result a least height in pixels, and `max-width=600` a greatest width.
+`height=300` gives the result a least height in pixels, and `max-width=480` a greatest width.
 `npm run typecheck` checks the examples, and `npm test` renders them in every head. After you change
 a package's source, including its doc comments, restart `npm run manual`.
 

@@ -814,7 +814,8 @@ The manual is generated from the doc comments, so that no documentation is writt
   Its "Read-only" checkbox sets `ReadOnlyContext`.
 - **Width of editors.** "The default maximum width of almost all the widgets is too high in the
   Editors (e) Page and sub pages [...] Let's put demo widgets in a 600px-wide container instead; Do not
-  reduce the width of the outer container with the tabs though."
+  reduce the width of the outer container with the tabs though." Then: "better reduce that width limit
+  to 480px".
 - **Errors** in the code show at the bottom of the example, so that it does not jump while one types.
 - **Themes.** Each head exported its own `installTheme`, so code that installs a theme worked in one
   head only. "how about if `installTheme` were a pluggable function on `m`?" So `m.installTheme` is the

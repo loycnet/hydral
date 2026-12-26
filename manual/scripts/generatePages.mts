@@ -3,7 +3,7 @@
 //   and a page for each widget, with live examples and a props table, from the packages' doc comments
 // - the code of examples/ in the pages that show it (see includeExamples)
 // - generated/sidebar.json: the sidebar's items for those, and for functions by topic (see sidebars.ts)
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 import { includeExamples } from './includeExamples.js';
 import { readWidgets, type ApiSymbol, type WidgetInfo } from './readWidgets.js';
@@ -35,18 +35,17 @@ const { widgets, aliases, api } = readWidgets();
 const pages = new Map(api.map(symbol => [symbol.name, symbol.page]));
 
 mkdirSync(new URL('generated/', manual), { recursive: true });
-writeFileSync(new URL('generated/sidebar.json', manual), JSON.stringify({
+writeIfChanged(new URL('generated/sidebar.json', manual), JSON.stringify({
     components: writeComponents(), functions: listFunctions(api),
 }, undefined, 2));
 console.log(`Wrote the pages of ${widgets.length} widgets`);
 
 function writeComponents() {
-    const root = emptyFolder('docs/components', manual);
-    writeFileSync(new URL('generic.md', root), getGenericEditorsPage());
+    const root = new URL('docs/components/', manual), names = new Set<string>();
+    writePage('generic', getGenericEditorsPage());
     const galleries = Object.entries(registries).map(([registry, { folder, title, about }]) => {
         const members = widgets.filter(widget => widget.registry === registry);
-        mkdirSync(new URL(folder, root));
-        const write = (name: string, text: string) => writeFileSync(new URL(`${folder}/${name}.md`, root), text);
+        const write = (name: string, text: string) => writePage(`${folder}/${name}`, text);
         for (const widget of members)
             write(widget.name, getWidgetPage(widget));
         write('index', [`# ${title}`, about, ...getEditorLookPicker(registry), ...members.flatMap(widget => [
@@ -58,7 +57,22 @@ function writeComponents() {
             items: members.map(({ name }) => ({ type: 'doc', id: `components/${folder}/${name}`, label: name })),
         };
     });
+    deleteOtherPages();
     return [{ type: 'doc', id: 'components/generic', label: 'Generic editors' }, ...galleries];
+
+    function writePage(name: string, text: string) {
+        names.add(`${name}.md`);
+        writeIfChanged(new URL(`${name}.md`, root), text);
+    }
+
+    /** Deletes the pages of widgets that no longer exist. */
+    function deleteOtherPages() {
+        for (const path of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
+            const name = path.replaceAll('\\', '/');
+            if (name.endsWith('.md') && !names.has(name))
+                rmSync(new URL(name, root));
+        }
+    }
 }
 
 /** Makes the page of the entries of `e` that are named after types of values. */
@@ -97,7 +111,7 @@ function getEditorLookPicker(registry: string): string[] {
 /** Gets live examples. Those of editors are narrower than the page, since most editors are as wide as
  *  their container, which would put their InfoTips far from their controls. */
 function toDemos(registry: string, examples: string[]): string[] {
-    const options = registry === 'e' ? ' max-width=600' : '';
+    const options = registry === 'e' ? ' max-width=480' : '';
     return examples.map(code => '```tsx demo' + options + '\n' + code + '```');
 }
 
@@ -117,10 +131,11 @@ function listFunctions(symbols: ApiSymbol[]) {
     }));
 }
 
-/** Makes an empty folder, in place of an earlier one that this script wrote. */
-function emptyFolder(path: string, base: URL): URL {
-    const url = new URL(path + '/', base);
-    rmSync(url, { recursive: true, force: true });
-    mkdirSync(url, { recursive: true });
-    return url;
+/** Writes a file unless it has that text already. The dev server rebuilds the site for each file that
+ *  is written, and may stop noticing changes in a folder that is deleted and made again. */
+function writeIfChanged(file: URL, text: string) {
+    if (!existsSync(file) || readFileSync(file, 'utf8') !== text) {
+        mkdirSync(new URL('.', file), { recursive: true });
+        writeFileSync(file, text);
+    }
 }

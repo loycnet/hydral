@@ -8,7 +8,7 @@ import { PropsTable } from '../../components/PropsTable';
 import { expandExample } from '../../exampleCode';
 
 /** Shows a code block marked `tsx demo` as a live example, and others as usual. These options can
- *  follow `demo`: `height=300` for the least height of the result, in pixels, `max-width=600` for
+ *  follow `demo`: `height=300` for the least height of the result, in pixels, `max-width=480` for
  *  its greatest width, `code-below` to show the code at first, and `file`,
  *  which only scripts/includeExamples.ts uses. */
 export default function DemoOrCodeBlock(p: Props): ReactNode {
