@@ -3,21 +3,21 @@ export type { KeyInput, MouseInput, TerminalInput } from './ansi/input.js';
 export { Attr, CellBuffer, type Cell } from './cells/buffer.js';
 export { Box, Text } from './host/components.js';
 export {
-    consoleMethods, hookConsole, holdConsoleOutput, type ConsoleMethod, type ConsoleMethods, type ConsoleSink,
+    ConsoleMethodNames, hookConsole, holdConsoleOutput, type ConsoleMethod, type ConsoleMethods, type ConsoleSink,
 } from './host/console.js';
-export { cellHeight, cellWidth, HostNode, type HostProps, type HostStyle } from './host/nodes.js';
-export type { PointerControl, PointerDirection, PointerModeOptions } from './host/pointerMode.js';
+export { CellHeight, CellWidth, HostNode, type HostProps, type HostStyle } from './host/nodes.js';
+export type { PointerControl, PointerModeOptions } from './host/pointerMode.js';
 export {
     renderTui, TuiSession, useTuiSession, type KeyBindings, type Overlay, type TerminalReadable, type TerminalWritable,
-    type TuiApp, type TuiFrame, type TuiOptions, type TuiSessionInfo,
+    type TuiApp, type TuiContextValue, type TuiFrame, type TuiOptions,
 } from './host/session.js';
 export { encodeKey, renderForTest, type TestTerminal } from './host/testing.js';
 export { TextInput, type TextInputProps } from './host/TextInput.js';
 export * from './widgets/Button.js';
 export * from './widgets/CheckBox.js';
-export { darkPalette, getDefaultSheet, lightPalette, makeDefaultSheet, type Palette } from './widgets/defaults.js';
+export { DarkPalette, getDefaultSheet, LightPalette, makeDefaultSheet, type Palette } from './widgets/defaults.js';
 export type * from './widgets/extras.js';
-export * from './widgets/Field.js';
+export * from './widgets/FieldEditorFrame.js';
 export * from './widgets/head.js';
 export * from './widgets/NumberBox.js';
 export * from './widgets/overlays.js';

@@ -2,7 +2,7 @@
 import { holdValue, Unit } from '@loyc/hydral';
 import { addDefaultStyles, addStyleRewrites } from '@loyc/hydral/css';
 import { addTagConversions, createElement } from '@loyc/hydral/jsx';
-import { c, e, initUi, LabelPlacementContext, m, type LabelPlacement } from '@loyc/hydral/react';
+import { c, e, initUi, installTheme, type LabelPlacement, LabelPlacementContext, m } from '@loyc/hydral/react';
 import Visibility from '@loyc/hydral-icons/Visibility';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 
@@ -29,8 +29,8 @@ function Form(p: { placement: LabelPlacement }) {
 }
 
 describe('T65 basic widgets', () => {
-    test('m.installTheme styles widgets until the function that it returns is called', async () => {
-        const remove = m.installTheme({ FlexCol: { paddingLeft: 30 } });
+    test('installTheme styles widgets until the function that it returns is called', async () => {
+        const remove = installTheme({ FlexCol: { paddingLeft: 30 } });
         try {
             expect((await renderForTest(<c.FlexCol>Tank</c.FlexCol>)).screen()).toBe('   Tank');
         } finally {
@@ -42,7 +42,7 @@ describe('T65 basic widgets', () => {
     test('the default styles of a library beat the head\'s, and themes beat them', async () => {
         const show = async () => (await renderForTest(<c.FlexCol class="acme">Tank</c.FlexCol>)).screen();
         expect(await show()).toBe('Tank');
-        const remove = m.installTheme({ '.acme': { paddingLeft: 10 } });
+        const remove = installTheme({ '.acme': { paddingLeft: 10 } });
         addDefaultStyles({ '.acme': { paddingLeft: 30 } });
         expect(await show()).toBe(' Tank');
         remove();

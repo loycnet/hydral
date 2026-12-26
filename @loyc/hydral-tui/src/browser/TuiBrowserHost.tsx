@@ -3,9 +3,10 @@ import {
 } from 'react';
 
 import { formatColorCode } from '@loyc/hydral';
+import type { ModifierKeys } from '@loyc/hydral/react';
 
-import { defaultColor } from '../ansi/colors.js';
-import type { KeyInput, Modifiers, MouseInput } from '../ansi/input.js';
+import { DefaultColor } from '../ansi/colors.js';
+import type { KeyInput, MouseInput } from '../ansi/input.js';
 import { Attr, type Cell, type CellBuffer } from '../cells/buffer.js';
 import { renderTui, type TuiApp, type TuiFrame, type TuiOptions } from '../host/session.js';
 
@@ -198,7 +199,7 @@ function isBrowserKey(event: KeyboardEvent): boolean {
                                               || (event.shiftKey && /^[ij]$/i.test(event.key))));
 }
 
-function getModifiers({ shiftKey, altKey, ctrlKey, metaKey }: Modifiers): Modifiers {
+function getModifiers({ shiftKey, altKey, ctrlKey, metaKey }: ModifierKeys): ModifierKeys {
     return { shiftKey, altKey, ctrlKey, metaKey };
 }
 
@@ -254,7 +255,7 @@ function getRunStyle({ cell, width }: Run, background: string, color: string): C
     };
 }
 
-/** Converts a cell's color to CSS, or `defaultColor` to undefined. */
+/** Converts a cell's color to CSS, or `DefaultColor` to undefined. */
 function toCss(color: number): string | undefined {
-    return color === defaultColor ? undefined : formatColorCode(color);
+    return color === DefaultColor ? undefined : formatColorCode(color);
 }

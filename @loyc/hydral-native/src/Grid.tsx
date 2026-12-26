@@ -1,7 +1,7 @@
+import { type GridProps, type GridRowProps, reactive } from '@loyc/hydral/react';
 import {
-    getGridChildren, getPixels, GridContext, layOutGridCells, reactive, splitGridChildren, useGridLayout,
-    type FullGridProps, type FullGridRowProps, type GridLayout,
-} from '@loyc/hydral/react';
+    getGridChildren, getPixels, GridContext, type GridContextValue, layOutGridCells, splitGridChildren, useGridLayout,
+} from '@loyc/hydral/impl';
 import { Fragment, useContext, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
@@ -13,7 +13,7 @@ type ViewRef = Ref<ComponentRef<typeof View>>;
 /** Cells in columns, sized as a CSS grid sizes them (see `computeGridColumns`), since React Native
  *  has no CSS grid (see `useGridLayout`). Its children are GridRows, and cells, which go in rows of
  *  their own. */
-export const Grid = reactive(function Grid(p: FullGridProps) {
+export const Grid = reactive(function Grid(p: GridProps) {
     const root = useWidgetStyle('Grid', p.columns === undefined ? p
         : { ...p, style: { ...p.style, gridTemplateColumns: p.columns } });
     const events = useWidgetEvents(p);
@@ -36,7 +36,7 @@ export const Grid = reactive(function Grid(p: FullGridProps) {
 /** A row of a Grid: its children are cells in the Grid's columns. Its padding and borders inset
  *  its first and last cells, and its style covers the whole row. Outside a Grid, it is a row of
  *  its children. */
-export const GridRow = reactive(function GridRow(p: FullGridRowProps) {
+export const GridRow = reactive(function GridRow(p: GridRowProps) {
     const root = useWidgetStyle('GridRow', p);
     const events = useWidgetEvents(p);
     const layout = useContext(GridContext);
@@ -54,7 +54,7 @@ export const GridRow = reactive(function GridRow(p: FullGridRowProps) {
 });
 
 /** Renders cells in rows of the Grid's columns, less `insets` for the first and last columns. */
-function renderRows(nodes: readonly ReactNode[], parent: StyledPart, layout: GridLayout,
+function renderRows(nodes: readonly ReactNode[], parent: StyledPart, layout: GridContextValue,
                     insets?: { start: number; end: number }) {
     return layOutGridCells(nodes, layout, insets).map((cells, i) =>
         <View key={i}

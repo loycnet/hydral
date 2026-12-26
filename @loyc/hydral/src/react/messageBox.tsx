@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useLayoutEffect, useRef, useSta
 
 import { t } from '../translation.js';
 import type {
-    MessageBoxContent, MessageBoxFn, MessageBoxProps, MessageBoxProviderProps, MessageBoxTarget, ModalButton,
+    MessageBoxContent, MessageBoxFunc, MessageBoxProps, MessageBoxProviderProps, MessageBoxTarget, ModalButton,
 } from './contracts.js';
 import { reactive } from './reactivity.js';
 import { c } from './registry.js';
@@ -17,12 +17,12 @@ export interface QuestionButton<V extends string = string>
     value?: V;
 }
 
-/** Shows messages in a `c.Modal` when code calls the `MessageBoxFn` that it puts in `show`
+/** Shows messages in a `c.Modal` when code calls the `MessageBoxFunc` that it puts in `show`
  *  while it is mounted. For app-wide use without managing a ref, prefer `MessageBoxProvider` and
  *  `useMessageBox()`. A message without buttons closes when the user presses Escape or clicks
  *  outside it. For example:
  *
- *      const showMsg = useRef<MessageBoxFn>(undefined);
+ *      const showMsg = useRef<MessageBoxFunc>(undefined);
  *      return <>
  *          <m.Button onClick={() => showMsg.current?.('You clicked it!', 2000)}>Click me</m.Button>
  *          <MessageBox show={showMsg}/>
@@ -33,7 +33,7 @@ export const MessageBox = reactive(function MessageBox(p: MessageBoxProps) {
     const [messageId, setMessageId] = useState(0);
     const shown = useRef<{ resolve(): void; timer?: ReturnType<typeof setTimeout> }>(undefined);
     useLayoutEffect(() => {
-        const show: MessageBoxFn = (msg, timeout) => {
+        const show: MessageBoxFunc = (msg, timeout) => {
             replaceMessage(msg === undefined ? undefined : isMessageBoxContent(msg) ? msg : { detail: msg });
             return msg === undefined ? Promise.resolve() : new Promise<void>(resolve => {
                 const timer = timeout && timeout > 0 ? setTimeout(() => replaceMessage(undefined), timeout) : undefined;
@@ -82,13 +82,13 @@ export const MessageBox = reactive(function MessageBox(p: MessageBoxProps) {
     }
 });
 
-const MessageBoxContext = createContext<MessageBoxFn | undefined>(undefined);
+const MessageBoxContext = createContext<MessageBoxFunc | undefined>(undefined);
 
-/** Mounts a `MessageBox` and provides its `MessageBoxFn` to descendants through
+/** Mounts a `MessageBox` and provides its `MessageBoxFunc` to descendants through
  *  `useMessageBox()`. */
 export function MessageBoxProvider({ children, ...boxProps }: MessageBoxProviderProps) {
-    const ref = useRef<MessageBoxFn>(undefined);
-    const show = useCallback<MessageBoxFn>((msg, timeout) => {
+    const ref = useRef<MessageBoxFunc>(undefined);
+    const show = useCallback<MessageBoxFunc>((msg, timeout) => {
         if (!ref.current)
             throw new Error('MessageBoxProvider: no MessageBox is mounted');
         return ref.current(msg, timeout);
@@ -101,9 +101,9 @@ export function MessageBoxProvider({ children, ...boxProps }: MessageBoxProvider
     );
 }
 
-/** Returns the `MessageBoxFn` from the nearest `MessageBoxProvider`. Throws if none is mounted
+/** Returns the `MessageBoxFunc` from the nearest `MessageBoxProvider`. Throws if none is mounted
  *  above. */
-export function useMessageBox(): MessageBoxFn {
+export function useMessageBox(): MessageBoxFunc {
     const show = useContext(MessageBoxContext);
     if (!show)
         throw new Error('useMessageBox: wrap this component in a <MessageBoxProvider>');

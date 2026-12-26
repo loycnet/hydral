@@ -1,4 +1,4 @@
-import { reactive, type FullButtonBarProps } from '@loyc/hydral/react';
+import { reactive, type ButtonBarProps } from '@loyc/hydral/react';
 import { View } from 'react-native';
 
 import { givePositionStates, useWidgetStyle } from './styling.js';
@@ -8,7 +8,7 @@ import { mergeProps, useWidgetEvents } from './events.js';
  *  and, if `vertical`, the state `vertical`. Its children have the states `first-child`,
  *  `last-child` and `only-child` (see `givePositionStates`), by which the style sheet rounds only
  *  the outer corners. */
-export const ButtonBar = reactive(function ButtonBar(p: FullButtonBarProps) {
+export const ButtonBar = reactive(function ButtonBar(p: ButtonBarProps) {
     const root = useWidgetStyle('ButtonBar', p, p.vertical ? ['vertical'] : undefined);
     const events = useWidgetEvents(p);
     return (

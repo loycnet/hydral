@@ -1,6 +1,5 @@
-import {
-    mergeProps, pickAccessibilityProps, reactive, type FullButtonBarProps,
-} from '@loyc/hydral/react';
+import { type ButtonBarProps, reactive } from '@loyc/hydral/react';
+import { mergeProps, pickAccessibilityProps } from '@loyc/hydral/impl';
 
 import { Box } from '../host/components.js';
 import { givePositionStates, pickEvents, useWidgetStyle } from './styling.js';
@@ -9,7 +8,7 @@ import { givePositionStates, pickEvents, useWidgetStyle } from './styling.js';
  *  if `vertical`, the state `vertical`. Its children have the states `first-child`, `last-child`
  *  and `only-child` (see `givePositionStates`), by which the style sheet draws a line between
  *  buttons in a row. */
-export const ButtonBar = reactive(function ButtonBar(p: FullButtonBarProps) {
+export const ButtonBar = reactive(function ButtonBar(p: ButtonBarProps) {
     const root = useWidgetStyle('ButtonBar', p, p.vertical ? ['vertical'] : undefined);
     return (
         <Box role="group" {...pickAccessibilityProps(p)} id={p.id} style={root.style}

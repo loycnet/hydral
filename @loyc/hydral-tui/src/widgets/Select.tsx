@@ -1,10 +1,10 @@
 import { t } from '@loyc/hydral';
+import { c, e, m, reactive, type SelectProps } from '@loyc/hydral/react';
 import {
-    areOptionsEqual, c, e, getFieldFrameProps, getListOptionId, getNoneLabel, getOptionLabel, getSelectRowKey,
-    getSelectRows, isSearchable, m,
-    mergeProps, mergeRefs, reactive, useEditorAction, useField, usePopupContent, useSelectPopup, useSelectSearch,
-    type FieldPopup, type SelectProps, type SelectRow,
-} from '@loyc/hydral/react';
+    areOptionsEqual, type FieldPopupLogic, getFieldFrameProps, getListOptionId, getNoneLabel, getOptionLabel,
+    getSelectRowKey, getSelectRows, isSearchable, mergeProps, mergeRefs, type SelectRow, useEditorAction, useField,
+    usePopupContent, useSelectPopup, useSelectSearch,
+} from '@loyc/hydral/impl';
 import { useRef, type ReactNode } from 'react';
 
 import type { HostNode } from '../host/nodes.js';
@@ -30,7 +30,7 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
     const chosen = getSelectRows(p, '').find(row => areOptionsEqual(p, row.value, value));
     const app = p.tuiInput;
     return (
-        <m.Field {...mergeProps(getFieldFrameProps('Select', p, field), popup.frameEvents)}>
+        <m.FieldEditorFrame {...mergeProps(getFieldFrameProps('Select', p, field), popup.frameEvents)}>
             <PartBox part="input" id={field.controlId} aria-label={field.labelText} {...popup.controlAria}
                      aria-disabled={!field.editable} tabIndex={field.editable ? 0 : undefined} autoFocus={p.autoFocus}
                      {...mergeProps(app, {}, { onClick: select.toggle, onKeyDown: select.onKeyDown })}
@@ -46,13 +46,13 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
                                 dropDown.open.set(false);
                             }}/>
             </c.Popup>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
 type SelectListProps<T> = SelectProps<T> & {
     initialQuery: string;
-    popup: FieldPopup;
+    popup: FieldPopupLogic;
     listId: string;
     choose(row: SelectRow<T>): void;
 };

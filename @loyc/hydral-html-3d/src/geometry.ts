@@ -1,18 +1,18 @@
-import type { PaneIndex } from '@loyc/hydral/react';
+import type { PaneIndex } from '@loyc/hydral/impl';
 import * as THREE from 'three';
 
 /** Default maximum tilt angle (65 degrees in radians) for a covered SplitPane pane. */
-export const DEFAULT_MAX_LEAN_ANGLE = (65 * Math.PI) / 180;
+export const DefaultMaxLeanAngle = (65 * Math.PI) / 180;
 
 /** Default vertical field of view in degrees. */
-export const DEFAULT_FOV_DEG = 40;
+export const DefaultFovDeg = 40;
 
 /** Default camera distance (CSS `perspective`) in pixels when stage height is not yet known. */
-export const DEFAULT_PERSPECTIVE = 1100;
+export const DefaultPerspective = 1100;
 
 /** Default position-based perspective skew in `0..1` (0 = widget-centered perspective independent
  *  of page location; 1 = full stage-center vanishing point). */
-export const DEFAULT_POSITION_SKEW = 0.45;
+export const DefaultPositionSkew = 0.45;
 
 /** Un-transformed layout rectangle of an HTML element relative to its Stage3d viewport. */
 export interface LayoutRect {
@@ -73,7 +73,7 @@ export interface OffAxisFrustum {
  *  behind the focused pane under perspective projection. */
 export function computeHalfCoveredTilt(input: HalfCoveredTiltInput): number {
     const { containerSize, focusedSize, coveredSize, coveredPane, boundaryOffsetFromCenter, perspective } = input;
-    const maxAngle = input.maxLeanAngle ?? DEFAULT_MAX_LEAN_ANGLE;
+    const maxAngle = input.maxLeanAngle ?? DefaultMaxLeanAngle;
     const covered = focusedSize + coveredSize - containerSize;
     if (covered <= 0 || containerSize <= 0 || coveredSize <= 0) {
         return 0;

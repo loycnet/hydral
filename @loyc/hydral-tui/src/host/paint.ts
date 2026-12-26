@@ -1,8 +1,8 @@
-import { blendOver, defaultColor, getChannels, toColor } from '../ansi/colors.js';
+import { blendOver, DefaultColor, getChannels, toColor } from '../ansi/colors.js';
 import { down, left, packArms, right, up, Weight } from '../cells/boxDrawing.js';
 import { Attr, intersect, isInside, type CellBuffer, type Rect } from '../cells/buffer.js';
 import { getPlacedLines } from './layout.js';
-import { cellHeight, cellWidth, type HostNode } from './nodes.js';
+import { CellHeight, CellWidth, type HostNode } from './nodes.js';
 import { getBorderPixels, getContentlessSize, hasBackground, isBorderVisible } from './quantize.js';
 import { getInlineBoxes, getNodeOpacity } from './text.js';
 
@@ -134,8 +134,8 @@ function paintBackground(owner: Owner, box: Rect, p: Painter, clip: Rect): void 
     // half block, which looks like half a cell of background
     const isHalf = (side: string, unit: number) => (c['padding' + side] ?? 0) > 0 && !c[`border${side}Width`]
         && typeof s['padding' + side] === 'number' && (s['padding' + side] as number) < unit * 0.75;
-    const top = isHalf('Top', cellHeight) ? 1 : 0, bottom = isHalf('Bottom', cellHeight) ? 1 : 0;
-    const leftHalf = isHalf('Left', cellWidth) ? 1 : 0, rightHalf = isHalf('Right', cellWidth) ? 1 : 0;
+    const top = isHalf('Top', CellHeight) ? 1 : 0, bottom = isHalf('Bottom', CellHeight) ? 1 : 0;
+    const leftHalf = isHalf('Left', CellWidth) ? 1 : 0, rightHalf = isHalf('Right', CellWidth) ? 1 : 0;
     const full: Rect = { x: box.x + leftHalf, y: box.y + top, width: box.width - leftHalf - rightHalf,
                          height: box.height - top - bottom };
     // Under the borders, lines drawn already stay, for this box's borders to join: those of a box
@@ -189,7 +189,7 @@ function isBorderSimilar(node: HostNode, side: string, fg: number, bg: number, b
     const color = blendOver(getBorderColor(node, side), bg, background);
     if (!isBorderVisible(node, side) || node.style[`border${side}Style`] === 'tight')
         return false;
-    if (fg === defaultColor || color === defaultColor)
+    if (fg === DefaultColor || color === DefaultColor)
         return fg === color;
     const channels = getChannels(color);
     return getChannels(fg).every((channel, i) => Math.abs(channel - channels[i]) <= 32);
@@ -219,7 +219,7 @@ function paintBorders(owner: Owner, box: Rect, p: Painter, clip: Rect): void {
     for (const [side, attr, y] of edgeRows) {
         if (!has(side) && getBorderPixels(node, side) && isBorderVisible(node, side)) {
             p.buffer.addAttributes({ x: box.x, y, width: box.width, height: 1 }, attr, clip,
-                                   blendOver(getBorderColor(node, side), defaultColor, p.background));
+                                   blendOver(getBorderColor(node, side), DefaultColor, p.background));
         }
     }
 }
@@ -234,7 +234,7 @@ function getBorderColor(node: HostNode, side: string): number | undefined {
 function queueOutline(owner: Owner, box: Rect, behind: number | undefined, p: Painter, clip: Rect): void {
     const s = owner.node.style, px = s.outlineWidth;
     const offset = typeof s.outlineOffset === 'number' ? s.outlineOffset : 0;
-    const dx = 1 + Math.round(offset / cellWidth), dy = 1 + Math.round(offset / cellHeight);
+    const dx = 1 + Math.round(offset / CellWidth), dy = 1 + Math.round(offset / CellHeight);
     const ring = { x: box.x - dx, y: box.y - dy, width: box.width + 2 * dx, height: box.height + 2 * dy };
     if (s.outlineStyle && s.outlineStyle !== 'none' && typeof px === 'number' && px > 0
         && ring.width > 1 && ring.height > 1) {
@@ -353,8 +353,8 @@ function drawRing(owner: Owner, box: Rect, strokes: (Stroke | undefined)[], p: P
 function paintThinLine(owner: Owner, box: Rect, color: number, p: Painter, clip: Rect) {
     const { node } = owner, { buffer } = p;
     const height = getContentlessSize(node, 'height'), width = getContentlessSize(node, 'width');
-    const isRow = node.cells.contentheight !== undefined && height !== undefined && height < cellHeight / 2;
-    const isColumn = node.cells.contentwidth !== undefined && width !== undefined && width < cellWidth / 2;
+    const isRow = node.cells.contentheight !== undefined && height !== undefined && height < CellHeight / 2;
+    const isColumn = node.cells.contentwidth !== undefined && width !== undefined && width < CellWidth / 2;
     if (!isRow && !isColumn)
         return false;
     const weight = (isRow ? height : width) as number >= 3 ? Weight.Heavy : Weight.Light;
@@ -435,7 +435,7 @@ function paintText(node: HostNode, p: Painter, clip: Rect): void {
                 if (color !== undefined)
                     forEachCell({ x, y, width: part.width, height: 1 }, textClip, buffer,
                                 (cx, cy) => buffer.cover(cx, cy, color, background));
-                const cellBg = buffer.get(Math.max(0, x), y)?.bg ?? defaultColor;
+                const cellBg = buffer.get(Math.max(0, x), y)?.bg ?? DefaultColor;
                 buffer.writeText(x, y, part.text, {
                     fg: blendOver(style.color, cellBg, background),
                     attrs: style.attrs,
@@ -509,7 +509,7 @@ function getWeight(stroke: Stroke): Weight {
 
 /** Gets the color of a line over the cell at (x, y). */
 function getStrokeColor(stroke: Stroke, p: Painter, x: number, y: number): number {
-    return blendOver(stroke.color, p.buffer.get(x, y)?.bg ?? defaultColor, p.background);
+    return blendOver(stroke.color, p.buffer.get(x, y)?.bg ?? DefaultColor, p.background);
 }
 
 /** Gets the sides of a box's content box (or padding box) that the cell at (x, y) lies on: none

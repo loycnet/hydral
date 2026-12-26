@@ -11,10 +11,14 @@ export interface Hsla {
     a: number;
 }
 
+/** A part of a color that a ColorBar shows: hue (0 to 360 degrees), saturation, lightness or
+ *  opacity (0 to 1), as in CSS's `hsl()`. */
+export type ColorChannel = 'hue' | 'saturation' | 'lightness' | 'opacity';
+
 /** Colors chosen so that people with color blindness, especially deuteranopia, see each one at
  *  least slightly differently from the others (from Barreleye's palette of entities): the default
  *  preset colors of `e.ColorChoice`. */
-export const colorBlindPresets: readonly string[] = [
+export const ColorBlindPresets: readonly string[] = [
     '#969696', '#ffffff', '#ffff00', '#ffa028', '#e00000', '#b000ff',
     '#000000', '#4b4b4b', '#00ff80', '#00a0ff', '#004060', '#6048a0',
 ];

@@ -1,9 +1,10 @@
 import { isLightColor } from '@loyc/hydral';
-import { longPressMs, type TextClipboard } from '@loyc/hydral/react';
+import type { ModifierKeys, TextClipboard } from '@loyc/hydral/react';
+import { LongPressMs } from '@loyc/hydral/impl';
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 
-import { defaultColor, toColor, type ColorDepth } from '../ansi/colors.js';
-import { InputParser, type KeyInput, type Modifiers, type MouseInput, type TerminalInput } from '../ansi/input.js';
+import { DefaultColor, toColor, type ColorDepth } from '../ansi/colors.js';
+import { InputParser, type KeyInput, type MouseInput, type TerminalInput } from '../ansi/input.js';
 import {
     alternateScreenOff, alternateScreenOn, backgroundQuery, clipboardQuery, cursorHide, cursorPositionQuery, cursorShow,
     deviceAttributesQuery, eraseBelow, kittyPop, kittyPush, kittyQuery, mouseOff, mouseOn, moveTo, pasteOff, pasteOn,
@@ -15,7 +16,7 @@ import { CopyAid } from './copyAid.js';
 import { diffFrames } from '../cells/diff.js';
 import { dispatchEvent, getPath, hasHandler, makeEvent } from './dispatch.js';
 import { getPlacedLines, layOut, loadLayoutEngine } from './layout.js';
-import { cellHeight, cellWidth, HostNode, type NodeOwner } from './nodes.js';
+import { CellHeight, CellWidth, HostNode, type NodeOwner } from './nodes.js';
 import { getPaintedChildren, paintTree, sortByZIndex } from './paint.js';
 import { getCenter, PointerMode, type PointerHost, type PointerModeOptions } from './pointerMode.js';
 import { reconciler } from './reconciler.js';
@@ -174,7 +175,7 @@ export interface Overlay {
 
 /** What widgets learn about their terminal through `useTuiSession()`: a new object whenever the
  *  size or the background changes. */
-export interface TuiSessionInfo {
+export interface TuiContextValue {
     readonly session: TuiSession;
     readonly columns: number;
     readonly rows: number;
@@ -184,10 +185,10 @@ export interface TuiSessionInfo {
     readonly emoji: boolean;
 }
 
-export const TuiContext = createContext<TuiSessionInfo | undefined>(undefined);
+export const TuiContext = createContext<TuiContextValue | undefined>(undefined);
 
 /** Gets the terminal session of the widgets being rendered. */
-export function useTuiSession(): TuiSessionInfo {
+export function useTuiSession(): TuiContextValue {
     const info = useContext(TuiContext);
     if (!info)
         throw new Error('@loyc/hydral-tui: render the widgets with renderTui');
@@ -242,7 +243,7 @@ export class TuiSession implements NodeOwner, TuiApp {
     private readonly container: ReturnType<typeof reconciler.createContainer>;
     private readonly parser: InputParser;
     private readonly decoder = new TextDecoder();
-    private info: TuiSessionInfo;
+    private info: TuiContextValue;
     private element: ReactNode = null;
     private previous: CellBuffer | undefined;
     private layers: HostNode[] = [];
@@ -550,7 +551,7 @@ export class TuiSession implements NodeOwner, TuiApp {
         // Inline, the app is as tall as its content, but no taller than the screen, where a Scroller
         // in it (`sizing="fit"`) starts to scroll
         if (inline)
-            this.root.props = { style: { maxHeight: this.rows * cellHeight } };
+            this.root.props = { style: { maxHeight: this.rows * CellHeight } };
         const changed = layOut(this.root, this.columns, inline ? undefined : this.rows);
         const layers = collectLayers(this.root);
         for (const layer of layers) {
@@ -560,8 +561,8 @@ export class TuiSession implements NodeOwner, TuiApp {
         this.layers = sortByZIndex(layers.sort((a, b) => this.layerOrder.get(a)! - this.layerOrder.get(b)!));
         for (const layer of this.layers) {
             const s = layer.style;
-            const left = typeof s.left === 'number' ? Math.round(s.left / cellWidth) : 0;
-            const top = typeof s.top === 'number' ? Math.round(s.top / cellHeight) : 0;
+            const left = typeof s.left === 'number' ? Math.round(s.left / CellWidth) : 0;
+            const top = typeof s.top === 'number' ? Math.round(s.top / CellHeight) : 0;
             changed.push(...layOut(layer, s.width === '100%' ? this.columns : undefined,
                                    s.height === '100%' ? this.rows : undefined, left, top));
         }
@@ -630,7 +631,7 @@ export class TuiSession implements NodeOwner, TuiApp {
         if (this.copyNotice) {
             const notice = (this.options.exitOnCtrlC ?? true) ? 'Copied. Press Ctrl+C again to quit' : 'Copied';
             buffer.writeText(0, height - 1, notice.padEnd(this.columns),
-                             { fg: defaultColor, bg: defaultColor, attrs: Attr.Inverse }, clip);
+                             { fg: DefaultColor, bg: DefaultColor, attrs: Attr.Inverse }, clip);
         }
         let caret = this.getCaret(height);
         const pointer = this.pointerMode.isOn && this.pointerMode.getPaintCell(buffer);
@@ -734,7 +735,7 @@ export class TuiSession implements NodeOwner, TuiApp {
         }
     };
 
-    private makeInfo(): TuiSessionInfo {
+    private makeInfo(): TuiContextValue {
         return { session: this, columns: this.columns, rows: this.rows, isDark: !isLightColor(this.background),
                  emoji: this.emoji };
     }
@@ -929,11 +930,11 @@ export class TuiSession implements NodeOwner, TuiApp {
         const y = at ? input.y : input.y - (this.options.inline ? this.regionTop : 0);
         const hit = this.hitTest(input.x, y);
         const target = this.captor ?? hit;
-        const px = at?.x ?? input.x * cellWidth + cellWidth / 2, py = at?.y ?? y * cellHeight + cellHeight / 2;
+        const px = at?.x ?? input.x * CellWidth + CellWidth / 2, py = at?.y ?? y * CellHeight + CellHeight / 2;
         const [pointerType, pointerId] = at ? ['', -1] : ['mouse', mouseId];
         const mods = { shiftKey: input.shiftKey, ctrlKey: input.ctrlKey, altKey: input.altKey, metaKey: input.metaKey };
         if (input.action === 'wheel') {
-            this.sendWheel(px, py, input.deltaX * 3 * cellWidth, input.deltaY * 3 * cellHeight, mods);
+            this.sendWheel(px, py, input.deltaX * 3 * CellWidth, input.deltaY * 3 * CellHeight, mods);
             return;
         }
         if (input.action === 'move') {
@@ -978,7 +979,7 @@ export class TuiSession implements NodeOwner, TuiApp {
                 const press = { target, x: input.x, y: input.y, button, long: false, moved: false,
                                 timer: undefined as ReturnType<typeof setTimeout> | undefined };
                 if (!at)
-                    press.timer = setTimeout(() => this.batch(() => this.pressLong(press, px, py)), longPressMs);
+                    press.timer = setTimeout(() => this.batch(() => this.pressLong(press, px, py)), LongPressMs);
                 this.press = press;
             }
             return;
@@ -1067,8 +1068,8 @@ export class TuiSession implements NodeOwner, TuiApp {
 
     /** Sends a wheel event, with deltas in layout pixels, to the captor or else `target` or what is at
      *  a point, and returns whether something used it (prevented its default). */
-    private sendWheel(px: number, py: number, deltaX: number, deltaY: number, mods: Modifiers,
-                      target = this.captor ?? this.hitTest(Math.floor(px / cellWidth), Math.floor(py / cellHeight)))
+    private sendWheel(px: number, py: number, deltaX: number, deltaY: number, mods: ModifierKeys,
+                      target = this.captor ?? this.hitTest(Math.floor(px / CellWidth), Math.floor(py / CellHeight)))
         : boolean {
         const event = makeEvent(target, { ...this.getPointerFields(px, py, 0, '', 0), ...mods, deltaX, deltaY,
                                           deltaMode: 0 });
@@ -1162,7 +1163,7 @@ export class TuiSession implements NodeOwner, TuiApp {
             },
             hitTest: (x, y) => this.hitTest(x, y),
             sendMouse: (action, button, x, y, modifiers) => this.handleMouse({
-                type: 'mouse', action, button, x: Math.floor(x / cellWidth), y: Math.floor(y / cellHeight),
+                type: 'mouse', action, button, x: Math.floor(x / CellWidth), y: Math.floor(y / CellHeight),
                 deltaX: 0, deltaY: 0, ...noModifiers, ...modifiers,
             }, { x, y }),
             sendWheel: (x, y, dx, dy, target) => this.sendWheel(x, y, dx, dy, noModifiers, this.captor ?? target),
@@ -1281,7 +1282,7 @@ function isOsc52IgnoredBy(parameters: number[]): boolean {
 }
 /** Modifier and lock keys to discard from hosts' decoded input, as the terminal parser does. */
 const modifierKeys = new Set(['Alt', 'AltGraph', 'Control', 'Shift', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock']);
-const noModifiers: Modifiers = { shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
+const noModifiers: ModifierKeys = { shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
 
 /** The DOM's `buttons` bit of each button number. */
 const buttonBits: Record<number, number> = { 0: 1, 1: 4, 2: 2 };

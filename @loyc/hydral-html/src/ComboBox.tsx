@@ -1,12 +1,12 @@
+import { c, type ComboBoxProps, e, m, reactive } from '@loyc/hydral/react';
 import {
-    c, e, getListOptionId, m, mergeProps, mergeRefs, reactive, stringifyValue, useComboBoxList, useField,
-    useTextEditing, type ComboBoxProps,
-} from '@loyc/hydral/react';
+    getListOptionId, mergeProps, mergeRefs, stringifyValue, useComboBoxList, useField, useTextEditing,
+} from '@loyc/hydral/impl';
 import { useRef, type MouseEvent } from 'react';
 
 import { comboBoxCss, dropDownCss, framedEditorCss } from './css.js';
 import { useDropDown } from './dropDown.js';
-import { getControlAttributes, getFieldFrameProps } from './Field.js';
+import { getControlAttributes, getFieldFrameProps } from './FieldEditorFrame.js';
 import { installCss, partClass } from './styling.js';
 import { getTextEvents } from './TextBox.js';
 
@@ -21,18 +21,18 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
     const comboBox = useComboBox(p);
     const field = comboBox.field;
     return (
-        <m.Field {...comboBox.frameProps}>
+        <m.FieldEditorFrame {...comboBox.frameProps}>
             <input type="text" {...comboBox.inputProps} className={partClass('input')}/>
             <button type="button" tabIndex={-1} aria-hidden="true" className={partClass('arrow')}
                     {...comboBox.arrowProps}>▾</button>
             <c.Popup {...comboBox.popupProps}>
                 <e.ListBox<T> {...comboBox.listProps}/>
             </c.Popup>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
-/** The behavior of a ComboBox, for heads that render it: give its `m.Field` `frameProps`, its
+/** The behavior of a ComboBox, for heads that render it: give its `m.FieldEditorFrame` `frameProps`, its
  *  `<input>` `inputProps`, its arrow button `arrowProps`, and render a `c.Popup` with `popupProps`
  *  holding an `e.ListBox` with `listProps`. */
 export function useComboBox<T>(p: ComboBoxProps<T>) {

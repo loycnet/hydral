@@ -6,7 +6,7 @@ import type { DraggableProps } from './layoutContracts.js';
 // functions that `useDragging` returns.
 
 /** What `useDragging` gives a draggable widget. */
-export interface Dragging {
+export interface DragLogic {
     /** Whether a drag is in progress: the pointer has moved enough, and the drag has not ended. */
     isDragging: boolean;
     /** States for styling: `'horizontal'` or `'vertical'` if only `xValue` or only `yValue` is
@@ -41,7 +41,7 @@ interface DragState {
 /** Dragging: while the pointer's button is down, sets `xValue` to its value at the start plus
  *  the distance moved times `xPerPixel`, and likewise `yValue`. The functions it returns read
  *  the latest props, so a head may keep them across renders, e.g. in an event listener. */
-export function useDragging(p: DraggableProps): Dragging {
+export function useDragging(p: DraggableProps): DragLogic {
     const [isDragging, setIsDragging] = useState(false);
     const props = useRef(p);
     props.current = p;

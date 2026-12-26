@@ -1,12 +1,12 @@
 import { t } from '@loyc/hydral';
+import { m, type NumberBoxProps, reactive, type SliderProps, type StepperButtonsProps } from '@loyc/hydral/react';
 import {
-    getClearing, getStepsForKey, m, reactive, StepperDrawing, useField, useNumberEditing, type Clearing,
-    type FullStepperButtonsProps, type NumberBoxProps, type NumberEditing, type SliderProps,
-} from '@loyc/hydral/react';
+    type ClearingLogic, getClearing, getStepsForKey, type NumberEditLogic, StepperDrawing, useField, useNumberEditing,
+} from '@loyc/hydral/impl';
 import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react';
 
 import { blankSliderCss, framedEditorCss, numberBoxCss, sliderCss, stepperCss } from './css.js';
-import { getControlAttributes, getFieldFrameProps } from './Field.js';
+import { getControlAttributes, getFieldFrameProps } from './FieldEditorFrame.js';
 import { installCss, mergeProps, partClass, useWidgetStyle } from './styling.js';
 import { getTextEvents, renderUnit } from './TextBox.js';
 
@@ -18,7 +18,7 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
     const editing = useNumberEditing(p);
     const field = useField(p, editing.error);
     return (
-        <m.Field {...getFieldFrameProps('NumberBox', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('NumberBox', p, field)}>
             <input type="text" inputMode="decimal" {...p.htmlInput}
                    {...getControlAttributes(p, field)} {...getTextEvents(editing, p.htmlInput)}
                    className={partClass('input')} value={editing.text} placeholder={p.placeholder}
@@ -26,7 +26,7 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
             {renderUnit(editing.unitText)}
             {editing.hasStep &&
                 <m.StepperButtons stepBy={editing.stepBy} onRelease={editing.commit} disabled={!field.editable}/>}
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
@@ -34,7 +34,7 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
  *  `control`, it is a focusable `role="spinbutton"` that ArrowUp and ArrowDown step. Pressing it
  *  leaves the focus where it was (or focuses it, as a control), so that pressing it does not end
  *  the editing of a NumberBox's text. */
-export const StepperButtons = reactive(function StepperButtons(p: FullStepperButtonsProps) {
+export const StepperButtons = reactive(function StepperButtons(p: StepperButtonsProps) {
     installCss(stepperCss);
     const root = useWidgetStyle('StepperButtons', p, p.disabled ? ['disabled'] : undefined);
     const c = p.control, isFocusable = !!c && !p.disabled;
@@ -68,7 +68,7 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
 });
 
 /** A slider for numbers between `min` (0 by default) and `max` (100 by default). The value is shown
- *  as text (see `FieldFrameProps.shownValue`), with a × that clears it if `blank` is given, as Delete
+ *  as text (see `FieldEditorFrameProps.shownValue`), with a × that clears it if `blank` is given, as Delete
  *  and Backspace do. Escape cancels a drag. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
     installCss(sliderCss, blankSliderCss);
@@ -78,22 +78,23 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const clearing = getClearing(p, editing, field);
     const drag = useRangeDrag(editing, min, !!p.preview, clearing);
     return (
-        <m.Field {...getFieldFrameProps('Slider', p, field)} shownValue={<>{editing.valueText}{clearing.button}</>}>
+        <m.FieldEditorFrame {...getFieldFrameProps('Slider', p, field)}
+                            shownValue={<>{editing.valueText}{clearing.button}</>}>
             <input type="range" {...mergeProps(p.htmlInput, {}, drag)} {...getControlAttributes(p, field)}
                    className={partClass('input')} min={min} max={max} step={editing.step}
                    value={editing.getShownValue() ?? min} data-state={editing.isBlank ? 'blank' : undefined}
                    aria-valuetext={editing.isBlank ? t('(None)') : undefined}
                    disabled={!field.editable} autoFocus={p.autoFocus}/>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
 /** Handlers for a range `<input>`: the values that it reports while the pointer is down are
- *  previewed (see `NumberEditing.preview`) and stored when the pointer comes up, anywhere; Escape
+ *  previewed (see `NumberEditLogic.preview`) and stored when the pointer comes up, anywhere; Escape
  *  or a `pointercancel` cancels the drag. Other values, as from arrow keys, are stored at once.
  *  `clearing` handles keys while there is no drag. */
-function useRangeDrag<T extends number | undefined>(editing: NumberEditing<T>, min: number, hasPreview: boolean,
-                                                    clearing: Clearing) {
+function useRangeDrag<T extends number | undefined>(editing: NumberEditLogic<T>, min: number, hasPreview: boolean,
+                                                    clearing: ClearingLogic) {
     /** A drag in progress, which Escape may have cancelled. */
     const drag = useRef<'dragging' | 'cancelled' | undefined>(undefined);
     const latest = useRef({ editing, min, hasPreview });

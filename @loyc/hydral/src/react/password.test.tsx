@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type { FullButtonProps, IconProps } from './contracts.js';
+import type { ButtonProps, IconProps } from './contracts.js';
 import { Visibility, VisibilityOff } from './icons.js';
 import { usePasswordReveal } from './password.js';
 
@@ -32,10 +32,10 @@ describe('T91 usePasswordReveal', () => {
 });
 
 /** Gets the props of the reveal button, the last child of the Fragment that `atEnd` is. */
-function getButtonProps(atEnd: ReactNode): FullButtonProps {
+function getButtonProps(atEnd: ReactNode): ButtonProps {
     const fragment = atEnd as ReactElement<{ children: ReactNode[] }>;
     const button = fragment.props.children[1];
-    if (!isValidElement<FullButtonProps>(button))
+    if (!isValidElement<ButtonProps>(button))
         throw new Error('atEnd has no button');
     return button.props;
 }

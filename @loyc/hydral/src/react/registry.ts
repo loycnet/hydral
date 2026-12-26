@@ -2,21 +2,20 @@ import { createElement, lazy, Suspense, type ReactNode } from 'react';
 
 import type { StyleSheet } from '../css/types.js';
 import { setLanguage, setTranslators, type Translator } from '../translation.js';
-import { makeEditorAliases, type GenericEditors } from './aliases.js';
+import { makeGenericEditors, type GenericEditors } from './genericEditors.js';
 import { setReactivityAdapter, type ReactivityAdapter } from '../reactivity.js';
 import type { AnyComponent } from './reactivity.js';
 
 import type {
-    CheckBoxProps, FullButtonBarProps, FullButtonProps, FullContextMenuProps, FullFieldFrameProps, FullFlexProps,
-    FullDivProps, FullHeadingProps, FullHtmlProps, FullImageProps, FullInfoTipProps, FullLinkProps, FullMenuButtonProps,
-    FullIconProps, FullSpanProps, FullMenuProps, FullModalProps, FullPopupProps, FullProgressBarProps,
-    FullStepperButtonsProps, FullTabPanelsProps, FullTabsProps, FullTabStripProps, NumberBoxProps, StepperProps,
-    RadioGroupProps, SegmentedControlProps, SelectProps, SliderProps, SwitchProps, TextAreaProps, TextBoxProps,
-    CheckBoxGroupProps, ComboBoxProps, ListBoxProps, ToggleButtonsProps,
+    ButtonBarProps, ButtonProps, CheckBoxGroupProps, CheckBoxProps, ComboBoxProps, ContextMenuProps, DivProps,
+    FieldEditorFrameProps, FlexProps, HeadingProps, HtmlProps, IconProps, ImageProps, InfoTipProps, LinkProps,
+    ListBoxProps, MenuButtonProps, MenuProps, ModalProps, NumberBoxProps, PopupProps, ProgressBarProps, RadioGroupProps,
+    SegmentedControlProps, SelectProps, SliderProps, SpanProps, StepperButtonsProps, StepperProps, SwitchProps,
+    TabPanelsProps, TabsProps, TabStripProps, TextAreaProps, TextBoxProps, ToggleButtonsProps,
 } from './contracts.js';
 import type {
-    FullDraggableProps, FullExpanderProps, FullGridProps, FullGridRowProps, FullGroupBoxProps, FullScrollBarProps,
-    FullScrollerProps, FullSeparatorProps, FullSplitPaneProps,
+    DraggableProps, ExpanderProps, GridProps, GridRowProps, GroupBoxProps, ScrollBarProps, ScrollerProps,
+    SeparatorProps, SplitPaneProps,
 } from './layoutContracts.js';
 import type { SvgElements, SvgImplementations, SvgProps } from './svg.js';
 
@@ -158,7 +157,7 @@ export interface Editors extends GenericEditors {
      *  return (
      *      <c.FlexCol>
      *          <e.ListBox label="Planet" value={planet} list={planets} tooltip="Where the tank is"/>
-     *          <e.ListBox label="Visited" selection={visited} list={planets} toggleOnClick
+     *          <e.ListBox label="Visited" selection={visited} list={planets} selMode="invertCtrl"
      *                     getLabel={planet => `${planets.indexOf(planet) + 1}. ${planet}`}
      *                     placeholder="No planets" tooltip="Click a planet to add or remove it"/>
      *      </c.FlexCol>
@@ -211,7 +210,7 @@ export interface Containers {
      *      <m.Button>Next</m.Button>
      *  </c.FlexRow>
      *  ``` */
-    FlexRow(props: FullFlexProps): ReactNode;
+    FlexRow(props: FlexProps): ReactNode;
     /** Widgets below each other, with a gap between them.
      *  @example
      *  ```tsx demo
@@ -220,7 +219,7 @@ export interface Containers {
      *      <m.Span>The second is wider</m.Span>
      *  </c.FlexCol>
      *  ``` */
-    FlexCol(props: FullFlexProps): ReactNode;
+    FlexCol(props: FlexProps): ReactNode;
     /** A container with `display: block`: inline children (text, `m.Span`s) flow in paragraphs
      *  and block children stack, as in an HTML `<div>`.
      *  @example
@@ -229,7 +228,7 @@ export interface Containers {
      *      The tank is <m.Span style={{ fontWeight: 'bold' }}>almost full</m.Span>, so close the valve.
      *  </c.Div>
      *  ``` */
-    Div(props: FullDivProps): ReactNode;
+    Div(props: DivProps): ReactNode;
     /** Cells in columns, as in a CSS grid, standing in for HTML's `<table>` (see `GridProps`).
      *  @example
      *  ```tsx demo
@@ -238,7 +237,7 @@ export interface Containers {
      *      <m.Span>Tank 8</m.Span><m.Span>320 L</m.Span>
      *  </c.Grid>
      *  ``` */
-    Grid(props: FullGridProps): ReactNode;
+    Grid(props: GridProps): ReactNode;
     /** A row of a Grid, whose children are its cells.
      *  @example
      *  ```tsx demo
@@ -247,7 +246,7 @@ export interface Containers {
      *      <c.GridRow><m.Span>Tank 7</m.Span><m.Span>1500 L</m.Span></c.GridRow>
      *  </c.Grid>
      *  ``` */
-    GridRow(props: FullGridRowProps): ReactNode;
+    GridRow(props: GridRowProps): ReactNode;
 
     /** Content shown above the page, next to an anchor, until the user closes it.
      *  @example
@@ -266,7 +265,7 @@ export interface Containers {
      *      </c.FlexRow>
      *  );
      *  ``` */
-    Popup(props: FullPopupProps): ReactNode;
+    Popup(props: PopupProps): ReactNode;
     /** A dialog that blocks the rest of the page while it is open.
      *  @example
      *  ```tsx demo
@@ -283,7 +282,7 @@ export interface Containers {
      *      </c.FlexRow>
      *  );
      *  ``` */
-    Modal(props: FullModalProps): ReactNode;
+    Modal(props: ModalProps): ReactNode;
     /** A TabStrip (`m.TabStrip`) and the TabPanels of its tabs.
      *  @example
      *  ```tsx demo
@@ -304,7 +303,7 @@ export interface Containers {
      *      </c.FlexCol>
      *  );
      *  ``` */
-    Tabs(props: FullTabsProps): ReactNode;
+    Tabs(props: TabsProps): ReactNode;
     /** The panels of tabs, which show the selected tab's `content`. `c.Tabs` has them; use them
      *  alone to choose the tab with another widget.
      *  @example
@@ -320,7 +319,7 @@ export interface Containers {
      *      </c.FlexCol>
      *  );
      *  ``` */
-    TabPanels(props: FullTabPanelsProps): ReactNode;
+    TabPanels(props: TabPanelsProps): ReactNode;
     /** A row (or column) of joined buttons, each of which does something.
      *  @example
      *  ```tsx demo
@@ -336,7 +335,7 @@ export interface Containers {
      *      </c.ButtonBar>
      *  </c.FlexRow>
      *  ``` */
-    ButtonBar(props: FullButtonBarProps): ReactNode;
+    ButtonBar(props: ButtonBarProps): ReactNode;
 
     /** Two panes with a separator between them, which the user drags to resize them.
      *  @example
@@ -349,7 +348,7 @@ export interface Containers {
      *      </c.SplitPane>
      *  );
      *  ``` */
-    SplitPane(props: FullSplitPaneProps): ReactNode;
+    SplitPane(props: SplitPaneProps): ReactNode;
     /** A scrolling area with adornments over its edges.
      *  @example
      *  ```tsx demo
@@ -362,7 +361,7 @@ export interface Containers {
      *      </c.FlexCol>
      *  </c.Scroller>
      *  ``` */
-    Scroller(props: FullScrollerProps): ReactNode;
+    Scroller(props: ScrollerProps): ReactNode;
     /** A frame around widgets, with a title in its top edge.
      *  @example
      *  ```tsx demo
@@ -374,7 +373,7 @@ export interface Containers {
      *      </c.GroupBox>
      *  );
      *  ``` */
-    GroupBox(props: FullGroupBoxProps): ReactNode;
+    GroupBox(props: GroupBoxProps): ReactNode;
     /** A header that the user clicks to show or hide the widgets under it.
      *  @example
      *  ```tsx demo
@@ -389,7 +388,7 @@ export interface Containers {
      *      </c.FlexCol>
      *  );
      *  ``` */
-    Expander(props: FullExpanderProps): ReactNode;
+    Expander(props: ExpanderProps): ReactNode;
 
     /** The escape hatch to HTML features outside the widgets, such as floats, iframes, terminals
      *  and DOM refs: renders its `children` in heads that render to the DOM (see `isHtmlHead`),
@@ -400,10 +399,10 @@ export interface Containers {
      *      <kbd>Ctrl</kbd> + <kbd>S</kbd>
      *  </c.Html>
      *  ``` */
-    Html(props: FullHtmlProps): ReactNode;
+    Html(props: HtmlProps): ReactNode;
 }
 
-/** Other widgets. */
+/** Other components. */
 export interface MiscComponents {
     /** A button that calls `onClick`.
      *  @example
@@ -421,15 +420,16 @@ export interface MiscComponents {
      *      </c.FlexRow>
      *  );
      *  ``` */
-    Button(props: FullButtonProps): ReactNode;
+    Button(props: ButtonProps): ReactNode;
     /** The frame around an editor's control: its label, adornments, InfoTip and message.
      *  @example
      *  ```tsx demo
-     *  <m.Field type="Status" label="Status" tooltip="Updated every minute" atEnd={<m.Button>Stop</m.Button>}>
+     *  <m.FieldEditorFrame type="Status" label="Status" tooltip="Updated every minute"
+     *                      atEnd={<m.Button>Stop</m.Button>}>
      *      <m.Span>Filling</m.Span>
-     *  </m.Field>
+     *  </m.FieldEditorFrame>
      *  ``` */
-    Field(props: FullFieldFrameProps): ReactNode;
+    FieldEditorFrame(props: FieldEditorFrameProps): ReactNode;
     /** An icon that shows its children in a bubble while the user points at it.
      *  @example
      *  ```tsx demo
@@ -443,19 +443,19 @@ export interface MiscComponents {
      *      </c.FlexRow>
      *  );
      *  ``` */
-    InfoTip(props: FullInfoTipProps): ReactNode;
+    InfoTip(props: InfoTipProps): ReactNode;
     /** A run of text; use it instead of HTML elements such as `<span>` (see `SpanProps`).
      *  @example
      *  ```tsx demo
      *  <m.Span style={{ color: '#f00', fontWeight: 'bold' }} title="Since 9:30">Overflow!</m.Span>
      *  ``` */
-    Span(props: FullSpanProps): ReactNode;
+    Span(props: SpanProps): ReactNode;
     /** The heading of a section, like HTML's `<h1>`...`<h6>` (see `HeadingProps`).
      *  @example
      *  ```tsx demo
      *  <m.Heading level={3} style={{ color: '#4682b4' }}>Tank 7</m.Heading>
      *  ``` */
-    Heading(props: FullHeadingProps): ReactNode;
+    Heading(props: HeadingProps): ReactNode;
     /** An SVG surface whose children come from the `s` registry.
      *  @example
      *  ```tsx demo
@@ -481,25 +481,25 @@ export interface MiscComponents {
      *      </c.FlexRow>
      *  );
      *  ``` */
-    StepperButtons(props: FullStepperButtonsProps): ReactNode;
+    StepperButtons(props: StepperButtonsProps): ReactNode;
     /** A bar that fills as a task progresses, like HTML's `<progress>` (see `ProgressBarProps`).
      *  @example
      *  ```tsx demo
      *  <m.ProgressBar value={40} max={100} aria-label="Filling" style={{ width: 200 }}/>
      *  ``` */
-    ProgressBar(props: FullProgressBarProps): ReactNode;
+    ProgressBar(props: ProgressBarProps): ReactNode;
     /** A picture from a URL, like HTML's `<img>` (see `ImageProps`).
      *  @example
      *  ```tsx demo
      *  <m.Image src="/favicon.svg" alt="Hydral's logo" fit="contain" style={{ width: 96, height: 64 }}/>
      *  ``` */
-    Image(props: FullImageProps): ReactNode;
+    Image(props: ImageProps): ReactNode;
     /** Content that opens a URL when clicked, like HTML's `<a href>` (see `LinkProps`).
      *  @example
      *  ```tsx demo
      *  <m.Link href="https://github.com/loycnet/hydral" newTab title="The sources">Hydral on GitHub</m.Link>
      *  ``` */
-    Link(props: FullLinkProps): ReactNode;
+    Link(props: LinkProps): ReactNode;
     /** A small picture in the color of the text, such as a Material icon (see `IconProps`).
      *  @example
      *  ```tsx demo
@@ -507,7 +507,7 @@ export interface MiscComponents {
      *
      *  return <m.Icon icon={CheckCircle} size={32} aria-label="Done" style={{ color: '#2e7d32' }}/>;
      *  ``` */
-    Icon(props: FullIconProps): ReactNode;
+    Icon(props: IconProps): ReactNode;
 
     /** A popup menu, whose items can have submenus. `m.MenuButton` and `m.ContextMenu` open one for
      *  you.
@@ -534,7 +534,7 @@ export interface MiscComponents {
      *      </c.FlexRow>
      *  );
      *  ``` */
-    Menu(props: FullMenuProps): ReactNode;
+    Menu(props: MenuProps): ReactNode;
     /** A button that opens a menu under it.
      *  @example
      *  ```tsx demo
@@ -551,7 +551,7 @@ export interface MiscComponents {
      *      </c.FlexRow>
      *  );
      *  ``` */
-    MenuButton(props: FullMenuButtonProps): ReactNode;
+    MenuButton(props: MenuButtonProps): ReactNode;
     /** An area that opens a menu when the user right-clicks it.
      *  @example
      *  ```tsx demo
@@ -563,7 +563,7 @@ export interface MiscComponents {
      *      </m.ContextMenu>
      *  );
      *  ``` */
-    ContextMenu(props: FullContextMenuProps): ReactNode;
+    ContextMenu(props: ContextMenuProps): ReactNode;
     /** A row (or column) of tabs without their panels, for an app that shows those itself.
      *  @example
      *  ```tsx demo
@@ -585,7 +585,7 @@ export interface MiscComponents {
      *      </c.FlexCol>
      *  );
      *  ``` */
-    TabStrip(props: FullTabStripProps): ReactNode;
+    TabStrip(props: TabStripProps): ReactNode;
 
     /** A handle that changes numbers as the user drags it, such as the position of something.
      *  @example
@@ -602,7 +602,7 @@ export interface MiscComponents {
      *      </c.FlexCol>
      *  );
      *  ``` */
-    Draggable(props: FullDraggableProps): ReactNode;
+    Draggable(props: DraggableProps): ReactNode;
     /** A line between widgets, across a row or a column.
      *  @example
      *  ```tsx demo
@@ -612,7 +612,7 @@ export interface MiscComponents {
      *      <m.Span>Below</m.Span>
      *  </c.FlexCol>
      *  ``` */
-    Separator(props: FullSeparatorProps): ReactNode;
+    Separator(props: SeparatorProps): ReactNode;
     /** A horizontal scroll bar, usually an adornment of a `c.Scroller`, whose position it then shows.
      *  @example
      *  ```tsx demo
@@ -624,7 +624,7 @@ export interface MiscComponents {
      *      </c.FlexCol>
      *  );
      *  ``` */
-    HScrollBar(props: FullScrollBarProps): ReactNode;
+    HScrollBar(props: ScrollBarProps): ReactNode;
     /** A vertical scroll bar, usually an adornment of a `c.Scroller`, whose position it then shows.
      *  @example
      *  ```tsx demo
@@ -636,19 +636,10 @@ export interface MiscComponents {
      *      </c.FlexRow>
      *  );
      *  ``` */
-    VScrollBar(props: FullScrollBarProps): ReactNode;
-    /** Adds a theme: a style sheet whose rules beat the default styles and those of earlier themes,
-     *  regardless of specificity. Not a widget; call it after `initUi`. Returns a function that
-     *  removes the theme. Heads without CSS restyle a widget when it next renders. (Each head also
-     *  exports its own `installTheme`, for themes that suit one head.)
-     *  @example
-     *  ```ts
-     *  const removeTheme = m.installTheme({ Button: { borderRadius: 6 } });
-     *  ``` */
-    installTheme(sheet: StyleSheet): () => void;
+    VScrollBar(props: ScrollBarProps): ReactNode;
 }
 
-/** The widgets of a head, for `initUi()`. */
+/** The components and capabilities of a head, for `initUi()`. */
 export interface Head {
     e?: Partial<Editors>;
     c?: Partial<Containers>;
@@ -657,6 +648,8 @@ export interface Head {
     /** Whether the head renders to the DOM, so that its `c.Html` renders HTML elements (see
      *  `isHtmlHead`). Leave it out in a set of add-on widgets or overrides. */
     rendersHtml?: boolean;
+    /** Adds a theme for `installTheme()`, returning a function that removes the theme. */
+    installTheme?(sheet: StyleSheet): () => void;
     /** Gets the clipboard for `useClipboard()`: a hook, since one terminal-head process serves many
      *  terminals, each with its own clipboard. */
     useClipboard?(): TextClipboard;
@@ -684,14 +677,13 @@ export const e: Editors = makeRegistry('e', ['TextBox', 'TextArea', 'NumberBox',
                                        // Plain widgets
                                        ['DateBox', 'TimeBox', 'DateTimeBox', 'PresetColors', 'ColorWheel', 'ColorBar',
                                         'ColorChoice', 'ColorSelect']);
-Object.assign(e, makeEditorAliases(e));
+Object.assign(e, makeGenericEditors(e));
 export const c: Containers = makeRegistry('c', ['FlexRow', 'FlexCol', 'Div', 'Grid', 'GridRow',
                                                 'Popup', 'Modal', 'Tabs', 'TabPanels', 'ButtonBar',
                                                 'SplitPane', 'Scroller', 'GroupBox', 'Expander', 'Html']);
 export const m: MiscComponents = makeRegistry('m', [
-    'Button', 'Field', 'InfoTip', 'Span', 'Heading', 'Svg', 'StepperButtons', 'ProgressBar', 'Image', 'Link', 'Icon',
-    'Menu', 'MenuButton', 'ContextMenu', 'TabStrip', 'Draggable', 'Separator', 'HScrollBar', 'VScrollBar',
-    'installTheme',
+    'Button', 'FieldEditorFrame', 'InfoTip', 'Span', 'Heading', 'Svg', 'StepperButtons', 'ProgressBar', 'Image', 'Link',
+    'Icon', 'Menu', 'MenuButton', 'ContextMenu', 'TabStrip', 'Draggable', 'Separator', 'HScrollBar', 'VScrollBar',
 ]);
 
 /** SVG children of `m.Svg`. Use these entries in JSX, as a head can supply a tag or a component. */
@@ -708,14 +700,16 @@ const registryNames = ['e', 'c', 'm', 's'] as const;
 const registryDefaults = { e: { ...e }, c: { ...c }, m: { ...m }, s: { ...s } };
 
 let rendersHtml = false;
+/** The `installTheme` of the installed head. */
+let installHeadTheme: ((sheet: StyleSheet) => () => void) | undefined;
 /** The `useClipboard` of the installed head. */
 let useHeadClipboard = useNoClipboard;
 /** Undoes `globallyReplaceElementCreation` while it is on. */
 let restoreElementCreation: (() => void) | undefined;
 const noClipboard: TextClipboard = { writeText() {}, readText: async () => undefined };
 
-/** What `initUi` sets up. Each setting left out stays as it was. */
-export interface UiSettings {
+/** What `initUi` sets up. Each option left out stays as it was. */
+export interface UiOptions {
     /** A head, or several to combine: heads and sets of add-on widgets or overrides such as
      *  `{ e: { TextBox: MyTextBox } }`, of which later ones take priority (see `composeHeads`).
      *  They replace everything that heads have put in the `e`, `c`, `m` and `s` registries before,
@@ -780,6 +774,7 @@ export function composeHeads(...heads: Head[]): Head {
         for (const key of registryNames)
             Object.assign(result[key], head[key]);
         result.rendersHtml = head.rendersHtml ?? result.rendersHtml;
+        result.installTheme = head.installTheme ?? result.installTheme;
         result.useClipboard = head.useClipboard ?? result.useClipboard;
     }
     return result;
@@ -791,15 +786,15 @@ export function composeHeads(...heads: Head[]): Head {
  *      initUi({ heads: htmlHead, reactivity: mobxReactivityAdapter, language,
  *               translators: [makeTranslator(appTranslations)] })
  *
- *  Call it once at startup, before rendering; call it again to change settings. Installing an
+ *  Call it once at startup, before rendering; call it again to change options. Installing an
  *  adapter after `reactive()` widgets have rendered replaces their components and resets the state
  *  of their subtrees. Installing translators later re-renders nothing: widgets that have rendered
  *  keep their text until they re-render. Do not destructure a registry (e.g.
  *  `const { TextBox } = e`) before `initUi()` runs, or you will capture the throwing stubs. */
-export function initUi(settings: UiSettings): void {
-    const head = settings.heads && composeHeads(registryDefaults, ...[settings.heads].flat());
+export function initUi(options: UiOptions): void {
+    const head = options.heads && composeHeads(registryDefaults, ...[options.heads].flat());
     const nextRendersHtml = head ? !!head.rendersHtml : rendersHtml;
-    const replaceElementCreation = settings.globallyReplaceElementCreation;
+    const replaceElementCreation = options.globallyReplaceElementCreation;
     if ((replaceElementCreation ?? restoreElementCreation) && nextRendersHtml)
         throw new Error('globallyReplaceElementCreation is only for heads that do not render HTML');
     if (replaceElementCreation !== undefined) {
@@ -812,15 +807,16 @@ export function initUi(settings: UiSettings): void {
         for (const key of registryNames)
             replaceEntries(registries[key], head[key]!);
         rendersHtml = nextRendersHtml;
+        installHeadTheme = head.installTheme;
         useHeadClipboard = head.useClipboard ?? useNoClipboard;
         head.setUp?.();
     }
-    if (settings.reactivity)
-        setReactivityAdapter(settings.reactivity);
-    if (settings.language !== undefined)
-        setLanguage(settings.language);
-    if (settings.translators)
-        setTranslators(...settings.translators);
+    if (options.reactivity)
+        setReactivityAdapter(options.reactivity);
+    if (options.language !== undefined)
+        setLanguage(options.language);
+    if (options.translators)
+        setTranslators(...options.translators);
 }
 
 /** Adds default widgets, such as the plain widgets that work in every head, to the registries: each
@@ -868,6 +864,20 @@ export function lazyWidget<F extends AnyComponent>(load: () => Promise<F>, fallb
  *  `Head.rendersHtml`). Head-neutral code can call it to skip work that only HTML needs. */
 export function isHtmlHead(): boolean {
     return rendersHtml;
+}
+
+/** Adds a theme: a style sheet whose rules beat the default styles and those of earlier themes,
+ *  regardless of specificity. Call it after `initUi`. Returns a function that removes the theme.
+ *  Heads without CSS restyle a component when it next renders. (Each head also exports its own
+ *  `installTheme`, for themes that suit one head.)
+ *  @example
+ *  ```ts
+ *  const removeTheme = installTheme({ Button: { borderRadius: 6 } });
+ *  ``` */
+export function installTheme(sheet: StyleSheet): () => void {
+    if (!installHeadTheme)
+        throw new Error('installTheme is missing: call initUi({ heads }) with a head that supports themes');
+    return installHeadTheme(sheet);
 }
 
 /** Gets the clipboard of the user's machine, as the head installed by `initUi` reaches it: the

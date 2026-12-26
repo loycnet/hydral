@@ -1,7 +1,6 @@
 import { t } from '@loyc/hydral';
-import {
-    c, getAnchorRect, placePopup, reactive, type FullInfoTipProps, type FullPopupProps,
-} from '@loyc/hydral/react';
+import { c, type InfoTipProps, type PopupProps, reactive } from '@loyc/hydral/react';
+import { getEdgeRect, placePopup } from '@loyc/hydral/impl';
 import { useMemo, useRef, useState } from 'react';
 import {
     Modal, Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance, type LayoutRectangle,
@@ -15,12 +14,12 @@ import { claimTap, mergeProps, useWidgetEvents } from './events.js';
  *  sets `open` to false. Its content is mounted only while it is shown. The anchor is measured
  *  when the popup opens (in window coordinates, with `getBoundingClientRect()` for a ref), and
  *  again when the window changes size. */
-export const Popup = reactive(function Popup(p: FullPopupProps) {
+export const Popup = reactive(function Popup(p: PopupProps) {
     return p.open.get() ? <PopupModal {...p}/> : null;
 });
 
 // Renders the content only once the Modal is shown, since `autoFocus` fails before that on Android
-function PopupModal(p: FullPopupProps) {
+function PopupModal(p: PopupProps) {
     const [isShown, setIsShown] = useState(false);
     return (
         <Modal transparent visible statusBarTranslucent navigationBarTranslucent animationType="none"
@@ -30,10 +29,10 @@ function PopupModal(p: FullPopupProps) {
     );
 }
 
-function OpenPopup(p: FullPopupProps) {
+function OpenPopup(p: PopupProps) {
     const root = useWidgetStyle('Popup', p);
     const window = useWindowDimensions();
-    const anchor = useMemo(() => getAnchorRect(p.anchor), [p.anchor, window.width, window.height]);
+    const anchor = useMemo(() => getEdgeRect(p.anchor), [p.anchor, window.width, window.height]);
     const [size, setSize] = useState<Pick<LayoutRectangle, 'width' | 'height'>>();
     // The popup is no taller than the window or its style's `maxHeight`. Its measured height may
     // exceed that limit by a fraction of a pixel, which would make it seem not to fit below its anchor
@@ -64,7 +63,7 @@ function OpenPopup(p: FullPopupProps) {
 }
 
 /** An "i" (or its `icon`) that shows its children in a Popup (part `bubble`) when pressed. */
-export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
+export const InfoTip = reactive(function InfoTip(p: InfoTipProps) {
     const root = useWidgetStyle('InfoTip', p);
     const [open, setOpen] = useState(false);
     const anchor = useRef<HostInstance>(null);

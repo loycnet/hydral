@@ -1,7 +1,8 @@
+import { m, reactive, type TextAreaProps, type TextBoxProps } from '@loyc/hydral/react';
 import {
-    getFieldFrameProps, m, reactive, useField, usePasswordReveal, useTextEditing, type FieldState,
-    type PasswordReveal, type TextAreaProps, type TextBoxProps, type TextEditing, type UntypedEditorProps,
-} from '@loyc/hydral/react';
+    type FieldLogic, getFieldFrameProps, type PasswordRevealLogic, type TextEditLogic, type UntypedEditorProps,
+    useField, usePasswordReveal, useTextEditing,
+} from '@loyc/hydral/impl';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TextInput, type TextInputInstance, type TextInputProps } from 'react-native';
 
@@ -38,11 +39,12 @@ export interface TextFieldExtras {
 /** Renders a Field around a TextInput, with the state `focus` while the TextInput has focus, and
  *  `extras` around it. Called unconditionally by widgets, so it may use hooks. */
 export function renderTextField(type: string, p: UntypedEditorProps & { placeholder?: string },
-                                editing: Pick<TextEditing, 'text' | 'onTextChange' | 'onFocus' | 'onBlur' | 'onKey'>,
-                                field: FieldState, input: TextInputProps | undefined, extras: TextFieldExtras = {}) {
+                                editing: Pick<TextEditLogic, 'text' | 'onTextChange' | 'onFocus' | 'onBlur' | 'onKey'>,
+                                field: FieldLogic, input: TextInputProps | undefined, extras: TextFieldExtras = {}) {
     const [focused, setFocused] = useState(false);
     return (
-        <m.Field {...getFieldFrameProps(type, p, field)} states={[...field.states, ...getStates({ focus: focused })]}
+        <m.FieldEditorFrame {...getFieldFrameProps(type, p, field)}
+                            states={[...field.states, ...getStates({ focus: focused })]}
                  nativeBelow={extras.below}>
             <TextInputPart {...input} nativeID={field.controlId} aria-label={field.labelText} value={editing.text}
                            placeholder={p.placeholder} editable={field.editable} focusOnMount={p.autoFocus}
@@ -63,7 +65,7 @@ export function renderTextField(type: string, p: UntypedEditorProps & { placehol
                                input?.onKeyPress?.(e);
                            }}/>
             {extras.after}
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 }
 
@@ -89,7 +91,7 @@ function TextInputPart({ focusOnMount, inputRef, ...p }: TextInputProps & {
 /** Gets the props of a password box's TextInput: `secureTextEntry` while `reveal` hides the text,
  *  hints for password managers, and no autocorrection or capitalization of the text while it is
  *  shown. Give `nativeTextInput` an `autoComplete` of `new-password` in a form that chooses one. */
-function getPasswordInputProps(p: Pick<TextBoxProps, 'isPassword'>, reveal: PasswordReveal): TextInputProps {
+function getPasswordInputProps(p: Pick<TextBoxProps, 'isPassword'>, reveal: PasswordRevealLogic): TextInputProps {
     return p.isPassword ? {
         secureTextEntry: reveal.isHidden, autoComplete: 'current-password', textContentType: 'password',
         autoCorrect: false, autoCapitalize: 'none',

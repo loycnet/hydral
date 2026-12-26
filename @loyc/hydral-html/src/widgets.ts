@@ -11,7 +11,7 @@ export * from './Draggable.js';
 export * from './DropDownSelect.js';
 export * from './dropDown.js';
 export type * from './extras.js';
-export * from './Field.js';
+export * from './FieldEditorFrame.js';
 export * from './Grid.js';
 export * from './GroupBox.js';
 export * from './InfoTip.js';

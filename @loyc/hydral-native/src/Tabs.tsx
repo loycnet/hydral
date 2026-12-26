@@ -1,8 +1,10 @@
 import { t } from '@loyc/hydral';
 import {
-    c, closeTab, getListAxis, getNodeText, getTabId, getTabKeyAction, m, reactive, splitAccessibilityProps,
-    type FullTabPanelsProps, type FullTabsProps, type FullTabStripProps, type TabInfo,
+    c, m, reactive, type TabItem, type TabPanelsProps, type TabsProps, type TabStripProps,
 } from '@loyc/hydral/react';
+import {
+    closeTab, getFlowAxis, getNodeText, getTabId, getTabKeyAction, splitAccessibilityProps,
+} from '@loyc/hydral/impl';
 import { useId, useRef, type ReactNode } from 'react';
 import { I18nManager, Pressable, ScrollView, Text, View, type HostInstance, type KeyDownEvent } from 'react-native';
 
@@ -12,7 +14,7 @@ import { claimTap, mergeProps, toNativeAccessibilityProps, useWidgetEvents } fro
 
 /** An `m.TabStrip` followed by the `c.TabPanels` of its tabs, in a View with the type `Tabs` and,
  *  if `vertical`, the state `vertical` (which puts the strip on the left). */
-export const Tabs = reactive(function Tabs(p: FullTabsProps) {
+export const Tabs = reactive(function Tabs(p: TabsProps) {
     const idPrefix = useId();
     const root = useWidgetStyle('Tabs', p, p.vertical ? ['vertical'] : undefined);
     const events = useWidgetEvents(p);
@@ -33,7 +35,7 @@ export const Tabs = reactive(function Tabs(p: FullTabsProps) {
  *  Inside a tab are the parts `icon`, `text` and, if it is closable, `close`, a button that calls
  *  `onClose`; screen readers offer it as the tab's action "Close" instead. With a hardware
  *  keyboard, the keys work as in the HTML head. */
-export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
+export const TabStrip = reactive(function TabStrip(p: TabStripProps) {
     const [accessibility, rest] = splitAccessibilityProps(p);
     const root = useWidgetStyle('TabStrip', rest, p.vertical ? ['vertical'] : undefined);
     const tabsPart = root.part('tabs');
@@ -65,7 +67,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
     }
 
     function onKeyDown(e: KeyDownEvent, index: number) {
-        const action = getTabKeyAction(p.tabs, index, e.nativeEvent.key, getListAxis(!!p.vertical, I18nManager.isRTL));
+        const action = getTabKeyAction(p.tabs, index, e.nativeEvent.key, getFlowAxis(!!p.vertical, I18nManager.isRTL));
         if (action) {
             e.preventDefault();
             if ('close' in action) {
@@ -80,7 +82,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
 
 /** The panels of tabs, which scroll if they are taller than their room: a View with the part `panel`
  *  for the selected tab, or for every tab if `keepMounted` (with `display: 'none'` on the others). */
-export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
+export const TabPanels = reactive(function TabPanels(p: TabPanelsProps) {
     const root = useWidgetStyle('TabPanels', p);
     const panel = root.part('panel');
     const selected = p.selected.get();
@@ -101,7 +103,7 @@ export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
 
 interface TabProps {
     elementRef(element: HostInstance | null): void;
-    tab: TabInfo;
+    tab: TabItem;
     isSelected: boolean;
     nativeID: string | undefined;
     onPress(): void;

@@ -1,14 +1,11 @@
+import type { Size } from '@loyc/hydral';
 import { useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
-/** The width and height of a view, in pixels. */
-export interface Size {
-    width: number;
-    height: number;
-}
+export type { Size } from '@loyc/hydral';
 
 /** The dimensions used until a view reports its size. */
-export const noSize: Size = { width: 0, height: 0 };
+export const NoSize: Size = { width: 0, height: 0 };
 
 /** Remembers the sizes of views that report them through `onLayout`. Give the view numbered `i`
  *  the prop `onLayout={onLayoutOf(i)}`; then `sizes[i]` is its size, or undefined until it is

@@ -1,11 +1,13 @@
 import {
-    getFieldFrameProps, m, mergeProps, mergeRefs, reactive, useField, useListEditing,
-    useRowPlan, type Editors, type KeyModifiers, type ListBoxProps, type ModifierKeys,
-    type WidgetKeyEvent, type WidgetMouseEvent, type WidgetPointerEvent, type WidgetWheelEvent,
+    type Editors, type ElementKeyEvent, type ElementMouseEvent, type ElementPointerEvent, type ElementWheelEvent,
+    type ListBoxProps, m, reactive,
 } from '@loyc/hydral/react';
+import {
+    getFieldFrameProps, mergeProps, mergeRefs, useField, useListEditing, useRowPlan,
+} from '@loyc/hydral/impl';
 import { useLayoutEffect, useRef, useState } from 'react';
 
-import { cellHeight, type HostNode } from '../host/nodes.js';
+import { CellHeight, type HostNode } from '../host/nodes.js';
 import { getStates, PartBox, PartText } from './styling.js';
 
 /** A list of options to choose one or several of. Its Field's frame holds the
@@ -26,7 +28,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     const isShown = useRef(false);
     const count = p.list.length, cursor = editing.cursor;
     const isVirtual = p.virtualize ?? count > 100;
-    const rows = useRowPlan(count, p.rowHeight ?? cellHeight, isVirtual, cursor >= 0 ? [cursor] : [],
+    const rows = useRowPlan(count, p.rowHeight ?? CellHeight, isVirtual, cursor >= 0 ? [cursor] : [],
                             editing.hasNone);
     // The list never scrolls past its last row, even when rows go away (as a search narrows them)
     const maxTop = Math.max(0, rows.getRowTop(count) - view.height);
@@ -43,24 +45,24 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     }, [top, view.height]);
     useLayoutEffect(() => showRow(cursor), [cursor]);
     return (
-        <m.Field {...getFieldFrameProps('ListBox', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('ListBox', p, field)}>
             <PartBox part="list" role="listbox" id={field.controlId} aria-label={field.labelText}
                      aria-multiselectable={editing.isMultiple || undefined} aria-readonly={field.readOnly || undefined}
                      aria-disabled={field.disabled || undefined}
                      aria-activedescendant={isFocusable && editing.hasCursor ? getRowId(cursor) : undefined}
                      tabIndex={isFocusable && !field.disabled ? 0 : undefined} autoFocus={p.autoFocus && isFocusable}
                      {...mergeProps(app, {}, {
-                         onKeyDown(e: WidgetKeyEvent) {
-                             const pageSize = Math.max(1, Math.floor(view.height / cellHeight));
-                             if (!e.altKey && editing.onKey(e.key, getModifiers(e), pageSize))
+                         onKeyDown(e: ElementKeyEvent) {
+                             const pageSize = Math.max(1, Math.floor(view.height / CellHeight));
+                             if (!e.altKey && editing.onKey(e.key, e, pageSize))
                                  e.preventDefault();
                          },
                          onFocus: () => editing.onFocus(),
-                         onPointerDown(e: WidgetPointerEvent) {
+                         onPointerDown(e: ElementPointerEvent) {
                              if (!isFocusable)
                                  e.preventDefault(); // keeps the focus where it is
                          },
-                         onWheel(e: WidgetWheelEvent) {
+                         onWheel(e: ElementWheelEvent) {
                              const next = Math.max(0, Math.min(maxTop, top + e.deltaY));
                              if (next !== top) {
                                  e.stopPropagation();
@@ -78,7 +80,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                     : <PartBox key={'gap ' + slot.gapBefore} part="gap" style={{ height: slot.height }}/>)}
                 {!count && p.placeholder !== undefined && <PartText part="placeholder">{p.placeholder}</PartText>}
             </PartBox>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 
     function renderRow(index: number) {
@@ -87,7 +89,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
             <PartBox key={editing.getRowKey(index)} id={getRowId(index)} part="option" role="option"
                      aria-selected={isSelected}
                      states={getStates({ selected: isSelected, cursor: index === cursor })}
-                     onClick={(e: WidgetMouseEvent) => editing.onRowClick(index, getModifiers(e))}
+                     onClick={(e: ElementMouseEvent) => editing.onRowClick(index, e)}
                      onLayout={isVirtual ? area => rows.setRowHeight(index, area.height) : undefined}>
                 {editing.getRowLabel(index)}
             </PartBox>
@@ -105,8 +107,3 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
             setView(old => ({ ...old, top: y }));
     }
 });
-
-/** Gets the modifier keys of a click or a key press, for `useListEditing`. */
-function getModifiers(e: ModifierKeys): KeyModifiers {
-    return { shift: e.shiftKey, ctrl: e.ctrlKey };
-}

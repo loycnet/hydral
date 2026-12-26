@@ -1,5 +1,5 @@
 import {
-    reactive, type FullDivProps, type FullFlexProps, type FullGroupBoxProps,
+    reactive, type DivProps, type FlexProps, type GroupBoxProps,
 } from '@loyc/hydral/react';
 import {
     assignRef, Div as HtmlDiv, FlexCol as HtmlFlexCol, FlexRow as HtmlFlexRow, groupBoxCss, installCss, joinClasses,
@@ -12,14 +12,14 @@ import { useSurface3d } from './surface.js';
 
 /** 3D-aware GroupBox for `@loyc/hydral-html-3d`: attaches a subtle lit backdrop inside `<Stage3d>`
  *  while preserving the `<fieldset>`/`<legend>` semantics of `@loyc/hydral-html`'s `GroupBox`. */
-export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
+export const GroupBox = reactive(function GroupBox(p: GroupBoxProps) {
     const stage = useStage3d();
     const rootRef = useRef<HTMLFieldSetElement>(null);
     const surface = !stage ? false
         : p.surface3d !== undefined ? p.surface3d : stage.containerDefaults.groupBox;
     useSurface3d(rootRef, surface);
     const hasSurface = Boolean(stage && surface);
-    // The title is a heading, not a tooltip (`WidgetProps.title`)
+    // The title is a heading, not a tooltip (`ElementProps.title`)
     installCss(groupBoxCss);
     const root = useWidgetStyle('GroupBox', { ...p, title: undefined });
     const style: CSSProperties | undefined = hasSurface || p.gap !== undefined
@@ -37,24 +37,24 @@ export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
 });
 
 /** 3D-aware FlexRow that accepts an opt-in `surface3d` prop inside `<Stage3d>`. */
-export const FlexRow = reactive(function FlexRow(p: FullFlexProps) {
+export const FlexRow = reactive(function FlexRow(p: FlexProps) {
     const surfaceProps = useDivSurface3dProps(p);
     return surfaceProps ? <HtmlFlexRow {...p} {...surfaceProps}/> : <HtmlFlexRow {...p}/>;
 });
 
 /** 3D-aware FlexCol that accepts an opt-in `surface3d` prop inside `<Stage3d>`. */
-export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
+export const FlexCol = reactive(function FlexCol(p: FlexProps) {
     const surfaceProps = useDivSurface3dProps(p);
     return surfaceProps ? <HtmlFlexCol {...p} {...surfaceProps}/> : <HtmlFlexCol {...p}/>;
 });
 
 /** 3D-aware Div that accepts an opt-in `surface3d` prop inside `<Stage3d>`. */
-export const Div = reactive(function Div(p: FullDivProps) {
+export const Div = reactive(function Div(p: DivProps) {
     const surfaceProps = useDivSurface3dProps(p);
     return surfaceProps ? <HtmlDiv {...p} {...surfaceProps}/> : <HtmlDiv {...p}/>;
 });
 
-function useDivSurface3dProps(p: FullFlexProps | FullDivProps) {
+function useDivSurface3dProps(p: FlexProps | DivProps) {
     const stage = useStage3d();
     const divRef = useRef<HTMLDivElement | null>(null);
     const surface = stage ? p.surface3d : false;

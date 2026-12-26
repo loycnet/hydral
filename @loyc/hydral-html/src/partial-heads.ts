@@ -16,8 +16,9 @@ export const Popup = /* @__PURE__ */ composeHeads(browser, { c: { Popup: html.Po
 export const InfoTip = /* @__PURE__ */ composeHeads(browser, { m: { InfoTip: html.InfoTip } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
- *  `initUi({ heads: [Field] })` */
-export const Field = /* @__PURE__ */ composeHeads(InfoTip, { m: { Field: html.Field } });
+ *  `initUi({ heads: [FieldEditorFrame] })` */
+export const FieldEditorFrame = /* @__PURE__ */ composeHeads(
+    InfoTip, { m: { FieldEditorFrame: html.FieldEditorFrame } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [Button] })` */
@@ -145,45 +146,46 @@ export const Tabs = /* @__PURE__ */ composeHeads(TabPanels, TabStrip, { c: { Tab
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [TextBox] })` */
-export const TextBox = /* @__PURE__ */ composeHeads(Field, Button, Icon, { e: { TextBox: html.TextBox } });
+export const TextBox = /* @__PURE__ */ composeHeads(FieldEditorFrame, Button, Icon, { e: { TextBox: html.TextBox } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [TextArea] })` */
-export const TextArea = /* @__PURE__ */ composeHeads(Field, { e: { TextArea: html.TextArea } });
+export const TextArea = /* @__PURE__ */ composeHeads(FieldEditorFrame, { e: { TextArea: html.TextArea } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [NumberBox] })` */
-export const NumberBox = /* @__PURE__ */ composeHeads(Field, StepperButtons, { e: { NumberBox: html.NumberBox } });
+export const NumberBox = /* @__PURE__ */ composeHeads(
+    FieldEditorFrame, StepperButtons, { e: { NumberBox: html.NumberBox } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [Slider] })` */
-export const Slider = /* @__PURE__ */ composeHeads(Field, Button, { e: { Slider: html.Slider } });
+export const Slider = /* @__PURE__ */ composeHeads(FieldEditorFrame, Button, { e: { Slider: html.Slider } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [Stepper] })` */
-export const Stepper = /* @__PURE__ */ composeHeads(Field, StepperButtons, Span, Button,
+export const Stepper = /* @__PURE__ */ composeHeads(FieldEditorFrame, StepperButtons, Span, Button,
                                                       { e: { Stepper: html.Stepper } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [CheckBox] })` */
-export const CheckBox = /* @__PURE__ */ composeHeads(Field, { e: { CheckBox: html.CheckBox } });
+export const CheckBox = /* @__PURE__ */ composeHeads(FieldEditorFrame, { e: { CheckBox: html.CheckBox } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [Switch] })` */
-export const Switch = /* @__PURE__ */ composeHeads(Field, { e: { Switch: html.Switch } });
+export const Switch = /* @__PURE__ */ composeHeads(FieldEditorFrame, { e: { Switch: html.Switch } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [RadioGroup] })` */
-export const RadioGroup = /* @__PURE__ */ composeHeads(Field, { e: { RadioGroup: html.RadioGroup } });
+export const RadioGroup = /* @__PURE__ */ composeHeads(FieldEditorFrame, { e: { RadioGroup: html.RadioGroup } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [SegmentedControl] })` */
-export const SegmentedControl = /* @__PURE__ */ composeHeads(Field,
+export const SegmentedControl = /* @__PURE__ */ composeHeads(FieldEditorFrame,
     { e: { SegmentedControl: html.SegmentedControl } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [ListBox] })` */
-export const ListBox = /* @__PURE__ */ composeHeads(Field, { e: { ListBox: html.ListBox } });
+export const ListBox = /* @__PURE__ */ composeHeads(FieldEditorFrame, { e: { ListBox: html.ListBox } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [Select] })` */
@@ -192,7 +194,7 @@ export const Select = /* @__PURE__ */ composeHeads(Popup, TextBox, ListBox, { e:
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  Installs the browser control as `e.Select`, without search.
  *  `initUi({ heads: [NativeSelect] })` */
-export const NativeSelect = /* @__PURE__ */ composeHeads(Field, { e: { Select: html.NativeSelect } });
+export const NativeSelect = /* @__PURE__ */ composeHeads(FieldEditorFrame, { e: { Select: html.NativeSelect } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [ComboBox] })` */
@@ -200,11 +202,13 @@ export const ComboBox = /* @__PURE__ */ composeHeads(Popup, ListBox, { e: { Comb
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [ToggleButtons] })` */
-export const ToggleButtons = /* @__PURE__ */ composeHeads(Field, { e: { ToggleButtons: html.ToggleButtons } });
+export const ToggleButtons = /* @__PURE__ */ composeHeads(
+    FieldEditorFrame, { e: { ToggleButtons: html.ToggleButtons } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [CheckBoxGroup] })` */
-export const CheckBoxGroup = /* @__PURE__ */ composeHeads(Field, { e: { CheckBoxGroup: html.CheckBoxGroup } });
+export const CheckBoxGroup = /* @__PURE__ */ composeHeads(
+    FieldEditorFrame, { e: { CheckBoxGroup: html.CheckBoxGroup } });
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  Add themes and nested styles with `initUi({ heads: [Button, Styles] })`. */

@@ -6,7 +6,7 @@ import { useTuiSession } from '../host/session.js';
 import { Button, Div, FlexCol, FlexRow, Heading, Html, Icon, Span } from './Button.js';
 import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Switch, ToggleButtons } from './CheckBox.js';
 import { ColorBar, ColorWheel } from './Colors.js';
-import { Field } from './Field.js';
+import { FieldEditorFrame } from './FieldEditorFrame.js';
 import { layoutWidgets } from './layoutWidgets.js';
 import { Image, Link, ProgressBar } from './Misc.js';
 import { NumberBox, Slider, StepperButtons } from './NumberBox.js';
@@ -21,16 +21,17 @@ const basicWidgets = {
     e: { TextBox, TextArea, NumberBox, Stepper, Slider, CheckBox, Switch, RadioGroup, SegmentedControl, ToggleButtons,
          CheckBoxGroup, ColorWheel, ColorBar },
     c: { FlexRow, FlexCol, Div, Popup, Html },
-    m: { Button, Field, InfoTip, Span, Heading, Icon, StepperButtons, ProgressBar, Image, Link },
+    m: { Button, FieldEditorFrame, InfoTip, Span, Heading, Icon, StepperButtons, ProgressBar, Image, Link },
 } satisfies Head;
 
 /** The widgets of the terminal head, for `initUi({ heads: tuiHead })` from `@loyc/hydral/react`. */
 export const tuiHead = {
     e: { ...basicWidgets.e, ...overlayWidgets.e, ...layoutWidgets.e },
     c: { ...basicWidgets.c, ...overlayWidgets.c, ...layoutWidgets.c },
-    m: { ...basicWidgets.m, ...overlayWidgets.m, ...layoutWidgets.m, installTheme },
+    m: { ...basicWidgets.m, ...overlayWidgets.m, ...layoutWidgets.m },
     s: layoutWidgets.s,
     rendersHtml: false,
+    installTheme,
     useClipboard: useTerminalClipboard,
     setUp() {
         addDefaultTranslations(widgetTranslations);

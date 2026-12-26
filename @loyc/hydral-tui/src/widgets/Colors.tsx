@@ -3,13 +3,12 @@ import type {} from '@loyc/hydral/react/colorBar';
 import type {} from '@loyc/hydral/react/colorWheel';
 
 import { isLightColor, parseColorCode } from '@loyc/hydral';
-import {
-    getFieldFrameProps, m, reactive, useColorBar, type ColorBarProps, type ColorWheelProps, type HeldColor,
-} from '@loyc/hydral/react';
+import { type ColorBarProps, type ColorWheelProps, type HeldColor, m, reactive } from '@loyc/hydral/react';
+import { getFieldFrameProps, useColorBar } from '@loyc/hydral/impl';
 import { useRef, useState, type RefObject } from 'react';
 
 import { Box, Text } from '../host/components.js';
-import { cellWidth, type HostNode } from '../host/nodes.js';
+import { CellWidth, type HostNode } from '../host/nodes.js';
 import { useFocused, usePart } from './styling.js';
 
 // The terminal cannot draw an `m.Svg`, so it has a ColorBar of colored cells, and a ColorWheel of
@@ -34,15 +33,15 @@ export const ColorBar = reactive(function ColorBar<T extends HeldColor>(p: Color
     const [width, setWidth] = useState(0);
     const bar = useColorBar(p, e => {
         const box = input.current?.getContentBox();
-        return box && (box.width > 1 ? (Math.floor(e.clientX / cellWidth) - box.x) / (box.width - 1) : 0);
+        return box && (box.width > 1 ? (Math.floor(e.clientX / CellWidth) - box.x) / (box.width - 1) : 0);
     });
     return (
-        <m.Field {...getFieldFrameProps('ColorBar', p, bar.field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('ColorBar', p, bar.field)}>
             <BarInput nodeRef={input} id={bar.field.controlId} {...bar.control} {...bar.events}
                       colors={bar.getColors(width)} autoFocus={p.autoFocus}
                       thumbAt={bar.isBlank ? -1 : Math.round(bar.fraction * Math.max(0, width - 1))}
                       onLayout={() => setWidth(input.current?.getContentBox().width ?? 0)}/>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 

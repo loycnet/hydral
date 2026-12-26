@@ -1,17 +1,20 @@
 import { t } from '@loyc/hydral';
+import type { Insets } from '@loyc/hydral';
 import {
-    computeScrollThumb, getRevealDelta, getScrollerAdornments, getScrollerStates, isOnTopOrBottom, layoutAdornments,
-    m, mergeProps, pickAccessibilityProps, reactive, ScrollerContext, storeScrollPosition, useRepeatWhileHeld,
-    useScrollBar, type AdornmentPlace, type AdornmentPosition, type FullScrollBarProps, type FullScrollerProps,
-    type HeldRepeater, type Insets, type ScrollerInfo, type WidgetKeyEvent, type WidgetPointerEvent,
-    type WidgetWheelEvent,
+    type AdornmentPlacement, type ElementKeyEvent, type ElementPointerEvent, type ElementWheelEvent, m, reactive,
+    type ScrollBarProps, ScrollerContext, type ScrollerContextValue, type ScrollerProps,
 } from '@loyc/hydral/react';
+import {
+    type AdornmentPosition, computeScrollThumb, getRevealDelta, getScrollerAdornments, getScrollerStates,
+    type HoldRepeatLogic, isOnTopOrBottom, layOutAdornments, mergeProps, pickAccessibilityProps, storeScrollPosition,
+    useRepeatWhileHeld, useScrollBar,
+} from '@loyc/hydral/impl';
 import { useId, useRef, useState } from 'react';
 
 import { Box, Text } from '../host/components.js';
-import { cellHeight, cellWidth, type HostNode, type HostStyle } from '../host/nodes.js';
+import { CellHeight, CellWidth, type HostNode, type HostStyle } from '../host/nodes.js';
 import { useTuiSession } from '../host/session.js';
-import { getLength, noSize, replaceAutoSizes, useLayoutSizes, type Size } from './measuring.js';
+import { getLength, NoSize, replaceAutoSizes, useLayoutSizes, type Size } from './measuring.js';
 import { getStates, pickEvents, useFocused, useWidgetStyle } from './styling.js';
 
 type Axis = 'x' | 'y';
@@ -32,16 +35,16 @@ type Axis = 'x' | 'y';
  *  The root has the state `fill` or `fit`,
  *  `vertical` or `horizontal` when `direction` says so, and `hidden-scrollbars` when `scrollBars`
  *  is `'none'` or `'stumpy'`. */
-export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
+export const Scroller = reactive(function Scroller(p: ScrollerProps) {
     const viewId = useId();
     const { session } = useTuiSession();
     const viewRef = useRef<HostNode>(null);
     const adornments = getScrollerAdornments(p);
     // The sizes of the viewport (0), of the content (1) and of the adornments (2 and up)
     const [sizes, onLayoutOf] = useLayoutSizes();
-    const view = sizes[0] ?? noSize, content = sizes[1] ?? noSize;
-    const { positions, insets } = layoutAdornments(
-        adornments.map((adornment, i) => ({ at: adornment.at, ...sizes[i + 2] ?? noSize })), p.gap ?? 4);
+    const view = sizes[0] ?? NoSize, content = sizes[1] ?? NoSize;
+    const { positions, insets } = layOutAdornments(
+        adornments.map((adornment, i) => ({ at: adornment.at, ...sizes[i + 2] ?? NoSize })), p.gap ?? 4);
     const ranges = { x: Math.max(0, content.width - view.width), y: Math.max(0, content.height - view.height) };
     const scrolls = { x: p.direction !== 'vertical', y: p.direction !== 'horizontal' };
     // The position is the holder's, if given; the state still renders the Scroller again when it
@@ -57,12 +60,12 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     const root = useWidgetStyle('Scroller', p, getScrollerStates(p));
     const viewport = root.part('viewport'), contentPart = viewport.part('content'), adornment = root.part('adornment');
     const room = getScrollRoom(root.style, insets, view);
-    const info: ScrollerInfo = {
+    const info: ScrollerContextValue = {
         x: { get position() { return latest.current.x; }, contentSize: content.width, viewSize: view.width },
         y: { get position() { return latest.current.y; }, contentSize: content.height, viewSize: view.height },
         viewId, scrollTo,
     };
-    const barSize = { width: bars.y ? cellWidth : 0, height: bars.x ? cellHeight : 0 };
+    const barSize = { width: bars.y ? CellWidth : 0, height: bars.x ? CellHeight : 0 };
     return (
         <ScrollerContext.Provider value={info}>
             <Box {...pickAccessibilityProps(p)} id={p.id} style={root.style}
@@ -104,19 +107,19 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     }
     // Keeps whole cells, between the ends
     function clamp(axis: Axis, to: number): number {
-        const unit = axis === 'x' ? cellWidth : cellHeight;
+        const unit = axis === 'x' ? CellWidth : CellHeight;
         return Math.max(0, Math.min(ranges[axis], Math.round(to / unit) * unit));
     }
-    function onWheel(e: WidgetWheelEvent) {
+    function onWheel(e: ElementWheelEvent) {
         // With Shift, a notch scrolls as many columns as it would rows
-        const [dx, dy] = e.shiftKey && !e.deltaX ? [e.deltaY / cellHeight * cellWidth, 0] : [e.deltaX, e.deltaY];
+        const [dx, dy] = e.shiftKey && !e.deltaX ? [e.deltaY / CellHeight * CellWidth, 0] : [e.deltaX, e.deltaY];
         const isUsedX = scrollBy('x', dx), isUsedY = scrollBy('y', dy);
         if (isUsedX || isUsedY)
             e.preventDefault();
     }
     // Unused keys from the focused widget scroll as in a browser. With nothing focused, the
     // session sends keys to the outermost Scroller's viewport.
-    function onKeyDown(e: WidgetKeyEvent) {
+    function onKeyDown(e: ElementKeyEvent) {
         const page = 0.9 * view.height, line = 40; // as `scrollByLines` does
         const steps: Record<string, [Axis, number]> = {
             ArrowUp: ['y', -line], ArrowDown: ['y', line], ArrowLeft: ['x', -line], ArrowRight: ['x', line],
@@ -148,7 +151,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
  *  row (or column) leave, so that something always shows. */
 function getScrollRoom(style: HostStyle, insets: Insets, view: Size): Insets {
     const room = { ...insets };
-    const axes = [[cellHeight, view.height, 'top', 'bottom'], [cellWidth, view.width, 'left', 'right']] as const;
+    const axes = [[CellHeight, view.height, 'top', 'bottom'], [CellWidth, view.width, 'left', 'right']] as const;
     for (const [unit, size, ...sides] of axes) {
         const maxPadding = Math.max(0,
             Math.floor((size - insets[sides[0]] - insets[sides[1]] - unit) / 2 / unit) * unit);
@@ -175,18 +178,18 @@ const besideBarStyle: HostStyle = { flexDirection: 'row', flexGrow: 1, flexShrin
  *  and changes the Scroller's position. Its length is `computeScrollBarLength`'s plus the arrows,
  *  unless its style sets one. It has the state `disabled` when there is nothing to scroll, and
  *  `focus`. */
-export const HScrollBar = reactive(function HScrollBar(p: FullScrollBarProps) {
+export const HScrollBar = reactive(function HScrollBar(p: ScrollBarProps) {
     return renderScrollBar('HScrollBar', 'x', p);
 });
 
 /** A vertical scroll bar, one column wide, like `HScrollBar`: ▲, a track of │ and ▼. */
-export const VScrollBar = reactive(function VScrollBar(p: FullScrollBarProps) {
+export const VScrollBar = reactive(function VScrollBar(p: ScrollBarProps) {
     return renderScrollBar('VScrollBar', 'y', p);
 });
 
 // Called unconditionally by HScrollBar and VScrollBar, so it may use hooks
-function renderScrollBar(type: string, axisName: Axis, p: FullScrollBarProps) {
-    const horizontal = axisName === 'x', unit = horizontal ? cellWidth : cellHeight;
+function renderScrollBar(type: string, axisName: Axis, p: ScrollBarProps) {
+    const horizontal = axisName === 'x', unit = horizontal ? CellWidth : CellHeight;
     const bar = useScrollBar(axisName, p);
     const [sizes, onLayoutOf] = useLayoutSizes(); // of the track
     const trackCells = Math.round(getLength(sizes[0], horizontal) / unit);
@@ -213,14 +216,14 @@ function renderScrollBar(type: string, axisName: Axis, p: FullScrollBarProps) {
              style={replaceAutoSizes(root.style, { [horizontal ? 'width' : 'height']: bar.length + 2 * unit })}
              {...mergeProps(undefined, { ...pickEvents(p) }, {
                  ...focusEvents,
-                 onKeyDown: (e: WidgetKeyEvent) => {
+                 onKeyDown: (e: ElementKeyEvent) => {
                      if (bar.onKey(e.key))
                          e.preventDefault();
                  },
              })}>
             {renderArrow('start-arrow', back, horizontal ? '◀' : '▲')}
             <Box style={track.style} onLayout={onLayoutOf(0)}
-                 onPointerDown={(e: WidgetPointerEvent) => {
+                 onPointerDown={(e: ElementPointerEvent) => {
                      // Beside the thumb, scroll by a page toward the pointer
                      const area = thumbRef.current?.getBoundingClientRect(), at = horizontal ? e.clientX : e.clientY;
                      if (e.button === 0 && area) {
@@ -252,14 +255,14 @@ function renderScrollBar(type: string, axisName: Axis, p: FullScrollBarProps) {
     );
 
     // The arrow that the mouse holds has the state `pressed`
-    function renderArrow(part: string, repeater: HeldRepeater, glyph: string) {
+    function renderArrow(part: string, repeater: HoldRepeatLogic, glyph: string) {
         const release = () => {
             repeater.stop();
             setPressedArrow(undefined);
         };
         return (
             <Text style={root.part(part, pressedArrow === part ? ['pressed'] : undefined).style} aria-hidden
-                  onPointerDown={(e: WidgetPointerEvent) => {
+                  onPointerDown={(e: ElementPointerEvent) => {
                       if (e.button === 0 && bar.canScroll) {
                           e.currentTarget.setPointerCapture(e.pointerId);
                           setPressedArrow(part);
@@ -297,10 +300,10 @@ function getThumbCells(start: number, length: number, horizontal: boolean) {
     }
 }
 
-/** The style that puts an adornment where `layoutAdornments` said, in a viewport of the given
+/** The style that puts an adornment where `layOutAdornments` said, in a viewport of the given
  *  size, clear of the platform's scroll bars (`bars`). Its content runs along its edge, and shrinks
  *  to the room left there (a scroll bar has `flexShrink: 1`). */
-function getAdornmentPlace(at: AdornmentPlace, position: AdornmentPosition, view: Size, bars: Size): HostStyle {
+function getAdornmentPlace(at: AdornmentPlacement, position: AdornmentPosition, view: Size, bars: Size): HostStyle {
     const { fromX, x, fromY, y } = position;
     return {
         flexDirection: isOnTopOrBottom(at) ? 'row' : 'column',

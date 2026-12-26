@@ -11,33 +11,35 @@ export type SplitPaneSurfaces3d =
     | false;
 
 declare module '@loyc/hydral/react' {
-    interface SplitPaneExtras {
-        /** Lit WebGL backdrop options for the two panes (defaults to `<Stage3d>`'s
-         *  `containerDefaults.splitPane`). */
-        surface3d?: SplitPaneSurfaces3d;
-        /** Maximum lean angle in radians for the covered overlapping pane (default 65 degrees). */
-        maxLeanAngle3d?: number;
-    }
-    interface ScrollerExtras {
-        /** Lit WebGL backdrop + mounted edge lights for the Scroller (defaults to `<Stage3d>`'s
-         *  `containerDefaults.scroller`). */
-        surface3d?: SurfaceMaterialOptions | false;
-    }
-    interface GroupBoxExtras {
-        /** Lit WebGL backdrop + mounted edge lights for the GroupBox (defaults to `<Stage3d>`'s
-         *  `containerDefaults.groupBox`). */
-        surface3d?: SurfaceMaterialOptions | false;
-    }
-    interface FlexExtras {
-        /** Opt-in lit WebGL backdrop + mounted edge lights for a FlexRow or FlexCol. */
-        surface3d?: SurfaceMaterialOptions | false;
-    }
-    interface DivExtras {
-        /** Opt-in lit WebGL backdrop + mounted edge lights for a Div. */
-        surface3d?: SurfaceMaterialOptions | false;
-    }
-    interface ListBoxExtras {
-        /** Opt-in lit WebGL backdrop + optional scroll-synced texture for a ListBox. */
-        surface3d?: SurfaceMaterialOptions | false;
+    namespace ComponentExtras {
+        interface SplitPane {
+            /** Lit WebGL backdrop options for the two panes (defaults to `<Stage3d>`'s
+             *  `containerDefaults.splitPane`). */
+            surface3d?: SplitPaneSurfaces3d;
+            /** Maximum lean angle in radians for the covered overlapping pane (default 65 degrees). */
+            maxLeanAngle3d?: number;
+        }
+        interface Scroller {
+            /** Lit WebGL backdrop + mounted edge lights for the Scroller (defaults to `<Stage3d>`'s
+             *  `containerDefaults.scroller`). */
+            surface3d?: SurfaceMaterialOptions | false;
+        }
+        interface GroupBox {
+            /** Lit WebGL backdrop + mounted edge lights for the GroupBox (defaults to `<Stage3d>`'s
+             *  `containerDefaults.groupBox`). */
+            surface3d?: SurfaceMaterialOptions | false;
+        }
+        interface Flex {
+            /** Opt-in lit WebGL backdrop + mounted edge lights for a FlexRow or FlexCol. */
+            surface3d?: SurfaceMaterialOptions | false;
+        }
+        interface Div {
+            /** Opt-in lit WebGL backdrop + mounted edge lights for a Div. */
+            surface3d?: SurfaceMaterialOptions | false;
+        }
+        interface ListBox {
+            /** Opt-in lit WebGL backdrop + optional scroll-synced texture for a ListBox. */
+            surface3d?: SurfaceMaterialOptions | false;
+        }
     }
 }

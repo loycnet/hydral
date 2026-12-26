@@ -5,7 +5,7 @@ import {
 } from '@loyc/hydral';
 import { addDefaultStyles } from '@loyc/hydral/css';
 import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
-import { c, e, initUi, isHtmlHead, m, s, useClipboard, type DrawingHandle } from '@loyc/hydral/react';
+import { c, type DrawingHandle, e, initUi, installTheme, isHtmlHead, m, s, useClipboard } from '@loyc/hydral/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
 import { createRef, useState } from 'react';
@@ -17,7 +17,7 @@ import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
 import { setClipboardModule } from './clipboard.js';
 import { toNativeAccessibilityProps } from './events.js';
 import { nativeHead } from './head.js';
-import { addNativeProperties, installTheme } from './styling.js';
+import { addNativeProperties } from './styling.js';
 
 // These tests run the React Native head with react-native-web in jsdom (see vitest.config.ts),
 // which renders Views as <div>s and logs an error for text outside a <Text>, as React Native
@@ -280,7 +280,7 @@ describe('T22 the React Native head', () => {
     });
 
     test('A theme styles widgets through the style engine, inheriting text styles', () => {
-        const remove = m.installTheme({ FlexCol: { color: 'rgb(255, 0, 0)' }, Button: { padding: 3 } });
+        const remove = installTheme({ FlexCol: { color: 'rgb(255, 0, 0)' }, Button: { padding: 3 } });
         try {
             render(<c.FlexCol><m.Span>Red</m.Span><m.Button>Go</m.Button></c.FlexCol>);
             expect(getComputedStyle(screen.getByText('Red')).color).toBe('rgb(255, 0, 0)');
@@ -296,7 +296,7 @@ describe('T22 the React Native head', () => {
             render(<m.Button class="acme">Go</m.Button>);
             return getComputedStyle(screen.getByRole('button')).paddingLeft;
         };
-        const remove = m.installTheme({ '.acme': { paddingLeft: 3 } });
+        const remove = installTheme({ '.acme': { paddingLeft: 3 } });
         addDefaultStyles({ '.acme': { paddingLeft: 5 } });
         expect(getPadding()).toBe('3px');
         remove();
@@ -310,7 +310,7 @@ describe('T22 the React Native head', () => {
             letterSize: { inherited: true, toText: value => ({ letterSpacing: parseFloat(value) }) },
         });
         const theme = { '.box': { '--gap': '3px', boxOpacity: 0.5, letterSize: 'var(--gap)' } };
-        const remove = m.installTheme(theme);
+        const remove = installTheme(theme);
         render(<c.FlexCol class="box" id="box"><c.Div id="inner"><m.Span>Hi</m.Span></c.Div></c.FlexCol>);
         expect(getComputedStyle(document.getElementById('box')!).opacity).toBe('0.5');
         expect(getComputedStyle(document.getElementById('inner')!).opacity).not.toBe('0.5');

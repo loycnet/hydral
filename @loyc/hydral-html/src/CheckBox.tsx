@@ -1,10 +1,9 @@
-import {
-    m, reactive, useEditorAction, useField, type BoolEditorProps, type CheckBoxProps, type FieldState, type SwitchProps,
-} from '@loyc/hydral/react';
+import { type BooleanEditorProps, type CheckBoxProps, m, reactive, type SwitchProps } from '@loyc/hydral/react';
+import { type FieldLogic, useEditorAction, useField } from '@loyc/hydral/impl';
 import type { ReactNode } from 'react';
 
 import { checkCss, switchCss } from './css.js';
-import { getControlAttributes, getFieldFrameProps } from './Field.js';
+import { getControlAttributes, getFieldFrameProps } from './FieldEditorFrame.js';
 import { installCss, partClass } from './styling.js';
 
 /** A check box. Its label goes in the label column like other editors' labels, or after the box,
@@ -31,22 +30,22 @@ export const Switch = reactive(function Switch(p: SwitchProps) {
         </button>);
 });
 
-function useBoolEditor(p: BoolEditorProps) {
+function useBoolEditor(p: BooleanEditorProps) {
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     return { editing, field, checked: !!p.value.get() };
 }
 
-function renderBoolField(type: string, p: BoolEditorProps, field: FieldState, checked: boolean, control: ReactNode) {
+function renderBoolField(type: string, p: BooleanEditorProps, field: FieldLogic, checked: boolean, control: ReactNode) {
     const isLabelAfter = p.labelAfter && p.label !== undefined && field.labelPlacement !== 'none';
     return (
-        <m.Field {...getFieldFrameProps(type, p, field)} label={isLabelAfter ? undefined : p.label}
+        <m.FieldEditorFrame {...getFieldFrameProps(type, p, field)} label={isLabelAfter ? undefined : p.label}
                  states={checked ? [...field.states, 'checked'] : field.states}>
             {isLabelAfter
                 ? <label className={partClass('check')}>
                     {control}<span className={partClass('text')}>{p.label}</span>
                 </label>
                 : control}
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 }

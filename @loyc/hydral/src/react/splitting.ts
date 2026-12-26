@@ -1,5 +1,5 @@
 import type { Holder } from '../holders.js';
-import { useHeldState, useHeldStateIfNotGivenBy, useHeldStateIfNotHolder } from './hooks.js';
+import { useHeldState, useHeldStateIfMissing, useHeldStateIfNotHolder } from './hooks.js';
 import type { SplitPaneProps, SplitPaneSide } from './layoutContracts.js';
 
 // Head-neutral behavior and geometry of a SplitPane. Pane 0 is the left or top pane, and pane 1
@@ -9,7 +9,7 @@ import type { SplitPaneProps, SplitPaneSide } from './layoutContracts.js';
 export type PaneIndex = 0 | 1;
 
 /** What `useSplitPane` works out about a SplitPane from its props. */
-export interface SplitPaneState {
+export interface SplitPaneLogic {
     /** True if the panes are side by side (`left` or `right` is given), false if stacked. */
     horizontal: boolean;
     /** The settings of each pane, if given. */
@@ -43,14 +43,16 @@ export interface SplitPaneState {
 /** Head-neutral behavior of a SplitPane. `available` is the space in pixels, along the split,
  *  that the panes share: the size of both panes together if one has settings, or the size of
  *  the container if both do; 0 if unknown. Then the space does not limit the active pane. */
-export function useSplitPane(p: SplitPaneProps, available: number): SplitPaneState {
+export function useSplitPane(p: SplitPaneProps, available: number): SplitPaneLogic {
     const { horizontal, sides } = getSplitPaneSides(p);
     const holders = [useHeldStateIfNotHolder(sides[0]?.size ?? 0), useHeldStateIfNotHolder(sides[1]?.size ?? 0)];
-    const focusedPane = useHeldStateIfNotGivenBy<PaneIndex>(p.focused, 1);
+    const focusedPane = useHeldStateIfMissing<PaneIndex>(p.focused, 1);
     const lastResizedPane = useHeldState<PaneIndex>(1);
     const [size0, size1] = [sides[0] && holders[0].get(), sides[1] && holders[1].get()];
-    const minSizeLT = Math.max(0, ...sides.map(side => side?.minSizeLT ?? 0));
-    const minSizes: [number, number] = [Math.max(sides[0]?.minSize ?? 0, minSizeLT), sides[1]?.minSize ?? 0];
+    const minSizes: [number, number] = [
+        Math.max(sides[0]?.minSize ?? 0, sides[1]?.otherMinSize ?? 0),
+        Math.max(sides[1]?.minSize ?? 0, sides[0]?.otherMinSize ?? 0),
+    ];
     const focused = focusedPane.get(), lastResized = lastResizedPane.get();
     const overlap = size0 !== undefined && size1 !== undefined
         ? computeOverlapSplit(available, [size0, size1], minSizes, focused, lastResized) : undefined;
@@ -76,7 +78,7 @@ export function useSplitPane(p: SplitPaneProps, available: number): SplitPaneSta
 
 /** Gets a SplitPane's orientation and each pane's settings, for a head that needs them before
  *  calling `useSplitPane`, e.g. to measure the space available. */
-export function getSplitPaneSides(p: SplitPaneProps): Pick<SplitPaneState, 'horizontal' | 'sides'> {
+export function getSplitPaneSides(p: SplitPaneProps): Pick<SplitPaneLogic, 'horizontal' | 'sides'> {
     const horizontal = !!(p.left || p.right);
     return { horizontal, sides: horizontal ? [p.left, p.right] : [p.top, p.bottom] };
 }
@@ -101,7 +103,7 @@ export interface SplitPaneLayout {
 
 /** Gets the style that places a pane: in a flex row or column if one pane has settings, or at its
  *  end of the container if both do. */
-export function getPaneLayout(split: SplitPaneState, i: PaneIndex): SplitPaneLayout {
+export function getPaneLayout(split: SplitPaneLogic, i: PaneIndex): SplitPaneLayout {
     if (split.overlap) {
         const atStart = i === 0 ? 0 : undefined, atEnd = i === 1 ? 0 : undefined, size = split.overlap.sizes[i];
         return {
@@ -119,7 +121,7 @@ export function getPaneLayout(split: SplitPaneState, i: PaneIndex): SplitPaneLay
 }
 
 /** Gets the inline style that places the separator over the panes, if both have settings. */
-export function getSeparatorPosition(split: SplitPaneState): SplitPaneLayout | undefined {
+export function getSeparatorPosition(split: SplitPaneLogic): SplitPaneLayout | undefined {
     const at = split.overlap?.separatorAt;
     return at === undefined ? undefined
         : split.horizontal ? { position: 'absolute', top: 0, bottom: 0, left: at }

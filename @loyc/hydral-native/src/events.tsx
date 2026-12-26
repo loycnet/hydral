@@ -1,15 +1,15 @@
-import {
-    longPressMs, pickAccessibilityProps, pickWidgetEvents, tapSlop, type PointerCaptureTarget,
-    type WidgetAccessibilityProps, type WidgetEvents,
-    type WidgetKeyEvent, type WidgetMouseEvent, type WidgetPointerEvent, type WidgetTouch, type WidgetTouchEvent,
+import type {
+    ElementAccessibilityProps, ElementEventProps, ElementKeyEvent, ElementMouseEvent, ElementPointerEvent,
+    ElementTouch, ElementTouchEvent, PointerCaptureTarget,
 } from '@loyc/hydral/react';
+import { LongPressMs, pickAccessibilityProps, pickElementEvents, TapSlop } from '@loyc/hydral/impl';
 import { useRef } from 'react';
 import {
     Platform, type GestureResponderEvent, type KeyDownEvent, type NativeSyntheticEvent, type PointerEvent,
     type ViewProps,
 } from 'react-native';
 
-// How the React Native head delivers the widget events of the core (`WidgetEvents`). React Native
+// How the React Native head delivers the widget events of the core (`ElementEventProps`). React Native
 // sends no pointer events unless the app turns them on, so by default the head makes them from its
 // touch events, which bubble from the touched view through its ancestors and have capture-phase
 // variants, as DOM events do. Each touch records its path: the roots (and SVG elements) with
@@ -21,7 +21,7 @@ import {
 // context menu requests and hover from taps and long presses.
 
 // Widgets import it from here, as the HTML head's do from styling.ts
-export { mergeProps } from '@loyc/hydral/react';
+export { mergeProps } from '@loyc/hydral/impl';
 
 let isW3C = false;
 
@@ -35,7 +35,7 @@ export function setW3CPointerEvents(enabled: boolean): void {
 
 /** A widget root or SVG element with handlers: one step in the path of a touch. */
 export interface EventEntry {
-    events: WidgetEvents;
+    events: ElementEventProps;
     readonly capture: PointerCaptureTarget;
     /** For an inner entry, the root whose View delivers its touches, once one has. */
     root?: EventEntry;
@@ -52,22 +52,22 @@ export interface InnerEntries {
  *  `ownEvents`, which the widget calls itself, such as a Button's `onClick`) and those of `inner`
  *  entries, and the accessibility props in `p` that React Native supports (see
  *  `toNativeAccessibilityProps`). `p.title` is ignored. */
-export function useWidgetEvents(p: WidgetEvents & Omit<WidgetAccessibilityProps, 'title'>,
-    ownEvents?: readonly (keyof WidgetEvents)[], inner?: InnerEntries): ViewProps {
+export function useWidgetEvents(p: ElementEventProps & Omit<ElementAccessibilityProps, 'title'>,
+    ownEvents?: readonly (keyof ElementEventProps)[], inner?: InnerEntries): ViewProps {
     const ref = useRef<{ entry: EventEntry; props: Record<string, unknown> }>(undefined);
     ref.current ??= makeEntryProps(inner);
     const { entry, props } = ref.current;
-    entry.events = pickWidgetEvents(p, ownEvents) ?? {};
+    entry.events = pickElementEvents(p, ownEvents) ?? {};
     // TODO: show `title` as a tooltip on a long press
     const accessibility = toNativeAccessibilityProps(pickAccessibilityProps({ ...p, title: undefined }));
     return { ...Platform.OS === 'web' ? toViewProps({ ...entry.events }) : pickViewProps(entry.events, props, inner),
              ...accessibility };
 }
 
-/** Converts `WidgetAccessibilityProps` to the View props of React Native, which takes `role` and
+/** Converts `ElementAccessibilityProps` to the View props of React Native, which takes `role` and
  *  some `aria-*` props (`nativeAriaNames`), with booleans instead of `'true'` and `'false'`. A
  *  role that React Native does not know does nothing. */
-export function toNativeAccessibilityProps(p: Omit<WidgetAccessibilityProps, 'title'>): ViewProps {
+export function toNativeAccessibilityProps(p: Omit<ElementAccessibilityProps, 'title'>): ViewProps {
     const props: Record<string, unknown> = {};
     if (p.role !== undefined)
         props.role = p.role;
@@ -82,7 +82,7 @@ export function toNativeAccessibilityProps(p: Omit<WidgetAccessibilityProps, 'ti
 /** The `aria-*` props that React Native's Views and Texts take. */
 const nativeAriaNames = ['aria-busy', 'aria-checked', 'aria-disabled', 'aria-expanded', 'aria-hidden', 'aria-label',
     'aria-labelledby', 'aria-live', 'aria-modal', 'aria-selected', 'aria-valuemax', 'aria-valuemin', 'aria-valuenow',
-    'aria-valuetext'] as const satisfies readonly (keyof ViewProps & keyof WidgetAccessibilityProps)[];
+    'aria-valuetext'] as const satisfies readonly (keyof ViewProps & keyof ElementAccessibilityProps)[];
 
 /** Makes an entry for an element inside a root, such as an SVG shape (see `InnerEntries`). */
 export function makeEntry(): EventEntry {
@@ -138,7 +138,7 @@ export function isTouchInProgress(): boolean {
 }
 
 /** Makes a click event for a widget that calls `onClick` itself, such as a Button from `onPress`. */
-export function makeClickEvent(e?: GestureResponderEvent): WidgetMouseEvent {
+export function makeClickEvent(e?: GestureResponderEvent): ElementMouseEvent {
     const at = e?.nativeEvent ?? { pageX: 0, pageY: 0 };
     return new EmulatedEvent(-1, at, 0, 0, 'touch', e);
 }
@@ -192,7 +192,7 @@ interface Gesture {
 const gestures = new Map<number, Gesture>();
 
 /** A pointer event made by the head, with currentTarget set for each handler. */
-class EmulatedEvent implements WidgetPointerEvent {
+class EmulatedEvent implements ElementPointerEvent {
     readonly clientX: number;
     readonly clientY: number;
     readonly pageX: number;
@@ -257,7 +257,7 @@ function makeEntryProps(inner: InnerEntries | undefined) {
 }
 
 /** Picks the props that `events` (and `inner`) need. */
-function pickViewProps(events: WidgetEvents, props: Record<string, unknown>, inner: InnerEntries | undefined)
+function pickViewProps(events: ElementEventProps, props: Record<string, unknown>, inner: InnerEntries | undefined)
     : ViewProps {
     const picked: Record<string, unknown> = {};
     const names = Object.keys(events);
@@ -332,7 +332,7 @@ function onTouch(entry: EventEntry, inner: InnerEntries | undefined, e: GestureR
 }
 
 /** Shares propagation and cancellation state across a native touch event's handlers. */
-const touchEvents = new WeakMap<object, WidgetTouchEvent & BasicEvent>();
+const touchEvents = new WeakMap<object, ElementTouchEvent & BasicEvent>();
 
 /** Gets the touch event shared by capture and bubble handlers on every root. */
 function getSharedTouchEvent(e: GestureResponderEvent) {
@@ -354,7 +354,7 @@ function getSharedTouchEvent(e: GestureResponderEvent) {
     return event;
 }
 
-function toWidgetTouches(touches: readonly Touch[] = []): WidgetTouch[] {
+function toWidgetTouches(touches: readonly Touch[] = []): ElementTouch[] {
     return touches.map(({ identifier, pageX, pageY }) =>
         ({ identifier, clientX: pageX, clientY: pageY, pageX, pageY }));
 }
@@ -431,7 +431,7 @@ function startGesture(touch: Touch, startEvent: object, isPrimary: boolean): Ges
             isPrimary,
             moved: false, longPressed: false, hovering: false, finishing: false,
         };
-        started.timer = setTimeout(() => pressLong(started), longPressMs);
+        started.timer = setTimeout(() => pressLong(started), LongPressMs);
         gestures.set(touch.identifier, started);
     }
     return gesture;
@@ -440,7 +440,7 @@ function startGesture(touch: Touch, startEvent: object, isPrimary: boolean): Ges
 function updateGesture(gesture: Gesture, touch: Touch, kind: PointerKind) {
     gesture.last = { pageX: touch.pageX, pageY: touch.pageY };
     if (kind !== 'Down' && !gesture.moved
-        && Math.hypot(touch.pageX - gesture.start.pageX, touch.pageY - gesture.start.pageY) > tapSlop) {
+        && Math.hypot(touch.pageX - gesture.start.pageX, touch.pageY - gesture.start.pageY) > TapSlop) {
         gesture.moved = true;
         clearTimeout(gesture.timer);
     }
@@ -565,7 +565,7 @@ function makePathEvent(gesture: Gesture, entry: EventEntry, buttons: number) {
 
 /** Wraps a W3C pointer event of React Native, whose fields are in `nativeEvent`. */
 function wrapW3C(e: PointerEvent)
-    : Omit<WidgetPointerEvent, 'currentTarget'> & BasicEvent & { currentTarget: PointerCaptureTarget } {
+    : Omit<ElementPointerEvent, 'currentTarget'> & BasicEvent & { currentTarget: PointerCaptureTarget } {
     const n = e.nativeEvent, target = e.currentTarget;
     return {
         ...wrapBasicEvent(e), clientX: n.clientX, clientY: n.clientY, pageX: n.pageX, pageY: n.pageY,
@@ -582,7 +582,7 @@ function wrapBasic(entry: EventEntry, name: 'onFocus' | 'onFocusCapture' | 'onBl
 function wrapKey(entry: EventEntry, name: 'onKeyDown' | 'onKeyDownCapture' | 'onKeyUp' | 'onKeyUpCapture') {
     return (e: KeyDownEvent) => {
         const { key, code, shiftKey, ctrlKey, altKey, metaKey } = e.nativeEvent;
-        const event: WidgetKeyEvent = {
+        const event: ElementKeyEvent = {
             ...wrapBasicEvent(e), key, code, shiftKey, ctrlKey, altKey, metaKey, repeat: false,
         };
         entry.events[name]?.(event);

@@ -7,7 +7,7 @@ import { addDefaultTranslations } from '../translationMaps.js';
 import { useColorEditing } from './colorEditing.js';
 import type { ColorWheelProps, HeldColor } from './contracts.js';
 import { getFieldFrameProps } from './editing.js';
-import type { WidgetPointerEvent } from './events.js';
+import type { ElementPointerEvent } from './events.js';
 import { reactive } from './reactivity.js';
 import { m, s, setRegistryDefaults } from './registry.js';
 import { radialGradient } from './svgGradients.js';
@@ -44,7 +44,7 @@ export const PlainColorWheel = reactive(function PlainColorWheel<T extends HeldC
     const gray = convertHslaToColor({ h: 0, s: 0, l, a: 1 });
     const angle = h * Math.PI / 180, distance = saturation * radius;
     return (
-        <m.Field {...getFieldFrameProps('ColorWheel', p, editing.field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('ColorWheel', p, editing.field)}>
             <m.Svg ref={drawing} width={size} height={size} viewBox={`0 0 ${size} ${size}`}
                    role="slider" tabIndex={editing.field.editable ? 0 : undefined}
                    aria-label={editing.field.labelText ?? t('Hue and saturation')}
@@ -62,10 +62,10 @@ export const PlainColorWheel = reactive(function PlainColorWheel<T extends HeldC
                     <s.Circle r={6} fill="none" stroke="#fff" strokeWidth={2}/>
                 </s.G>}
             </m.Svg>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 
-    function getColorAt(e: WidgetPointerEvent, color: Hsla): Hsla | undefined {
+    function getColorAt(e: ElementPointerEvent, color: Hsla): Hsla | undefined {
         const point = drawing.current?.getScreenCTM()?.inverse().transformPoint({ x: e.clientX, y: e.clientY });
         if (point) {
             const x = point.x - center, y = point.y - center;

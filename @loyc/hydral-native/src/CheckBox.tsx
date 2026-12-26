@@ -1,7 +1,5 @@
-import {
-    getFieldFrameProps, m, reactive, useEditorAction, useField, type BoolEditorProps, type CheckBoxProps,
-    type FieldState, type SwitchProps,
-} from '@loyc/hydral/react';
+import { type BooleanEditorProps, type CheckBoxProps, m, reactive, type SwitchProps } from '@loyc/hydral/react';
+import { type FieldLogic, getFieldFrameProps, useEditorAction, useField } from '@loyc/hydral/impl';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 
@@ -25,18 +23,18 @@ export const Switch = reactive(function Switch(p: SwitchProps) {
     return renderBoolField('Switch', p, field, checked, 'switch', toggle, <Track/>);
 });
 
-function useBoolEditor(p: BoolEditorProps) {
+function useBoolEditor(p: BooleanEditorProps) {
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     return { editing, field, checked: !!p.value.get() };
 }
 
 // The whole Pressable toggles the value, including the label when it is after the box
-function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, field: FieldState, checked: boolean,
+function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, field: FieldLogic, checked: boolean,
                          role: 'checkbox' | 'switch', toggle: () => void, control: ReactNode) {
     const isLabelAfter = p.labelAfter && p.label !== undefined && field.labelPlacement !== 'none';
     return (
-        <m.Field {...getFieldFrameProps(type, p, field)} label={isLabelAfter ? undefined : p.label}
+        <m.FieldEditorFrame {...getFieldFrameProps(type, p, field)} label={isLabelAfter ? undefined : p.label}
                  states={checked ? [...field.states, 'checked'] : field.states}>
             <CheckPart {...p.nativePressable} nativeID={field.controlId} role={role} aria-checked={checked}
                        aria-label={field.labelText} aria-disabled={!field.editable} disabled={!field.editable}
@@ -44,7 +42,7 @@ function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, field: Fi
                 {control}
                 {isLabelAfter && <PartText part="text">{p.label}</PartText>}
             </CheckPart>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 }
 

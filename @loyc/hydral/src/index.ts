@@ -1,5 +1,6 @@
 export * from './colors.js';
 export * from './dates.js';
+export * from './geometry.js';
 export * from './holders.js';
 export * from './numbers.js';
 export * from './reactivity.js';

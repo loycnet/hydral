@@ -3,7 +3,8 @@ import {
     addStyleProperties, getDefaultStyles, isColorProperty, parseColor, StyleEngine, watchStyleAdditions,
     type AddedPropertyInfo, type ComputedStyle, type StyleSheet,
 } from '@loyc/hydral/css';
-import { m, makeEngineStyler, wrapBareText, type StyledPartBase } from '@loyc/hydral/react';
+import { m } from '@loyc/hydral/react';
+import { makeEngineStyler, type StyledPartBase, wrapBareText } from '@loyc/hydral/impl';
 import { type ReactElement, type ReactNode } from 'react';
 import {
     Dimensions, Platform, Text, useWindowDimensions, View, type TextProps, type TextStyle, type ViewProps,
@@ -12,7 +13,7 @@ import {
 
 import { defaultSheet } from './defaults.js';
 
-export { getPositionStates, getStyleExtending } from '@loyc/hydral/react';
+export { getPositionStates, getStyleExtending } from '@loyc/hydral/impl';
 
 // How the React Native head styles its widgets. React Native has no CSS, so `StyleEngine` from
 // @loyc/hydral/css computes each node's style from the head's default style sheet and the app's
@@ -75,7 +76,7 @@ export interface NativePropertyInfo extends AddedPropertyInfo {
 const nativeProperties = new Map<string, NativePropertyInfo>();
 
 /** Supports more CSS properties, by turning them into React Native styles, which override those of
- *  other properties. For TypeScript, also add the properties to `ExtraStyleProps` of
+ *  other properties. For TypeScript, also add the properties to `StyleExtras` of
  *  `@loyc/hydral/css`. To make other CSS of a property, use `addStyleRewrites` instead.
  *  @example
  *      addNativeProperties({

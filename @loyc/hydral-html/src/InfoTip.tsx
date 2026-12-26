@@ -1,5 +1,5 @@
 import { t } from '@loyc/hydral';
-import { reactive, type FullInfoTipProps } from '@loyc/hydral/react';
+import { reactive, type InfoTipProps } from '@loyc/hydral/react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -15,7 +15,7 @@ const hideDelayMs = 150;
  *  pointer can move into it, e.g. to click a button there. Uses the Popover API when available
  *  (and portals to `document.body` otherwise) so the bubble escapes overflow-clipped or
  *  transformed ancestors, and repositions on scroll/resize. Escape hides the bubble. */
-export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
+export const InfoTip = reactive(function InfoTip(p: InfoTipProps) {
     const bubbleId = useId();
     const rootRef = useRef<HTMLSpanElement>(null);
     const iconRef = useRef<HTMLSpanElement>(null);

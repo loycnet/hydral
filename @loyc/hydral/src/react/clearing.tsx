@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 
 import { t } from '../translation.js';
 import type { NumberEditorProps } from './contracts.js';
-import type { FieldState, NumberEditing } from './editing.js';
+import type { FieldLogic, NumberEditLogic } from './editing.js';
 import { m } from './registry.js';
 
 /** What `getClearing` gives a Slider or a Stepper. */
-export interface Clearing {
+export interface ClearingLogic {
     /** A button (`m.Button` with the classes `reveal` and `clear`) to show after the value, or
      *  false if the user cannot clear it. It is disabled while the value is `blank`, when style
      *  sheets hide it but leave its room, so that the widgets beside it stay put. It is not
@@ -19,7 +19,7 @@ export interface Clearing {
 /** Lets the user clear a number editor that has no text to erase, which stores `p.blank`, if the
  *  caller gave it. */
 export function getClearing<T extends number | undefined>(
-    p: NumberEditorProps<T>, editing: NumberEditing<T>, field: FieldState): Clearing {
+    p: NumberEditorProps<T>, editing: NumberEditLogic<T>, field: FieldLogic): ClearingLogic {
     const canClear = 'blank' in p && field.editable, isBlank = editing.getShownValue() === p.blank;
     const clear = () => editing.store(p.blank as T);
     return {

@@ -1,15 +1,15 @@
 import type { StyleProperties, StyleSheet } from '../css/types.js';
-import type { HeadingProps, WidgetAccessibilityProps, WidgetProps } from './contracts.js';
+import type { ElementAccessibilityProps, ElementProps, HeadingProps } from './contracts.js';
 
-/** Gets a widget's classes: its `className` and its `class`, joined. */
-export function getClassNames(p: Pick<WidgetProps, 'className' | 'class'>): string | undefined {
+/** Gets an element's classes: its `className` and its `class`, joined. */
+export function getClassNames(p: Pick<ElementProps, 'className' | 'class'>): string | undefined {
     return p.className && p.class ? p.className + ' ' + p.class : p.className || p.class;
 }
 
-/** Gets the `WidgetAccessibilityProps` among a widget's props (`role`, `title` and the `aria-*`
- *  props) that are not undefined, so that spreading them on an element keeps the element's own
- *  values of the others. */
-export function pickAccessibilityProps(p: object): WidgetAccessibilityProps {
+/** Gets the `ElementAccessibilityProps` among an element's props (`role`, `title` and the
+ *  `aria-*` props) that are not undefined, so that spreading them on an element keeps the
+ *  element's own values of the others. */
+export function pickAccessibilityProps(p: object): ElementAccessibilityProps {
     const picked: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(p)) {
         if (value !== undefined && (name === 'role' || name === 'title' || name.startsWith('aria-')))
@@ -20,7 +20,7 @@ export function pickAccessibilityProps(p: object): WidgetAccessibilityProps {
 
 /** Separates a widget's accessibility props from its other props, for a widget whose root holds the
  *  element that they describe, as a TabStrip holds its `tablist`. */
-export function splitAccessibilityProps<P extends object>(p: P): [WidgetAccessibilityProps, P] {
+export function splitAccessibilityProps<P extends object>(p: P): [ElementAccessibilityProps, P] {
     const picked = pickAccessibilityProps(p), rest = { ...p };
     for (const name of Object.keys(picked))
         Reflect.deleteProperty(rest, name);
@@ -41,7 +41,7 @@ const spanTagStyles = {
 /** An HTML text element that an `m.Span` can stand for (see `spanTagSheet`). */
 export type SpanTag = keyof typeof spanTagStyles;
 /** The HTML text elements that an `m.Span` can stand for. */
-export const spanTags = Object.keys(spanTagStyles) as readonly SpanTag[];
+export const SpanTags = Object.keys(spanTagStyles) as readonly SpanTag[];
 
 /** Rules that every head puts in its default style sheet, so that `m.Span`s with the class of an
  *  HTML text element (`<m.Span class="b">`) look like that element does in a browser. */
@@ -51,7 +51,7 @@ export const spanTagSheet: StyleSheet = Object.fromEntries(
 /** Gets the first class of an `m.Span` that names an HTML text element (see `spanTagSheet`),
  *  checking `className` before `class`. Heads that render to the DOM use that element, so
  *  `<m.Span class="b">` renders as `<b>`. */
-export function getSpanTag(p: Pick<WidgetProps, 'className' | 'class'>): SpanTag | undefined {
+export function getSpanTag(p: Pick<ElementProps, 'className' | 'class'>): SpanTag | undefined {
     return getClassNames(p)?.split(/\s+/).find(isSpanTag);
 }
 

@@ -1,8 +1,8 @@
 import type { StyleProperties } from '@loyc/hydral/css';
 import {
-    getNodeText, reactive, useHeldStateIfNotHolder, type FlexProps, type FullExpanderProps, type FullGroupBoxProps,
-    type FullSeparatorProps,
+    type ExpanderProps, type FlexProps, type GroupBoxProps, reactive, type SeparatorProps, useHeldStateIfNotHolder,
 } from '@loyc/hydral/react';
+import { getNodeText } from '@loyc/hydral/impl';
 import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -13,7 +13,7 @@ import { claimTap, mergeProps, useWidgetEvents } from './events.js';
 /** A frame around its children, which form a column, with its title (part `title`) in the top
  *  border. React Native has no `<legend>`, so the title is positioned absolutely over the border,
  *  and its background (`--h-background`) hides the border behind it. */
-export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
+export const GroupBox = reactive(function GroupBox(p: GroupBoxProps) {
     const root = useWidgetStyle('GroupBox', { ...p, style: useGapStyle(p) });
     const title = root.part('title');
     const events = useWidgetEvents(p);
@@ -29,7 +29,7 @@ export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
 /** A header (part `header`, a Pressable holding the parts `icon` and `title`) that shows or hides
  *  the children, which form a column in the part `content`. The root has the state `open` while
  *  the children are shown; they are not rendered otherwise. */
-export const Expander = reactive(function Expander(p: FullExpanderProps) {
+export const Expander = reactive(function Expander(p: ExpanderProps) {
     const open = useHeldStateIfNotHolder(p.open ?? false);
     const isOpen = open.get();
     const [pressed, pressEvents] = usePressed();
@@ -51,7 +51,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
 });
 
 /** A line across a column, or down a row, between widgets. */
-export const Separator = reactive(function Separator(p: FullSeparatorProps) {
+export const Separator = reactive(function Separator(p: SeparatorProps) {
     const root = useWidgetStyle('Separator', p);
     const events = useWidgetEvents(p);
     return <View role="separator" {...mergeProps(p.nativeView, events)} nativeID={p.id} style={root.view}/>;

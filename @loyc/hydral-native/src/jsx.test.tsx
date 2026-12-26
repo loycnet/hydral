@@ -14,7 +14,7 @@ declare module '@loyc/hydral/jsx' {
     }
 }
 declare module '@loyc/hydral/css' {
-    interface ExtraStyleProps { background?: string }
+    interface StyleExtras { background?: string }
 }
 
 describe('T75 React Native head: HTML-like JSX (@loyc/hydral/jsx)', () => {

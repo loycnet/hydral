@@ -1,6 +1,5 @@
-import {
-    mergeRefs, reactive, type Editors, type ListBoxProps,
-} from '@loyc/hydral/react';
+import { type Editors, type ListBoxProps, reactive } from '@loyc/hydral/react';
+import { mergeRefs } from '@loyc/hydral/impl';
 import { joinClasses, ListBox as HtmlListBox } from '@loyc/hydral-html';
 import { useRef, type UIEvent } from 'react';
 

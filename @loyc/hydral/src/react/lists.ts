@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { Holder } from '../holders.js';
+import type { Optionalize } from '../impl/types.js';
 import { t } from '../translation.js';
 import type { Message } from '../validation.js';
 import type {
@@ -8,20 +9,18 @@ import type {
 } from './contracts.js';
 import {
     areOptionsEqual, getNoneLabel, getOptionKey, getOptionLabel, hasNoneOption, setEditorValue, stringifyValue,
-    useEditorAction, type ChoiceRow, type TextEditing,
+    useEditorAction, type ChoiceRow, type TextEditLogic,
 } from './editing.js';
-import {
-    getPopupListTarget, useFieldPopup, usePopupContent, type FieldPopup, type KeyPress,
-} from './fieldPopups.js';
-import { useHeldState, useHeldStateIfNotGivenBy } from './hooks.js';
+import type { ElementEvent, KeyPress, ModifierKeys } from './events.js';
+import { getPopupListTarget, useFieldPopup, usePopupContent, type FieldPopupLogic } from './fieldPopups.js';
+import { useHeldState, useHeldStateIfMissing } from './hooks.js';
 import { findMatches } from './search.js';
-import type { WidgetEvent } from './events.js';
 import { getNodeText } from './text.js';
 
 // Head-neutral behavior of lists and of editors that choose any number of options.
 
 /** Helpers for editors that choose any number of options. */
-export interface MultiChoice<T> {
+export interface MultiChoiceLogic<T> {
     /** Whether option number `index` is chosen. */
     isChosen(index: number): boolean;
     getLabel(option: T): ReactNode;
@@ -33,7 +32,7 @@ export interface MultiChoice<T> {
 }
 
 /** Finds the chosen options, and provides ways to choose others. */
-export function getMultiChoice<T>(p: MultiChoiceEditorProps<T>): MultiChoice<T> {
+export function getMultiChoice<T>(p: MultiChoiceEditorProps<T>): MultiChoiceLogic<T> {
     const value = p.value.get();
     const hasValue = makeOptionLookup(value, p.equals);
     const isChosen = (index: number) => hasValue(p.list[index]);
@@ -52,7 +51,7 @@ export function getMultiChoice<T>(p: MultiChoiceEditorProps<T>): MultiChoice<T> 
 }
 
 /** Gets the options to show, each of which toggles itself. */
-export function getMultiChoiceRows<T>(p: MultiChoiceEditorProps<T>, choice: MultiChoice<T>): ChoiceRow[] {
+export function getMultiChoiceRows<T>(p: MultiChoiceEditorProps<T>, choice: MultiChoiceLogic<T>): ChoiceRow[] {
     return p.list.map((option, i) =>
         ({ key: getOptionKey(p, i), label: choice.getLabel(option), choose: () => choice.toggle(i) }));
 }
@@ -104,7 +103,7 @@ export function getSelectRowKey<T>(p: SelectProps<T>, row: SelectRow<T>): string
 }
 
 /** What `useSelectSearch` gives the open list of a Select. */
-export interface SelectSearch<T> {
+export interface SelectSearchLogic<T> {
     /** The search text. Setting it moves the cursor to the first matching option. */
     query: Holder<string>;
     /** The rows that match the search (see `getSelectRows`). */
@@ -126,7 +125,7 @@ export interface SelectSearch<T> {
     /** For the `onKeyDown` of the search box, which a click can focus: Escape (instead of reverting
      *  the text) and Tab close the list with `close()`, and `onKey` gets other keys, apart from
      *  typed characters and Backspace, which edit the box's text. */
-    onSearchBoxKey(e: KeyPress & Pick<WidgetEvent, 'preventDefault'>, close: () => void): void;
+    onSearchBoxKey(e: KeyPress & Pick<ElementEvent, 'preventDefault'>, close: () => void): void;
 }
 
 /** Keeps the search text and the keyboard cursor of the open list of a Select, starting with
@@ -134,7 +133,7 @@ export interface SelectSearch<T> {
  *  matching option. Highlighting another value previews it (see `EditorProps.preview`),
  *  and if the list then closes (unmounts) without a choice, it previews the stored value. */
 export function useSelectSearch<T>(p: SelectProps<T> & { choose(row: SelectRow<T>): void }, initialQuery: string)
-    : SelectSearch<T> {
+    : SelectSearchLogic<T> {
     const typed = useHeldState(initialQuery);
     const action = useEditorAction(p);
     const value = p.value.get();
@@ -155,7 +154,7 @@ export function useSelectSearch<T>(p: SelectProps<T> & { choose(row: SelectRow<T
         };
     }, []);
     const cursor: Holder<number> = { get: cursorState.get, set: index => moveCursor(index, rows) };
-    const search: SelectSearch<T> = {
+    const search: SelectSearchLogic<T> = {
         query: {
             get: typed.get,
             set(text: string) {
@@ -256,23 +255,23 @@ export function getListOptionId(listId: string, index: number): string {
 }
 
 /** What `useSelectPopup` gives a Select whose list drops down. */
-export interface SelectPopup {
+export interface SelectPopupLogic {
     /** The list's popup (see `useFieldPopup`); its content calls `usePopupContent` with the
      *  `onKey` of `useSelectSearch`. */
-    popup: FieldPopup;
+    popup: FieldPopupLogic;
     /** The search text that the list starts with: the key typed on the field that opened it. */
     initialQuery: string;
     /** Opens the list (if the Select is editable), or closes it, as a click on the field does. */
     toggle(): void;
     /** For the field's `onKeyDown`: `popup.onKeyDown`, and while the list is closed, Enter, Space
      *  and ArrowUp open it too, and in a searchable Select, typing opens it with what was typed. */
-    onKeyDown: FieldPopup['onKeyDown'];
+    onKeyDown: FieldPopupLogic['onKeyDown'];
 }
 
 /** Keeps the drop-down list of a Select, which opens with `dropDown.show()` and shows while
  *  `dropDown.open` holds true. The field keeps the focus (see `useFieldPopup`). */
 export function useSelectPopup<T>(p: SelectProps<T>, dropDown: { open: Holder<boolean>; show(): void },
-                                  isEditable: boolean): SelectPopup {
+                                  isEditable: boolean): SelectPopupLogic {
     const [initialQuery, setInitialQuery] = useState('');
     const popup = useFieldPopup({ open: dropDown.open, show: () => open('') }, isEditable, 'listbox');
     return {
@@ -298,14 +297,11 @@ export function useSelectPopup<T>(p: SelectProps<T>, dropDown: { open: Holder<bo
     }
 }
 
-/** Modifier keys held during a click or a key press. `ctrl` means ⌘ on a Mac. */
-export interface KeyModifiers {
-    shift?: boolean;
-    ctrl?: boolean;
-}
+/** Modifier keys held during a list click or key press. `ctrlKey` means ⌘ on a Mac. */
+export type ListClickModifiers = Optionalize<Pick<ModifierKeys, 'shiftKey' | 'ctrlKey'>, 'shiftKey' | 'ctrlKey'>;
 
 /** What `useListEditing` gives a list box. */
-export interface ListEditing {
+export interface ListEditLogic {
     /** The row of the keyboard cursor: the index of an option or -1 for the "(None)" row. See
      *  `hasCursor`. */
     cursor: number;
@@ -326,8 +322,8 @@ export interface ListEditing {
     /** Handles a key, named as in `KeyboardEvent.key`; `pageSize` is the number of rows that
      *  PageDown and PageUp move. Returns true if the key was used, in which case the head should
      *  prevent its default action. */
-    onKey(key: string, modifiers: KeyModifiers, pageSize: number): boolean;
-    onRowClick(index: number, modifiers: KeyModifiers): void;
+    onKey(key: string, modifiers: ListClickModifiers, pageSize: number): boolean;
+    onRowClick(index: number, modifiers: ListClickModifiers): void;
     /** Puts the cursor on the first chosen row (or the first row) if it is on no row. Heads call it
      *  when the list gets the focus. */
     onFocus(): void;
@@ -341,14 +337,14 @@ type Choosing = 'only' | 'extend' | 'toggle' | 'keep';
  *  `NoneOptionProps`) is number -1. In a single-choice list, moving the cursor chooses its row, or with
  *  `preview`, previews it (see `EditorProps.preview`) until Enter, Space or a click chooses it.
  *  In a multiple-choice list, a click or moving the cursor chooses one row only; Ctrl+click (or a
- *  click, if `toggleOnClick`) and Space toggle a row; Shift+click and Shift with arrow keys choose
+ *  click, if `selMode` is `'invertCtrl'`) and Space toggle a row; Shift+click and Shift with arrow keys choose
  *  the rows from the last row chosen otherwise; Ctrl with arrow keys moves the cursor alone; and
  *  Ctrl+A chooses every row. Clicking a row without Shift or Ctrl, Enter, and Space in a
  *  single-choice list call `onPick`. Read-only lists change nothing but the cursor. */
-export function useListEditing<T>(p: ListBoxProps<T>): ListEditing {
+export function useListEditing<T>(p: ListBoxProps<T>): ListEditLogic {
     const editor = { ...p, value: p.selection ?? p.value ?? noChoice } as EditorProps<T | readonly T[]>;
     const action = useEditorAction(editor);
-    const cursorHolder = useHeldStateIfNotGivenBy(p.cursor, -2);
+    const cursorHolder = useHeldStateIfMissing(p.cursor, -2);
     /** The row from which Shift extends the choice. */
     const anchor = useRef(-1);
     const count = p.list.length, hasNone = hasNoneOption(p), first = hasNone ? -1 : 0;
@@ -356,8 +352,10 @@ export function useListEditing<T>(p: ListBoxProps<T>): ListEditing {
     // `NoneOptionProps` requires a `noneValue` if T excludes undefined
     const getOption = (index: number) => index < 0 ? p.noneValue as T : p.list[index];
     const selection = p.selection && getMultiChoice({ ...p, value: p.selection });
-    /** Undefined in a single-choice list. */
-    const multi = p.multiple === false ? undefined : selection;
+    const selMode = p.selMode ?? (p.selection ? 'multi' : p.value ? 'single' : 'none');
+    const isNoSelect = selMode === 'none';
+    /** Undefined in a single-choice or pick-only list. */
+    const multi = selMode === 'multi' || selMode === 'invertCtrl' ? selection : undefined;
     const value = p.value?.get();
     const isSelected = (index: number) => selection ? selection.isChosen(index)
         : !!p.value && areOptionsEqual<T | undefined>(p, getOption(index), value);
@@ -373,30 +371,33 @@ export function useListEditing<T>(p: ListBoxProps<T>): ListEditing {
         findChosenRow,
         getRowLabel: index => index < 0 ? getNoneLabel(p) : getOptionLabel(p, p.list[index]),
         getRowKey: index => index < 0 ? 'none' : 'option ' + getOptionKey(p, index),
-        onKey(key: string, modifiers: KeyModifiers, pageSize: number) {
+        onKey(key: string, modifiers: ListClickModifiers, pageSize: number) {
             const target = getListKeyTarget(key, cursor, count, pageSize, first);
-            const isSelectAll = !!multi && !!modifiers.ctrl && key.toLowerCase() === 'a';
+            const isSelectAll = !!multi && !!modifiers.ctrlKey && key.toLowerCase() === 'a';
             const isChoosingKey = (key === ' ' || key === 'Enter') && hasCursor;
             if (target !== undefined) {
                 cursorHolder.set(target);
-                if (!multi && p.preview)
-                    action.preview(getStoredValue(target));
-                else
-                    choose(target, !multi ? 'only' : modifiers.ctrl ? 'keep' : modifiers.shift ? 'extend' : 'only',
-                           false);
+                if (!isNoSelect) {
+                    if (!multi && p.preview)
+                        action.preview(getStoredValue(target));
+                    else
+                        choose(target, !multi ? 'only' : modifiers.ctrlKey ? 'keep' : modifiers.shiftKey ? 'extend'
+                            : 'only', false);
+                }
             } else if (isChoosingKey) {
                 const isSpace = key === ' ';
-                choose(cursor, !multi ? 'only' : isSpace ? 'toggle' : 'keep', !isSpace || !multi);
+                choose(cursor, isNoSelect ? 'keep' : !multi ? 'only' : isSpace ? 'toggle' : 'keep',
+                       isNoSelect || !isSpace || !multi);
             } else if (isSelectAll) {
                 action.change(() => multi.choose(() => true));
             }
             return target !== undefined || isChoosingKey || isSelectAll;
         },
-        onRowClick(index: number, modifiers: KeyModifiers) {
+        onRowClick(index: number, modifiers: ListClickModifiers) {
             cursorHolder.set(index);
-            const isToggling = !!modifiers.ctrl !== !!p.toggleOnClick;
-            const choosing = modifiers.shift ? 'extend' : isToggling ? 'toggle' : 'only';
-            choose(index, choosing, !modifiers.shift && !modifiers.ctrl);
+            const isToggling = !!modifiers.ctrlKey !== (selMode === 'invertCtrl');
+            const choosing = isNoSelect ? 'keep' : modifiers.shiftKey ? 'extend' : isToggling ? 'toggle' : 'only';
+            choose(index, choosing, !modifiers.shiftKey && !modifiers.ctrlKey);
         },
         onFocus() {
             if (!hasCursor && count > first)
@@ -413,18 +414,20 @@ export function useListEditing<T>(p: ListBoxProps<T>): ListEditing {
     function choose(index: number, choosing: Choosing, pick: boolean): void {
         if (choosing !== 'keep' || pick) {
             action.change(() => {
-                if (multi && choosing === 'extend') {
-                    const from = anchor.current >= 0 ? anchor.current : Math.max(cursor, 0);
-                    multi.choose(i => i >= Math.min(from, index) && i <= Math.max(from, index));
-                } else if (choosing !== 'keep') {
-                    anchor.current = index;
-                    if (multi && choosing === 'toggle')
-                        multi.toggle(index);
-                    else if (multi)
-                        multi.choose(i => i === index);
-                    // A `selection` may hold other values too, which this replaces
-                    else if (p.preview || selection || !isSelected(index))
-                        setEditorValue(editor, getStoredValue(index));
+                if (!isNoSelect) {
+                    if (multi && choosing === 'extend') {
+                        const from = anchor.current >= 0 ? anchor.current : Math.max(cursor, 0);
+                        multi.choose(i => i >= Math.min(from, index) && i <= Math.max(from, index));
+                    } else if (choosing !== 'keep') {
+                        anchor.current = index;
+                        if (multi && choosing === 'toggle')
+                            multi.toggle(index);
+                        else if (multi)
+                            multi.choose(i => i === index);
+                        // A `selection` may hold other values too, which this replaces
+                        else if (p.preview || selection || !isSelected(index))
+                            setEditorValue(editor, getStoredValue(index));
+                    }
                 }
                 if (pick)
                     p.onPick?.(getOption(index), index);
@@ -438,7 +441,7 @@ export function useListEditing<T>(p: ListBoxProps<T>): ListEditing {
 const noChoice = { get: () => undefined, set() {} };
 
 /** What `useComboBoxList` gives a ComboBox. */
-export interface ComboBoxList<T> {
+export interface ComboBoxListLogic<T> {
     /** The options that match the text typed since the list opened, best first, or every option
      *  after `showAll`. */
     suggestions: readonly T[];
@@ -456,7 +459,7 @@ export interface ComboBoxList<T> {
      *  the first suggestion, back to the typed text), Enter stores the suggestion of the cursor,
      *  and Escape closes the list. Give the text box `popup.onKeyDown` before its own key
      *  handling, so that Escape closes the list before it reverts the text. */
-    popup: FieldPopup;
+    popup: FieldPopupLogic;
     /** Lists the options that match `text`, which the user typed, opening the list if the
      *  ComboBox is editable. */
     onType(text: string): void;
@@ -467,9 +470,9 @@ export interface ComboBoxList<T> {
 }
 
 /** Keeps the list of suggestions of a ComboBox, which opens in `dropDown`; `editing` and
- *  `isEditable` are the ComboBox's text editing and `FieldState.editable`. */
-export function useComboBoxList<T>(p: ComboBoxProps<T>, editing: Pick<TextEditing<T>, 'store'>, isEditable: boolean,
-                                   dropDown: { open: Holder<boolean>; show(): void }): ComboBoxList<T> {
+ *  `isEditable` are the ComboBox's text editing and `FieldLogic.editable`. */
+export function useComboBoxList<T>(p: ComboBoxProps<T>, editing: Pick<TextEditLogic<T>, 'store'>, isEditable: boolean,
+                                   dropDown: { open: Holder<boolean>; show(): void }): ComboBoxListLogic<T> {
     /** The text typed since the list opened, which suggestions must match; undefined lists all. */
     const query = useHeldState<string | undefined>(undefined);
     const cursor = useHeldState(-1);
@@ -489,7 +492,7 @@ export function useComboBoxList<T>(p: ComboBoxProps<T>, editing: Pick<TextEditin
             list.pick(suggestions[cursorIndex]);
         return target !== undefined || key === 'Enter' && cursorIndex >= 0;
     });
-    const list: ComboBoxList<T> = {
+    const list: ComboBoxListLogic<T> = {
         suggestions,
         cursor,
         cursorIndex,

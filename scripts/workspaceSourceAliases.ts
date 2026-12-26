@@ -12,6 +12,7 @@ export const workspaceSourceAliases = [
     { find: /^@loyc\/hydral\/css$/, replacement: getPackageSourcePath('hydral/src/css/index.ts') },
     { find: /^@loyc\/hydral\/css\/namedColors$/, replacement: getPackageSourcePath('hydral/src/css/namedColors.ts') },
     { find: /^@loyc\/hydral\/react$/, replacement: getPackageSourcePath('hydral/src/react/index.ts') },
+    { find: /^@loyc\/hydral\/impl$/, replacement: getPackageSourcePath('hydral/src/impl/index.ts') },
     // The modules of plain widgets, such as @loyc/hydral/react/dateBox
     { find: /^@loyc\/hydral\/react\/(\w+)$/, replacement: getPackageSourcePath('hydral/src/react') + '/$1.tsx' },
     { find: /^@loyc\/hydral\/mobx$/, replacement: getPackageSourcePath('hydral/src/mobx.ts') },

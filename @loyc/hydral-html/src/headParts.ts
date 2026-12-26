@@ -7,7 +7,7 @@ import { useBrowserClipboard } from './clipboard.js';
 import { RadioGroup, SegmentedControl, Select } from './Choices.js';
 import { ComboBox } from './ComboBox.js';
 import { Draggable } from './Draggable.js';
-import { Field } from './Field.js';
+import { FieldEditorFrame } from './FieldEditorFrame.js';
 import { Grid, GridRow } from './Grid.js';
 import { Expander, GroupBox, Separator } from './GroupBox.js';
 import { InfoTip } from './InfoTip.js';
@@ -33,9 +33,9 @@ export const htmlStructureHead = {
     s: htmlSvg,
     e: { Stepper },
     c: { FlexRow, FlexCol, Div, Grid, GridRow, Tabs, TabPanels, SplitPane, Scroller, Html },
-    m: { Span, Heading, Svg, Icon, Image, MenuButton, ContextMenu, Draggable, HScrollBar, VScrollBar,
-         ...htmlStyles.m },
+    m: { Span, Heading, Svg, Icon, Image, MenuButton, ContextMenu, Draggable, HScrollBar, VScrollBar },
     rendersHtml: true,
+    installTheme: htmlStyles.installTheme,
     useClipboard: useBrowserClipboard,
     setUp: htmlStyles.setUp,
 } satisfies Head;
@@ -46,5 +46,5 @@ export const htmlControlsHead = {
     e: { TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl, Select,
          ListBox, ComboBox, ToggleButtons, CheckBoxGroup },
     c: { Popup, Modal, ButtonBar, GroupBox, Expander },
-    m: { Button, Field, InfoTip, StepperButtons, ProgressBar, Link, Menu, TabStrip, Separator },
+    m: { Button, FieldEditorFrame, InfoTip, StepperButtons, ProgressBar, Link, Menu, TabStrip, Separator },
 } satisfies Head;

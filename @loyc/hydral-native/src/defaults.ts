@@ -1,7 +1,7 @@
 import { getTriangleStyle, type StyleSheet } from '@loyc/hydral/css';
 import {
-    getButtonColorProperties, getRaisedStyle, blockTagSheet, headingSheet, iconSheet, spanTagSheet,
-} from '@loyc/hydral/react';
+    blockTagSheet, getButtonColorProperties, getRaisedStyle, headingSheet, iconSheet, spanTagSheet,
+} from '@loyc/hydral/impl';
 import { Platform } from 'react-native';
 
 // The look of the React Native head: the HTML head's colors and plain style, with controls at
@@ -28,9 +28,9 @@ const error = 'var(--h-error, #c4221b)';
 const warning = 'var(--h-warning, #9a6700)';
 const background = 'var(--h-background, #ffffff)';
 /** The minimum width or height of a comfortable touch target, in pixels. */
-export const touchSize = 44;
+export const TouchSize = 44;
 /** The thickness of HScrollBar and VScrollBar, and the size of their arrows. */
-export const scrollBarThickness = 20;
+export const ScrollBarThickness = 20;
 // With `labelPlacement="border"`, on editors whose control sits in a bordered frame, the frame
 // moves up under the label by half the label's height (see Field), and the label's background
 // hides the border behind it. Text editors use --h-background for read-only and disabled labels
@@ -62,14 +62,14 @@ export const defaultSheet: StyleSheet = {
         // Beside a label, the control takes the rest of the row. Bases are `auto`, not 0, which
         // would give a field that shares a FlexRow or another field's frame no width for its content
         '&:label-left > line > control': { flex: '1 1 auto' },
-        '& frame': { flexDirection: 'row', alignItems: 'center', flex: '1 1 auto', minHeight: touchSize },
+        '& frame': { flexDirection: 'row', alignItems: 'center', flex: '1 1 auto', minHeight: TouchSize },
         '& adornment': { flexDirection: 'row', alignItems: 'center', color: muted, paddingLeft: 6, paddingRight: 6 },
         // With `labelPlacement="border"`, the label is above the frame (see the editors with a
         // bordered frame, below)
         '&:label-border outline': { flex: '1 1 0' },
         '&:label-border label': { alignSelf: 'flex-start', fontSize: '0.88em', color: text },
         '&:label-border frame': { flex: '0 0 auto' },
-        // A label with a value at the end of its line (see `FieldFrameProps.shownValue`)
+        // A label with a value at the end of its line (see `FieldEditorFrameProps.shownValue`)
         '& labelLine': { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', columnGap: 8 },
         '& labelLine > label': { flexShrink: 1 },
         '&:label-border labelLine > label': { alignSelf: 'center' },
@@ -102,7 +102,7 @@ export const defaultSheet: StyleSheet = {
     },
     // Square, as tall as a touch target
     StepperButtons: {
-        ...getButtonColorProperties(), width: touchSize, height: touchSize,
+        ...getButtonColorProperties(), width: TouchSize, height: TouchSize,
         '& > Svg': { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
         '& face': { color: 'var(--h-btn-face)' },
         '& highlight, & up:pressed shadow, & down:pressed shadow': { color: 'var(--h-btn-light)' },
@@ -126,7 +126,7 @@ export const defaultSheet: StyleSheet = {
     },
 
     'CheckBox, Switch': {
-        '& check': { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: touchSize },
+        '& check': { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: TouchSize },
     },
     // Matches the HTML switch's shape, with its height increased to match the native CheckBox's box
     Switch: {
@@ -148,14 +148,14 @@ export const defaultSheet: StyleSheet = {
     },
 
     Button: {
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: touchSize,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: TouchSize,
         extends: [getRaisedStyle('pressed', [1, 16])], borderRadius: 6, fontSize: 16,
         '&:disabled': { opacity: 0.5 },
     },
     // The button of a password box that shows and hides its text (see `usePasswordReveal`): its
     // face alone, in the adornment's color, on a square touch target
     'Button.reveal': {
-        minWidth: touchSize, padding: 0, borderColor: 'transparent', backgroundColor: 'transparent', color: 'inherit',
+        minWidth: TouchSize, padding: 0, borderColor: 'transparent', backgroundColor: 'transparent', color: 'inherit',
         '&:pressed': { padding: 0, borderColor: 'transparent', boxShadow: 'none', opacity: 0.5 },
     },
     // See `getClearing`. The margins let a touch target share a line with a label
@@ -186,7 +186,7 @@ export const defaultSheet: StyleSheet = {
     // ButtonBar's children since React Native does not track them.
     'RadioGroup, CheckBoxGroup': {
         '& options': { flex: '1 1 0', flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
-        '& option': { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: touchSize },
+        '& option': { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: TouchSize },
     },
     RadioGroup: {
         '& radio': {
@@ -206,7 +206,7 @@ export const defaultSheet: StyleSheet = {
             overflow: 'hidden',
         },
         '& option': {
-            minHeight: touchSize, minWidth: touchSize, flexShrink: 1, alignItems: 'center', justifyContent: 'center',
+            minHeight: TouchSize, minWidth: TouchSize, flexShrink: 1, alignItems: 'center', justifyContent: 'center',
             padding: '0 8px', backgroundColor: field,
         },
         '& option:not(:first-child)': { borderLeft: `1px solid ${line}` },
@@ -243,7 +243,7 @@ export const defaultSheet: StyleSheet = {
     },
     Expander: {
         flexDirection: 'column', color: text, fontSize: 16,
-        '& > header': { flexDirection: 'row', alignItems: 'center', columnGap: 4, minHeight: touchSize },
+        '& > header': { flexDirection: 'row', alignItems: 'center', columnGap: 4, minHeight: TouchSize },
         '& > header:pressed': { opacity: 0.6 },
         '& > header > icon': { width: 20, alignItems: 'center', color: muted, fontSize: 22 },
         '&:open > header > icon': { transform: 'rotate(90deg)' },
@@ -254,7 +254,7 @@ export const defaultSheet: StyleSheet = {
     Menu: {
         minWidth: 180,
         '& item': {
-            flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: touchSize, padding: '0 12px',
+            flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: TouchSize, padding: '0 12px',
             borderRadius: 4,
         },
         '& item:focus, & item:expanded': { backgroundColor: 'rgba(11, 99, 197, 0.12)' },
@@ -291,7 +291,7 @@ export const defaultSheet: StyleSheet = {
         '& > adornment:end': { flex: '1 0 auto', justifyContent: 'flex-end' },
         '&:vertical > adornment': { flexDirection: 'column', alignItems: 'stretch', rowGap: 8, padding: '8px 16px' },
         '& tab': {
-            flexDirection: 'row', alignItems: 'center', columnGap: 6, minHeight: touchSize, padding: '0 16px',
+            flexDirection: 'row', alignItems: 'center', columnGap: 6, minHeight: TouchSize, padding: '0 16px',
             borderBottom: '2px solid transparent', color: muted,
         },
         '&:vertical tab': { borderBottomWidth: 0, borderRight: '2px solid transparent' },
@@ -299,7 +299,7 @@ export const defaultSheet: StyleSheet = {
         '& tab:pressed, & tab:focus': { backgroundColor: 'rgba(11, 99, 197, 0.12)' },
         // A touch target as tall as the tab, reaching close to its end
         '& close': {
-            width: touchSize, alignSelf: 'stretch', marginRight: -12, alignItems: 'center', justifyContent: 'center',
+            width: TouchSize, alignSelf: 'stretch', marginRight: -12, alignItems: 'center', justifyContent: 'center',
             fontSize: 20,
         },
         '& close:pressed': { backgroundColor: line },
@@ -314,7 +314,7 @@ export const defaultSheet: StyleSheet = {
         '&:invalid frame': { borderColor: error },
         ...labelOnBorder,
         '& list': { flex: '1 1 0', maxHeight: '16em' },
-        '& option': { padding: '10px 12px', minHeight: touchSize, justifyContent: 'center' },
+        '& option': { padding: '10px 12px', minHeight: TouchSize, justifyContent: 'center' },
         '& option:selected': { backgroundColor: accent, color: accentText },
         '&:read-only option:selected, &:disabled option:selected': { backgroundColor: line, color: text },
         '& option:pressed': { backgroundColor: line },
@@ -323,7 +323,7 @@ export const defaultSheet: StyleSheet = {
     ComboBox: {
         extends: ['TextBox'],
         '& arrow': {
-            width: touchSize, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', color: muted,
+            width: TouchSize, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', color: muted,
         },
         '& arrow:pressed': { backgroundColor: line },
         '& arrow:disabled': { color: line },
@@ -394,19 +394,20 @@ export const defaultSheet: StyleSheet = {
         '& > track > .thumb:dragging': { backgroundColor: muted },
         '&:disabled > track > .thumb': { display: 'none' },
         '& > start-arrow, & > end-arrow': {
-            extends: [getRaisedStyle('pressed', [1, 1])], width: scrollBarThickness, height: scrollBarThickness, alignItems: 'center',
+            extends: [getRaisedStyle('pressed', [1, 1])], width: ScrollBarThickness, height: ScrollBarThickness,
+            alignItems: 'center',
             justifyContent: 'center',
         },
         '&:disabled > start-arrow, &:disabled > end-arrow': { opacity: 0.4 },
     },
     HScrollBar: {
-        flexDirection: 'row', height: scrollBarThickness, '& > track > .thumb': { top: 1, bottom: 1 },
+        flexDirection: 'row', height: ScrollBarThickness, '& > track > .thumb': { top: 1, bottom: 1 },
         '& > start-arrow': { borderRadius: '4px 0 0 4px' }, '& > end-arrow': { borderRadius: '0 4px 4px 0' },
         '& > start-arrow > glyph': getTriangleStyle('left', muted),
         '& > end-arrow > glyph': getTriangleStyle('right', muted),
     },
     VScrollBar: {
-        width: scrollBarThickness, '& > track > .thumb': { left: 1, right: 1 },
+        width: ScrollBarThickness, '& > track > .thumb': { left: 1, right: 1 },
         '& > start-arrow': { borderRadius: '4px 4px 0 0' }, '& > end-arrow': { borderRadius: '0 0 4px 4px' },
         '& > start-arrow > glyph': getTriangleStyle('up', muted),
         '& > end-arrow > glyph': getTriangleStyle('down', muted),

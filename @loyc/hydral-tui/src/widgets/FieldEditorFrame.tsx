@@ -1,7 +1,7 @@
 import {
-    isValueByLabel, m, mergeProps, pickAccessibilityProps, reactive, type FullFieldFrameProps,
-    type WidgetFocusEvent, type WidgetPointerEvent,
+    type ElementFocusEvent, type ElementPointerEvent, type FieldEditorFrameProps, m, reactive,
 } from '@loyc/hydral/react';
+import { isValueByLabel, mergeProps, pickAccessibilityProps } from '@loyc/hydral/impl';
 import { useState, type ReactNode } from 'react';
 
 import { Box, Text } from '../host/components.js';
@@ -20,7 +20,7 @@ import { getStates, getStyleExtending, pickEvents, useFocused, useWidgetStyle } 
  *  after a label above the control in a row (part `labelLine`).
  *  Hovering the field with the keyboard (F1) shows its tooltip, as hovering the ⓘ
  *  does; a tooltip in `title` mode has no ⓘ and shows only that way, or while the mouse hovers. */
-export const Field = reactive(function Field(p: FullFieldFrameProps) {
+export const FieldEditorFrame = reactive(function FieldEditorFrame(p: FieldEditorFrameProps) {
     const placement = p.labelPlacement ?? 'left';
     const [focused, focusEvents] = useFocused();
     const [isPartFocused, setPartFocused] = useState(false);
@@ -50,7 +50,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
     // In the border, the InfoTip goes inside the frame, so that the frames of fields one after another
     // can join
     const tip = p.tooltip !== undefined && <m.InfoTip tuiOpen={!!help} tuiIcon={!isTitle}>{p.tooltip}</m.InfoTip>;
-    const showHelp = (e: WidgetPointerEvent) => {
+    const showHelp = (e: ElementPointerEvent) => {
         if (e.pointerType !== 'mouse' || isTitle)
             setHelp(e.pointerType === 'mouse' ? 'mouse' : 'keyboard');
     };
@@ -80,7 +80,7 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
         </Box>
     );
 
-    function onFocus(e: WidgetFocusEvent & HostEvent) {
+    function onFocus(e: ElementFocusEvent & HostEvent) {
         focusEvents.onFocus();
         let node = e.target;
         while (node !== e.currentTarget && !node.props.layer)

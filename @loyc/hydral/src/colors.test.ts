@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 
 import {
-    colorBlindPresets, convertColorToHsla, convertHslaToColor, formatColorCode, mixColors, packColor, parseColorCode,
+    ColorBlindPresets, convertColorToHsla, convertHslaToColor, formatColorCode, mixColors, packColor, parseColorCode,
 } from './colors.js';
 
 describe('T99 colors as numbers, codes and HSL', () => {
@@ -25,7 +25,7 @@ describe('T99 colors as numbers, codes and HSL', () => {
     test('formatColorCode writes #rrggbb, or #rrggbbaa with alpha (255 minus transparency) if not opaque', () => {
         expect([0xff8000, 0x0000ff, 0x7fff8000, 0xff000000].map(formatColorCode))
             .toEqual(['#ff8000', '#0000ff', '#ff800080', '#00000000']);
-        for (const code of colorBlindPresets)
+        for (const code of ColorBlindPresets)
             expect(formatColorCode(parseColorCode(code)!)).toBe(code);
     });
 

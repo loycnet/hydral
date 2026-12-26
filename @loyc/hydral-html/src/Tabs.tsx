@@ -1,8 +1,6 @@
 import { t } from '@loyc/hydral';
-import {
-    c, closeTab, getListAxis, getTabId, getTabKeyAction, m, reactive, splitAccessibilityProps, type FullTabPanelsProps,
-    type FullTabsProps, type FullTabStripProps,
-} from '@loyc/hydral/react';
+import { c, m, reactive, type TabPanelsProps, type TabsProps, type TabStripProps } from '@loyc/hydral/react';
+import { closeTab, getFlowAxis, getTabId, getTabKeyAction, splitAccessibilityProps } from '@loyc/hydral/impl';
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 import { tabPanelsCss, tabStripCss, tabsCss } from './css.js';
@@ -11,7 +9,7 @@ import { installCss, mergeProps, partClass, useWidgetStyle } from './styling.js'
 
 /** An `m.TabStrip` followed by the `c.TabPanels` of its tabs, in an element with the class
  *  `h-Tabs` and, if `vertical`, the state `vertical` (which puts the strip on the left). */
-export const Tabs = reactive(function Tabs(p: FullTabsProps) {
+export const Tabs = reactive(function Tabs(p: TabsProps) {
     const idPrefix = useId();
     installCss(tabsCss);
     const root = useWidgetStyle('Tabs', p, p.vertical ? ['vertical'] : undefined);
@@ -28,7 +26,7 @@ export const Tabs = reactive(function Tabs(p: FullTabsProps) {
  *  `start` or `end` for `atStart` and `atEnd`, holds `<button>`s with the part `tab` and, on the selected
  *  one, the state `selected`. Inside a tab are the parts `icon`, `text` and, if it is closable,
  *  `close`. Selection follows the focus, and only the selected tab is in the tab order. */
-export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
+export const TabStrip = reactive(function TabStrip(p: TabStripProps) {
     const [accessibility, rest] = splitAccessibilityProps(p);
     installCss(tabStripCss);
     const root = useWidgetStyle('TabStrip', rest, p.vertical ? ['vertical'] : undefined);
@@ -70,7 +68,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
     }
 
     function onKeyDown(e: KeyboardEvent, index: number) {
-        const action = getTabKeyAction(p.tabs, index, e.key, getListAxis(!!p.vertical, isRtl(e.currentTarget)));
+        const action = getTabKeyAction(p.tabs, index, e.key, getFlowAxis(!!p.vertical, isRtl(e.currentTarget)));
         if (action) {
             e.preventDefault();
             if ('close' in action) {
@@ -85,7 +83,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
 
 /** The panels of tabs: an element with the part `panel` for the selected tab, or for every tab
  *  if `keepMounted` (with `hidden` on the others). */
-export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
+export const TabPanels = reactive(function TabPanels(p: TabPanelsProps) {
     installCss(tabPanelsCss);
     const root = useWidgetStyle('TabPanels', p);
     const selected = p.selected.get();

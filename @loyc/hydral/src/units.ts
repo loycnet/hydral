@@ -1,4 +1,4 @@
-import type { Holder, nully } from './holders.js';
+import type { Holder } from './holders.js';
 import { formatNumber, roundToDecimals } from './numbers.js';
 
 export interface UnitOptions {
@@ -81,7 +81,9 @@ export class Unit {
 
 /** Wraps a holder of a number in a base unit, to get and set the number in `unit`.
  *  Null and undefined pass through unchanged. */
-export function holdWithUnit<T extends number | nully>(holder: Holder<number | T>, unit: Unit): Holder<number | T> {
+export function holdWithUnit<T extends number | null | undefined>(
+    holder: Holder<number | T>, unit: Unit,
+): Holder<number | T> {
     return {
         $name: holder.$name,
         get() {

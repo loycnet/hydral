@@ -90,7 +90,7 @@ export interface LightingPreset {
 
 /** Built-in Light Mode and Dark Mode lighting presets. Surfaces share the same neutral albedo, so
  *  switching modes transforms the look purely through room lighting and text/border CSS tokens. */
-export const LIGHTING_PRESETS: Record<LightingMode, LightingPreset> = {
+export const LightingPresets: Record<LightingMode, LightingPreset> = {
     light: {
         ambientColor: '#eef2f7',
         ambientIntensity: 1.55,
@@ -166,7 +166,7 @@ export const LIGHTING_PRESETS: Record<LightingMode, LightingPreset> = {
 /** Default separated fluorescent-tube bezel lights mounted in pairs along the top and bottom
  *  edges of `<Stage3d>`. Positioned high in `+Z` (`zOffset: 95`) so light spreads broadly across
  *  the page rather than pooling only at the rim. */
-export const DEFAULT_STAGE_LIGHTS: readonly EdgeLightSpec[] = [
+export const DefaultStageLights: readonly EdgeLightSpec[] = [
     {
         id: 'stage-top-left', edge: 'top', position: 0.25, kind: 'tube', length: 0.3, thickness: 14,
         color: '#ffe3c4', intensity: 2.6, zOffset: 95,
@@ -186,7 +186,7 @@ export const DEFAULT_STAGE_LIGHTS: readonly EdgeLightSpec[] = [
 ];
 
 /** Default localized edge lights mounted when a container asks for `lights: 'auto'`. */
-export const DEFAULT_CONTAINER_LIGHTS: readonly EdgeLightSpec[] = [
+export const DefaultContainerLights: readonly EdgeLightSpec[] = [
     {
         id: 'auto-top-left', edge: 'top', position: 0.24,
         color: '#ffe4c4', intensity: 0.85, zOffset: 55, distance: 540,
@@ -228,7 +228,7 @@ export function getProceduralColorTexture(kind: Exclude<BumpTextureKind, 'none'>
 
 /** Creates a PBR `THREE.MeshStandardMaterial` configured from `options`. Caller owns disposal of
  *  the material (shared cached textures are never disposed by individual materials). */
-export function createSurfaceMaterial(options: SurfaceMaterialOptions = {}): THREE.MeshStandardMaterial {
+export function makeSurfaceMaterial(options: SurfaceMaterialOptions = {}): THREE.MeshStandardMaterial {
     const material = new THREE.MeshStandardMaterial();
     updateSurfaceMaterial(material, options);
     return material;
@@ -288,7 +288,7 @@ export function updateSurfaceMaterial(material: THREE.MeshStandardMaterial,
     material.normalScale.set(bumpScale, bumpScale);
 }
 
-/** Disposes a `THREE.MeshStandardMaterial` created by `createSurfaceMaterial` and releases its
+/** Disposes a `THREE.MeshStandardMaterial` created by `makeSurfaceMaterial` and releases its
  *  reference on any cached procedural texture pair. */
 export function disposeSurfaceMaterial(material: THREE.MeshStandardMaterial): void {
     const prevPair = materialTexturePairs.get(material);
@@ -315,7 +315,7 @@ export function resolveContainerLights(lights: SurfaceMaterialOptions['lights'])
     if (!lights) {
         return [];
     }
-    return lights === 'auto' ? DEFAULT_CONTAINER_LIGHTS : lights;
+    return lights === 'auto' ? DefaultContainerLights : lights;
 }
 
 const MAX_PROCEDURAL_CACHE_ENTRIES = 64;

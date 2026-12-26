@@ -1,6 +1,6 @@
 import type { HostNode } from './nodes.js';
 
-// Delivers widget events (`WidgetEvents` of the core) along a path of host nodes, as the DOM does:
+// Delivers widget events (`ElementEventProps` of the core) along a path of host nodes, as the DOM does:
 // capture-phase handlers (`onXCapture`) from the outermost node inward, then, for events that
 // bubble, handlers (`onX`) from the target outward. `stopPropagation()` skips the rest.
 

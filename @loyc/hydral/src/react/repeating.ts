@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 /** Controls the repeated action of a button held down (`useRepeatWhileHeld`). */
-export interface HeldRepeater {
+export interface HoldRepeatLogic {
     /** Takes one step now and starts repeating with `useRepeatWhileHeld`'s timing. */
     start(): void;
     /** Cancels any pending repetition. */
@@ -13,11 +13,11 @@ export interface HeldRepeater {
  *  so with the default unit, 1 step at once, 4 after 1 s and 100 after 5 s. The action gets the
  *  number of steps due, which is more than 1 when a timer fires late. Each call runs the latest
  *  action, and starting uses the latest unit. Unmounting stops it. */
-export function useRepeatWhileHeld(action: (count: number) => void, unitMs = 500): HeldRepeater {
+export function useRepeatWhileHeld(action: (count: number) => void, unitMs = 500): HoldRepeatLogic {
     const latest = useRef({ action, unitMs });
     latest.current = { action, unitMs };
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const repeater = useRef<HeldRepeater>({
+    const repeater = useRef<HoldRepeatLogic>({
         start() {
             repeater.current.stop();
             const start = Date.now(), unit = latest.current.unitMs;

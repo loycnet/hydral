@@ -2,7 +2,7 @@
 import { Terminal } from '@xterm/headless';
 import { describe, expect, test } from 'vitest';
 
-import { defaultColor } from '../ansi/colors.js';
+import { DefaultColor } from '../ansi/colors.js';
 import { getBoxGlyph, packArms, Weight } from './boxDrawing.js';
 import { Attr, CellBuffer } from './buffer.js';
 import { diffFrames } from './diff.js';
@@ -24,8 +24,8 @@ async function showInXterm(columns: number, rows: number, ...frames: string[]): 
 describe('T63 cells', () => {
     test('replacing a wide character preserves the replacement', async () => {
         const buffer = new CellBuffer(4, 1);
-        buffer.writeText(0, 0, '日本', { fg: defaultColor, attrs: 0 }, all);
-        buffer.writeText(0, 0, '中文', { fg: defaultColor, attrs: 0 }, all);
+        buffer.writeText(0, 0, '日本', { fg: DefaultColor, attrs: 0 }, all);
+        buffer.writeText(0, 0, '中文', { fg: DefaultColor, attrs: 0 }, all);
         expect(buffer.toLines()).toEqual(['中文']);
         expect(await showInXterm(4, 1, diffFrames(undefined, buffer, 'truecolor'))).toEqual(['中文']);
     });
@@ -33,7 +33,7 @@ describe('T63 cells', () => {
     test('Regression_2026_12_3: a background covering half a wide character clears both halves', async () => {
         for (const column of [0, 1]) {
             const buffer = new CellBuffer(4, 1);
-            buffer.writeText(0, 0, '日ok', { fg: defaultColor, attrs: 0 }, all);
+            buffer.writeText(0, 0, '日ok', { fg: DefaultColor, attrs: 0 }, all);
             buffer.fill({ x: column, y: 0, width: 1, height: 1 }, 0xffffff, all);
             expect(buffer.toLines()).toEqual(['  ok']);
             expect(await showInXterm(4, 1, diffFrames(undefined, buffer, 'truecolor'))).toEqual(['  ok']);
@@ -57,16 +57,16 @@ describe('T63 cells', () => {
 
     test('Regression_2026_12_4: drawing clips to the buffer when the clip is larger', () => {
         const buffer = new CellBuffer(2, 1);
-        buffer.writeText(0, 0, 'abcd', { fg: defaultColor, attrs: 0 }, all);
-        buffer.drawBlock(2, 0, 'x', defaultColor, all);
-        buffer.drawArms(0, 1, packArms(0, 0, 1, 1), defaultColor, all);
+        buffer.writeText(0, 0, 'abcd', { fg: DefaultColor, attrs: 0 }, all);
+        buffer.drawBlock(2, 0, 'x', DefaultColor, all);
+        buffer.drawArms(0, 1, packArms(0, 0, 1, 1), DefaultColor, all);
         expect(buffer.toLines()).toEqual(['ab']);
     });
 
     test('Regression_2026_12_5: underline color returns to the foreground color within a run', () => {
         const buffer = new CellBuffer(2, 1);
-        buffer.writeText(0, 0, 'a', { fg: defaultColor, attrs: Attr.Underline, underline: 0xff0000 }, all);
-        buffer.writeText(1, 0, 'b', { fg: defaultColor, attrs: Attr.Underline }, all);
+        buffer.writeText(0, 0, 'a', { fg: DefaultColor, attrs: Attr.Underline, underline: 0xff0000 }, all);
+        buffer.writeText(1, 0, 'b', { fg: DefaultColor, attrs: Attr.Underline }, all);
         expect(diffFrames(undefined, buffer, 'truecolor')).toContain('\x1b[59mb');
     });
 
@@ -86,21 +86,21 @@ describe('T63 cells', () => {
     test('text with a link is a hyperlink (OSC 8), ended before other text and at the end of the frame',
         async () => {
         const buffer = new CellBuffer(8, 1);
-        buffer.writeText(0, 0, 'go', { fg: defaultColor, attrs: 0, link: 'https://a.b/\x1b' }, all);
-        buffer.writeText(2, 0, ' x ', { fg: defaultColor, attrs: 0 }, all);
-        buffer.writeText(5, 0, 'up', { fg: defaultColor, attrs: 0, link: 'https://u.p' }, all);
+        buffer.writeText(0, 0, 'go', { fg: DefaultColor, attrs: 0, link: 'https://a.b/\x1b' }, all);
+        buffer.writeText(2, 0, ' x ', { fg: DefaultColor, attrs: 0 }, all);
+        buffer.writeText(5, 0, 'up', { fg: DefaultColor, attrs: 0, link: 'https://u.p' }, all);
         const out = diffFrames(undefined, buffer, 'truecolor');
         expect(out).toContain('\x1b]8;;https://a.b/\x1b\\go\x1b]8;;\x1b\\ x \x1b]8;;https://u.p\x1b\\up\x1b]8;;\x1b\\');
         expect(await showInXterm(8, 1, out)).toEqual(['go x up']);
-        buffer.writeText(0, 0, 'go', { fg: defaultColor, attrs: 0 }, all);
+        buffer.writeText(0, 0, 'go', { fg: DefaultColor, attrs: 0 }, all);
         expect(diffFrames(undefined, buffer, 'truecolor')).not.toContain('a.b');
     });
 
     test('Regression_2026_12_12: covering half a wide hyperlink removes the link from both halves', () => {
         for (const column of [0, 1]) {
             const buffer = new CellBuffer(2, 1);
-            buffer.writeText(0, 0, '日', { fg: defaultColor, attrs: 0, link: 'https://a.b' }, all);
-            buffer.fill({ x: column, y: 0, width: 1, height: 1 }, defaultColor, all);
+            buffer.writeText(0, 0, '日', { fg: DefaultColor, attrs: 0, link: 'https://a.b' }, all);
+            buffer.fill({ x: column, y: 0, width: 1, height: 1 }, DefaultColor, all);
             expect(buffer.cells.map(cell => cell.link)).toEqual(['', '']);
         }
     });
@@ -150,7 +150,7 @@ describe('T63 cells', () => {
         buffer.writeText(0, 0, 'x', { fg: 0xff0000, bg: 0x000000, attrs: 0 }, all);
         expect(diffFrames(undefined, buffer, 256)).toContain('38;5;196');
         expect(diffFrames(undefined, buffer, 16)).toContain('91');
-        buffer.writeText(0, 0, 'x', { fg: defaultColor, attrs: 0 }, all);
+        buffer.writeText(0, 0, 'x', { fg: DefaultColor, attrs: 0 }, all);
         expect(diffFrames(undefined, buffer, 16)).toMatch(/\x1b\[0;40mx/);
     });
 });

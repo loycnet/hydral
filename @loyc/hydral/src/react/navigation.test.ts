@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { holdValue } from '../holders.js';
 import type { MenuItem } from './contracts.js';
 import {
-    closeTab, getListAxis, getMenuKeyAction, getRovingIndex, getTabKeyAction, runMenuCommand,
+    closeTab, getFlowAxis, getMenuKeyAction, getRovingIndex, getTabKeyAction, runMenuCommand,
 } from './navigation.js';
 
 describe('T31 getRovingIndex', () => {
@@ -25,7 +25,7 @@ describe('T31 getRovingIndex', () => {
 
     test('Bug_2026_12_A: in right-to-left text, ArrowLeft goes to the next item, ArrowRight to the previous', () => {
         expect([getRovingIndex('ArrowLeft', 1, 3, 'rtl'), getRovingIndex('ArrowRight', 1, 3, 'rtl')]).toEqual([2, 0]);
-        expect([getListAxis(false, true), getListAxis(false, false), getListAxis(true, true)])
+        expect([getFlowAxis(false, true), getFlowAxis(false, false), getFlowAxis(true, true)])
             .toEqual(['rtl', 'ltr', 'vertical']);
     });
 

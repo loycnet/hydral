@@ -1,8 +1,8 @@
 import {
-    c, getMenuKeyAction, m, mergeRefs, reactive, runMenuCommand, useHeldState, type FullContextMenuProps,
-    type FullMenuButtonProps, type FullMenuProps, type MenuCommand, type MenuKeyAction, type PopupAnchor,
-    type WidgetMouseEvent,
+    c, type ContextMenuProps, type ElementMouseEvent, m, type MenuButtonProps, type MenuCommand, type MenuProps,
+    type PopupAnchor, reactive, useHeldState,
 } from '@loyc/hydral/react';
+import { getMenuKeyAction, type MenuKeyAction, mergeRefs, runMenuCommand } from '@loyc/hydral/impl';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { I18nManager, Pressable, ScrollView, type HostInstance, type KeyDownEvent } from 'react-native';
 
@@ -16,13 +16,13 @@ import { claimTap, mergeProps, useWidgetEvents } from './events.js';
  *  `check`, `icon`, `text`, `shortcut` and `arrow`. Pressing an item with a submenu opens the
  *  submenu, another `c.Popup`, beside the item. With a hardware keyboard, the keys work as in the
  *  HTML head, and the menu focuses its first item when it opens. */
-export const Menu = reactive(function Menu(p: FullMenuProps) {
+export const Menu = reactive(function Menu(p: MenuProps) {
     return <MenuPopup {...p} closeAll={() => p.open.set(false)} isSubmenu={false} autoFocus/>;
 });
 
 /** A Button that opens a menu under it. Its root counts as a `MenuButton` besides a `Button`, and
  *  has a part `arrow` after its content. */
-export const MenuButton = reactive(function MenuButton(p: FullMenuButtonProps) {
+export const MenuButton = reactive(function MenuButton(p: MenuButtonProps) {
     const open = useHeldState(false);
     const button = useRef<HostInstance>(null);
     const { items, ...buttonProps } = p;
@@ -45,12 +45,12 @@ export const MenuButton = reactive(function MenuButton(p: FullMenuButtonProps) {
 /** Shows a menu at the point where the user presses its children long, which is how touch
  *  screens ask for a context menu. Its root (with the type `ContextMenu`) is a Pressable around
  *  the children that screen readers ignore; the widgets inside it still get their own presses. */
-export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps) {
+export const ContextMenu = reactive(function ContextMenu(p: ContextMenuProps) {
     const at = useHeldState<PopupAnchor>();
     const root = useWidgetStyle('ContextMenu', p);
     // The user's onContextMenu runs first and can keep the menu closed, as in the HTML head
     const events = useWidgetEvents(mergeProps(undefined, p, {
-        onContextMenu: (e: WidgetMouseEvent) => {
+        onContextMenu: (e: ElementMouseEvent) => {
             e.preventDefault(); // no hover instead
             at.set({ x: e.pageX, y: e.pageY });
         },
@@ -71,7 +71,7 @@ export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps
     );
 });
 
-interface MenuListProps extends FullMenuProps {
+interface MenuListProps extends MenuProps {
     /** Closes the top menu, and so its submenus. */
     closeAll(): void;
     isSubmenu: boolean;

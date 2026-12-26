@@ -1,16 +1,16 @@
 import { useContext, useId, useRef, useState, type ReactNode } from 'react';
 
-import { formatNumber, parseTypedNumber } from '../numbers.js';
+import { formatNumber, parseNumericInput } from '../numbers.js';
 import { runInAction } from '../reactivity.js';
 import { t } from '../translation.js';
 import { Unit } from '../units.js';
 import { getThrownMessage, Message } from '../validation.js';
 import { LabelPlacementContext, ReadOnlyContext, TooltipModeContext, useFieldMessage } from './contexts.js';
 import type {
-    ChoiceEditorProps, EditorProps, FieldFrameProps, LabelPlacement, NumberEditorProps, StringEditorProps, TextOptions,
-    TooltipMode, UntypedEditorProps,
+    ChoiceEditorProps, EditorProps, FieldEditorFrameProps, LabelPlacement, NumberEditorProps, ParsedTextEntryProps,
+    StringEditorProps, TooltipMode, UntypedEditorProps,
 } from './contracts.js';
-import { pickWidgetEvents } from './events.js';
+import { pickElementEvents } from './events.js';
 import { getClassNames, pickAccessibilityProps } from './styling.js';
 import { getNodeText } from './text.js';
 
@@ -18,7 +18,7 @@ import { getNodeText } from './text.js';
 // platform's events to the functions it returns, and renders the result.
 
 /** What `useField` works out about an editor from its props and contexts. */
-export interface FieldState {
+export interface FieldLogic {
     /** An id for the control, so that the label can refer to it. */
     controlId: string;
     readOnly: boolean;
@@ -38,7 +38,7 @@ export interface FieldState {
 }
 
 /** Resolves an editor's read-only status, label and tooltip settings, and validation message. */
-export function useField(p: UntypedEditorProps, ownError?: Message): FieldState {
+export function useField(p: UntypedEditorProps, ownError?: Message): FieldLogic {
     const generatedId = useId();
     const readOnly = useReadOnly(p);
     const labelPlacementContext = useContext(LabelPlacementContext);
@@ -57,12 +57,12 @@ export function useField(p: UntypedEditorProps, ownError?: Message): FieldState 
              labelPlacement, labelText: getNodeText(p.label) || undefined, tooltipMode, message, states };
 }
 
-/** Gets the props of `m.Field` for an editor of the given type, including the editor's event
- *  handlers, which go on the frame (the editor's root). */
-export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: FieldState)
-    : Omit<FieldFrameProps, 'children'> {
+/** Gets the props of `m.FieldEditorFrame` for an editor of the given type, including the editor's
+ *  event handlers, which go on the frame (the editor's root). */
+export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: FieldLogic)
+    : Omit<FieldEditorFrameProps, 'children'> {
     return {
-        ...pickWidgetEvents(p),
+        ...pickElementEvents(p),
         ...pickAccessibilityProps(p),
         type, className: getClassNames(p), style: p.style, label: p.label, tooltip: p.tooltip, atStart: p.atStart,
         atEnd: p.atEnd, labelPlacement: field.labelPlacement, tooltipMode: field.tooltipMode,
@@ -70,14 +70,14 @@ export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: F
     };
 }
 
-/** Whether a Field with this label placement shows its `shownValue` at the end of the label's line,
- *  where there is usually room, rather than after the control. */
-export function isValueByLabel(p: FieldFrameProps, placement: LabelPlacement): boolean {
+/** Whether a FieldEditorFrame with this label placement shows its `shownValue` at the end of the
+ *  label's line, where there is usually room, rather than after the control. */
+export function isValueByLabel(p: FieldEditorFrameProps, placement: LabelPlacement): boolean {
     return p.shownValue !== undefined && p.label !== undefined && (placement === 'top' || placement === 'border');
 }
 
 /** What `useEditorAction` gives a non-text editor. */
-export interface EditorAction<T> {
+export interface EditorActionLogic<T> {
     /** An error thrown by the last action, such as one from the holder's `set`. */
     error: Message | undefined;
     /** Neither read-only nor disabled. */
@@ -93,10 +93,10 @@ export interface EditorAction<T> {
 
 /** Runs a non-text editor's changes in an action, reports thrown errors, and refreshes the
  *  editor even when its holder does not provide observable updates. */
-export function useEditorAction<T, TSet extends T = T>(p: EditorProps<T, TSet>): EditorAction<TSet> {
+export function useEditorAction<T, TSet extends T = T>(p: EditorProps<T, TSet>): EditorActionLogic<TSet> {
     const [state, setState] = useState<{ error?: Message }>({});
     const isEditable = !useReadOnly(p) && !p.disabled;
-    const editing: EditorAction<TSet> = {
+    const editing: EditorActionLogic<TSet> = {
         error: state.error,
         editable: isEditable,
         change(action: () => void): void {
@@ -120,7 +120,7 @@ export function setEditorValue<T, TSet extends T = T>(p: EditorProps<T, TSet>, v
 }
 
 /** What `useTextEditing` gives a text box. */
-export interface TextEditing<T = unknown> {
+export interface TextEditLogic<T = unknown> {
     /** The text to show in the box. */
     text: string;
     /** An error from parsing the text or from the holder's `set`, if it should be shown now. */
@@ -185,11 +185,11 @@ interface Draft<T> {
  *  the box with an error until the box loses focus (or longer with `keepBadText`); an error thrown
  *  by the holder's `set` is shown the same way. While the box has focus, it shows
  *  `options.stringifyForEditing(value)` if given. */
-export function useTextEditing<T>(p: StringEditorProps<T>, options?: TextEditingOptions<T>): TextEditing<T>;
+export function useTextEditing<T>(p: StringEditorProps<T>, options?: TextEditingOptions<T>): TextEditLogic<T>;
 // Sliders and color controls share draft handling but never accept typed text.
-export function useTextEditing<T>(p: EditorProps<T>): Omit<TextEditing<T>, 'onTextChange'>;
-export function useTextEditing<T>(p: EditorProps<T> & TextOptions<T>,
-                                  options: TextEditingOptions<T> = {}): TextEditing<T> {
+export function useTextEditing<T>(p: EditorProps<T>): Omit<TextEditLogic<T>, 'onTextChange'>;
+export function useTextEditing<T>(p: EditorProps<T> & ParsedTextEntryProps<T>,
+                                  options: TextEditingOptions<T> = {}): TextEditLogic<T> {
     const [state, setState] = useState<TextEditingState<T>>({});
     const draft = useRef<Draft<T> | undefined>(undefined);
     const readOnly = useReadOnly(p);
@@ -346,7 +346,7 @@ export function getStepsForKey(key: string): number {
 }
 
 /** What `useNumberEditing` gives a number box. */
-export interface NumberEditing<T extends number | undefined = number> extends TextEditing<T> {
+export interface NumberEditLogic<T extends number | undefined = number> extends TextEditLogic<T> {
     /** Adds `steps` times the step to the value shown, within `min` and `max`. Heads call it for
      *  ArrowUp and ArrowDown (which `onKey` already handles) and step buttons. With `isHeld`, as
      *  for a button held down, previews the result (see `preview`) until `commit`. */
@@ -371,11 +371,11 @@ export interface NumberEditing<T extends number | undefined = number> extends Te
     valueText: string;
 }
 
-/** Number editing: parses typed numbers in the user's locale (see `parseTypedNumber`),
+/** Number editing: parses typed numbers in the user's locale (see `parseNumericInput`),
  *  converts between the holder's units and a `Unit`, checks `min`, `max` and `integer`, shows
  *  digit grouping except while editing, and steps the value with arrow keys. */
 export function useNumberEditing<T extends number | undefined>(p: NumberEditorProps<T>, locale?: string)
-    : NumberEditing<T> {
+    : NumberEditLogic<T> {
     const unit = p.unit instanceof Unit ? p.unit : undefined;
     const decimals = p.decimals ?? unit?.decimals;
     const dr = p.displayRange;
@@ -422,7 +422,7 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
             : formatNumber(unit ? unit.toDisplay(value, true) : value, { decimals, grouping, locale });
     }
     function parseNumberText(text: string): T | Error {
-        const shown = parseTypedNumber(stripUnit(text), locale);
+        const shown = parseNumericInput(stripUnit(text), locale);
         if (shown === undefined)
             return 'blank' in p ? p.blank as T : new Error(t('Please enter a number'));
         if (shown instanceof Error)
@@ -464,7 +464,7 @@ export function getSliderValue(fraction: number, min: number, max: number, step:
 }
 
 /** The options of an editor that shows them all and lets the user choose one. */
-export interface Choice {
+export interface ChoiceLogic {
     /** What to show, in order: the "(None)" option if there is one (see `NoneOptionProps`), then the
      *  options in `list`. */
     rows: ChoiceRow[];
@@ -482,7 +482,7 @@ export interface ChoiceRow {
 }
 
 /** Gets the options to show, and finds the selected one. */
-export function getChoice<T>(p: ChoiceEditorProps<T> & { noneLabel?: ReactNode; noneValue?: T }): Choice {
+export function getChoice<T>(p: ChoiceEditorProps<T> & { noneLabel?: ReactNode; noneValue?: T }): ChoiceLogic {
     const value = p.value.get();
     // `NoneOptionProps` requires a `noneValue` if T excludes undefined
     const none = p.noneValue as T, hasNone = hasNoneOption(p);
@@ -511,7 +511,7 @@ export function getNoneLabel(p: { noneLabel?: ReactNode }): ReactNode {
 }
 
 /** Converts a value to text with `stringify`, or else with `String` (null and undefined become ''). */
-export function stringifyValue<T>(p: Pick<TextOptions<T>, 'stringify'>, value: T): string {
+export function stringifyValue<T>(p: Pick<ParsedTextEntryProps<T>, 'stringify'>, value: T): string {
     return p.stringify ? p.stringify(value) : value == null ? '' : String(value);
 }
 

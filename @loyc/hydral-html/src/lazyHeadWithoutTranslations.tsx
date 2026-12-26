@@ -1,12 +1,11 @@
-import {
-    Icon, isSearchable, lazyWidget, reactive, type AnyComponent, type Head, type SelectProps,
-} from '@loyc/hydral/react';
+import { type Head, Icon, lazyWidget, reactive, type SelectProps } from '@loyc/hydral/react';
+import { type AnyComponent, isSearchable } from '@loyc/hydral/impl';
 
 import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js';
 import { CheckBox, Switch } from './CheckBox.js';
 import { NativeSelect, RadioGroup, SegmentedControl } from './Choices.js';
 import { useBrowserClipboard } from './clipboard.js';
-import { Field } from './Field.js';
+import { FieldEditorFrame } from './FieldEditorFrame.js';
 import type { htmlHeadWithoutTranslations } from './headWithoutTranslations.js';
 import { Link } from './Misc.js';
 import { NumberBox, Slider } from './NumberBox.js';
@@ -38,11 +37,12 @@ export const htmlLazyHeadWithoutTranslations = {
                               'ButtonBar', 'GroupBox', 'Expander']),
     },
     m: {
-        Button, Field, Span, Heading, Link, Icon, Svg, ...htmlStyles.m,
+        Button, FieldEditorFrame, Span, Heading, Link, Icon, Svg,
         ...loadAllLater('m', ['Image', 'MenuButton', 'ContextMenu', 'Draggable', 'HScrollBar', 'VScrollBar', 'InfoTip',
                               'StepperButtons', 'ProgressBar', 'Menu', 'TabStrip', 'Separator']),
     },
     rendersHtml: true,
+    installTheme: htmlStyles.installTheme,
     useClipboard: useBrowserClipboard,
     setUp: htmlStyles.setUp,
 } satisfies Head;

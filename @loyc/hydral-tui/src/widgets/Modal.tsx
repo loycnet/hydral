@@ -1,6 +1,5 @@
-import {
-    m, mergeProps, pickAccessibilityProps, reactive, type FullModalProps, type WidgetMouseEvent,
-} from '@loyc/hydral/react';
+import { type ElementMouseEvent, m, type ModalProps, reactive } from '@loyc/hydral/react';
+import { mergeProps, pickAccessibilityProps } from '@loyc/hydral/impl';
 import { useId, useLayoutEffect, useRef } from 'react';
 
 import { Box, Text } from '../host/components.js';
@@ -18,11 +17,11 @@ import { pickEvents, useWidgetStyle } from './styling.js';
  *  first node in its Tab order, unless something inside took the focus (`autoFocus`), as
  *  `showModal()` does. Without focusable content, the layer itself takes the focus. Its content
  *  is mounted only while it is open. */
-export const Modal = reactive(function Modal(p: FullModalProps) {
+export const Modal = reactive(function Modal(p: ModalProps) {
     return p.open.get() ? <OpenModal {...p}/> : null;
 });
 
-function OpenModal(p: FullModalProps) {
+function OpenModal(p: ModalProps) {
     const ref = useRef<HostNode>(null);
     const titleId = useId();
     const isPressOnBackdrop = useRef(false);
@@ -43,11 +42,11 @@ function OpenModal(p: FullModalProps) {
              {...mergeProps(mergeProps(p.tuiBox, { ...pickEvents(p) }), {
                  // Clicks outside the dialog hit the layer itself. A click counts if the mouse was
                  // pressed there too, unlike one that ends a drag from inside the dialog.
-                 onPointerDownCapture: (e: WidgetMouseEvent & HostEvent) => {
+                 onPointerDownCapture: (e: ElementMouseEvent & HostEvent) => {
                      isPressOnBackdrop.current = e.target === e.currentTarget;
                  },
              }, {
-                 onClick: (e: WidgetMouseEvent & HostEvent) => {
+                 onClick: (e: ElementMouseEvent & HostEvent) => {
                      if (p.closeOnBackdropClick && isPressOnBackdrop.current && e.target === e.currentTarget)
                          close();
                  },

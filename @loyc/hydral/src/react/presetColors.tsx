@@ -4,7 +4,7 @@ import { isLightColor } from '../colors.js';
 import { colorCodec, getCssColor, isSameColor } from './colorEditing.js';
 import type { HeldColor, PresetColorsProps } from './contracts.js';
 import { getChoice, getFieldFrameProps, useEditorAction, useField } from './editing.js';
-import type { WidgetKeyEvent } from './events.js';
+import type { ElementKeyEvent } from './events.js';
 import { getListOptionId } from './lists.js';
 import { reactive } from './reactivity.js';
 import { c, m, setRegistryDefaults } from './registry.js';
@@ -48,9 +48,9 @@ export const PlainPresetColors = reactive(function PlainPresetColors<T extends H
     // The focused button, which arrow keys move from. It mounts again when a key moves it, so that
     // `autoFocus` focuses it.
     const [cursor, setCursor] = useState({ index: -1, autoFocus: false });
-    const columns = p.columns ?? defaultPresetColumns;
+    const columns = p.columns ?? DefaultPresetColumns;
     return (
-        <m.Field {...getFieldFrameProps('PresetColors', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('PresetColors', p, field)}>
             <c.FlexCol role="radiogroup" aria-label={field.labelText} style={{ gap: 2 }} onKeyDown={onKeyDown}>
                 {Array.from({ length: Math.ceil(p.list.length / columns) }, (_, row) =>
                     <c.FlexRow key={row} style={{ gap: 2 }}>
@@ -58,7 +58,7 @@ export const PlainPresetColors = reactive(function PlainPresetColors<T extends H
                             renderButton(option, row * columns + i))}
                     </c.FlexRow>)}
             </c.FlexCol>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 
     function renderButton(option: T, i: number) {
@@ -83,7 +83,7 @@ export const PlainPresetColors = reactive(function PlainPresetColors<T extends H
             </m.Button>
         );
     }
-    function onKeyDown(e: WidgetKeyEvent) {
+    function onKeyDown(e: ElementKeyEvent) {
         const steps: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns,
                                                          ArrowDown: columns };
         const from = cursor.index >= 0 ? cursor.index : choice.selectedIndex, last = p.list.length - 1;
@@ -101,4 +101,4 @@ export const PlainPresetColors = reactive(function PlainPresetColors<T extends H
 setRegistryDefaults({ e: { PresetColors: PlainPresetColors } });
 
 /** The number of columns of PresetColors without `columns`. */
-export const defaultPresetColumns = 6;
+export const DefaultPresetColumns = 6;

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { htmlHead } from './head.js';
 
-// Widget events (`WidgetEvents` in the core) on the HTML head's widget roots
+// Widget events (`ElementEventProps` in the core) on the HTML head's widget roots
 
 describe('T60 widget events in the HTML head', () => {
     let log: string[];

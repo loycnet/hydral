@@ -1,7 +1,6 @@
 import { t } from '@loyc/hydral';
-import {
-    closeTab, getTabId, getTabKeyAction, reactive, splitAccessibilityProps, type FullTabStripProps,
-} from '@loyc/hydral/react';
+import { reactive, type TabStripProps } from '@loyc/hydral/react';
+import { closeTab, getTabId, getTabKeyAction, splitAccessibilityProps } from '@loyc/hydral/impl';
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
@@ -15,7 +14,7 @@ import { useMuiStyle } from './styling.js';
  *  `Tab`s (part `tab`), in a part `tabs` between parts `adornment` with the state `start` or `end`
  *  for `atStart` and `atEnd`. Selection follows the focus, which MUI's arrow keys, Home and End move.
  *  A closable tab ends with a close icon (part `close`); keyboard users close it with Delete. */
-export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
+export const TabStrip = reactive(function TabStrip(p: TabStripProps) {
     const [accessibility, rest] = splitAccessibilityProps(p);
     const root = useMuiStyle('TabStrip', rest, p.vertical ? ['vertical'] : undefined);
     const selected = p.selected.get();

@@ -1,7 +1,7 @@
+import { m, reactive, type SplitPaneProps } from '@loyc/hydral/react';
 import {
-    getPaneLayout, getSeparatorPosition, m, reactive, useSplitPane,
-    type FullSplitPaneProps, type PaneIndex, type SplitPaneState,
-} from '@loyc/hydral/react';
+    getPaneLayout, getSeparatorPosition, type PaneIndex, type SplitPaneLogic, useSplitPane,
+} from '@loyc/hydral/impl';
 import { installCss, joinClasses, splitPaneCss, useMeasurement, useWidgetStyle } from '@loyc/hydral-html';
 import {
     useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject,
@@ -18,7 +18,7 @@ import { useSurface3d } from './surface.js';
  *  the covered pane smoothly leans back around its outer edge by the exact half-covered tilt angle
  *  and applies a live `clip-path: inset(...)` so its HTML never bleeds through the focused pane's
  *  WebGL-backed background. Nested `SplitPane`s and `Surface3d`s compose their 3D transforms. */
-export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
+export const SplitPane = reactive(function SplitPane(p: SplitPaneProps) {
     const stage = useStage3d();
     const rootRef = useRef<HTMLDivElement>(null);
     const paneRefs = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)] as const;
@@ -75,7 +75,7 @@ export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
 
 interface SplitPaneSlotProps {
     index: PaneIndex;
-    split: SplitPaneState;
+    split: SplitPaneLogic;
     available: number;
     sideName: string;
     paneRef: RefObject<HTMLDivElement | null>;

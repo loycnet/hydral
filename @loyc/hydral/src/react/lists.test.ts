@@ -89,26 +89,26 @@ describe('T46 useListEditing', () => {
         const { result } = renderHook(() => useListEditing<string>({ selection: value, list: options }));
         const press = (key: string, modifiers = {}) => act(() => { result.current.onKey(key, modifiers, 3); });
         act(() => result.current.onRowClick(1, {}));
-        act(() => result.current.onRowClick(3, { shift: true }));
+        act(() => result.current.onRowClick(3, { shiftKey: true }));
         expect(value.get()).toEqual(['b', 'c', 'd']);
-        act(() => result.current.onRowClick(2, { ctrl: true }));
+        act(() => result.current.onRowClick(2, { ctrlKey: true }));
         expect(value.get()).toEqual(['b', 'd']);
-        press('ArrowDown', { ctrl: true });
+        press('ArrowDown', { ctrlKey: true });
         press(' ');
         expect([value.get(), result.current.cursor]).toEqual([['b'], 3]);
-        press('ArrowDown', { shift: true });
+        press('ArrowDown', { shiftKey: true });
         expect(value.get()).toEqual(['d', 'e']);
-        press('a', { ctrl: true });
+        press('a', { ctrlKey: true });
         expect(value.get()).toEqual(options);
     });
 
-    test('toggleOnClick makes a click toggle its row', () => {
+    test('selMode="invertCtrl" makes a click toggle its row and Ctrl+click choose one row', () => {
         const value = holdValue(['a']);
         const { result } = renderHook(() => useListEditing<string>({ selection: value, list: options,
-                                                                     toggleOnClick: true }));
+                                                                     selMode: 'invertCtrl' }));
         act(() => result.current.onRowClick(2, {}));
         expect(value.get()).toEqual(['a', 'c']);
-        act(() => result.current.onRowClick(4, { ctrl: true }));
+        act(() => result.current.onRowClick(4, { ctrlKey: true }));
         expect(value.get()).toEqual(['e']);
     });
 
@@ -120,18 +120,30 @@ describe('T46 useListEditing', () => {
         expect([value.get(), result.current.cursor]).toEqual(['a', 2]);
     });
 
-    test('T106 with multiple={false}, a click or a key chooses one option of a selection, and drops the others', () => {
+    test('T106 with selMode="single", a click or a key chooses one option of a selection, and drops the others', () => {
         const selection = holdValue(['a', 'b', 'unlisted']);
         const { result, rerender } = renderHook(
-            multiple => useListEditing<string>({ selection, multiple, list: options }), { initialProps: false });
+            (selMode: 'single' | 'multi') => useListEditing<string>({ selection, selMode, list: options }),
+            { initialProps: 'single' as 'single' | 'multi' });
         act(() => result.current.onRowClick(1, {}));
         expect([selection.get(), result.current.isMultiple]).toEqual([['b'], false]);
-        act(() => result.current.onRowClick(3, { ctrl: true }));
-        act(() => { result.current.onKey('ArrowUp', { shift: true }, 3); });
+        act(() => result.current.onRowClick(3, { ctrlKey: true }));
+        act(() => { result.current.onKey('ArrowUp', { shiftKey: true }, 3); });
         expect([selection.get(), result.current.isSelected(2)]).toEqual([['c'], true]);
-        rerender(true);
-        act(() => result.current.onRowClick(3, { ctrl: true }));
+        rerender('multi');
+        act(() => result.current.onRowClick(3, { ctrlKey: true }));
         expect([selection.get(), result.current.isMultiple]).toEqual([['c', 'd'], true]);
+    });
+
+    test('selMode="none" leaves the holder unchanged while moving the cursor and calling onPick', () => {
+        const value = holdValue('a'), picks: string[] = [];
+        const { result } = renderHook(() => useListEditing<string>({
+            value, list: options, selMode: 'none', onPick: o => picks.push(o),
+        }));
+        act(() => result.current.onRowClick(2, {}));
+        act(() => { result.current.onKey('ArrowDown', {}, 3); });
+        act(() => { result.current.onKey('Enter', {}, 3); });
+        expect([value.get(), result.current.cursor, picks]).toEqual(['a', 3, ['c', 'd']]);
     });
 
     test('T107 a list without a holder selects nothing, but calls onPick unless it is read-only', () => {

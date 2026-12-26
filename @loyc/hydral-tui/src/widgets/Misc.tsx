@@ -1,7 +1,7 @@
 import {
-    getProgress, mergeProps, mergeRefs, pickAccessibilityProps, reactive, type FullImageProps,
-    type FullLinkProps, type FullProgressBarProps, type WidgetKeyEvent,
+    type ElementKeyEvent, type ImageProps, type LinkProps, type ProgressBarProps, reactive,
 } from '@loyc/hydral/react';
+import { getProgress, mergeProps, mergeRefs, pickAccessibilityProps } from '@loyc/hydral/impl';
 import { useRef, useState } from 'react';
 
 import { Box, Text } from '../host/components.js';
@@ -11,7 +11,7 @@ import { getStates, pickEvents, useFocused, useHovered, usePressed, useWidgetSty
 /** A bar that fills as a task progresses: a Box with the role `progressbar` (see `getProgress`)
  *  holding a row of the part `fill`, as wide as the part of the task done: full blocks (█), then a
  *  block of the eighths of a cell left (▏▎▍▌▋▊▉). */
-export const ProgressBar = reactive(function ProgressBar(p: FullProgressBarProps) {
+export const ProgressBar = reactive(function ProgressBar(p: ProgressBarProps) {
     const root = useWidgetStyle('ProgressBar', p);
     const progress = getProgress(p);
     const node = useRef<HostNode>(null);
@@ -32,7 +32,7 @@ export const ProgressBar = reactive(function ProgressBar(p: FullProgressBarProps
 /** A picture, which a terminal cannot show: a Box with the role `img` that shows the `alt` text in
  *  brackets, as the part `alt` (or nothing, without one), on one line cut off at the Box's
  *  width. */
-export const Image = reactive(function Image(p: FullImageProps) {
+export const Image = reactive(function Image(p: ImageProps) {
     const root = useWidgetStyle('Image', p);
     return (
         <Box {...mergeProps(p.tuiBox, { ...pickEvents(p) })} {...pickAccessibilityProps(p)} role="img"
@@ -46,7 +46,7 @@ export const Image = reactive(function Image(p: FullImageProps) {
  *  click while mouse reporting is off (F12). The head cannot open a URL itself, since it may run on
  *  another machine, so a click or Enter only runs `onClick`. It takes the focus, and has the states
  *  `focus`, `hover` and `pressed`; `newTab` does nothing. */
-export const Link = reactive(function Link(p: FullLinkProps) {
+export const Link = reactive(function Link(p: LinkProps) {
     const [pressed, pressEvents] = usePressed();
     const [hovered, hoverEvents] = useHovered();
     const [focused, focusEvents] = useFocused();
@@ -54,7 +54,7 @@ export const Link = reactive(function Link(p: FullLinkProps) {
     const root = useWidgetStyle('Link', p, getStates({ pressed, hover: hovered, focus: focused }));
     const own = {
         ...pressEvents, ...hoverEvents, ...focusEvents,
-        onKeyDown: (e: WidgetKeyEvent) => {
+        onKeyDown: (e: ElementKeyEvent) => {
             if (e.key === 'Enter' && !e.ctrlKey && !e.altKey) {
                 e.preventDefault();
                 node.current?.click();

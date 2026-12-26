@@ -1,16 +1,17 @@
 import { useId, type ReactNode } from 'react';
 
 import { formatColorCode } from '../colors.js';
+import type { Codec } from '../holders.js';
 import { t } from '../translation.js';
 import { ColorTextBox, getPresetColors, useRefreshingHolder } from './colorChoice.js';
 import { colorCodec, isSameColor } from './colorEditing.js';
-import type { Codec, ColorChoiceProps, ColorSelectProps, HeldColor, PresetColor } from './contracts.js';
+import type { ColorChoiceProps, ColorSelectProps, HeldColor, PresetColor } from './contracts.js';
 import { PickerButton, usePickerPopup, withPopups } from './dateEditing.js';
 import { useEditorAction } from './editing.js';
-import { usePopupContent, type FieldPopup } from './fieldPopups.js';
+import { usePopupContent, type FieldPopupLogic } from './fieldPopups.js';
 import { ArrowDropDown } from './icons.js';
 import { getListOptionId } from './lists.js';
-import { defaultPresetColumns } from './presetColors.js';
+import { DefaultPresetColumns } from './presetColors.js';
 import { reactive } from './reactivity.js';
 import { c, e, setRegistryDefaults } from './registry.js';
 
@@ -40,7 +41,7 @@ declare module './registry.js' {
     }
 }
 
-declare module './aliases.js' {
+declare module './genericEditors.js' {
     interface GenericEditors {
         /** Edits a color: an `e.ColorSelect` by default. Takes `ColorSelectProps` and `ColorChoiceProps`.
          *  Import `@loyc/hydral/react/colorSelect` to use it.
@@ -108,7 +109,7 @@ setRegistryDefaults({ e: { ColorSelect: PlainColorSelect } });
 
 /** The ColorChoice (`children`) of an open ColorSelect, whose field passes it keys that choose a
  *  preset color (see `findPresetTarget`); Enter closes the popup. */
-function ColorSelectChoice(p: { popup: FieldPopup; presets: readonly (readonly PresetColor[])[]; choiceId: string;
+function ColorSelectChoice(p: { popup: FieldPopupLogic; presets: readonly (readonly PresetColor[])[]; choiceId: string;
                                 value: unknown;
                                 choose(preset: PresetColor): void; children: ReactNode }) {
     const groupIndex = p.presets.findIndex(group => group.some(color => isSameColor(color, p.value)));
@@ -131,7 +132,7 @@ function ColorSelectChoice(p: { popup: FieldPopup; presets: readonly (readonly P
  *  is not a preset, they go to the first. Returns undefined for other keys. */
 function findPresetTarget(presets: readonly (readonly PresetColor[])[], value: unknown,
                           key: string): PresetColor | undefined {
-    const columns = defaultPresetColumns;
+    const columns = DefaultPresetColumns;
     const rows = presets.flatMap(group => Array.from({ length: Math.ceil(group.length / columns) },
                                                      (_, row) => group.slice(row * columns, (row + 1) * columns)));
     const all = rows.flat(), last = all.length - 1;

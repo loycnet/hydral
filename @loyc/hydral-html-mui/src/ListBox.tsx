@@ -8,7 +8,7 @@ import ListItemButton from '@mui/material/ListItemButton';
 import Paper from '@mui/material/Paper';
 import type { MouseEvent } from 'react';
 
-import { getInputProps } from './Field.js';
+import { getInputProps } from './FieldEditorFrame.js';
 import { Input } from './Input.js';
 import { ArrowDropDownIcon } from './icons.js';
 
@@ -24,7 +24,7 @@ const defaultRowHeight = 32;
 export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T>) {
     const listBox = useListBox(p, defaultRowHeight);
     return (
-        <m.Field {...getFieldFrameProps('ListBox', p, listBox.field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('ListBox', p, listBox.field)}>
             <Paper variant="outlined" {...listBox.listProps} className="h-list" sx={listSx} onMouseDown={onMouseDown}>
                 {listBox.hasNone && renderRow(-1)}
                 {listBox.rows.slots.map(slot => 'row' in slot ? renderRow(slot.row)
@@ -34,7 +34,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                         {p.placeholder}
                     </ListItemButton>}
             </Paper>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 
     function onMouseDown(event: MouseEvent<HTMLDivElement>) {
@@ -72,13 +72,13 @@ export const ComboBox = reactive(function ComboBox<T = string>(p: ComboBoxProps<
             </IconButton>
         </InputAdornment>;
     return (
-        <m.Field {...comboBox.frameProps}>
+        <m.FieldEditorFrame {...comboBox.frameProps}>
             <Input {...getInputProps('ComboBox', p, comboBox.field, arrow)} value={value}
                    placeholder={placeholder} inputRef={ref} inputProps={input} {...p.muiInput}/>
             <c.Popup {...comboBox.popupProps}>
                 <e.ListBox<T> {...comboBox.listProps}/>
             </c.Popup>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 

@@ -2,10 +2,10 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 
-import { msPerMinute } from '../dates.js';
+import { MsPerMinute } from '../dates.js';
 import { holdValue } from '../holders.js';
 import { getLanguage, setLanguage, t } from '../translation.js';
-import type { FullButtonProps, FullIconProps, FullPopupProps, TextBoxProps } from './contracts.js';
+import type { ButtonProps, IconProps, PopupProps, TextBoxProps } from './contracts.js';
 import { dateCodec, PlainDateBox } from './dateBox.js';
 import { stringifyValue } from './editing.js';
 import { e, initUi, setRegistryDefaults, type Editors, type Head } from './registry.js';
@@ -72,7 +72,7 @@ describe('T96 plain widgets', () => {
         await import('./plain.js');
         initUi({ heads: fakeHead });
         expect(e.DateBox).toBe(PlainDateBox);
-        render(<e.TimeBox label="At" value={holdValue(870 * msPerMinute)}/>);
+        render(<e.TimeBox label="At" value={holdValue(870 * MsPerMinute)}/>);
         expect(await screen.findByDisplayValue(/^2:30\sPM$/)).toBeTruthy();
     });
 
@@ -88,10 +88,10 @@ describe('T96 plain widgets', () => {
 const fakeHead: Head = {
     e: { TextBox: FakeTextBox },
     m: {
-        Button: (p: FullButtonProps) => <button aria-label={p['aria-label']}>{p.children}</button>,
-        Icon: (p: FullIconProps) => p.icon.terminalText,
+        Button: (p: ButtonProps) => <button aria-label={p['aria-label']}>{p.children}</button>,
+        Icon: (p: IconProps) => p.icon.terminalText,
     },
-    c: { Popup: (p: FullPopupProps) => p.open.get() && p.children },
+    c: { Popup: (p: PopupProps) => p.open.get() && p.children },
 };
 
 function FakeTextBox<T>(p: TextBoxProps<T>) {

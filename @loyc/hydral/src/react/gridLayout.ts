@@ -2,6 +2,7 @@ import { createContext, isValidElement, useLayoutEffect, useRef, useState, type 
 
 import { computeGridColumns, getGridContentWidths, parseGridColumns, type GridTrack } from '../css/grid.js';
 import type { ComputedStyle } from '../css/types.js';
+import type { Size } from '../geometry.js';
 import type { Measurable } from './contracts.js';
 import { countGridColumns, placeGridCells, type GridCell } from './grid.js';
 import type { GridProps } from './layoutContracts.js';
@@ -14,7 +15,7 @@ import type { GridProps } from './layoutContracts.js';
 // its column keeps its width.
 
 /** What a Grid tells its rows. */
-export interface GridLayout {
+export interface GridContextValue {
     /** The columns' widths, or undefined while the Grid measures the content of its columns. */
     readonly widths?: readonly number[];
     readonly columnCount: number;
@@ -41,13 +42,12 @@ interface GridSizes {
 }
 
 /** The layout of the Grid around a GridRow. */
-export const GridContext = createContext<GridLayout | undefined>(undefined);
+export const GridContext = createContext<GridContextValue | undefined>(undefined);
 
 /** Sizes the columns of a Grid whose computed style is `style`. The head gives the element around
  *  the Grid's rows the ref `content`, calls `onResize` when that element's width changes, and
  *  provides `layout` to the rows through `GridContext`. Widths are multiples of `unit`, if given. */
-export function useGridLayout(p: GridProps, style: ComputedStyle, viewport: { width: number; height: number },
-                              unit?: number) {
+export function useGridLayout(p: GridProps, style: ComputedStyle, viewport: Size, unit?: number) {
     const tracks = parseGridColumns(style.gridTemplateColumns, {
         fontSize: style.fontSize, rootFontSize: 16, viewportWidth: viewport.width, viewportHeight: viewport.height,
     }) ?? Array<GridTrack>(Math.max(1, countGridColumns(p.children))).fill({ min: 'auto', max: 'auto' });
@@ -61,7 +61,7 @@ export function useGridLayout(p: GridProps, style: ComputedStyle, viewport: { wi
     const measuring = !sizes || sizedByContent.includes(true) && sizes === shown.current;
     const columnGap = getPixels(style.columnGap), gap = unit ? Math.round(columnGap / unit) * unit : columnGap;
     const widths = sizes && !measuring ? computeGridColumns(tracks, sizes.width, gap, sizes.contentWidths) : undefined;
-    const layout: GridLayout = {
+    const layout: GridContextValue = {
         widths: widths && unit ? roundWidths(widths, unit) : widths,
         columnCount: tracks.length, columnGap: gap, rowGap: getPixels(style.rowGap), sizedByContent, measured,
     };
@@ -97,7 +97,7 @@ export interface GridCellBox {
  *  `insets` for the first and last columns. Cells are drawn over the cells after them, so that those
  *  of a pinned column can cover the others (a cell that a component renders cannot tell its box its
  *  `zIndex`). */
-export function layOutGridCells(nodes: readonly ReactNode[], layout: GridLayout, insets = { start: 0, end: 0 })
+export function layOutGridCells(nodes: readonly ReactNode[], layout: GridContextValue, insets = { start: 0, end: 0 })
     : GridCellBox[][] {
     const { widths, columnCount, columnGap, sizedByContent, measured } = layout;
     return placeGridCells(nodes, columnCount).map(cells => cells.map(cell => ({

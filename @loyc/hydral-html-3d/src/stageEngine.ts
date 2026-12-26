@@ -1,18 +1,18 @@
-import type { PaneIndex } from '@loyc/hydral/react';
+import type { PaneIndex } from '@loyc/hydral/impl';
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
 import {
     buildScreenClipPlanes, buildVanishingShearMatrix, computeClipEdgeFade, computeClipInset,
     computeHalfCoveredTilt, computeOffAxisFrustum, computePaneVanishingPoint, computeParallaxTarget,
-    computePerspectiveFromFov, computeRecessedParallaxOffset, dampValue, DEFAULT_FOV_DEG,
-    DEFAULT_MAX_LEAN_ANGLE, DEFAULT_PERSPECTIVE, DEFAULT_POSITION_SKEW, formatPaneClipPath,
+    computePerspectiveFromFov, computeRecessedParallaxOffset, dampValue, DefaultFovDeg,
+    DefaultMaxLeanAngle, DefaultPerspective, DefaultPositionSkew, formatPaneClipPath,
     getPaneCssTransform, getPaneThreeRotation, intersectLayoutRects, measureLayoutRectInStage,
     measureSurfaceRectInStage, type LayoutRect,
 } from './geometry.js';
 import {
-    createSurfaceMaterial, DEFAULT_STAGE_LIGHTS, disposeSurfaceMaterial, getDefaultTileSizePx,
-    LIGHTING_PRESETS, resolveContainerLights, updateSurfaceMaterial, type EdgeLightSpec,
+    makeSurfaceMaterial, DefaultStageLights, disposeSurfaceMaterial, getDefaultTileSizePx,
+    LightingPresets, resolveContainerLights, updateSurfaceMaterial, type EdgeLightSpec,
     type LightingMode, type SurfaceMaterialOptions,
 } from './materials.js';
 
@@ -131,20 +131,20 @@ export function resolveStageConfig(partial?: Partial<StageEngineConfig>): StageE
     const hasExplicitPerspective = partial?.perspective !== undefined && partial.fov === undefined;
     return {
         mode: partial?.mode ?? 'dark',
-        fov: hasExplicitPerspective ? undefined : (partial?.fov ?? DEFAULT_FOV_DEG),
-        perspective: partial?.perspective ?? DEFAULT_PERSPECTIVE,
-        positionSkew: partial?.positionSkew ?? DEFAULT_POSITION_SKEW,
+        fov: hasExplicitPerspective ? undefined : (partial?.fov ?? DefaultFovDeg),
+        perspective: partial?.perspective ?? DefaultPerspective,
+        positionSkew: partial?.positionSkew ?? DefaultPositionSkew,
         parallaxStrength: partial?.parallaxStrength ?? 60,
         bezel: partial?.bezel ?? true,
         bezelThickness: partial?.bezelThickness ?? 10,
         bezelDepth: partial?.bezelDepth ?? 20,
-        lights: partial?.lights ?? DEFAULT_STAGE_LIGHTS,
+        lights: partial?.lights ?? DefaultStageLights,
         showLightFixtures: partial?.showLightFixtures ?? true,
         lightIntensityScale: partial?.lightIntensityScale ?? 1,
         stageSurface: partial?.stageSurface !== undefined
             ? partial.stageSurface
             : { bumpKind: 'grain', bumpScale: 0.45, roughness: 0.52, metalness: 0.06, zOffset: STAGE_BACKDROP_Z },
-        maxLeanAngle: partial?.maxLeanAngle ?? DEFAULT_MAX_LEAN_ANGLE,
+        maxLeanAngle: partial?.maxLeanAngle ?? DefaultMaxLeanAngle,
     };
 }
 
@@ -382,7 +382,7 @@ export class StageEngine {
         const clipPlanes: [THREE.Plane, THREE.Plane, THREE.Plane, THREE.Plane] = [
             new THREE.Plane(), new THREE.Plane(), new THREE.Plane(), new THREE.Plane(),
         ];
-        const material = createSurfaceMaterial(options);
+        const material = makeSurfaceMaterial(options);
         material.clippingPlanes = clipPlanes;
         const mesh = new THREE.Mesh(geometry, material);
         const backPivot = new THREE.Group();
@@ -531,7 +531,7 @@ export class StageEngine {
             return;
         }
         this.stageBackdropGeo = new THREE.PlaneGeometry(1, 1);
-        this.stageBackdropMat = createSurfaceMaterial({
+        this.stageBackdropMat = makeSurfaceMaterial({
             bumpKind: 'grain', bumpScale: 0.45, roughness: 0.55,
         });
         // Never write or test depth so leaning panes swinging into -Z are never hidden behind the
@@ -600,7 +600,7 @@ export class StageEngine {
     }
 
     private applyConfig(): void {
-        const preset = LIGHTING_PRESETS[this.config.mode];
+        const preset = LightingPresets[this.config.mode];
         this.backScene.background = new THREE.Color(preset.stageBackground);
         this.ambientLight.color.set(preset.ambientColor);
         this.ambientLight.intensity = preset.ambientIntensity;
@@ -689,7 +689,7 @@ export class StageEngine {
     }
 
     private updateStageLights(): void {
-        const preset = LIGHTING_PRESETS[this.config.mode];
+        const preset = LightingPresets[this.config.mode];
         const scale = preset.sconceMultiplier * this.config.lightIntensityScale;
         const stageRect: LayoutRect = { x: 0, y: 0, width: this.width, height: this.height };
         for (const rig of this.stageLightRigs) {
@@ -806,7 +806,7 @@ export class StageEngine {
         if (!stageEl) {
             return;
         }
-        const preset = LIGHTING_PRESETS[this.config.mode];
+        const preset = LightingPresets[this.config.mode];
         const lightScale = preset.sconceMultiplier * this.config.lightIntensityScale;
         const stageRect: LayoutRect = { x: 0, y: 0, width: this.width, height: this.height };
         const surfaceElements = new Set<HTMLElement>();

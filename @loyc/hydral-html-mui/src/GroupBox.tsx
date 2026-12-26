@@ -1,5 +1,5 @@
 import {
-    reactive, useHeldStateIfNotHolder, type FullExpanderProps, type FullGroupBoxProps,
+    reactive, useHeldStateIfNotHolder, type ExpanderProps, type GroupBoxProps,
 } from '@loyc/hydral/react';
 import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
@@ -12,7 +12,7 @@ import { getSxGap, useMuiStyle } from './styling.js';
 
 /** An outlined MUI `Paper` that is a `<fieldset>` around its children, which form a column, with
  *  its title in a `<legend>` (part `title`) in the top border. */
-export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
+export const GroupBox = reactive(function GroupBox(p: GroupBoxProps) {
     const root = useMuiStyle('GroupBox', { ...p, title: undefined });
     return (
         <Paper variant="outlined" component="fieldset" {...root} id={p.id}
@@ -31,7 +31,7 @@ export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
 /** A MUI `Accordion`: its `AccordionSummary` (part `header`, a button holding the title) shows or
  *  hides the children, which form a column in its `AccordionDetails` (part `content`). The root
  *  has the state `open` while the children are shown; they are not rendered otherwise. */
-export const Expander = reactive(function Expander(p: FullExpanderProps) {
+export const Expander = reactive(function Expander(p: ExpanderProps) {
     const open = useHeldStateIfNotHolder(p.open ?? false);
     const isOpen = open.get();
     const root = useMuiStyle('Expander', { ...p, title: undefined }, isOpen ? ['open'] : undefined);

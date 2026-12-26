@@ -1,16 +1,15 @@
 import { getDefaultStyles, StyleEngine, watchStyleAdditions, type StyleSheet } from '@loyc/hydral/css';
-import {
-    m, makeEngineStyler, pickWidgetEvents, wrapBareText, type StyledPartBase, type WidgetEvents, type WidgetProps,
-} from '@loyc/hydral/react';
+import { type ElementEventProps, type ElementProps, m } from '@loyc/hydral/react';
+import { makeEngineStyler, pickElementEvents, type StyledPartBase, wrapBareText } from '@loyc/hydral/impl';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
 import { Box, Text } from '../host/components.js';
-import { cellHeight, cellWidth, type HostProps, type HostStyle } from '../host/nodes.js';
-import { useTuiSession, type TuiSessionInfo } from '../host/session.js';
+import { CellHeight, CellWidth, type HostProps, type HostStyle } from '../host/nodes.js';
+import { useTuiSession, type TuiContextValue } from '../host/session.js';
 import { pickTextStyle } from '../host/text.js';
 import { getDefaultSheet } from './defaults.js';
 
-export { getPositionStates, getStyleExtending } from '@loyc/hydral/react';
+export { getPositionStates, getStyleExtending } from '@loyc/hydral/impl';
 
 // How the terminal head styles its widgets: `StyleEngine` from @loyc/hydral/css computes each
 // node's style from the head's style sheet (dark or light, by the terminal's background) and the
@@ -52,14 +51,14 @@ export function installTheme(sheet: StyleSheet): () => void {
 }
 
 /** Gets the style engine for a terminal's size and background. */
-export function getEngine(info: Pick<TuiSessionInfo, 'columns' | 'rows' | 'isDark'>): StyleEngine {
+export function getEngine(info: Pick<TuiContextValue, 'columns' | 'rows' | 'isDark'>): StyleEngine {
     const key = `${info.columns}x${info.rows}${info.isDark ? 'd' : 'l'}`;
     let engine = engines.get(key);
     if (!engine) {
         if (engines.size > 50)
             engines.clear();
         engine = new StyleEngine([getDefaultSheet(info.isDark), ...getDefaultStyles(), ...themes], {
-            viewport: { width: info.columns * cellWidth, height: info.rows * cellHeight },
+            viewport: { width: info.columns * CellWidth, height: info.rows * CellHeight },
             onWarning: message => console.warn(`@loyc/hydral-tui: ${message}`),
         });
         engines.set(key, engine);
@@ -130,15 +129,15 @@ export function usePressed() {
 }
 
 /** Gets the event handlers among a widget's props, leaving out those in `except` (see
- *  `pickWidgetEvents`), and the host prop `pointerTarget`, which makes the widget's root a stop of
+ *  `pickElementEvents`), and the host prop `pointerTarget`, which makes the widget's root a stop of
  *  pointer mode (docs/design/tui-head.md, S6.4) if the app gave the widget pointer handlers (other
  *  than the wheel's), or if `isPointerOnly` says that the widget's own pointer behavior has no
  *  keyboard equivalent; `p.pointerTarget` overrides that, and false also keeps the focusable nodes
  *  inside the root from being stops. Handlers in `except` still count when deciding whether the
  *  widget is a stop. */
-export function pickEvents(p: Pick<WidgetProps, 'pointerTarget'>, except?: readonly (keyof WidgetEvents)[],
-                           isPointerOnly = false): WidgetEvents & Pick<HostProps, 'pointerTarget'> {
-    const events = pickWidgetEvents(p, except);
+export function pickEvents(p: Pick<ElementProps, 'pointerTarget'>, except?: readonly (keyof ElementEventProps)[],
+                           isPointerOnly = false): ElementEventProps & Pick<HostProps, 'pointerTarget'> {
+    const events = pickElementEvents(p, except);
     const hasPointerHandlers = Object.entries(p).some(([name, handler]) =>
         pointerHandlerName.test(name) && typeof handler === 'function');
     return { ...events, pointerTarget: p.pointerTarget ?? ((hasPointerHandlers || isPointerOnly) || undefined) };

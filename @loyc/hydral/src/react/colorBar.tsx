@@ -1,9 +1,10 @@
 import { useRef, type ReactNode } from 'react';
 
+import type { ColorChannel } from '../colors.js';
 import { colorTranslations } from '../colorTranslations.js';
 import { addDefaultTranslations } from '../translationMaps.js';
 import { useColorBar } from './colorEditing.js';
-import type { ColorBarProps, ColorChannel, HeldColor } from './contracts.js';
+import type { ColorBarProps, HeldColor } from './contracts.js';
 import { getFieldFrameProps } from './editing.js';
 import { reactive } from './reactivity.js';
 import { m, s, setRegistryDefaults } from './registry.js';
@@ -39,7 +40,7 @@ export const PlainColorBar = reactive(function PlainColorBar<T extends HeldColor
     });
     const [first, second, ...rest] = bar.getColors(gradientStops[p.channel]);
     return (
-        <m.Field {...getFieldFrameProps('ColorBar', p, bar.field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('ColorBar', p, bar.field)}>
             <m.Svg ref={drawing} width={width} height={height} viewBox={`0 0 ${width} ${height}`}
                    {...bar.control} {...bar.events}>
                 <s.Rect x={inset} y={4} width={length} height={height - 8} rx={3}
@@ -50,7 +51,7 @@ export const PlainColorBar = reactive(function PlainColorBar<T extends HeldColor
                     <s.Rect x={-3} y={1} width={6} height={height - 2} rx={2} fill="none" stroke="#fff"/>
                 </s.G>}
             </m.Svg>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 

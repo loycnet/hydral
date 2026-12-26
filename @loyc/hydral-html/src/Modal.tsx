@@ -1,4 +1,5 @@
-import { m, mergeRefs, reactive, type FullModalProps } from '@loyc/hydral/react';
+import { m, type ModalProps, reactive } from '@loyc/hydral/react';
+import { mergeRefs } from '@loyc/hydral/impl';
 import { useId, useRef, type MouseEvent, type SyntheticEvent } from 'react';
 
 import { modalCss } from './css.js';
@@ -9,11 +10,11 @@ import { installCss, mergeProps, partClass, useWidgetStyle } from './styling.js'
  *  makes the rest of the page inert (where `showModal` is missing, as in jsdom, it is merely
  *  opened). Its parts are `title`, `content` and `buttons`, which holds an `m.Button` for each
  *  of the `buttons`. Its content is mounted only while it is open. */
-export const Modal = reactive(function Modal(p: FullModalProps) {
+export const Modal = reactive(function Modal(p: ModalProps) {
     return p.open.get() ? <OpenModal {...p}/> : null;
 });
 
-function OpenModal(p: FullModalProps) {
+function OpenModal(p: ModalProps) {
     installCss(modalCss);
     const ref = useRef<HTMLDialogElement>(null);
     const titleId = useId();

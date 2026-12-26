@@ -20,16 +20,18 @@ export type {
 } from '@loyc/hydral-html';
 
 declare module '@loyc/hydral/react' {
-    interface TextBoxExtras { muiInput?: Partial<OutlinedInputProps> }
-    interface TextAreaExtras { muiInput?: Partial<OutlinedInputProps> }
-    interface NumberBoxExtras { muiInput?: Partial<OutlinedInputProps> }
-    interface ComboBoxExtras { muiInput?: Partial<OutlinedInputProps> }
-    interface SliderExtras { muiSlider?: Partial<SliderProps> }
-    interface CheckBoxExtras { muiCheckbox?: Partial<CheckboxProps> }
-    interface SwitchExtras { muiSwitch?: Partial<SwitchProps>; htmlInput?: HtmlInputProps }
-    interface ButtonExtras { muiButton?: Partial<ButtonProps> }
-    interface ModalExtras { muiDialog?: Partial<DialogProps> }
-    interface TabStripExtras { muiTabs?: Partial<TabsProps> }
-    interface ProgressBarExtras { muiLinearProgress?: Partial<LinearProgressProps> }
-    interface LinkExtras { muiLink?: Partial<LinkProps> }
+    namespace ComponentExtras {
+        interface TextBox { muiInput?: Partial<OutlinedInputProps> }
+        interface TextArea { muiInput?: Partial<OutlinedInputProps> }
+        interface NumberBox { muiInput?: Partial<OutlinedInputProps> }
+        interface ComboBox { muiInput?: Partial<OutlinedInputProps> }
+        interface Slider { muiSlider?: Partial<SliderProps> }
+        interface CheckBox { muiCheckbox?: Partial<CheckboxProps> }
+        interface Switch { muiSwitch?: Partial<SwitchProps>; htmlInput?: HtmlInputProps }
+        interface Button { muiButton?: Partial<ButtonProps> }
+        interface Modal { muiDialog?: Partial<DialogProps> }
+        interface TabStrip { muiTabs?: Partial<TabsProps> }
+        interface ProgressBar { muiLinearProgress?: Partial<LinearProgressProps> }
+        interface Link { muiLink?: Partial<LinkProps> }
+    }
 }

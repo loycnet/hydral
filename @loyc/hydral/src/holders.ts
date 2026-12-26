@@ -1,3 +1,4 @@
+import type { nully } from './impl/types.js';
 import { runInAction } from './reactivity.js';
 
 // Function properties let strictFunctionTypes check setter inputs. A minimal receiver
@@ -14,17 +15,23 @@ export type Holder<T, TSet = T> = {
   readonly $name?: string;
 }
 
-/** A wrapper around a value. It's like Holder<T, TSet> except that the `set` 
- *  function is optional. If there's no `set` function, the holder is read-only. */
-export type HolderGet<T, TSet = T> = {
+/** A wrapper around a value. Like `Holder<T, TSet>`, except that `set` is optional; without `set`,
+ *  the holder is read-only. */
+export type ReadOnlyHolder<T, TSet = T> = {
   get: () => T;
   set?: (this: { get(): unknown }, newValue: TSet) => void;
   /** The name of the held value; see `Holder.$name`. */
   readonly $name?: string;
 }
 
-/** Either missing value. */
-export type nully = null | undefined;
+/** Converts between the values of a holder (`T`) and the values that an editor works with (`V`),
+ *  such as a DateBox's `Date`s, so that the editor can edit a holder of another type. */
+export interface Codec<T, V> {
+  /** Gets the editor's value for the holder's value, or undefined if it is blank. */
+  decode(value: T): V | undefined;
+  /** Gets the holder's value for the editor's value; `oldValue` is the holder's value before. */
+  encode(value: V, oldValue: T): T;
+}
 
 /** Maps reads through `read` and writes through `write`, preserving the binding's name.
  *  The result is read-only if the source is read-only or you omit `write`.
@@ -35,9 +42,9 @@ export type nully = null | undefined;
 export function mapHolder<T, U, S = T>(
     source: Holder<T, S>, read: (value: T) => U, write: (value: U) => S): Holder<U>;
 export function mapHolder<T, U, S = T>(
-    source: HolderGet<T, S>, read: (value: T) => U, write?: (value: U) => S): HolderGet<U>;
+    source: ReadOnlyHolder<T, S>, read: (value: T) => U, write?: (value: U) => S): ReadOnlyHolder<U>;
 export function mapHolder<T, U, S = T>(
-    source: HolderGet<T, S>, read: (value: T) => U, write?: (value: U) => S): HolderGet<U> {
+    source: ReadOnlyHolder<T, S>, read: (value: T) => U, write?: (value: U) => S): ReadOnlyHolder<U> {
     return {
         $name: source.$name,
         get: () => read(source.get()),

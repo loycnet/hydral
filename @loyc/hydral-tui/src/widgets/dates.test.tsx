@@ -1,7 +1,7 @@
 // @vitest-environment node
 import '@loyc/hydral/react/dateTimeBox';
 
-import { getLanguage, holdValue, msPerMinute, setLanguage } from '@loyc/hydral';
+import { getLanguage, holdValue, MsPerMinute, setLanguage } from '@loyc/hydral';
 import { c, e, initUi } from '@loyc/hydral/react';
 import CalendarToday from '@loyc/hydral-icons/CalendarToday';
 import Schedule from '@loyc/hydral-icons/Schedule';
@@ -50,7 +50,7 @@ describe('T98 plain date and time boxes in the terminal', () => {
 
     test('a TimeBox lists times from the nearest one; Enter on a DateTimeBox\'s day opens its times', async () => {
         const t = await renderInColumn(<>
-            <e.TimeBox label="Time" value={holdValue(870 * msPerMinute)}/>
+            <e.TimeBox label="Time" value={holdValue(870 * MsPerMinute)}/>
             <e.DateTimeBox label="When" value={holdValue(new Date(2026, 11, 21, 14, 30))}/>
         </>);
         expect(t.lines().slice(0, 2)).toEqual([endWith('Time        2:30 PM', timeFace),

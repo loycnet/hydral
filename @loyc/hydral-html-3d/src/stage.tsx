@@ -6,7 +6,7 @@ import {
 
 import { html3dDefaultSheet } from './defaults.js';
 import {
-    LIGHTING_PRESETS, type EdgeLightSpec, type LightingMode, type SurfaceMaterialOptions,
+    LightingPresets, type EdgeLightSpec, type LightingMode, type SurfaceMaterialOptions,
 } from './materials.js';
 import { resolveStageConfig, StageEngine, type StageEngineConfig } from './stageEngine.js';
 
@@ -155,7 +155,7 @@ export function Stage3d(p: Stage3dProps) {
         () => (isFallback ? undefined : { engine, containerDefaults }),
         [isFallback, engine, containerDefaults]);
 
-    const preset = LIGHTING_PRESETS[config.mode];
+    const preset = LightingPresets[config.mode];
     const activeVars = isFallback ? preset.fallbackCssVars : preset.cssVars;
     const inset = !isFallback && config.bezel ? 10 : 0;
     const rootStyle: CSSProperties = {

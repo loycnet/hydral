@@ -1,7 +1,8 @@
 import '@loyc/hydral/react/dateTimeBox';
 
-import { getLanguage, holdValue, msPerMinute, setLanguage } from '@loyc/hydral';
-import { e, initUi, type Codec } from '@loyc/hydral/react';
+import { getLanguage, holdValue, MsPerMinute, setLanguage } from '@loyc/hydral';
+import type { Codec } from '@loyc/hydral';
+import { e, initUi } from '@loyc/hydral/react';
 import CalendarToday from '@loyc/hydral-icons/CalendarToday';
 import Schedule from '@loyc/hydral-icons/Schedule';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -13,7 +14,7 @@ import { htmlHead } from './head.js';
 
 const defaultLanguage = getLanguage();
 const day = (date: number) => new Date(Date.UTC(2026, 11, date));
-const hours = (h: number) => h * 60 * msPerMinute;
+const hours = (h: number) => h * 60 * MsPerMinute;
 
 describe('T97 HTML head: plain date and time boxes', () => {
     beforeAll(() => initUi({ heads: htmlHead, language: 'en-US' }));

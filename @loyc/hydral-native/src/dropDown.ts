@@ -1,6 +1,8 @@
 import type { Holder } from '@loyc/hydral';
 import type { StyleProperties } from '@loyc/hydral/css';
-import { getDropDownRoom, useHeldState, type AnchorRect } from '@loyc/hydral/react';
+import type { EdgeRect } from '@loyc/hydral';
+import { useHeldState } from '@loyc/hydral/react';
+import { getDropDownRoom } from '@loyc/hydral/impl';
 import { useState } from 'react';
 import { Dimensions } from 'react-native';
 
@@ -9,7 +11,7 @@ import { Dimensions } from 'react-native';
 // no taller than the room under or above it, so that the list does not cover the control.
 
 /** What `useDropDown` gives an editor with a drop-down list. */
-export interface DropDown {
+export interface DropDownLogic {
     /** For the `open` prop of `c.Popup`. */
     open: Holder<boolean>;
     /** For the `style` prop of `c.Popup`: `extends: ['DropDown']` and the space around the control,
@@ -20,8 +22,8 @@ export interface DropDown {
 }
 
 /** Keeps the state of the drop-down of an editor whose control `measureControl` measures, in
- *  window coordinates (e.g. with `getAnchorRect`). */
-export function useDropDown(measureControl: () => AnchorRect): DropDown {
+ *  window coordinates (e.g. with `getEdgeRect`). */
+export function useDropDown(measureControl: () => EdgeRect): DropDownLogic {
     const open = useHeldState(false);
     const [style, setStyle] = useState<StyleProperties>();
     return {

@@ -1,7 +1,5 @@
-import {
-    getFieldFrameProps, m, mergeRefs, reactive, useField, useListEditing, useRowPlan,
-    type Editors, type ListBoxProps,
-} from '@loyc/hydral/react';
+import { type Editors, type ListBoxProps, m, reactive } from '@loyc/hydral/react';
+import { getFieldFrameProps, mergeRefs, useField, useListEditing, useRowPlan } from '@loyc/hydral/impl';
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
 import {
     Pressable, ScrollView, Text, type LayoutChangeEvent, type ScrollViewInstance, type ScrollViewProps,
@@ -23,7 +21,8 @@ const defaultRowHeight = 44;
  *  `virtualize`), it renders only the rows near the visible part of the list, measuring them as
  *  they appear (see `useRowPlan`). */
 export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListBoxProps<T>) {
-    const editing = useListEditing({ ...p, toggleOnClick: p.toggleOnClick ?? true });
+    const editing = useListEditing(p.selection && p.selMode === undefined
+        ? { ...p, selMode: 'invertCtrl' } as ListBoxProps<T> : p);
     const field = useField(p, editing.error);
     const scroller = useRef<ScrollViewInstance>(null);
     /** The visible part of the list: the scroll position, and the height (0 until measured). */
@@ -35,7 +34,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     const app = p.nativeScrollView;
     useEffect(() => showRow(cursor), [cursor]);
     return (
-        <m.Field {...getFieldFrameProps('ListBox', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('ListBox', p, field)}>
             <ListPart nestedScrollEnabled keyboardShouldPersistTaps="handled" scrollEventThrottle={16} {...app}
                       ref={mergeRefs(scroller, app?.ref)} nativeID={field.controlId} role="list"
                       aria-label={field.labelText}
@@ -62,7 +61,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                 {!p.list.length && p.placeholder !== undefined
                     && <PartText part="placeholder">{p.placeholder}</PartText>}
             </ListPart>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 
     function renderRow(index: number) {
@@ -70,7 +69,8 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
             <OptionRow key={editing.getRowKey(index)} label={editing.getRowLabel(index)}
                        isSelected={editing.isSelected(index)} isCursor={index === cursor} disabled={field.disabled}
                        onPress={() => editing.onRowClick(index, {})}
-                       onLongPress={editing.isMultiple ? () => editing.onRowClick(index, { shift: true }) : undefined}
+                       onLongPress={editing.isMultiple
+                           ? () => editing.onRowClick(index, { shiftKey: true }) : undefined}
                        onLayout={e => rows.setRowHeight(index, e.nativeEvent.layout.height)}/>
         );
     }

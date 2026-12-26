@@ -1,6 +1,6 @@
 import { getOpacity, isLightColor, mixColors } from '@loyc/hydral';
 
-import { defaultColor } from '../ansi/colors.js';
+import { DefaultColor } from '../ansi/colors.js';
 import { down, getBoxGlyph, left, mergeArms, right, up } from './boxDrawing.js';
 import { getGraphemeWidth, splitGraphemes } from './width.js';
 
@@ -23,11 +23,11 @@ export enum Attr {
 export interface Cell {
     /** The grapheme shown, ' ' when empty, or '' in the second cell of a wide character. */
     ch: string;
-    /** Opaque colors, 0xRRGGBB, or `defaultColor`. */
+    /** Opaque colors, 0xRRGGBB, or `DefaultColor`. */
     fg: number;
     bg: number;
     attrs: number;
-    /** The underline's color, or `defaultColor` for the text's color. */
+    /** The underline's color, or `DefaultColor` for the text's color. */
     underline: number;
     /** The arms of a box-drawing character in this cell (see boxDrawing.ts), so that lines drawn
      *  later can join it; 0 for anything else. */
@@ -55,9 +55,9 @@ export interface TextStyle {
 export class CellBuffer {
     cells: Cell[];
 
-    constructor(readonly width: number, readonly height: number, background = defaultColor) {
+    constructor(readonly width: number, readonly height: number, background = DefaultColor) {
         this.cells = Array.from({ length: width * height },
-                                () => ({ ch: ' ', fg: defaultColor, bg: background, attrs: 0, underline: defaultColor,
+                                () => ({ ch: ' ', fg: DefaultColor, bg: background, attrs: 0, underline: DefaultColor,
                                          arms: 0, link: '' }));
     }
 
@@ -105,7 +105,7 @@ export class CellBuffer {
                 if (top.ch !== cell.ch) {
                     this.breakWideCharacter(i % this.width, Math.floor(i / this.width));
                     // A new character is drawn on the background, not on the old character
-                    cell.fg = cell.underline = cell.bg === defaultColor ? background : cell.bg;
+                    cell.fg = cell.underline = cell.bg === DefaultColor ? background : cell.bg;
                 }
                 mixCellColors(cell, top, opacity, background);
                 Object.assign(cell, { ch: top.ch, attrs: top.attrs, arms: top.arms, link: top.link });
@@ -185,7 +185,7 @@ export class CellBuffer {
     }
 
     /** Adds attributes (such as an underline in a color) to the cells of a rectangle. */
-    addAttributes(rect: Rect, attrs: number, clip: Rect, underline = defaultColor): void {
+    addAttributes(rect: Rect, attrs: number, clip: Rect, underline = DefaultColor): void {
         this.forEachCell(rect, clip, cell => {
             cell.attrs |= attrs;
             if (attrs & Attr.Underline)
@@ -197,14 +197,14 @@ export class CellBuffer {
      *  modal's backdrop does. Cells in the terminal's default colors become faint instead. */
     dim(toward: number, amount: number): void {
         for (const cell of this.cells) {
-            if (cell.fg === defaultColor || cell.bg === defaultColor)
+            if (cell.fg === DefaultColor || cell.bg === DefaultColor)
                 cell.attrs |= Attr.Faint;
             const target = { fg: getTarget(cell.fg), bg: getTarget(cell.bg), underline: getTarget(cell.underline) };
             mixCellColors(cell, target, amount, toward);
         }
 
         function getTarget(color: number) {
-            return color === defaultColor ? defaultColor : toward;
+            return color === DefaultColor ? DefaultColor : toward;
         }
     }
 
@@ -222,7 +222,7 @@ export class CellBuffer {
         if (style.bg !== undefined)
             cell.bg = style.bg;
         cell.attrs = style.attrs;
-        cell.underline = style.underline ?? defaultColor;
+        cell.underline = style.underline ?? DefaultColor;
         cell.arms = 0;
         cell.link = style.link ?? '';
     }
@@ -251,7 +251,7 @@ export class CellBuffer {
 
 /** Mixes all of a cell's colors toward one color by `amount`, as if behind a translucent box. */
 function tint(cell: Cell, color: number, amount: number, background: number): void {
-    const underline = cell.underline === defaultColor ? defaultColor : color;
+    const underline = cell.underline === DefaultColor ? DefaultColor : color;
     mixCellColors(cell, { fg: color, bg: color, underline }, amount, background);
 }
 
@@ -262,12 +262,12 @@ function mixCellColors(cell: Cell, toward: Pick<Cell, 'fg' | 'bg' | 'underline'>
     const foreground = isLightColor(background) ? 0x000000 : 0xffffff;
     cell.fg = mix(cell.fg, toward.fg, foreground);
     cell.bg = mix(cell.bg, toward.bg, background);
-    cell.underline = toward.underline === defaultColor ? defaultColor
+    cell.underline = toward.underline === DefaultColor ? DefaultColor
         : mix(cell.underline, toward.underline, foreground);
 
     function mix(a: number, b: number, assumed: number) {
         return a === b ? a
-            : mixColors(a === defaultColor ? assumed : a, b === defaultColor ? assumed : b, amount);
+            : mixColors(a === DefaultColor ? assumed : a, b === DefaultColor ? assumed : b, amount);
     }
 }
 

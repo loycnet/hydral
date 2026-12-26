@@ -1,12 +1,11 @@
 // @vitest-environment node
-import { initUi, useClipboard, type TextClipboard } from '@loyc/hydral/react';
+import { initUi, useClipboard, type ModifierKeys, type TextClipboard } from '@loyc/hydral/react';
 import { describe, expect, test } from 'vitest';
 
-import type { Modifiers } from '../ansi/input.js';
 import { Attr } from '../cells/buffer.js';
 import { tuiHead } from '../widgets/head.js';
 import { Box, Text } from './components.js';
-import { copyAidHeading } from './copyAid.js';
+import { CopyAidHeading } from './copyAid.js';
 import { renderTui, type TuiFrame, type TuiOptions } from './session.js';
 import { renderForTest, type TestTerminal } from './testing.js';
 import { TextInput } from './TextInput.js';
@@ -63,8 +62,8 @@ describe('T104 selecting the screen\'s text and copying it', () => {
          + 'the selection', async () => {
         const copied: string[] = [];
         const { t } = await renderText({ onClipboard: text => copied.push(text) });
-        const press = (key: string, modifiers: Partial<Modifiers>, event: 'press' | 'repeat' = 'press') =>
-            t.app.dispatchInput({ type: 'key', key, code: '', event, ...noModifiers, ...modifiers });
+        const press = (key: string, modifiers: Partial<ModifierKeys>, event: 'press' | 'repeat' = 'press') =>
+            t.app.dispatchInput({ type: 'key', key, code: '', event, ...noModifierKeys, ...modifiers });
         const move = (x: number, y: number) => t.app.feed(`\x1b[<40;${x + 1};${y + 1}M`);
         await t.mouse('down', 3, 2);
         press('Alt', { altKey: true });
@@ -116,7 +115,7 @@ describe('T104 selecting the screen\'s text and copying it', () => {
             onClipboard: text => copied.push(text),
         });
         const mouse = (action: 'down' | 'move' | 'up', x: number) => app.dispatchInput({
-            type: 'mouse', action, button: 0, x, y: 0, deltaX: 0, deltaY: 0, ...noModifiers,
+            type: 'mouse', action, button: 0, x, y: 0, deltaX: 0, deltaY: 0, ...noModifierKeys,
         });
         mouse('down', 0);
         mouse('move', 4);
@@ -124,7 +123,7 @@ describe('T104 selecting the screen\'s text and copying it', () => {
         app.flush();
         const cells = frames.at(-1)!.buffer.cells.slice(0, 6);
         expect(cells.map(cell => (cell.attrs & Attr.Inverse) !== 0)).toEqual([true, true, true, true, true, false]);
-        app.dispatchInput({ type: 'key', key: 'c', code: 'KeyC', event: 'press', ...noModifiers, ctrlKey: true });
+        app.dispatchInput({ type: 'key', key: 'c', code: 'KeyC', event: 'press', ...noModifierKeys, ctrlKey: true });
         app.flush();
         expect([copied, frames.at(-1)!.buffer.toLines()]).toEqual([['hello'], ['hello world', 'Copied. Pres']]);
         app.exit();
@@ -181,7 +180,7 @@ describe('T105 the copy aid', () => {
     test('long text scrolls with the keys', async () => {
         const { t } = await renderText({ copyAid: 'always', columns: 80 });
         t.app.setClipboard(Array.from({ length: 10 }, (_, i) => `line ${i}`).join('\n'));
-        expect(t.lines()).toEqual([copyAidHeading + '; arrows', 'scroll', 'line 0', 'line 1', 'line 2']);
+        expect(t.lines()).toEqual([CopyAidHeading + '; arrows', 'scroll', 'line 0', 'line 1', 'line 2']);
         await t.press('End');
         expect(t.lines().slice(2)).toEqual(['line 7', 'line 8', 'line 9']);
         await t.press('ArrowUp');
@@ -207,7 +206,7 @@ describe('T105 the copy aid', () => {
         });
         app.setClipboard('copied');
         app.flush();
-        expect(app.getLines()[0]).toBe(opens ? copyAidHeading : 'x');
+        expect(app.getLines()[0]).toBe(opens ? CopyAidHeading : 'x');
         app.exit();
     });
 
@@ -238,4 +237,4 @@ describe('T106 useClipboard in the terminal head', () => {
     });
 });
 
-const noModifiers = { shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
+const noModifierKeys = { shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };

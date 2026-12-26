@@ -1,13 +1,16 @@
 import { t } from '@loyc/hydral';
 import {
-    getClearing, getFieldFrameProps, getSliderValue, getStepsForKey, m, mergeProps, reactive, useField,
-    useNumberEditing, useRepeatWhileHeld, type FullStepperButtonsProps, type NumberBoxProps, type SliderProps,
-    type WidgetKeyEvent, type WidgetPointerEvent,
+    type ElementKeyEvent, type ElementPointerEvent, m, type NumberBoxProps, reactive, type SliderProps,
+    type StepperButtonsProps,
 } from '@loyc/hydral/react';
+import {
+    getClearing, getFieldFrameProps, getSliderValue, getStepsForKey, mergeProps, useField, useNumberEditing,
+    useRepeatWhileHeld,
+} from '@loyc/hydral/impl';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
 import { Box, Text } from '../host/components.js';
-import { cellWidth, type HostNode } from '../host/nodes.js';
+import { CellWidth, type HostNode } from '../host/nodes.js';
 import { getStates, PartText, pickEvents, useFocused, usePart, useWidgetStyle } from './styling.js';
 import { renderTextField } from './TextBox.js';
 
@@ -29,7 +32,7 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
 /** Two cells, ▴ (part `up`) and ▾ (part `down`), that step the value while the mouse holds them,
  *  faster and faster (`useRepeatWhileHeld`); the one held has the state `pressed`. As a `control`,
  *  it takes the focus and steps with ArrowUp and ArrowDown, as a spin button. */
-export const StepperButtons = reactive(function StepperButtons(p: FullStepperButtonsProps) {
+export const StepperButtons = reactive(function StepperButtons(p: StepperButtonsProps) {
     const [pressedStep, setPressedStep] = useState<number>();
     const [focused, focusEvents] = useFocused();
     const held = useRef(1);
@@ -48,7 +51,7 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
     };
     const renderCell = (part: 'up' | 'down', step: number, glyph: string) => (
         <Text style={root.part(part, pressedStep === step ? ['pressed'] : undefined).style}
-              onPointerDown={(e: WidgetPointerEvent) => {
+              onPointerDown={(e: ElementPointerEvent) => {
                   if (!p.disabled && e.button === 0) {
                       e.currentTarget.setPointerCapture(e.pointerId);
                       held.current = step;
@@ -64,7 +67,7 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
              aria-valuetext={c?.valueText} aria-disabled={p.disabled} tabIndex={isFocusable ? 0 : undefined}
              autoFocus={c?.autoFocus} style={root.style}
              {...mergeProps(pickEvents(p), focusEvents, {
-                 onKeyDown: (e: WidgetKeyEvent) => {
+                 onKeyDown: (e: ElementKeyEvent) => {
                      const steps = isFocusable ? getStepsForKey(e.key) : 0;
                      if (steps) {
                          p.stepBy(steps);
@@ -83,7 +86,7 @@ export const StepperButtons = reactive(function StepperButtons(p: FullStepperBut
  *  (part `thumb`, with the state `dragging` during a drag) and ─ after it (part `track`). Clicking
  *  the input moves the thumb there, dragging moves it on, in whole `step`s from `min`, and Escape
  *  cancels the drag; arrow keys, Home and End move it too. The value is shown as text (see
- *  `FieldFrameProps.shownValue`), with a × that clears it if `blank` is given, as Delete and
+ *  `FieldEditorFrameProps.shownValue`), with a × that clears it if `blank` is given, as Delete and
  *  Backspace do. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
     const editing = useNumberEditing(p);
@@ -96,16 +99,17 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const fraction = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
     const [width, setWidth] = useState(0);
     const thumbAt = editing.isBlank ? undefined : Math.round(fraction * Math.max(0, width - 1));
-    const moveTo = (e: WidgetPointerEvent) => {
+    const moveTo = (e: ElementPointerEvent) => {
         const box = input.current!.getContentBox();
-        const x = Math.floor(e.clientX / cellWidth) - box.x;
+        const x = Math.floor(e.clientX / CellWidth) - box.x;
         editing.preview(editing.check(getSliderValue(box.width > 1 ? x / (box.width - 1) : 0, min, max,
                                                      editing.step)));
     };
     const clearing = getClearing(p, editing, field);
     const keySteps: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
     return (
-        <m.Field {...getFieldFrameProps('Slider', p, field)} shownValue={<>{editing.valueText}{clearing.button}</>}>
+        <m.FieldEditorFrame {...getFieldFrameProps('Slider', p, field)}
+                            shownValue={<>{editing.valueText}{clearing.button}</>}>
             <SliderInput nodeRef={input} autoFocus={p.autoFocus} id={field.controlId}
                          aria-label={field.labelText} role="slider"
                          aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}
@@ -146,7 +150,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
                              setDragging(false);
                              editing.commit();
                          }}/>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 

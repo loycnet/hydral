@@ -56,6 +56,10 @@
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
+    "./impl": {
+      "types": "./dist/impl/index.d.ts",
+      "default": "./dist/impl/index.js"
+    },
     "./react/dateBox": {
       "types": "./dist/react/dateBox.d.ts",
       "default": "./dist/react/dateBox.js"

@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import {
-    c, e, initUi, m, s, type DrawingHandle, type WidgetEvents, type WidgetTouchList,
+    c, e, initUi, m, s, type DrawingHandle, type ElementEventProps, type ElementTouchList,
 } from '@loyc/hydral/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef, type ReactNode } from 'react';
@@ -106,7 +106,7 @@ describe('T70 native widget events', () => {
     test('an unhandled long press hovers until the finger lifts', async () => {
         vi.useFakeTimers();
         const log: string[] = [];
-        const hover = (name: string): WidgetEvents => ({
+        const hover = (name: string): ElementEventProps => ({
             onPointerOver: () => log.push(`${name} over`), onPointerEnter: () => log.push(`${name} enter`),
             onPointerOut: () => log.push(`${name} out`), onPointerLeave: () => log.push(`${name} leave`),
         });
@@ -211,7 +211,7 @@ describe('T70 native widget events', () => {
     test('touch events list every finger; pointer events mark the first finger primary', async () => {
         const log: string[] = [];
         render(<c.FlexRow onPointerDown={e => log.push(`down ${e.pointerId} ${e.isPrimary}`)} onTouchStart={e => {
-            const ids = (list: WidgetTouchList) => Array.from(list, touch => touch.identifier).join(',');
+            const ids = (list: ElementTouchList) => Array.from(list, touch => touch.identifier).join(',');
             log.push(`touches ${ids(e.touches)} changed ${ids(e.changedTouches)}`);
         }}><m.Span>Map</m.Span></c.FlexRow>);
         const map = screen.getByText('Map');
@@ -450,7 +450,7 @@ describe('T70 native widget events', () => {
     }
 
     /** A View whose props from `useWidgetEvents` the test can call. */
-    function probe(events: WidgetEvents, inner?: InnerEntries) {
+    function probe(events: ElementEventProps, inner?: InnerEntries) {
         const result: { props?: ViewProps; Probe(p: { children?: ReactNode }): ReactNode } = {
             Probe(p) {
                 const props = useWidgetEvents(events, undefined, inner);

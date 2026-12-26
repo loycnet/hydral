@@ -1,7 +1,9 @@
-import { getAnchorRect, placePopup, type PopupAnchor, type WindowArea } from '@loyc/hydral/react';
+import type { PointOrRect } from '@loyc/hydral';
+import type { PopupAnchor } from '@loyc/hydral/react';
+import { getEdgeRect, placePopup } from '@loyc/hydral/impl';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
-import { cellHeight, cellWidth, HostNode } from '../host/nodes.js';
+import { CellHeight, CellWidth, HostNode } from '../host/nodes.js';
 import { useTuiSession } from '../host/session.js';
 
 // What popups, menus, InfoTip bubbles and dialogs share: they are layers (host boxes drawn above
@@ -41,19 +43,19 @@ export function useOverlay(ref: RefObject<HostNode | null>, options: OverlayOpti
 export function usePlacement(anchor: PopupAnchor | undefined, beside?: boolean) {
     const { session, columns, rows } = useTuiSession();
     const [size, setSize] = useState<{ width: number; height: number }>();
-    const anchorRect = getAnchorRect(anchor);
+    const anchorRect = getEdgeRect(anchor);
     const [, setAnchorKey] = useState('');
     useLayoutEffect(() => session.watchLayout(() => {
-        const { left, top, right, bottom } = getAnchorRect(anchor);
+        const { left, top, right, bottom } = getEdgeRect(anchor);
         setAnchorKey(`${left},${top},${right},${bottom}`);
     }), [session, anchor]);
     const placement = size
-        ? placePopup(anchorRect, size, { width: columns * cellWidth, height: rows * cellHeight }, { margin: 0, beside })
+        ? placePopup(anchorRect, size, { width: columns * CellWidth, height: rows * CellHeight }, { margin: 0, beside })
         : { left: anchorRect.left, top: anchorRect.bottom, maxHeight: undefined };
     return {
         style: { position: 'absolute', left: placement.left, top: placement.top,
                  ...placement.maxHeight !== undefined && { maxHeight: placement.maxHeight } },
-        onLayout(area: Required<WindowArea>) {
+        onLayout(area: Required<PointOrRect>) {
             if (area.width !== size?.width || area.height !== size?.height)
                 setSize({ width: area.width, height: area.height });
         },

@@ -1,7 +1,8 @@
 import { createContext, createElement, useContext, useEffect, useState } from 'react';
 
+import type { Insets } from '../geometry.js';
 import type { Holder } from '../holders.js';
-import type { AdornmentPlace, ScrollBarProps, ScrollerAdornment, ScrollerProps } from './layoutContracts.js';
+import type { AdornmentPlacement, ScrollBarProps, ScrollerAdornment, ScrollerProps } from './layoutContracts.js';
 import { m } from './registry.js';
 
 // Head-neutral behavior and geometry of a Scroller, its adornments and its scroll bars.
@@ -13,8 +14,8 @@ export interface ScrollAxis {
     viewSize: number;
 }
 
-/** What a Scroller tells the widgets inside it, such as its scroll bars. */
-export interface ScrollerInfo {
+/** What a Scroller tells the components inside it, such as its scroll bars. */
+export interface ScrollerContextValue {
     x: ScrollAxis;
     y: ScrollAxis;
     scrollTo(axis: 'x' | 'y', position: number): void;
@@ -26,7 +27,7 @@ export interface ScrollerInfo {
 }
 
 /** Connects a Scroller's descendants to its dimensions and scrolling controls. */
-export const ScrollerContext = createContext<ScrollerInfo | undefined>(undefined);
+export const ScrollerContext = createContext<ScrollerContextValue | undefined>(undefined);
 
 /** Gets a Scroller's adornments: `p.adornments`, followed by the stumpy scroll bars if
  *  `p.scrollBars` is `'stumpy'`. */
@@ -71,7 +72,7 @@ export function storeScrollPosition(p: ScrollerProps, axis: 'x' | 'y', position:
 }
 
 /** What `useScrollBar` gives a scroll bar. */
-export interface ScrollBarState {
+export interface ScrollBarLogic {
     /** The scroll position, in a holder whose `set` scrolls, within the scrollable range. */
     value: Holder<number>;
     axis: ScrollAxis;
@@ -94,7 +95,7 @@ export interface ScrollBarState {
 
 /** Head-neutral behavior of a scroll bar for the `x` or `y` axis. Without a `value` prop, the
  *  scroll bar shows and changes the enclosing Scroller's position. */
-export function useScrollBar(axisName: 'x' | 'y', p: ScrollBarProps): ScrollBarState {
+export function useScrollBar(axisName: 'x' | 'y', p: ScrollBarProps): ScrollBarLogic {
     const scroller = useContext(ScrollerContext);
     const addScrollBar = p.value ? undefined : scroller?.addScrollBar;
     useEffect(() => addScrollBar?.(), [addScrollBar]);
@@ -173,9 +174,9 @@ export function computeScrollThumb(trackLength: number, axis: ScrollAxis, minLen
     }
 }
 
-/** An adornment's place and measured size, for `layoutAdornments`. */
+/** An adornment's placement and measured size, for `layOutAdornments`. */
 export interface AdornmentBox {
-    at: AdornmentPlace;
+    at: AdornmentPlacement;
     width: number;
     height: number;
 }
@@ -197,15 +198,7 @@ export function getRevealDelta(start: number, end: number, viewStart: number, vi
     return start < viewStart ? start - viewStart : Math.max(0, Math.min(end - viewEnd, start - viewStart));
 }
 
-/** Space in pixels at each edge of an area. */
-export interface Insets {
-    top: number;
-    right: number;
-    bottom: number;
-    left: number;
-}
-
-/** Adornment positions and reserved scroll room, from `layoutAdornments`. */
+/** Adornment positions and reserved scroll room, from `layOutAdornments`. */
 export interface AdornmentLayout {
     /** The position of each adornment, in the order given. */
     positions: AdornmentPosition[];
@@ -215,12 +208,12 @@ export interface AdornmentLayout {
 
 type Edge = keyof Insets;
 
-/** Lays out a Scroller's adornments. Adornments with the same place form a stack along their
- *  edge, starting at the end that the place names, in the order given, with `gap` pixels
+/** Lays out a Scroller's adornments. Adornments with the same placement form a stack along their
+ *  edge, starting at the end that the placement names, in the order given, with `gap` pixels
  *  between them; a `center` stack is centered on its edge. Two stacks that start at the same
  *  corner (such as `top-right` and `right-top`) would overlap, so the stack whose first
  *  adornment comes later in `boxes` starts `gap` pixels past the other stack's thickness. */
-export function layoutAdornments(boxes: readonly AdornmentBox[], gap: number): AdornmentLayout {
+export function layOutAdornments(boxes: readonly AdornmentBox[], gap: number): AdornmentLayout {
     const insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
     const stacks = new Map<string, number[]>(); // indexes of the boxes in each place
     boxes.forEach((box, i) => {
@@ -259,12 +252,12 @@ export function layoutAdornments(boxes: readonly AdornmentBox[], gap: number): A
     }
 }
 
-function getEdge(at: AdornmentPlace): Edge {
+function getEdge(at: AdornmentPlacement): Edge {
     return at.slice(0, at.indexOf('-')) as Edge;
 }
 
 /** Reports whether the place is on the top or bottom edge, so its stack runs across the area. */
-export function isOnTopOrBottom(at: AdornmentPlace): boolean {
+export function isOnTopOrBottom(at: AdornmentPlacement): boolean {
     return at.startsWith('top') || at.startsWith('bottom');
 }
 

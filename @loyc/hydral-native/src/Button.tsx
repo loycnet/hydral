@@ -1,7 +1,7 @@
 import {
-    addHeadingClass, getButtonStyle, reactive, type FullButtonProps, type FullDivProps, type FullFlexProps,
-    type FullHeadingProps, type FullHtmlProps, type FullSpanProps,
+    type ButtonProps, type DivProps, type FlexProps, type HeadingProps, type HtmlProps, reactive, type SpanProps,
 } from '@loyc/hydral/react';
+import { addHeadingClass, getButtonStyle } from '@loyc/hydral/impl';
 import { useMemo, useState, type Ref } from 'react';
 import { Pressable, Text, View, type HostInstance } from 'react-native';
 
@@ -11,7 +11,7 @@ import { claimTap, isTouchInProgress, makeClickEvent, mergeProps, useWidgetEvent
 /** A push button, colored by its `color` set (see `getButtonStyle`), with the states `pressed`,
  *  `primary` and `disabled`. Bare text among its children goes in a <Text> with the button's text
  *  style. */
-export const Button = reactive(function Button(p: FullButtonProps) {
+export const Button = reactive(function Button(p: ButtonProps) {
     const [pressed, pressEvents] = usePressed();
     const root = useWidgetStyle('Button', { ...p, style: getButtonStyle(p) },
                                 getStates({ pressed, primary: p.primary, disabled: p.disabled }));
@@ -35,34 +35,34 @@ export const Button = reactive(function Button(p: FullButtonProps) {
 });
 
 /** Arranges its children in a row. */
-export const FlexRow = reactive(function FlexRow(p: FullFlexProps) {
+export const FlexRow = reactive(function FlexRow(p: FlexProps) {
     return renderFlex('FlexRow', p);
 });
 
 /** A container whose inline children flow in paragraphs, as in an HTML `<div>` (`display: block`). */
-export const Div = reactive(function Div(p: FullDivProps) {
+export const Div = reactive(function Div(p: DivProps) {
     return renderFlex('Div', p);
 });
 
 /** Arranges its children in a column. */
-export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
+export const FlexCol = reactive(function FlexCol(p: FlexProps) {
     return renderFlex('FlexCol', p);
 });
 
 /** A run of text, as a <Text>. */
-export const Span = reactive(function Span(p: FullSpanProps) {
+export const Span = reactive(function Span(p: SpanProps) {
     return renderText('Span', p);
 });
 
 /** The heading of a section, as a <Text> with the role `heading`. React Native tells screen readers
  *  that it is a heading, but not its level. */
-export const Heading = reactive(function Heading(p: FullHeadingProps) {
+export const Heading = reactive(function Heading(p: HeadingProps) {
     return renderText('Heading', addHeadingClass({ role: 'heading', ...p }));
 });
 
 /** The escape hatch to HTML, which React Native cannot render: renders the `fallback` instead of
  *  the children. */
-export function Html(p: FullHtmlProps) {
+export function Html(p: HtmlProps) {
     return p.fallback;
 }
 
@@ -78,7 +78,7 @@ export function getStates(states: Record<string, boolean | undefined>): string[]
 }
 
 // Called unconditionally by Span and Heading, so it may use hooks
-function renderText(type: string, p: FullSpanProps) {
+function renderText(type: string, p: SpanProps) {
     const root = useWidgetStyle(type, p);
     const events = useWidgetEvents(p);
     return <Text {...root.lines} {...mergeProps(p.nativeText, events)} nativeID={p.id} style={root.text}>
@@ -87,7 +87,7 @@ function renderText(type: string, p: FullSpanProps) {
 }
 
 // Called unconditionally by FlexRow and FlexCol, so it may use hooks
-function renderFlex(type: string, p: FullFlexProps) {
+function renderFlex(type: string, p: FlexProps) {
     const style = useMemo(() => p.gap === undefined ? p.style : { ...p.style, gap: p.gap }, [p.style, p.gap]);
     const root = useWidgetStyle(type, { ...p, style });
     const events = useWidgetEvents(p);

@@ -1,4 +1,4 @@
-import { defaultColor } from '../ansi/colors.js';
+import { DefaultColor } from '../ansi/colors.js';
 import { Attr, type CellBuffer } from '../cells/buffer.js';
 import { getTextWidth, splitGraphemes } from '../cells/width.js';
 
@@ -6,7 +6,7 @@ import { getTextWidth, splitGraphemes } from '../cells/width.js';
 // app copies is shown on the whole screen, with the mouse not reported, so that the user can select
 // it with the terminal's own selection and copy it with the terminal's copy key.
 
-export const copyAidHeading = "Select with the mouse and copy with your terminal's copy key; Esc closes";
+export const CopyAidHeading = "Select with the mouse and copy with your terminal's copy key; Esc closes";
 
 /** The full-screen view of copied text that `TuiSession` shows. */
 export class CopyAid {
@@ -22,17 +22,17 @@ export class CopyAid {
     paint(buffer: CellBuffer): void {
         const screen = { x: 0, y: 0, width: buffer.width, height: buffer.height };
         const lines = wrapText(this.text, buffer.width);
-        let heading = wrapText(copyAidHeading, buffer.width);
+        let heading = wrapText(CopyAidHeading, buffer.width);
         if (lines.length > buffer.height - heading.length)
-            heading = wrapText(copyAidHeading + '; arrows scroll', buffer.width);
+            heading = wrapText(CopyAidHeading + '; arrows scroll', buffer.width);
         this.lineCount = lines.length;
         this.pageSize = Math.max(1, buffer.height - heading.length);
         this.scrollBy(0);
-        buffer.fill(screen, defaultColor, screen);
+        buffer.fill(screen, DefaultColor, screen);
         heading.forEach((line, i) =>
-            buffer.writeText(0, i, line.padEnd(buffer.width), { fg: defaultColor, attrs: Attr.Inverse }, screen));
+            buffer.writeText(0, i, line.padEnd(buffer.width), { fg: DefaultColor, attrs: Attr.Inverse }, screen));
         lines.slice(this.top, this.top + this.pageSize).forEach((line, i) =>
-            buffer.writeText(0, heading.length + i, line, { fg: defaultColor, attrs: 0 }, screen));
+            buffer.writeText(0, heading.length + i, line, { fg: DefaultColor, attrs: 0 }, screen));
     }
 
     /** Scrolls for a key (arrows, PageUp, PageDown, Home, End); returns whether it did. */

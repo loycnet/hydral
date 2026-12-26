@@ -1,9 +1,10 @@
 import type { Holder } from '@loyc/hydral';
 import type { StyleProperties } from '@loyc/hydral/css';
-import { getDropDownRoom, getStyleExtending, useHeldState, type PopupAnchor } from '@loyc/hydral/react';
+import { type PopupAnchor, useHeldState } from '@loyc/hydral/react';
+import { getDropDownRoom, getStyleExtending } from '@loyc/hydral/impl';
 import { useState, type RefObject } from 'react';
 
-import { cellHeight, type HostNode } from '../host/nodes.js';
+import { CellHeight, type HostNode } from '../host/nodes.js';
 import { useTuiSession } from '../host/session.js';
 
 // What a Select's drop-down list and a ComboBox's list of suggestions have in common, as in the
@@ -11,7 +12,7 @@ import { useTuiSession } from '../host/session.js';
 // at least as wide as the frame, and no taller than the room on that side of the frame.
 
 /** What `useDropDown` gives an editor with a drop-down list. */
-export interface DropDown {
+export interface DropDownLogic {
     /** For the `open` prop of `c.Popup`. */
     open: Holder<boolean>;
     /** For the `anchor` prop of `c.Popup`: the frame around the editor's control. */
@@ -25,7 +26,7 @@ export interface DropDown {
 
 /** Keeps the state of the drop-down of an editor whose control is `control`, a child of the
  *  Field's frame. */
-export function useDropDown(control: RefObject<HostNode | null>): DropDown {
+export function useDropDown(control: RefObject<HostNode | null>): DropDownLogic {
     const open = useHeldState(false);
     const { rows } = useTuiSession();
     const [room, setRoom] = useState<{ maxHeight: number; minWidth: number }>();
@@ -37,7 +38,7 @@ export function useDropDown(control: RefObject<HostNode | null>): DropDown {
         show() {
             const frame = getFrame();
             if (frame)
-                setRoom(getDropDownRoom(frame.getBoundingClientRect(), { height: rows * cellHeight }, 0));
+                setRoom(getDropDownRoom(frame.getBoundingClientRect(), { height: rows * CellHeight }, 0));
             open.set(true);
         },
     };

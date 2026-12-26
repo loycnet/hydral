@@ -1,15 +1,16 @@
-﻿import { hold, holdValue, mapHolder, type nully, type Holder, type HolderGet } from './holders.js';
+﻿import { hold, holdValue, mapHolder, type Holder, type ReadOnlyHolder } from './holders.js';
+import type { nully } from './impl/types.js';
 import { holdWithUnit, Unit } from './units.js';
 import { e } from './react/registry.js';
 
 // Regression_2026_12_UnsafeWrites. Only tsc runs these checks.
 const count = holdValue(1);
-const maybeWritable: HolderGet<number> = count;
+const maybeWritable: ReadOnlyHolder<number> = count;
 // @ts-expect-error A wider setter would let callers store undefined in count.
 const wider: Holder<number | undefined> = count;
 // @ts-expect-error Optional setters have the same restriction.
-const widerOptional: HolderGet<number | undefined> = maybeWritable;
-const readable: HolderGet<number | undefined> = hold(1);
+const widerOptional: ReadOnlyHolder<number | undefined> = maybeWritable;
+const readable: ReadOnlyHolder<number | undefined> = hold(1);
 
 <e.TextBox value={holdValue('')}/>;
 <e.TextBox value={holdValue<string | undefined>(undefined)}/>;

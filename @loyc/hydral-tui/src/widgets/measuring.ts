@@ -1,25 +1,21 @@
-import type { WindowArea } from '@loyc/hydral/react';
+import type { PointOrRect, Size } from '@loyc/hydral';
 import { useState } from 'react';
 
 import type { HostStyle } from '../host/nodes.js';
 
+export type { Size } from '@loyc/hydral';
+
 // Measuring host nodes after layout, as the React Native head does with `onLayout`.
 
-/** The width and height of a node, in layout pixels. */
-export interface Size {
-    width: number;
-    height: number;
-}
-
 /** The size used until a node reports its own. */
-export const noSize: Size = { width: 0, height: 0 };
+export const NoSize: Size = { width: 0, height: 0 };
 
 /** Remembers the sizes of host nodes that report them through `onLayout`. Give the node numbered
  *  `i` the prop `onLayout={onLayoutOf(i)}`; then `sizes[i]` is its size, or undefined until it is
  *  laid out. The widget renders again when a size changes, but not when a node only moves. */
 export function useLayoutSizes() {
     const [sizes, setSizes] = useState<ReadonlyArray<Size | undefined>>([]);
-    const onLayoutOf = (i: number) => ({ width, height }: Required<WindowArea>) => {
+    const onLayoutOf = (i: number) => ({ width, height }: Required<PointOrRect>) => {
         setSizes(old => {
             if (old[i]?.width === width && old[i]?.height === height)
                 return old;

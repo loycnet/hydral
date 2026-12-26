@@ -1,8 +1,9 @@
 import type { StyleProperties } from '@loyc/hydral/css';
 import {
-    getNodeText, pickAccessibilityProps, reactive, useHeldStateIfNotHolder, type FlexProps,
-    type FullExpanderProps, type FullGroupBoxProps, type FullSeparatorProps, type WidgetKeyEvent,
+    type ElementKeyEvent, type ExpanderProps, type FlexProps, type GroupBoxProps, reactive, type SeparatorProps,
+    useHeldStateIfNotHolder,
 } from '@loyc/hydral/react';
+import { getNodeText, pickAccessibilityProps } from '@loyc/hydral/impl';
 import { useMemo, useRef } from 'react';
 
 import { Box, Text } from '../host/components.js';
@@ -15,7 +16,7 @@ const nbsp = String.fromCharCode(0xa0);
 /** A frame around its children, which form a column, with its title (part `title`) in the top
  *  border, as a Field puts its label there: `┌─ Title ───┐`. The title is a Text positioned over
  *  the border, with a space on each side. */
-export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
+export const GroupBox = reactive(function GroupBox(p: GroupBoxProps) {
     const root = useWidgetStyle('GroupBox', { ...p, style: useGapStyle(p) });
     const title = root.part('title');
     return (
@@ -32,7 +33,7 @@ export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
  *  `title`) that shows or hides the children, which form a column in the part `content`. Enter,
  *  Space or a click toggles it. The root has the state `open` while the children are shown; they
  *  are not rendered otherwise. The header has the state `focus`. */
-export const Expander = reactive(function Expander(p: FullExpanderProps) {
+export const Expander = reactive(function Expander(p: ExpanderProps) {
     const open = useHeldStateIfNotHolder(p.open ?? false);
     const isOpen = open.get();
     const [focused, focusEvents] = useFocused();
@@ -45,7 +46,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
              {...pickEvents(p)}>
             <Box ref={headerRef} role="button" aria-expanded={isOpen} tabIndex={0} style={header.style} {...focusEvents}
                  onClick={() => open.set(!isOpen)}
-                 onKeyDown={(e: WidgetKeyEvent) => {
+                 onKeyDown={(e: ElementKeyEvent) => {
                      if ((e.key === 'Enter' || e.key === ' ') && !e.ctrlKey && !e.altKey) {
                          e.preventDefault();
                          headerRef.current?.click();
@@ -61,7 +62,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
 
 /** A line across a column, or down a row, between widgets: a box 1px thick (`flex: '0 0 1px'`) with
  *  a background, which gets a row (or column) of its own and is drawn as ─ (or │). */
-export const Separator = reactive(function Separator(p: FullSeparatorProps) {
+export const Separator = reactive(function Separator(p: SeparatorProps) {
     const root = useWidgetStyle('Separator', p);
     return <Box role="separator" {...pickAccessibilityProps(p)} id={p.id} style={root.style} {...pickEvents(p)}/>;
 });

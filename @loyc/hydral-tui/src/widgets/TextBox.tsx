@@ -1,7 +1,8 @@
+import { m, reactive, type TextAreaProps, type TextBoxProps } from '@loyc/hydral/react';
 import {
-    getFieldFrameProps, m, reactive, useField, usePasswordReveal, useTextEditing, type FieldState, type TextAreaProps,
-    type TextBoxProps, type TextEditing, type UntypedEditorProps,
-} from '@loyc/hydral/react';
+    type FieldLogic, getFieldFrameProps, type TextEditLogic, type UntypedEditorProps, useField, usePasswordReveal,
+    useTextEditing,
+} from '@loyc/hydral/impl';
 import type { ReactNode } from 'react';
 
 import { TextInput, type TextInputProps } from '../host/TextInput.js';
@@ -33,11 +34,11 @@ export interface TextFieldExtras {
 /** Renders a Field around a TextInput (the part `input`) that edits with `editing`, and `extras`
  *  after it. Called unconditionally by widgets, so it may use hooks. */
 export function renderTextField(type: string, p: UntypedEditorProps & { placeholder?: string },
-                                editing: Pick<TextEditing, 'text' | 'onTextChange' | 'onFocus' | 'onBlur' | 'onKey'>,
-                                field: FieldState, input: Partial<TextInputProps> | undefined,
+                                editing: Pick<TextEditLogic, 'text' | 'onTextChange' | 'onFocus' | 'onBlur' | 'onKey'>,
+                                field: FieldLogic, input: Partial<TextInputProps> | undefined,
                                 extras: TextFieldExtras = {}) {
     return (
-        <m.Field {...getFieldFrameProps(type, p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps(type, p, field)}>
             <TextInputPart {...input} id={field.controlId} aria-label={field.labelText} value={editing.text}
                            placeholder={p.placeholder} editable={field.editable} disabled={field.disabled}
                            autoFocus={p.autoFocus} aria-invalid={field.states.includes('invalid') || undefined}
@@ -56,7 +57,7 @@ export function renderTextField(type: string, p: UntypedEditorProps & { placehol
                                    e.preventDefault();
                            }}/>
             {extras.after}
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 }
 

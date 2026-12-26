@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 import { mixColors } from '@loyc/hydral';
 
-import { defaultColor } from '../ansi/colors.js';
+import { DefaultColor } from '../ansi/colors.js';
 import { Attr, type CellBuffer } from '../cells/buffer.js';
 import { Box, Text } from './components.js';
 import type { HostStyle } from './nodes.js';
@@ -22,10 +22,10 @@ describe('T100 translucent backgrounds', () => {
         </>);
         expect(lines).toEqual(['baa bround text']);
         const alpha = 0x88 / 255, bg = mixColors(page, red, alpha);
-        expect(get(0)).toMatchObject({ fg: white, bg: defaultColor });
+        expect(get(0)).toMatchObject({ fg: white, bg: DefaultColor });
         expect(get(2)).toMatchObject({ ch: 'a', fg: blue, bg, attrs: 0 });
         expect(get(6)).toMatchObject({ ch: 'o', fg: mixColors(white, red, alpha), bg, attrs: Attr.Bold });
-        expect(get(11)).toMatchObject({ fg: white, bg: defaultColor });
+        expect(get(11)).toMatchObject({ fg: white, bg: DefaultColor });
     });
 
     test('an opaque background blanks what is behind it, and a transparent one changes nothing', async () => {
@@ -36,7 +36,7 @@ describe('T100 translucent backgrounds', () => {
         const [opaque, transparent] = [await over('#f00'), await over('#f000')];
         expect([opaque.lines, opaque.get(1).bg]).toEqual([['a c'], red]);
         expect(transparent.lines).toEqual(['abc']);
-        expect(transparent.get(1)).toMatchObject({ fg: white, bg: defaultColor });
+        expect(transparent.get(1)).toMatchObject({ fg: white, bg: DefaultColor });
     });
 
     test('text in the default color blends from white or black, whichever contrasts with the page', async () => {
@@ -45,7 +45,7 @@ describe('T100 translucent backgrounds', () => {
                 <Text>abc</Text>
                 <Box layer="popup" style={{ ...at(1, 0, 1, 1), backgroundColor: '#f008' }}/>
             </>, { background });
-            expect([get(0).fg, get(1).fg]).toEqual([defaultColor, mixColors(foreground, red, 0x88 / 255)]);
+            expect([get(0).fg, get(1).fg]).toEqual([DefaultColor, mixColors(foreground, red, 0x88 / 255)]);
         }
     });
 
@@ -98,7 +98,7 @@ describe('T101 opacity', () => {
         // The red box does not show through the blue one, since the group is painted, then blended
         expect(get(2)).toMatchObject({ fg: mixColors(page, 0x00ff00, 0.25), bg: onBlue });
         expect(get(3)).toMatchObject({ fg: mixColors(white, blue, 0.25), bg: onBlue });
-        expect(get(5)).toMatchObject({ fg: white, bg: defaultColor });
+        expect(get(5)).toMatchObject({ fg: white, bg: DefaultColor });
     });
 
     test('nested opacities multiply', async () => {
@@ -118,7 +118,7 @@ describe('T101 opacity', () => {
             <Text>e</Text>
         </>);
         expect(lines).toEqual(['ab', 'c      d', '', 'e']);
-        expect([get(0).fg, get(0).bg]).toEqual([white, defaultColor]);
+        expect([get(0).fg, get(0).bg]).toEqual([white, DefaultColor]);
     });
 
     test('fades text and its underline on the default background, also in a span', async () => {
@@ -129,7 +129,7 @@ describe('T101 opacity', () => {
             <Text style={text(1)}>b<Text style={{ opacity: 0.5 }}>c<Text style={{ opacity: 0.5 }}>d</Text></Text></Text>
         </>);
         expect(lines).toEqual(['a', 'bcd']);
-        const half = { fg: mixColors(page, white, 0.5), underline: mixColors(page, red, 0.5), bg: defaultColor };
+        const half = { fg: mixColors(page, white, 0.5), underline: mixColors(page, red, 0.5), bg: DefaultColor };
         expect(get(0)).toMatchObject(half);
         expect([0, 1, 2].map(x => get(x, 1).fg)).toEqual([white, half.fg, mixColors(page, white, 0.25)]);
         expect(get(1, 1)).toMatchObject(half);

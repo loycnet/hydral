@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { longPressMs, type WidgetPointerEvent } from '@loyc/hydral/react';
+import type { ElementPointerEvent } from '@loyc/hydral/react';
+import { LongPressMs } from '@loyc/hydral/impl';
 import { Terminal } from '@xterm/headless';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
@@ -12,7 +13,7 @@ import { TextInput } from './TextInput.js';
 
 /** A one-row box of text that records the events it gets as "Name:pointerType" or "Name". */
 function Recorder(p: HostProps & { name: string; log: string[]; width?: number }) {
-    const record = (event: string) => (e: Partial<WidgetPointerEvent>) =>
+    const record = (event: string) => (e: Partial<ElementPointerEvent>) =>
         p.log.push(`${p.name}.${event}` + (e.pointerType !== undefined ? ':' + e.pointerType : ''));
     const { name, log, width, ...props } = p;
     return (
@@ -216,7 +217,7 @@ describe('T64 the session', () => {
         expect(log).toEqual(['a.menu:mouse']);
         log.length = 0;
         await t.mouse('down', 0, 0);
-        await new Promise(resolve => setTimeout(resolve, longPressMs + 50));
+        await new Promise(resolve => setTimeout(resolve, LongPressMs + 50));
         await t.mouse('up', 0, 0);
         expect(log).toEqual(['a.menu:mouse', 'a.enter:', 'a.leave:']);
     });

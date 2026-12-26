@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
 import {
-    hold, holdProp, holdProps, holdTree, holdValue, mapHolder, type Holder, type HolderGet,
+    hold, holdProp, holdProps, holdTree, holdValue, mapHolder, type Holder, type ReadOnlyHolder,
 } from './holders.js';
 import { dummyReactivityAdapter, setReactivityAdapter } from './reactivity.js';
 
@@ -31,9 +31,9 @@ describe('holders', () => {
         expect([held.get(), model.name]).toEqual(['Bob', 'Bob']);
     });
 
-    test('Holder is assignable to HolderGet and forbids detached set() calls at compile time', () => {
+    test('Holder is assignable to ReadOnlyHolder and forbids detached set() calls at compile time', () => {
         const held: Holder<number> = holdValue(3);
-        const readOrWrite: HolderGet<number> = held;
+        const readOrWrite: ReadOnlyHolder<number> = held;
         readOrWrite.set?.(4);
         expect(held.get()).toBe(4);
         const detachedSet = held.set;

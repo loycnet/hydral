@@ -1,6 +1,5 @@
-import {
-    createWebSvgDrawing, reactiveWithRef, useSvgPaint, type SvgImplementations, type SvgProps, type SvgShapeProps,
-} from '@loyc/hydral/react';
+import { reactiveWithRef, type SvgProps, type SvgShapeProps } from '@loyc/hydral/react';
+import { makeWebSvgDrawing, type SvgImplementations, useSvgPaint } from '@loyc/hydral/impl';
 import { createElement, useImperativeHandle, useRef, type JSXElementConstructor } from 'react';
 
 import { svgCss } from './css.js';
@@ -13,7 +12,7 @@ export const Svg = reactiveWithRef(function Svg(p: SvgProps & { forwardedRef?: S
     installCss(svgCss);
     const { class: _, style: _s, fallback: _f, forwardedRef, ...attrs } = p;
     const root = useRef<SVGSVGElement>(null);
-    useImperativeHandle(forwardedRef, () => createWebSvgDrawing(() => root.current), []);
+    useImperativeHandle(forwardedRef, () => makeWebSvgDrawing(() => root.current), []);
     return <svg {...addPointerFields(attrs)} ref={root} {...useSvgPaint(p)} {...useWidgetStyle('Svg', p)}/>;
 });
 

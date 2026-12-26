@@ -1,15 +1,18 @@
 import { t } from '@loyc/hydral';
 import {
-    arePlatformScrollBarsHidden, getScrollerAdornments, getScrollerStates, isOnTopOrBottom, layoutAdornments, m,
-    mergeRefs, reactive, ScrollerContext, storeScrollPosition, useRepeatWhileHeld, useScrollBar, useScrollBarCount,
-    type AdornmentPlace, type AdornmentPosition, type FullScrollBarProps, type FullScrollerProps, type HeldRepeater,
-    type ScrollerInfo,
+    type AdornmentPlacement, m, reactive, type ScrollBarProps, ScrollerContext, type ScrollerContextValue,
+    type ScrollerProps,
 } from '@loyc/hydral/react';
+import {
+    type AdornmentPosition, arePlatformScrollBarsHidden, getScrollerAdornments, getScrollerStates,
+    type HoldRepeatLogic, isOnTopOrBottom, layOutAdornments, mergeRefs, storeScrollPosition, useRepeatWhileHeld,
+    useScrollBar, useScrollBarCount,
+} from '@loyc/hydral/impl';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 
-import { scrollBarThickness } from './defaults.js';
-import { getLength, noSize, useLayoutSizes, type Size } from './measuring.js';
+import { ScrollBarThickness } from './defaults.js';
+import { getLength, NoSize, useLayoutSizes, type Size } from './measuring.js';
 import { useWidgetStyle } from './styling.js';
 import { useWidgetEvents } from './events.js';
 import { getStepActions } from './touch.js';
@@ -26,20 +29,20 @@ import { getStepActions } from './touch.js';
  *  Scrolling renders the Scroller and its scroll bars again if it has scroll bars, but never its
  *  children.
  *  `nativeScrollView` passes props to the vertical ScrollView. */
-export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
+export const Scroller = reactive(function Scroller(p: ScrollerProps) {
     const viewRefs = { x: useRef<ScrollViewInstance>(null), y: useRef<ScrollViewInstance>(null) };
     const adornments = getScrollerAdornments(p);
     const [scrollBarCount, addScrollBar] = useScrollBarCount();
     // The sizes of the viewport (0) and of the adornments (1 and up)
     const [sizes, onLayoutOf] = useLayoutSizes();
-    const view = sizes[0] ?? noSize;
-    const [content, setContent] = useState(noSize);
+    const view = sizes[0] ?? NoSize;
+    const [content, setContent] = useState(NoSize);
     // Only scroll bars show the position, so scrolling renders the Scroller again only if it has
     // scroll bars
     const position = useRef({ x: 0, y: 0 });
     const [, setScrollCount] = useState(0);
-    const { positions, insets } = layoutAdornments(
-        adornments.map((adornment, i) => ({ at: adornment.at, ...sizes[i + 1] ?? noSize })), p.gap ?? 4);
+    const { positions, insets } = layOutAdornments(
+        adornments.map((adornment, i) => ({ at: adornment.at, ...sizes[i + 1] ?? NoSize })), p.gap ?? 4);
     const wanted = { x: p.scrollX?.get(), y: p.scrollY?.get() };
     // Runs again once the content is measured, since a ScrollView cannot scroll before that
     useEffect(() => {
@@ -55,7 +58,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     const fills = p.sizing !== 'fit';
     const [scrollsX, scrollsY] = [p.direction !== 'vertical', p.direction !== 'horizontal'];
     const viewport = root.part('viewport'), contentPart = viewport.part('content'), adornment = root.part('adornment');
-    const info: ScrollerInfo = {
+    const info: ScrollerContextValue = {
         x: { position: position.current.x, contentSize: content.width, viewSize: view.width },
         y: { position: position.current.y, contentSize: content.height, viewSize: view.height },
         addScrollBar,
@@ -129,17 +132,17 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
  *  themselves, so that they never take a touch meant for the content beside them; the arrows,
  *  which are small, also to touches up to 6 pixels outside them. The bar's length is
  *  `computeScrollBarLength`'s plus the arrows, unless `style` sets one. It has the state `disabled` when there is nothing to scroll. */
-export const HScrollBar = reactive(function HScrollBar(p: FullScrollBarProps) {
+export const HScrollBar = reactive(function HScrollBar(p: ScrollBarProps) {
     return renderScrollBar('HScrollBar', 'x', p);
 });
 
 /** A vertical scroll bar, like `HScrollBar`. */
-export const VScrollBar = reactive(function VScrollBar(p: FullScrollBarProps) {
+export const VScrollBar = reactive(function VScrollBar(p: ScrollBarProps) {
     return renderScrollBar('VScrollBar', 'y', p);
 });
 
 // Called unconditionally by HScrollBar and VScrollBar, so it may use hooks
-function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProps) {
+function renderScrollBar(type: string, axisName: 'x' | 'y', p: ScrollBarProps) {
     const horizontal = axisName === 'x';
     const bar = useScrollBar(axisName, p);
     const [sizes, onLayoutOf] = useLayoutSizes(); // of the track
@@ -148,7 +151,7 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     const forward = useRepeatWhileHeld(count => bar.scrollByLines(count));
     const [pressedArrow, setPressedArrow] = useState<string>();
     const root = useWidgetStyle(type, p, bar.canScroll ? undefined : ['disabled']), track = root.part('track');
-    const length = bar.length + 2 * scrollBarThickness;
+    const length = bar.length + 2 * ScrollBarThickness;
     const events = useWidgetEvents(p);
     return (
         <View {...events} nativeID={p.id} style={[{ [horizontal ? 'width' : 'height']: length }, root.view]}
@@ -179,7 +182,7 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
 
     // The arrows are hidden from screen readers, which use the scroll bar's actions instead. The one
     // held has the state `pressed`.
-    function renderArrow(name: string, repeater: HeldRepeater) {
+    function renderArrow(name: string, repeater: HoldRepeatLogic) {
         const arrow = root.part(name, pressedArrow === name ? ['pressed'] : undefined);
         const release = () => {
             repeater.stop();
@@ -198,10 +201,10 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     }
 }
 
-/** The inline style that puts an adornment where `layoutAdornments` said, in a viewport of the
+/** The inline style that puts an adornment where `layOutAdornments` said, in a viewport of the
  *  given size. Its content runs along its edge, and shrinks to the room left there (a scroll bar
  *  has `flexShrink: 1`). */
-function getAdornmentPlace(at: AdornmentPlace, position: AdornmentPosition, view: Size): ViewStyle {
+function getAdornmentPlace(at: AdornmentPlacement, position: AdornmentPosition, view: Size): ViewStyle {
     const { fromX, x, fromY, y } = position;
     return {
         flexDirection: isOnTopOrBottom(at) ? 'row' : 'column',

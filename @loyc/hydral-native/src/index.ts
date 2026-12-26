@@ -3,7 +3,7 @@ export * from './CheckBox.js';
 export { setClipboardModule, type ClipboardModule } from './clipboard.js';
 export { defaultSheet } from './defaults.js';
 export type * from './extras.js';
-export * from './Field.js';
+export * from './FieldEditorFrame.js';
 export * from './head.js';
 export * from './Misc.js';
 export * from './NumberBox.js';

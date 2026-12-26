@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
 
-import { defaultColor } from '../ansi/colors.js';
+import { DefaultColor } from '../ansi/colors.js';
 import { CellBuffer, type Rect } from '../cells/buffer.js';
 import { HostNode, type HostStyle } from './nodes.js';
 import { paintTree } from './paint.js';
@@ -15,20 +15,20 @@ describe('outline painting', () => {
         [{ x: 8, y: 2, width: 1, height: 1 }, ['', '', '       │', '', '', '']],
     ] as const)('Regression_2026_12_10: an off-screen box %j keeps the sides with room', (box, expected) => {
         const buffer = new CellBuffer(screen.width, screen.height);
-        paintTree(makeBox(box), buffer, screen, defaultColor);
+        paintTree(makeBox(box), buffer, screen, DefaultColor);
         expect(buffer.toLines()).toEqual(expected);
     });
 
     test('clips sides and corners independently', () => {
         const buffer = new CellBuffer(screen.width, screen.height);
         paintTree(makeBox({ x: 2, y: 2, width: 2, height: 2 }), buffer,
-                  { x: 2, y: 1, width: 6, height: 5 }, defaultColor);
+                  { x: 2, y: 1, width: 6, height: 5 }, DefaultColor);
         expect(buffer.toLines()).toEqual(['', '  ──┐', '    │', '    │', '  ──┘', '']);
     });
 
     test('a one-cell box has four sides and four corners', () => {
         const buffer = new CellBuffer(screen.width, screen.height);
-        paintTree(makeBox({ x: 2, y: 2, width: 1, height: 1 }), buffer, screen, defaultColor);
+        paintTree(makeBox({ x: 2, y: 2, width: 1, height: 1 }), buffer, screen, DefaultColor);
         expect(buffer.toLines()).toEqual(['', ' ┌─┐', ' │ │', ' └─┘', '', '']);
     });
 
@@ -39,15 +39,15 @@ describe('outline painting', () => {
          ['', '', '    ┌┐', '    ││', '    └┘', '']],
     ] as const)('offset %i rounds separately for rows and columns', (offset, box, expected) => {
         const buffer = new CellBuffer(screen.width, screen.height);
-        paintTree(makeBox(box, { ...outline, outlineOffset: offset }), buffer, screen, defaultColor);
+        paintTree(makeBox(box, { ...outline, outlineOffset: offset }), buffer, screen, DefaultColor);
         expect(buffer.toLines()).toEqual(expected);
     });
 
     test('a different background suppresses its side, and occupied corners keep their text', () => {
         const buffer = new CellBuffer(screen.width, screen.height);
         buffer.fill({ x: 1, y: 2, width: 1, height: 2 }, 0x123456, screen);
-        buffer.writeText(4, 1, 'x', { fg: defaultColor, attrs: 0 }, screen);
-        paintTree(makeBox({ x: 2, y: 2, width: 2, height: 2 }), buffer, screen, defaultColor);
+        buffer.writeText(4, 1, 'x', { fg: DefaultColor, attrs: 0 }, screen);
+        paintTree(makeBox({ x: 2, y: 2, width: 2, height: 2 }), buffer, screen, DefaultColor);
         expect(buffer.toLines()).toEqual(['', '  ──x', '    │', '    │', '  ──┘', '']);
         expect(buffer.get(1, 2)?.bg).toBe(0x123456);
     });
@@ -57,7 +57,7 @@ describe('outline painting', () => {
         const root = makeBox(screen, {});
         root.children.push(makeBox({ x: 2, y: 2, width: 2, height: 1 }, { ...outline, outlineStyle: 'tight' }),
                            makeBox({ x: 1, y: 1, width: 4, height: 1 }, { backgroundColor: '#f00' }));
-        paintTree(root, buffer, screen, defaultColor);
+        paintTree(root, buffer, screen, DefaultColor);
         expect(buffer.toLines()).toEqual(['', '', ' ▕  ▏', '  ▔▔', '', '']);
     });
 
@@ -68,7 +68,7 @@ describe('outline painting', () => {
             borderTopStyle: 'tight', borderBottomStyle: 'tight', borderLeftStyle: 'solid', borderRightStyle: 'solid',
         });
         node.cells = { borderTopWidth: 1, borderBottomWidth: 1, borderLeftWidth: 1, borderRightWidth: 1 };
-        paintTree(node, buffer, screen, defaultColor);
+        paintTree(node, buffer, screen, DefaultColor);
         expect(buffer.toLines()).toEqual(['│▁▁│', '│  │', '│▔▔│', '', '', '']);
     });
 
@@ -76,7 +76,7 @@ describe('outline painting', () => {
         const buffer = new CellBuffer(screen.width, screen.height);
         paintTree(makeBox({ x: 2, y: 2, width: 2, height: 0 }, {
             borderTopWidth: 1, borderTopStyle: 'solid', borderBottomWidth: 1, borderBottomStyle: 'solid',
-        }), buffer, screen, defaultColor);
+        }), buffer, screen, DefaultColor);
         expect(buffer.cells.every(cell => cell.attrs === 0)).toBe(true);
     });
 });

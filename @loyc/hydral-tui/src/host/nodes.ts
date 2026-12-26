@@ -1,6 +1,7 @@
 import type { ComputedValue } from '@loyc/hydral/css';
+import type { Insets, PointOrRect } from '@loyc/hydral';
 import type {
-    Insets, Measurable, PointerCaptureTarget, WidgetAccessibilityProps, WidgetEvents, WindowArea,
+    ElementAccessibilityProps, ElementEventProps, Measurable, PointerCaptureTarget,
 } from '@loyc/hydral/react';
 import type { ReactNode, Ref } from 'react';
 import type { Node as YogaNode } from 'yoga-layout/load';
@@ -14,14 +15,14 @@ import type { TextLine } from './text.js';
 
 /** One cell is this many layout pixels wide and tall, so that style sheets and event coordinates
  *  use the same pixels in every head. */
-export const cellWidth = 10, cellHeight = 20;
+export const CellWidth = 10, CellHeight = 20;
 
 /** A style for a host node: computed styles from the style engine (lengths in pixels, colors as
  *  numbers 0xTTRRGGBB), or hand-written values (also CSS colors as strings). */
 export type HostStyle = { readonly [property: string]: ComputedValue | undefined };
 
 /** The props of `Box` and `Text`. */
-export interface HostProps extends WidgetEvents, WidgetAccessibilityProps {
+export interface HostProps extends ElementEventProps, ElementAccessibilityProps {
     style?: HostStyle;
     id?: string;
     children?: ReactNode;
@@ -57,7 +58,7 @@ export interface HostProps extends WidgetEvents, WidgetAccessibilityProps {
      *  focusable nodes are; false keeps it and the focusable nodes inside it from being stops. */
     pointerTarget?: boolean;
     /** Called after layout when the node's area on the screen changed, in layout pixels. */
-    onLayout?(area: Required<WindowArea>): void;
+    onLayout?(area: Required<PointOrRect>): void;
 }
 
 /** What a host node needs of the session it belongs to. */
@@ -138,7 +139,8 @@ export class HostNode implements Measurable, PointerCaptureTarget {
     /** The node's area in layout pixels, as in the DOM. Nested text reports its paragraph's area. */
     getBoundingClientRect() {
         const node = this.type === 'raw' || this.isNestedText ? this.getParagraph() : this;
-        const x = node.x * cellWidth, y = node.y * cellHeight, width = node.width * cellWidth, height = node.height * cellHeight;
+        const x = node.x * CellWidth, y = node.y * CellHeight;
+        const width = node.width * CellWidth, height = node.height * CellHeight;
         return { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height };
     }
 

@@ -1,7 +1,7 @@
+import type { SvgProps, SvgShapeProps } from '@loyc/hydral/react';
 import {
-    createSvgDrawing, createWebSvgDrawing, getViewBoxMatrix, type SvgHitNode, type SvgHitSurface, type SvgProps,
-    type SvgShapeProps,
-} from '@loyc/hydral/react';
+    getViewBoxMatrix, makeSvgDrawing, makeWebSvgDrawing, type SvgHitNode, type SvgHitSurface,
+} from '@loyc/hydral/impl';
 import { createContext, useContext, useImperativeHandle, useRef, type ReactNode, type RefObject } from 'react';
 import { Platform, type HostInstance } from 'react-native';
 import { Path, type Svg } from 'react-native-svg';
@@ -24,9 +24,9 @@ export function useDrawing(handle: SvgProps['ref']) {
     const web = Platform.OS === 'web';
     useImperativeHandle(handle, () => {
         if (web)
-            return createWebSvgDrawing(() => (ref.current?.elementRef as RefObject<SvgHitSurface> | undefined)
+            return makeWebSvgDrawing(() => (ref.current?.elementRef as RefObject<SvgHitSurface> | undefined)
                 ?.current ?? null);
-        return createSvgDrawing<Host>(() => {
+        return makeSvgDrawing<Host>(() => {
             const svg = ref.current;
             // react-native-svg wraps the contents in a G to inherit the root's paint.
             const group = svg?.root?.firstElementChild;

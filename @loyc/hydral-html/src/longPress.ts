@@ -1,4 +1,4 @@
-import { longPressMs, tapSlop } from '@loyc/hydral/react';
+import { LongPressMs, TapSlop } from '@loyc/hydral/impl';
 
 // Makes a long press of a touch a context menu request in every browser, as React Native's head
 // does: Safari on iOS sends no `contextmenu` event for it. Browsers already send hover events
@@ -21,12 +21,12 @@ export function handleLongPressesOnce(): void {
                 const { target, pointerId, clientX: x, clientY: y } = e;
                 press = {
                     pointerId, x, y,
-                    timer: setTimeout(() => sendContextMenu(target, pointerId, x, y), longPressMs),
+                    timer: setTimeout(() => sendContextMenu(target, pointerId, x, y), LongPressMs),
                 };
             }
         }, options);
         window.addEventListener('pointermove', e => {
-            if (press && e.isPrimary && Math.hypot(e.clientX - press.x, e.clientY - press.y) > tapSlop)
+            if (press && e.isPrimary && Math.hypot(e.clientX - press.x, e.clientY - press.y) > TapSlop)
                 cancelPress();
         }, options);
         window.addEventListener('pointerup', cancelPress, options);

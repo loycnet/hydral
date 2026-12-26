@@ -1,5 +1,7 @@
 import { holdValue } from '@loyc/hydral';
-import { c, e, initUi, isHtmlHead, m, useClipboard, type FullFieldFrameProps } from '@loyc/hydral/react';
+import {
+    c, e, type FieldEditorFrameProps, initUi, installTheme, isHtmlHead, m, useClipboard,
+} from '@loyc/hydral/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
@@ -8,7 +10,6 @@ import { logEdits } from '../../../test-kit/editLog.js';
 import { describeHeadConformance, WithHeld } from '../../../test-kit/headConformance.js';
 import { describeSvgConformance } from '../../../test-kit/svgConformance.js';
 import { htmlHead } from './head.js';
-import { installTheme } from './themes.js';
 
 describeHeadConformance('HTML head', htmlHead);
 describeSvgConformance(htmlHead);
@@ -99,9 +100,9 @@ describe('HTML head', () => {
         expect(document.head.textContent).toContain('.h-Svg.icon .h-faint{opacity:var(--h-icon-faint, 0.3)}');
     });
 
-    test('T16: replacing m.Field changes the frame of every editor', () => {
-        const MyField = (p: FullFieldFrameProps) => <div data-testid="my-field">{p.children}</div>;
-        initUi({ heads: [htmlHead, { m: { Field: MyField } }] });
+    test('T16: replacing m.FieldEditorFrame changes the frame of every editor', () => {
+        const MyField = (p: FieldEditorFrameProps) => <div data-testid="my-field">{p.children}</div>;
+        initUi({ heads: [htmlHead, { m: { FieldEditorFrame: MyField } }] });
         render(<><e.TextBox value={holdValue('a')}/><e.CheckBox value={holdValue(true)}/></>);
         expect(screen.getAllByTestId('my-field')).toHaveLength(2);
     });
@@ -187,7 +188,7 @@ describe('HTML head', () => {
 
     test('the default sheet and themes are compiled into layers', () => {
         render(<m.Button>Go</m.Button>);
-        const uninstall = m.installTheme({ Button: { color: 'green' } });
+        const uninstall = installTheme({ Button: { color: 'green' } });
         const css = document.head.textContent!;
         const layer = css.match(/@layer hydral-head, (hydral-theme-\d+);/)?.[1];
         expect(layer).toBeTruthy();

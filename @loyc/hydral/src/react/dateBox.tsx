@@ -1,14 +1,15 @@
 import { useId, useState, type ReactNode } from 'react';
 
 import {
-    formatDate, getDateFormat, getFirstDayOfWeek, getLocalDate, msPerDay, parseTypedDate,
+    formatDate, getDateFormat, getFirstDayOfWeek, getLocalDate, MsPerDay, parseDateInput,
 } from '../dates.js';
 import { dateTranslations } from '../dateTranslations.js';
+import type { Codec } from '../holders.js';
 import { getLanguage, t } from '../translation.js';
 import { addDefaultTranslations } from '../translationMaps.js';
-import type { Codec, DateBoxProps } from './contracts.js';
-import { PickerButton, renderDateEditor, usePickerPopup, usePicking, type Picking } from './dateEditing.js';
-import { usePopupContent, type FieldPopup } from './fieldPopups.js';
+import type { DateBoxProps } from './contracts.js';
+import { PickerButton, renderDateEditor, usePickerPopup, usePicking, type PickerLogic } from './dateEditing.js';
+import { usePopupContent, type FieldPopupLogic } from './fieldPopups.js';
 import { CalendarToday } from './icons.js';
 import { reactive } from './reactivity.js';
 import { c, m, setRegistryDefaults } from './registry.js';
@@ -31,7 +32,7 @@ declare module './registry.js' {
     }
 }
 
-declare module './aliases.js' {
+declare module './genericEditors.js' {
     interface GenericEditors {
         /** Edits a date: an `e.DateBox` by default. Takes `DateBoxProps`.
          *  Import `@loyc/hydral/react/dateBox` to use it.
@@ -47,13 +48,13 @@ declare module './aliases.js' {
 }
 
 /** A DateBox made of other widgets: an `e.TextBox` that shows the date in the user's language
- *  (12/21/2026 in American English) and reads dates leniently (see `parseTypedDate`), followed by
+ *  (12/21/2026 in American English) and reads dates leniently (see `parseDateInput`), followed by
  *  a `DatePicker`. */
 export const PlainDateBox = reactive(function PlainDateBox<T>(p: DateBoxProps<T>) {
     const codec = p.codec ?? dateCodec as Codec<T, Date>;
     const picking = usePicking(p, codec);
     const popup = usePickerPopup(picking, 'dialog');
-    return renderDateEditor(p, codec, picking, parseTypedDate, formatDate,
+    return renderDateEditor(p, codec, picking, parseDateInput, formatDate,
                             <DatePicker picking={picking} popup={popup}/>, [popup]);
 });
 
@@ -70,11 +71,11 @@ export const dateCodec: Codec<unknown, Date> = {
 
 /** Props of `DatePicker`. */
 export interface DatePickerProps {
-    picking: Picking<Date>;
+    picking: PickerLogic<Date>;
     /** The popup of the calendar (see `usePickerPopup`). */
-    popup: FieldPopup;
+    popup: FieldPopupLogic;
     /** A popup that Enter on a day opens after storing it, such as a DateTimeBox's list of times. */
-    next?: FieldPopup;
+    next?: FieldPopupLogic;
 }
 
 /** A button that opens a `Calendar` in a popup, for a DateBox (and a DateTimeBox). */
@@ -99,7 +100,7 @@ const Calendar = reactive(function Calendar(p: DatePickerProps) {
     const [cursor, setCursor] = useState(value ? getDayNumber(value) : today);
     const idPrefix = useId();
     const firstDayOfWeek = getFirstDayOfWeek(locale);
-    const shown = new Date(cursor * msPerDay);
+    const shown = new Date(cursor * MsPerDay);
     const first = cursor - shown.getUTCDate() + 1;
     const cells: ReactNode[] = [];
     for (let i = getWeekday(first, firstDayOfWeek); i > 0; i--)
@@ -121,7 +122,7 @@ const Calendar = reactive(function Calendar(p: DatePickerProps) {
                 {Array.from({ length: 7 }, (_, i) =>
                     // Day 3 (January 4, 1970) was a Sunday
                     <m.Span key={i} style={cellStyle}>
-                        {getDateFormat('weekday', locale).format((3 + firstDayOfWeek + i) * msPerDay)}
+                        {getDateFormat('weekday', locale).format((3 + firstDayOfWeek + i) * MsPerDay)}
                     </m.Span>)}
             </c.FlexRow>
             {Array.from({ length: Math.ceil(cells.length / 7) }, (_, week) =>
@@ -130,7 +131,7 @@ const Calendar = reactive(function Calendar(p: DatePickerProps) {
     );
 
     function renderDay(day: number) {
-        const date = new Date(day * msPerDay);
+        const date = new Date(day * MsPerDay);
         const text = String(date.getUTCDate());
         return (
             <m.Button key={day} id={getDayId(day)} focusable={false} primary={day === cursor}
@@ -151,10 +152,10 @@ const Calendar = reactive(function Calendar(p: DatePickerProps) {
     }
     function moveTo(day: number) {
         setCursor(day);
-        p.picking.preview(new Date(day * msPerDay));
+        p.picking.preview(new Date(day * MsPerDay));
     }
     function choose(day: number, isByKey: boolean) {
-        p.picking.choose(new Date(day * msPerDay));
+        p.picking.choose(new Date(day * MsPerDay));
         p.popup.open.set(false);
         if (isByKey)
             p.next?.open.set(true);
@@ -177,7 +178,7 @@ function getKeyTarget(key: string, day: number): number | undefined {
 
 /** Gets the number of a date's day since January 1, 1970 (UTC). */
 function getDayNumber(date: Date): number {
-    return Math.floor(date.getTime() / msPerDay);
+    return Math.floor(date.getTime() / MsPerDay);
 }
 
 /** Gets a day's place in its week (0 to 6) for weeks that start on `firstDayOfWeek`. */
@@ -188,9 +189,9 @@ function getWeekday(day: number, firstDayOfWeek: number): number {
 
 /** Moves a day by whole months, to the month's last day if it is shorter. */
 function addMonths(day: number, months: number): number {
-    const date = new Date(day * msPerDay);
+    const date = new Date(day * MsPerDay);
     const dayOfMonth = date.getUTCDate();
     date.setUTCMonth(date.getUTCMonth() + months + 1, 0);
     date.setUTCDate(Math.min(dayOfMonth, date.getUTCDate()));
-    return date.getTime() / msPerDay;
+    return date.getTime() / MsPerDay;
 }

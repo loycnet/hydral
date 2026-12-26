@@ -1,14 +1,15 @@
 import { t } from '@loyc/hydral';
+import { c, e, m, reactive, type SelectProps } from '@loyc/hydral/react';
 import {
-    areOptionsEqual, c, e, getListOptionId, getNoneLabel, getOptionLabel, getOptionText, getSelectRowKey, getSelectRows,
-    isSearchable, m, mergeProps, reactive, useEditorAction, useField, usePopupContent, useSelectPopup,
-    useSelectSearch, type FieldPopup, type SelectProps, type SelectRow,
-} from '@loyc/hydral/react';
+    areOptionsEqual, type FieldPopupLogic, getListOptionId, getNoneLabel, getOptionLabel, getOptionText,
+    getSelectRowKey, getSelectRows, isSearchable, mergeProps, type SelectRow, useEditorAction, useField,
+    usePopupContent, useSelectPopup, useSelectSearch,
+} from '@loyc/hydral/impl';
 import { useRef, type ReactNode } from 'react';
 
 import { dropDownCss, framedEditorCss, selectCss, selectPickerCss } from './css.js';
 import { useDropDown } from './dropDown.js';
-import { getControlAttributes, getFieldFrameProps } from './Field.js';
+import { getControlAttributes, getFieldFrameProps } from './FieldEditorFrame.js';
 import { installCss, partClass } from './styling.js';
 
 /** A Select whose options appear in a drop-down list, under a button (part `picker`) that shows
@@ -22,7 +23,7 @@ export const DropDownSelect = reactive(function DropDownSelect<T>(p: SelectProps
     installCss(framedEditorCss, selectCss, selectPickerCss, dropDownCss);
     const select = useDropDownSelect(p);
     return (
-        <m.Field {...select.frameProps}>
+        <m.FieldEditorFrame {...select.frameProps}>
             <button type="button" {...select.pickerProps} className={`${partClass('input')} ${partClass('picker')}`}>
                 <span className={partClass('text')}>{select.chosen && getSelectRowLabel(p, select.chosen)}</span>
                 <span className={partClass('arrow')} aria-hidden="true">▾</span>
@@ -30,11 +31,11 @@ export const DropDownSelect = reactive(function DropDownSelect<T>(p: SelectProps
             <c.Popup {...select.popupProps}>
                 <SelectList {...select.listProps}/>
             </c.Popup>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
-/** The behavior of a DropDownSelect, for heads that render it: give its `m.Field` `frameProps`,
+/** The behavior of a DropDownSelect, for heads that render it: give its `m.FieldEditorFrame` `frameProps`,
  *  the picker (the element that shows the `chosen` row, and that has the focus) `pickerProps`, and
  *  render a `c.Popup` with `popupProps` holding a `SelectList` with `listProps`. */
 export function useDropDownSelect<T>(p: SelectProps<T>) {
@@ -75,7 +76,7 @@ export type SelectListProps<T> = SelectProps<T> & {
     listId: string;
     initialQuery: string;
     /** The popup that holds the list, whose field passes it keys. */
-    popup: FieldPopup;
+    popup: FieldPopupLogic;
     choose(row: SelectRow<T>): void;
 };
 

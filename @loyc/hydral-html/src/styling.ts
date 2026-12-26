@@ -1,15 +1,13 @@
 import { formatIfColor } from '@loyc/hydral';
 import type { StyleProperties } from '@loyc/hydral/css';
-import {
-    getClassNames, pickAccessibilityProps, pickWidgetEvents, type WidgetAccessibilityProps, type WidgetEvents,
-    type WidgetProps,
-} from '@loyc/hydral/react';
+import type { ElementAccessibilityProps, ElementEventProps, ElementProps } from '@loyc/hydral/react';
+import { getClassNames, pickAccessibilityProps, pickElementEvents } from '@loyc/hydral/impl';
 import type { CSSProperties, MouseEventHandler } from 'react';
 
 import { focusAddedControlsInPreactOnce } from './autoFocus.js';
 import { handleLongPressesOnce } from './longPress.js';
 
-export { mergeProps } from '@loyc/hydral/react';
+export { mergeProps } from '@loyc/hydral/impl';
 
 // How the HTML head styles its widgets. Its style sheet (defaults.ts) is compiled to CSS in advance
 // (css.ts), in chunks that go in <style> elements when a widget that needs them renders. A widget's
@@ -18,7 +16,8 @@ export { mergeProps } from '@loyc/hydral/react';
 
 /** What `useWidgetStyle` gives a widget's root element: its class, style and state, and the user's
  *  event handlers and accessibility props. */
-export interface RootProps extends Omit<WidgetEvents, ContextMenuName>, ContextMenuHandlers, WidgetAccessibilityProps {
+export interface RootProps
+    extends Omit<ElementEventProps, ContextMenuName>, ContextMenuHandlers, ElementAccessibilityProps {
     className: string;
     style?: CSSProperties;
     'data-state'?: string;
@@ -94,15 +93,15 @@ export function setNestedStyleCompiler(compile: typeof compileNestedStyle): void
  *  each other type in `types`), the classes from its `style`, then its `className` and `class`.
  *  Adds the event handlers in `p` except `ownEvents`, which the widget calls itself, such as a
  *  Draggable's `onClick`, and the accessibility props in `p` (`role`, `title`, `aria-*`). */
-export function useWidgetStyle(types: string | readonly string[], p: WidgetProps, states?: readonly string[],
-    ownEvents?: readonly (keyof WidgetEvents)[]): RootProps {
+export function useWidgetStyle(types: string | readonly string[], p: ElementProps, states?: readonly string[],
+    ownEvents?: readonly (keyof ElementEventProps)[]): RootProps {
     handleLongPressesOnce();
     focusAddedControlsInPreactOnce();
     const typeClasses = typeof types === 'string' ? 'h-' + types : types.map(type => 'h-' + type).join(' ');
     const { inline, classes }: NestedStyle = p.style && Object.entries(p.style).some(isNested)
         ? compileNestedStyle(p.style) : { inline: p.style, classes: '' };
     return {
-        ...addPointerFields(pickWidgetEvents(p, ownEvents) ?? {}),
+        ...addPointerFields(pickElementEvents(p, ownEvents) ?? {}),
         ...pickAccessibilityProps(p),
         className: joinClasses(typeClasses, classes, getClassNames(p)),
         style: inline && toInlineStyle(inline),
@@ -120,7 +119,7 @@ type ContextMenuHandlers = { [K in ContextMenuName]?: MouseEventHandler };
 
 /** Gives a widget's or shape's context menu handlers the pointer fields React's mouse event
  *  lacks: `pointerId`, `isPrimary` and `pointerType` ('touch' for a long press; see longPress.ts). */
-export function addPointerFields<T extends Pick<WidgetEvents, ContextMenuName>>(events: T)
+export function addPointerFields<T extends Pick<ElementEventProps, ContextMenuName>>(events: T)
     : Omit<T, ContextMenuName> & ContextMenuHandlers {
     const { onContextMenu, onContextMenuCapture, ...rest } = events;
     return {
@@ -129,7 +128,7 @@ export function addPointerFields<T extends Pick<WidgetEvents, ContextMenuName>>(
         ...onContextMenuCapture && { onContextMenuCapture: wrap(onContextMenuCapture) },
     };
 
-    function wrap(handler: NonNullable<WidgetEvents['onContextMenu']>): MouseEventHandler {
+    function wrap(handler: NonNullable<ElementEventProps['onContextMenu']>): MouseEventHandler {
         return e => {
             const native: Partial<PointerEvent> = e.nativeEvent;
             handler(defineFields(e, {

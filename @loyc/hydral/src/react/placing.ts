@@ -1,15 +1,8 @@
+import type { EdgeRect, Size } from '../geometry.js';
 import type { PopupAnchor } from './contracts.js';
 
 // Head-neutral geometry of popups: where a popup goes next to its anchor, in window coordinates.
 // Adapted from agentic-react-chat (src/widgets/place-popover.ts).
-
-/** The rectangle that a popup is placed next to, in window coordinates, such as a DOMRect. */
-export interface AnchorRect {
-    left: number;
-    top: number;
-    right: number;
-    bottom: number;
-}
 
 /** Options for `placePopup`. */
 export interface PlacePopupOptions {
@@ -33,7 +26,7 @@ export interface PopupPlacement {
 const GAP = 4;
 
 /** Measures an anchor, in window coordinates. Without an anchor, gives the top left corner. */
-export function getAnchorRect(anchor: PopupAnchor | undefined): AnchorRect {
+export function getEdgeRect(anchor: PopupAnchor | undefined): EdgeRect {
     const target = anchor && 'current' in anchor ? anchor.current : anchor;
     const area = target && 'getBoundingClientRect' in target ? target.getBoundingClientRect() : target;
     const x = area?.x ?? 0, y = area?.y ?? 0;
@@ -42,8 +35,7 @@ export function getAnchorRect(anchor: PopupAnchor | undefined): AnchorRect {
 
 /** Places a popup of the given size under `anchor`, or above it if it does not fit below, keeping
  *  it inside the window; or beside `anchor` without covering it if `options.beside`. */
-export function placePopup(anchor: AnchorRect, size: { width: number; height: number },
-                           window: { width: number; height: number }, options: PlacePopupOptions = {})
+export function placePopup(anchor: EdgeRect, size: Size, window: Size, options: PlacePopupOptions = {})
     : PopupPlacement {
     const margin = options.margin ?? 8;
     const { width, height } = size;
@@ -80,7 +72,7 @@ const minDropDownHeight = 150;
 /** Measures the room for the drop-down list of a field such as a Select: under the field (or above
  *  it, if there is less than 150 pixels below and more room above), so that the list does not
  *  cover the field, and at least as wide as the field. */
-export function getDropDownRoom(field: AnchorRect, window: { height: number }, margin = 8)
+export function getDropDownRoom(field: EdgeRect, window: { height: number }, margin = 8)
     : { maxHeight: number; minWidth: number } {
     const below = window.height - field.bottom - GAP - margin, above = field.top - GAP - margin;
     const isBelow = below >= minDropDownHeight || below >= above;

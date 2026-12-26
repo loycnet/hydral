@@ -5,13 +5,11 @@ import './presetColors.js';
 
 import { useReducer, type ReactNode } from 'react';
 
-import { colorBlindPresets, formatColorCode, parseColorCode } from '../colors.js';
+import { ColorBlindPresets, formatColorCode, parseColorCode } from '../colors.js';
+import type { Codec, ReadOnlyHolder } from '../holders.js';
 import { t } from '../translation.js';
 import { colorCodec } from './colorEditing.js';
-import type { HolderGet } from '../holders.js';
-import type {
-    Codec, ColorChoiceOwnProps, ColorChoiceProps, ColorEditorProps, HeldColor, PresetColor,
-} from './contracts.js';
+import type { ColorChoiceProps, ColorEditorProps, HeldColor, PresetColor } from './contracts.js';
 import { getFieldFrameProps, hasNoneOption, useField } from './editing.js';
 import { getListOptionId } from './lists.js';
 import { reactive } from './reactivity.js';
@@ -64,7 +62,7 @@ export const PlainColorChoice = reactive(function PlainColorChoice<T extends Hel
     const parts = { ...common, value: { get: held.get, set: held.set }, codec: p.codec, noneValue: p.noneValue,
                     noneColor: p.noneColor, preview };
     return (
-        <m.Field {...getFieldFrameProps('ColorChoice', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('ColorChoice', p, field)}>
             <c.FlexCol style={{ gap: 6 }}>
                 {hasNoneOption(p) &&
                     <e.CheckBox label={p.noneLabel ?? t('Default color')} labelAfter labelPlacement="top"
@@ -89,7 +87,7 @@ export const PlainColorChoice = reactive(function PlainColorChoice<T extends Hel
                 <ColorTextBox {...parts} noneLabel={p.noneLabel} allowTransparent={p.allowTransparent}
                               label={t('Color code')}/>
             </c.FlexCol>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 
     /** Stores a color that the panel itself chose, calling `preview` first, as editors do. */
@@ -128,18 +126,19 @@ export function ColorTextBox<T extends HeldColor>(p: ColorTextBoxProps<T>) {
 }
 
 /** Props of a `ColorTextBox`. */
-export type ColorTextBoxProps<T extends HeldColor> = ColorEditorProps<T> & ColorChoiceOwnProps
-    & { noneLabel?: ReactNode };
+export type ColorTextBoxProps<T extends HeldColor> = ColorEditorProps<T>
+    & Pick<ColorChoiceProps, 'presets' | 'allowTransparent'> & { noneLabel?: ReactNode };
 
-/** Gets the groups of preset colors of a color editor (by default, `colorBlindPresets`), leaving out
+/** Gets the groups of preset colors of a color editor (by default, `ColorBlindPresets`), leaving out
  *  named colors (such as "red") if the holder holds numbers or has a codec, and a function that
  *  converts a preset (or noneColor) to the holder's type, keeping named colors as strings when
  *  possible, or using medium gray if a named noneColor cannot be converted to a number. */
-export function getPresetColors<T extends HeldColor>(p: ColorEditorProps<T> & ColorChoiceOwnProps) {
+export function getPresetColors<T extends HeldColor>(
+    p: ColorEditorProps<T> & Pick<ColorChoiceProps, 'presets' | 'allowTransparent'>) {
     const codec = p.codec ?? colorCodec as Codec<T, number>;
     const allowNamedPresets = !p.codec && typeof p.value.get() !== 'number';
     return {
-        groups: (p.presets ?? [colorBlindPresets]).map(group =>
+        groups: (p.presets ?? [ColorBlindPresets]).map(group =>
             group.filter(color => allowNamedPresets || colorCodec.decode(color) !== undefined)),
         convert(preset: PresetColor | T): T {
             const color = colorCodec.decode(preset);
@@ -152,7 +151,7 @@ export function getPresetColors<T extends HeldColor>(p: ColorEditorProps<T> & Co
 /** Wraps a holder so that storing a value through it refreshes the component that called this, as
  *  editors do for themselves, so that a widget made of several editors of one holder shows the
  *  value in all of them, even if the holder is not observable. */
-export function useRefreshingHolder<T>(holder: HolderGet<T>): HolderGet<T> {
+export function useRefreshingHolder<T>(holder: ReadOnlyHolder<T>): ReadOnlyHolder<T> {
     const [, refresh] = useReducer((n: number) => n + 1, 0);
     return {
         get: () => holder.get(),

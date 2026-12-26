@@ -1,4 +1,4 @@
-import { c, reactive, type FullMenuProps, type MenuCommand } from '@loyc/hydral/react';
+import { c, reactive, type MenuProps, type MenuCommand } from '@loyc/hydral/react';
 import { mergeProps, stopContextMenu, useMenuItems, type MenuListProps } from '@loyc/hydral-html';
 import Divider from '@mui/material/Divider';
 import ListItemIcon from '@mui/material/ListItemIcon';
@@ -15,7 +15,7 @@ import { useMuiStyle } from './styling.js';
  *  `MenuItem`s and `Divider`s. MUI's arrow keys, Home, End and typing move the focus; the other
  *  keys, and submenus (each another `c.Popup` beside its item), work as in the HTML head's Menu
  *  (see `useMenuItems`). */
-export const Menu = reactive(function Menu(p: FullMenuProps) {
+export const Menu = reactive(function Menu(p: MenuProps) {
     return <MenuPopup {...p} closeAll={() => p.open.set(false)} isSubmenu={false} autoFocus/>;
 });
 

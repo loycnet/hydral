@@ -6,15 +6,15 @@ import { t } from './translation.js';
 // calendar and Latin digits, and parsed leniently.
 
 /** Milliseconds in one minute. */
-export const msPerMinute = 60_000;
+export const MsPerMinute = 60_000;
 /** Milliseconds in 24 hours, also the distance between consecutive dates at UTC midnight. */
-export const msPerDay = 86_400_000;
+export const MsPerDay = 86_400_000;
 
 /** Parses a date that a user typed: ISO (2026-12-21), or numbers in the locale's order (12/21/2026
  *  in en-US, 21.12.2026 in de-DE) with any separators. Without a year, it is the current year; a
  *  two-digit year is the one within 50 years of now. Returns a `Date` at midnight UTC, undefined
  *  for blank text, or an Error. */
-export function parseTypedDate(text: string, locale?: string): Date | Error | undefined {
+export function parseDateInput(text: string, locale?: string): Date | Error | undefined {
     const s = text.trim();
     if (s === '')
         return undefined;
@@ -49,7 +49,7 @@ export function formatDate(date: Date, locale?: string): string {
 /** Parses a time of day that a user typed, such as "14:30", "2:30pm", "2:30 p", "1430", "14.30" or
  *  "14:30:15", or with the locale's AM and PM ("午後2:30" in Japanese). Returns milliseconds since
  *  midnight, undefined for blank text, or an Error. */
-export function parseTypedTime(text: string, locale?: string): number | Error | undefined {
+export function parseTimeInput(text: string, locale?: string): number | Error | undefined {
     let s = text.trim().toLowerCase();
     if (s === '')
         return undefined;
@@ -75,27 +75,27 @@ export function parseTypedTime(text: string, locale?: string): number | Error | 
         if (hour < 24 && m < 60 && sec < 60)
             return ((hour * 60 + m) * 60 + sec) * 1000;
     }
-    const example = formatTime(870 * msPerMinute, 'minute', locale);
+    const example = formatTime(870 * MsPerMinute, 'minute', locale);
     return new Error(t('Please enter a time like {example}', { example }));
 }
 
 /** Formats a time of day (milliseconds since midnight) as the locale does, with 12 or 24 hours,
  *  to the minute or to the second. */
 export function formatTime(timeOfDay: number, precision: 'minute' | 'second' = 'minute', locale?: string): string {
-    return getDateFormat(precision, locale).format((timeOfDay % msPerDay + msPerDay) % msPerDay);
+    return getDateFormat(precision, locale).format((timeOfDay % MsPerDay + MsPerDay) % MsPerDay);
 }
 
-/** Parses a date and time that a user typed: a date (see `parseTypedDate`), optionally followed by
- *  a time of day (see `parseTypedTime`) after a space, a comma or a "T". Returns the instant in
+/** Parses a date and time that a user typed: a date (see `parseDateInput`), optionally followed by
+ *  a time of day (see `parseTimeInput`) after a space, a comma or a "T". Returns the instant in
  *  local time (midnight if there is no time), undefined for blank text, or an Error. */
-export function parseTypedDateTime(text: string, locale?: string): Date | Error | undefined {
+export function parseDateTimeInput(text: string, locale?: string): Date | Error | undefined {
     const s = text.trim();
-    const whole = parseTypedDate(s, locale);
+    const whole = parseDateInput(s, locale);
     if (!(whole instanceof Error))
         return whole && combineDateAndTime(whole, 0);
     for (const separator of s.matchAll(/[\s,T]+/gi)) {
-        const date = parseTypedDate(s.slice(0, separator.index), locale);
-        const time = parseTypedTime(s.slice(separator.index! + separator[0].length), locale);
+        const date = parseDateInput(s.slice(0, separator.index), locale);
+        const time = parseTimeInput(s.slice(separator.index! + separator[0].length), locale);
         if (date instanceof Date && typeof time === 'number')
             return combineDateAndTime(date, time);
     }
@@ -160,7 +160,7 @@ const formatOptions = {
 const formats = new Map<string, Intl.DateTimeFormat>();
 
 /** Gets a cached format of the locale (by default, the default locale of `Intl`) for UTC, with the
- *  Gregorian calendar and Latin digits, which `parseTypedDate` and `parseTypedTime` read. */
+ *  Gregorian calendar and Latin digits, which `parseDateInput` and `parseTimeInput` read. */
 export function getDateFormat(kind: keyof typeof formatOptions, locale?: string): Intl.DateTimeFormat {
     const key = `${kind} ${locale}`;
     let format = formats.get(key);

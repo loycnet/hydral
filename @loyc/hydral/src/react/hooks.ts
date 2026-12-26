@@ -29,12 +29,12 @@ export function useHeldState<S>(initialState?: S | (() => S)): Holder<S | undefi
 }
 
 /** Returns `override` if it exists; otherwise, like `useHeldState`, holds React state. */
-export function useHeldStateIfNotGivenBy<S>(override: Holder<S> | null | undefined, initialState: S | (() => S))
+export function useHeldStateIfMissing<S>(override: Holder<S> | null | undefined, initialState: S | (() => S))
     : Holder<S>;
-export function useHeldStateIfNotGivenBy<S>(override: Holder<S | undefined> | null | undefined)
+export function useHeldStateIfMissing<S>(override: Holder<S | undefined> | null | undefined)
     : Holder<S | undefined>;
-export function useHeldStateIfNotGivenBy<S>(override: Holder<S | undefined> | null | undefined,
-                                            initialState?: S | (() => S)): Holder<S | undefined> {
+export function useHeldStateIfMissing<S>(override: Holder<S | undefined> | null | undefined,
+                                         initialState?: S | (() => S)): Holder<S | undefined> {
     const [state, setState] = useState(initialState);
     return override ?? holdReactState(state, setState);
 }
@@ -66,7 +66,7 @@ function noEffect(): void {}
 export function useHeldStateIfNotHolder<S>(holderOrInitial: Holder<S> | S): Holder<S> {
     // When the prop is a holder, the state is unused, so its initial value does not matter
     const override = isHolderOf(holderOrInitial) ? holderOrInitial : undefined;
-    return useHeldStateIfNotGivenBy(override, () => holderOrInitial as S);
+    return useHeldStateIfMissing(override, () => holderOrInitial as S);
 }
 
 function isHolderOf<S>(value: Holder<S> | S): value is Holder<S> {

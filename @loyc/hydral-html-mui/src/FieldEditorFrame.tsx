@@ -1,7 +1,5 @@
-import {
-    isValueByLabel, m, reactive, type FieldState, type FullFieldFrameProps, type LabelPlacement,
-    type UntypedEditorProps,
-} from '@loyc/hydral/react';
+import { type FieldEditorFrameProps, type LabelPlacement, m, reactive } from '@loyc/hydral/react';
+import { type FieldLogic, isValueByLabel, type UntypedEditorProps } from '@loyc/hydral/impl';
 import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
@@ -29,7 +27,7 @@ const textEditorTypes = new Set(['TextBox', 'TextArea', 'NumberBox', 'Select', '
  *  column on the left (`--h-label-width` wide, 9em by default), on top, or hidden. The adornments of
  *  text editors are in their input; others' surround the control. A `shownValue` goes in a part
  *  `value`, at the end of the label's line or after the control. */
-export const Field = reactive(function Field(p: FullFieldFrameProps) {
+export const FieldEditorFrame = reactive(function FieldEditorFrame(p: FieldEditorFrameProps) {
     const placement = getLabelPlacement(p);
     const isTextEditor = textEditorTypes.has(p.type);
     const states = p.states ?? [];
@@ -77,7 +75,7 @@ export function getLabelPlacement(p: { labelPlacement?: LabelPlacement }): Label
  *  `h-frame` (which drop-down lists hang from), its label (for the notch in its outline, when the
  *  label is on the border), its adornments (`atStart`; then `end` and `atEnd`) and states. The
  *  editor adds the attributes of its control (`getControlAttributes`) to its `inputProps`. */
-export function getInputProps(type: string, p: UntypedEditorProps, field: FieldState, end?: ReactNode) {
+export function getInputProps(type: string, p: UntypedEditorProps, field: FieldLogic, end?: ReactNode) {
     const hasNotch = getLabelPlacement(field) === 'border' && p.label !== undefined;
     return {
         className: 'h-frame',

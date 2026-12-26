@@ -1,7 +1,6 @@
 import { t } from '@loyc/hydral';
-import {
-    mergeProps, pickAccessibilityProps, reactive, type FullInfoTipProps, type FullPopupProps,
-} from '@loyc/hydral/react';
+import { type InfoTipProps, type PopupProps, reactive } from '@loyc/hydral/react';
+import { mergeProps, pickAccessibilityProps } from '@loyc/hydral/impl';
 import { useRef, type ReactNode, type RefObject } from 'react';
 
 import { Box, Text } from '../host/components.js';
@@ -12,11 +11,11 @@ import { getStates, pickEvents, useFocused, useHovered, usePart, useWidgetStyle 
 /** Content shown next to its anchor while `open` holds true, in a layer above the page. Escape
  *  (if nothing inside used it) or a press outside it and its anchor sets `open` to false, and the
  *  focus returns to where it was if it was inside. Its content is mounted only while it is shown. */
-export const Popup = reactive(function Popup(p: FullPopupProps) {
+export const Popup = reactive(function Popup(p: PopupProps) {
     return p.open.get() ? <OpenPopup {...p}/> : null;
 });
 
-function OpenPopup(p: FullPopupProps) {
+function OpenPopup(p: PopupProps) {
     const ref = useRef<HostNode>(null);
     const root = useWidgetStyle('Popup', p);
     const placement = usePlacement(p.anchor, p.beside);
@@ -32,7 +31,7 @@ function OpenPopup(p: FullPopupProps) {
 /** An ⓘ (or its `icon`) whose children show in a bubble (part `bubble`, a layer) while the mouse
  *  hovers the icon or the bubble, while the icon has the focus, or while `tuiOpen` (which a Field
  *  sets when the user hovers it with F1). */
-export const InfoTip = reactive(function InfoTip(p: FullInfoTipProps) {
+export const InfoTip = reactive(function InfoTip(p: InfoTipProps) {
     const [hovered, hoverEvents] = useHovered();
     const [focused, focusEvents] = useFocused();
     const open = hovered || focused || !!p.tuiOpen;

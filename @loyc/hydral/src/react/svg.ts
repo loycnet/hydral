@@ -1,6 +1,6 @@
 import type { JSXElementConstructor, ReactElement, ReactNode, Ref } from 'react';
 
-import type { WidgetProps } from './contracts.js';
+import type { ElementProps } from './contracts.js';
 import type { PointerHandlers } from './events.js';
 import type { SvgGradient } from './svgGradients.js';
 import type { DrawingHandle } from './svgHitTesting.js';
@@ -39,7 +39,7 @@ interface Paint extends PointerHandlers {
 }
 
 /** The drawing surface participates in widget layout and styling. Inside it, use SVG attributes. */
-export interface SvgProps extends WidgetProps, Children, ViewBox, Size, Paint {
+export interface SvgProps extends ElementProps, Children, ViewBox, Size, Paint {
     /** Queries the mounted drawing at a point in its viewBox. */
     ref?: Ref<DrawingHandle>;
     'aria-label'?: string;

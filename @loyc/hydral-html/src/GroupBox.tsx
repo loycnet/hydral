@@ -1,5 +1,5 @@
 import {
-    reactive, useHeldStateIfNotHolder, type FullExpanderProps, type FullGroupBoxProps, type FullSeparatorProps,
+    reactive, useHeldStateIfNotHolder, type ExpanderProps, type GroupBoxProps, type SeparatorProps,
 } from '@loyc/hydral/react';
 import { useId, type CSSProperties } from 'react';
 
@@ -8,8 +8,8 @@ import { installCss, partClass, useWidgetStyle } from './styling.js';
 
 /** A `<fieldset>` around its children, which form a column, with its title in a `<legend>`
  *  (part `title`) in the top border. */
-export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
-    // The title is a heading, not a tooltip (`WidgetProps.title`)
+export const GroupBox = reactive(function GroupBox(p: GroupBoxProps) {
+    // The title is a heading, not a tooltip (`ElementProps.title`)
     installCss(groupBoxCss);
     const root = useWidgetStyle('GroupBox', { ...p, title: undefined });
     return (
@@ -23,7 +23,7 @@ export const GroupBox = reactive(function GroupBox(p: FullGroupBoxProps) {
 /** A header (part `header`, a `<button>` holding the parts `icon` and `title`) that shows or hides
  *  the children, which form a column in the part `content`. The root has the state `open` while
  *  the children are shown; they are not rendered otherwise. */
-export const Expander = reactive(function Expander(p: FullExpanderProps) {
+export const Expander = reactive(function Expander(p: ExpanderProps) {
     const contentId = useId();
     const open = useHeldStateIfNotHolder(p.open ?? false);
     const isOpen = open.get();
@@ -44,7 +44,7 @@ export const Expander = reactive(function Expander(p: FullExpanderProps) {
 });
 
 /** A line across a column, or down a row, between widgets. */
-export const Separator = reactive(function Separator(p: FullSeparatorProps) {
+export const Separator = reactive(function Separator(p: SeparatorProps) {
     installCss(separatorCss);
     const root = useWidgetStyle('Separator', p);
     return <div role="separator" {...root} id={p.id}/>;

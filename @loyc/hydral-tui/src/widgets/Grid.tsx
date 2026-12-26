@@ -1,22 +1,23 @@
+import { type GridProps, type GridRowProps, reactive } from '@loyc/hydral/react';
 import {
-    getGridChildren, getPixels, GridContext, layOutGridCells, mergeProps, pickAccessibilityProps, reactive,
-    splitGridChildren, useGridLayout, type FullGridProps, type FullGridRowProps, type GridLayout,
-} from '@loyc/hydral/react';
+    getGridChildren, getPixels, GridContext, type GridContextValue, layOutGridCells, mergeProps,
+    pickAccessibilityProps, splitGridChildren, useGridLayout,
+} from '@loyc/hydral/impl';
 import { Fragment, useContext, type ReactNode, type Ref } from 'react';
 
 import { Box } from '../host/components.js';
-import { cellHeight, cellWidth, type HostNode } from '../host/nodes.js';
+import { CellHeight, CellWidth, type HostNode } from '../host/nodes.js';
 import { useTuiSession } from '../host/session.js';
 import { pickEvents, useWidgetStyle, type StyledPart } from './styling.js';
 
 /** Cells in columns, sized as a CSS grid sizes them (see `useGridLayout`), in whole characters. Its
  *  children are GridRows, and cells, which go in rows of their own. */
-export const Grid = reactive(function Grid(p: FullGridProps) {
+export const Grid = reactive(function Grid(p: GridProps) {
     const root = useWidgetStyle('Grid', p.columns === undefined ? p
         : { ...p, style: { ...p.style, gridTemplateColumns: p.columns } });
     const { columns, rows } = useTuiSession();
     const { layout, content, onResize } = useGridLayout(p, root.computed,
-        { width: columns * cellWidth, height: rows * cellHeight }, cellWidth);
+        { width: columns * CellWidth, height: rows * CellHeight }, CellWidth);
     return (
         <Box {...mergeProps(p.tuiBox, { ...pickEvents(p) })} {...pickAccessibilityProps(p)} id={p.id}
              style={root.style}>
@@ -36,7 +37,7 @@ export const Grid = reactive(function Grid(p: FullGridProps) {
 /** A row of a Grid: its children are cells in the Grid's columns. Its padding and borders inset
  *  its first and last cells, and its style covers the whole row. Outside a Grid, it is a row of
  *  its children. */
-export const GridRow = reactive(function GridRow(p: FullGridRowProps) {
+export const GridRow = reactive(function GridRow(p: GridRowProps) {
     const root = useWidgetStyle('GridRow', p);
     const layout = useContext(GridContext);
     return (
@@ -51,7 +52,7 @@ export const GridRow = reactive(function GridRow(p: FullGridRowProps) {
 });
 
 /** Renders cells in rows of the Grid's columns, less `insets` for the first and last columns. */
-function renderRows(nodes: readonly ReactNode[], parent: StyledPart, layout: GridLayout,
+function renderRows(nodes: readonly ReactNode[], parent: StyledPart, layout: GridContextValue,
                     insets?: { start: number; end: number }) {
     return layOutGridCells(nodes, layout, insets).map((cells, i) =>
         <Box key={i}
@@ -67,5 +68,5 @@ function renderRows(nodes: readonly ReactNode[], parent: StyledPart, layout: Gri
  *  its rows have a few pixels of padding, that row's columns can be a character off. */
 function getInset({ computed: c }: StyledPart, side: 'Left' | 'Right'): number {
     const border = c[`border${side}Width`];
-    return Math.max(border && 1, Math.round((getPixels(c[`padding${side}`]) + border) / cellWidth)) * cellWidth;
+    return Math.max(border && 1, Math.round((getPixels(c[`padding${side}`]) + border) / CellWidth)) * CellWidth;
 }

@@ -1,8 +1,6 @@
 import { t } from '@loyc/hydral';
-import {
-    c, e, mergeProps, mergeRefs, reactive, stringifyValue, useComboBoxList, useField, useTextEditing,
-    type ComboBoxProps,
-} from '@loyc/hydral/react';
+import { c, type ComboBoxProps, e, reactive } from '@loyc/hydral/react';
+import { mergeProps, mergeRefs, stringifyValue, useComboBoxList, useField, useTextEditing } from '@loyc/hydral/impl';
 import { useRef } from 'react';
 
 import type { HostNode } from '../host/nodes.js';

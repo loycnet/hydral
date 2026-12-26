@@ -1,12 +1,12 @@
+import { type CheckBoxGroupProps, m, reactive, type ToggleButtonsProps } from '@loyc/hydral/react';
 import {
-    getListAxis, getMultiChoice, getOptionKey, getRovingIndex, m, reactive, useEditorAction, useField,
-    type CheckBoxGroupProps, type ToggleButtonsProps,
-} from '@loyc/hydral/react';
+    getFlowAxis, getMultiChoice, getOptionKey, getRovingIndex, useEditorAction, useField,
+} from '@loyc/hydral/impl';
 import { useRef, useState, type KeyboardEvent } from 'react';
 
 import { getGroupAttributes } from './Choices.js';
 import { checkCss, segmentedCss } from './css.js';
-import { getFieldFrameProps } from './Field.js';
+import { getFieldFrameProps } from './FieldEditorFrame.js';
 import { isRtl } from './measuring.js';
 import { installCss, partClass } from './styling.js';
 
@@ -18,7 +18,7 @@ export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroup
     const field = useField(p, editing.error);
     const choice = getMultiChoice(p);
     return (
-        <m.Field {...getFieldFrameProps('CheckBoxGroup', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('CheckBoxGroup', p, field)}>
             <div role="group" {...getGroupAttributes(p, field)} className={partClass('options')}>
                 {p.list.map((option, i) =>
                     <label key={getOptionKey(p, i)} className={partClass('option')}
@@ -29,7 +29,7 @@ export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroup
                         <span className={partClass('text')}>{choice.getLabel(option)}</span>
                     </label>)}
             </div>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
@@ -45,7 +45,7 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
     const [focusedIndex, setFocusedIndex] = useState(0);
     const focusable = Math.min(focusedIndex, p.list.length - 1);
     return (
-        <m.Field {...getFieldFrameProps('ToggleButtons', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('ToggleButtons', p, field)}>
             <div role="group" {...getGroupAttributes(p, field)} className={partClass('options')} onKeyDown={onKeyDown}>
                 {p.list.map((option, i) =>
                     <button key={getOptionKey(p, i)} type="button" ref={b => { buttons.current[i] = b; }}
@@ -57,7 +57,7 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
                         {choice.getLabel(option)}
                     </button>)}
             </div>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 
     function onKeyDown(e: KeyboardEvent) {
@@ -72,6 +72,6 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
 /** Finds the index that a key moves the focus to among `count` items in a row that may wrap onto
  *  more lines, where arrow keys of both axes move it (see `getRovingIndex`). */
 export function getWrappingRowIndex(e: KeyboardEvent, index: number, count: number): number | undefined {
-    return getRovingIndex(e.key, index, count, getListAxis(false, isRtl(e.currentTarget)))
+    return getRovingIndex(e.key, index, count, getFlowAxis(false, isRtl(e.currentTarget)))
         ?? getRovingIndex(e.key, index, count, 'vertical');
 }

@@ -1,17 +1,18 @@
 import { describe, expect, test } from 'vitest';
 
-import { getAnchorRect, getDropDownRoom, placePopup, type AnchorRect } from './placing.js';
+import type { EdgeRect } from '../geometry.js';
+import { getDropDownRoom, getEdgeRect, placePopup } from './placing.js';
 
 const window = { width: 400, height: 300 };
-const anchor: AnchorRect = { left: 100, top: 100, right: 200, bottom: 120 };
+const anchor: EdgeRect = { left: 100, top: 100, right: 200, bottom: 120 };
 
 describe('T23 popup placement', () => {
-    test('getAnchorRect measures areas, measurable objects and refs to them', () => {
+    test('getEdgeRect measures areas, measurable objects and refs to them', () => {
         const area = { x: 1, y: 2, width: 3, height: 4 };
         const expected = { left: 1, top: 2, right: 4, bottom: 6 };
-        expect(getAnchorRect(area)).toEqual(expected);
-        expect(getAnchorRect({ current: { getBoundingClientRect: () => area } })).toEqual(expected);
-        expect(getAnchorRect(undefined)).toEqual({ left: 0, top: 0, right: 0, bottom: 0 });
+        expect(getEdgeRect(area)).toEqual(expected);
+        expect(getEdgeRect({ current: { getBoundingClientRect: () => area } })).toEqual(expected);
+        expect(getEdgeRect(undefined)).toEqual({ left: 0, top: 0, right: 0, bottom: 0 });
     });
 
     test('a popup goes under its anchor, or above it if it does not fit below, inside the window', () => {

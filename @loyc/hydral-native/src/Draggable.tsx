@@ -1,4 +1,5 @@
-import { reactive, useDragging, type FullDraggableProps } from '@loyc/hydral/react';
+import { type DraggableProps, reactive } from '@loyc/hydral/react';
+import { useDragging } from '@loyc/hydral/impl';
 import { View } from 'react-native';
 
 import { useWidgetStyle } from './styling.js';
@@ -12,7 +13,7 @@ import { getStepActions, useDragResponder } from './touch.js';
  *  `keyStep`, it is an adjustable control (role `slider`) whose screen-reader actions `increment`
  *  and `decrement` move it right or left (down or up if it has only a `yValue`). `nativeView`
  *  passes props to the View; its handlers, including responder handlers, run before the Draggable's. */
-export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
+export const Draggable = reactive(function Draggable(p: DraggableProps) {
     const dragging = useDragging(p);
     const root = useWidgetStyle('Draggable', p, dragging.states);
     const responder = useDragResponder(dragging, true);

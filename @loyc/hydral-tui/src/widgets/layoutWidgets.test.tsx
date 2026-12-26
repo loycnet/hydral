@@ -116,7 +116,7 @@ describe('T70 Scroller and scroll bars', () => {
         await t.click(19, 7);
         expect(y.get()).toBe(180);
         expect(t.lines()[0]).toBe('line 10            ▲');
-        // Dragging the thumb (8 rows of track for 40 lines: 2 rows long, 6 to travel for 30 rows
+        // DragLogic the thumb (8 rows of track for 40 lines: 2 rows long, 6 to travel for 30 rows
         // of content) one row down scrolls 5 rows
         await t.press('Home');
         expect(t.lines().slice(1, 4).map(line => line.slice(-1))).toEqual(['█', '█', '│']);

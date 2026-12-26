@@ -1,9 +1,9 @@
 import { t } from '@loyc/hydral';
+import { c, e, m, reactive, type SelectProps } from '@loyc/hydral/react';
 import {
-    areOptionsEqual, c, e, getAnchorRect, getFieldFrameProps, getNoneLabel, getOptionLabel, getSelectRowKey,
-    getSelectRows, isSearchable, m, reactive, useEditorAction, useField, useSelectSearch, type SelectProps,
-    type SelectRow,
-} from '@loyc/hydral/react';
+    areOptionsEqual, getEdgeRect, getFieldFrameProps, getNoneLabel, getOptionLabel, getSelectRowKey, getSelectRows,
+    isSearchable, type SelectRow, useEditorAction, useField, useSelectSearch,
+} from '@loyc/hydral/impl';
 import { useRef, type ReactNode, type Ref } from 'react';
 import { Pressable, type HostInstance, type PressableProps } from 'react-native';
 
@@ -22,10 +22,10 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     const anchor = useRef<HostInstance>(null);
-    const dropDown = useDropDown(() => getAnchorRect(anchor));
+    const dropDown = useDropDown(() => getEdgeRect(anchor));
     const value = p.value.get();
     return (
-        <m.Field {...getFieldFrameProps('Select', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('Select', p, field)}>
             <InputPart ref={anchor} nativeID={field.controlId} role="combobox" aria-label={field.labelText}
                        aria-expanded={dropDown.open.get()} aria-disabled={!field.editable} disabled={!field.editable}
                        onPress={claimTap(dropDown.show)}>
@@ -38,7 +38,7 @@ export const Select = reactive(function Select<T>(p: SelectProps<T>) {
                     dropDown.open.set(false);
                 }}/>
             </c.Popup>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 

@@ -15,4 +15,3 @@ export type { AddedPropertyInfo } from './addedProperties.js';
 export { addStyleRewrites } from './rewrites.js';
 export type { StyleRewrite } from './rewrites.js';
 export { getTriangleStyle } from './shapes.js';
-export type { TrianglePointing } from './shapes.js';

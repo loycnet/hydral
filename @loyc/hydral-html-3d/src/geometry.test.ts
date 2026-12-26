@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
     buildScreenClipPlanes, buildVanishingShearMatrix, computeClipEdgeFade, computeClipInset,
     computeHalfCoveredTilt, computeOffAxisFrustum, computePaneVanishingPoint, computeParallaxTarget,
-    computePerspectiveFromFov, computeRecessedParallaxOffset, dampValue, DEFAULT_FOV_DEG,
+    computePerspectiveFromFov, computeRecessedParallaxOffset, dampValue, DefaultFovDeg,
     formatPaneClipPath, getPaneCssTransform,
     getPaneThreeRotation, intersectLayoutRects, measureSurfaceRectInStage,
 } from './geometry.js';
@@ -213,7 +213,7 @@ describe('measureSurfaceRectInStage and computeClipEdgeFade', () => {
 
 describe('computePerspectiveFromFov, computePaneVanishingPoint, and buildVanishingShearMatrix', () => {
     it('computes perspective distance from vertical FOV and blends vanishing points by positionSkew', () => {
-        expect(DEFAULT_FOV_DEG).toBe(40);
+        expect(DefaultFovDeg).toBe(40);
         expect(computePerspectiveFromFov(900, 90)).toBeCloseTo(450, 4);
         expect(computePerspectiveFromFov(900, 30)).toBeGreaterThan(1600);
         // Recessed HTML parallax matches Layer 1 off-axis projection shift

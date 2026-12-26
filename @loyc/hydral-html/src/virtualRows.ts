@@ -1,11 +1,11 @@
-import { useRowPlan, type RowPlan } from '@loyc/hydral/react';
+import { type RowPlan, useRowPlan } from '@loyc/hydral/impl';
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 // The DOM part of list virtualization: it measures the visible part of a list and the heights of
 // the rows it renders, and the core's `useRowPlan` decides which rows to render.
 
 /** What `useVirtualRows` gives a list. */
-export interface VirtualRows extends Pick<RowPlan, 'slots' | 'getRowTop'> {
+export interface VirtualRowsLogic extends Pick<RowPlan, 'slots' | 'getRowTop'> {
     /** A ref callback for the element of row number `index`, which measures its height. */
     measureRow(index: number): (element: HTMLElement | null) => void;
 }
@@ -15,7 +15,7 @@ export interface VirtualRows extends Pick<RowPlan, 'slots' | 'getRowTop'> {
  *  rows. Rows are `rowHeight` pixels tall until measured. If not `isEnabled`, every row is
  *  rendered. If `hasNone`, the list renders a row before them, number -1. */
 export function useVirtualRows(list: RefObject<HTMLElement | null>, count: number, rowHeight: number,
-                               isEnabled: boolean, pinned: readonly number[], hasNone = false): VirtualRows {
+                               isEnabled: boolean, pinned: readonly number[], hasNone = false): VirtualRowsLogic {
     const plan = useRowPlan(count, rowHeight, isEnabled, pinned, hasNone);
     const rowElements = useRef(new Map<number, HTMLElement>()).current;
     const resizeObserver = useRef<ResizeObserver | undefined>(undefined);

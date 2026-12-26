@@ -9,7 +9,7 @@ import { parseColor } from './values.js';
 
 // Heads declare their extra properties this way, through the module that apps import
 declare module './index.js' {
-    interface ExtraStyleProps {
+    interface StyleExtras {
         speak?: string;
         effect?: string;
     }

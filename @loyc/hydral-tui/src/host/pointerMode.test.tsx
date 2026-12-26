@@ -1,11 +1,12 @@
 // @vitest-environment node
-import type { WidgetKeyEvent, WidgetPointerEvent, WidgetWheelEvent } from '@loyc/hydral/react';
+import type { Direction } from '@loyc/hydral';
+import type { ElementKeyEvent, ElementPointerEvent, ElementWheelEvent } from '@loyc/hydral/react';
 import { afterEach, describe, expect, test } from 'vitest';
 
 import { Attr } from '../cells/buffer.js';
 import { Box, Text } from './components.js';
 import type { HostProps } from './nodes.js';
-import type { PointerControl, PointerDirection, PointerModeOptions } from './pointerMode.js';
+import type { PointerControl, PointerModeOptions } from './pointerMode.js';
 import type { TuiApp, TuiFrame } from './session.js';
 import { renderForTest } from './testing.js';
 
@@ -20,10 +21,10 @@ afterEach(() => {
  *  events as "name.event:pointerType", with " shift" if the Shift key is held. */
 function Stop(p: HostProps & { name: string; log: string[]; x: number; y: number; width?: number }) {
     const { name, log, x, y, width, ...props } = p;
-    const record = (event: string) => (e: WidgetPointerEvent) =>
+    const record = (event: string) => (e: ElementPointerEvent) =>
         log.push(`${name}.${event}:${e.pointerType}${e.shiftKey ? ' shift' : ''}`);
     return <Box pointerTarget onClick={record('click')} onPointerDown={record('down')} onPointerUp={record('up')}
-                onContextMenu={record('menu')} onKeyDown={(e: WidgetKeyEvent) => log.push(`${name}.key ${e.key}`)}
+                onContextMenu={record('menu')} onKeyDown={(e: ElementKeyEvent) => log.push(`${name}.key ${e.key}`)}
                 style={{ position: 'absolute', left: x * 10, top: y * 20, width: (width ?? 2) * 10, height: 20 }}
                 {...props}>
         <Text>{name}</Text>
@@ -38,7 +39,7 @@ async function renderStops(children: React.ReactNode, log: string[], options: Pa
     let control: PointerControl | undefined;
     const t = await renderForTest(
         <Box style={{ width: 600, height: 400 }} scrollTop={0}
-             onWheel={(e: WidgetWheelEvent) => log.push(`wheel ${e.deltaX},${e.deltaY}`)}>
+             onWheel={(e: ElementWheelEvent) => log.push(`wheel ${e.deltaX},${e.deltaY}`)}>
             {children}
         </Box>,
         { onFrame: f => frame = f, pointerMode: { ...options, onKey: (e, pointer) => {
@@ -86,7 +87,7 @@ function at(x: number, y: number, width = 2, height = 1) {
 
 /** Lists the stops that the pointer visits, as their `id`s, while it jumps in `direction` from a
  *  point until no stop is left in view. */
-function visitStops(control: PointerControl, direction: PointerDirection, x: number, y: number): string[] {
+function visitStops(control: PointerControl, direction: Direction, x: number, y: number): string[] {
     const ids: string[] = [];
     control.moveTo(x, y);
     for (let stop = control.findStop(direction); stop && !stop.scroller; stop = control.findStop(direction)) {
@@ -154,8 +155,8 @@ describe('T102 pointer mode', () => {
     test('hover starts after the pointer rests 0.3 s on a stop that only hovers, 1 s on one that clicks', async () => {
         const log: string[] = [];
         const hover = (name: string) => ({
-            onPointerEnter: (e: WidgetPointerEvent) => log.push(`${name}.enter:${e.pointerType}:${e.pointerId}`),
-            onPointerLeave: (e: WidgetPointerEvent) => log.push(`${name}.leave:${e.pointerType}`),
+            onPointerEnter: (e: ElementPointerEvent) => log.push(`${name}.enter:${e.pointerType}:${e.pointerId}`),
+            onPointerLeave: (e: ElementPointerEvent) => log.push(`${name}.leave:${e.pointerType}`),
         });
         const t = await renderStops(<>
             <Box pointerTarget style={{ position: 'absolute', left: 400, top: 200, width: 20, height: 20 }}

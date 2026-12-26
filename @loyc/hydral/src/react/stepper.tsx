@@ -16,14 +16,14 @@ export const Stepper = reactive(function Stepper<T extends number | undefined = 
     const field = useField(p, editing.error);
     const clearing = getClearing(p, editing, field);
     return (
-        <m.Field {...getFieldFrameProps('Stepper', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('Stepper', p, field)}>
             <m.StepperButtons stepBy={editing.stepBy} onRelease={editing.commit} disabled={!field.editable} control={{
                 id: field.controlId, label: field.labelText, value: editing.getShownValue(), min: editing.min,
                 max: editing.max, valueText: editing.valueText, autoFocus: p.autoFocus,
             }} onKeyDown={clearing.onKeyDown}/>
             {!p.hideValue && <m.Span class="value">{editing.valueText}</m.Span>}
             {clearing.button}
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
@@ -51,7 +51,7 @@ export function StepperDrawing(p: Pick<StepperButtonsProps, 'stepBy' | 'onReleas
     // An ID for the clip paths; React's IDs contain characters that `url(#...)` does not allow
     const clipId = useId().replace(/[^\w-]/g, '');
     return (
-        <m.Svg viewBox={stepperShapes.viewBox} preserveAspectRatio="none" width="100%" height="100%"
+        <m.Svg viewBox={StepperShapes.viewBox} preserveAspectRatio="none" width="100%" height="100%"
                pointerEvents={p.disabled ? 'none' : undefined} aria-hidden>
             {renderTriangle('up', 1)}
             {renderTriangle('down', -1)}
@@ -59,7 +59,7 @@ export function StepperDrawing(p: Pick<StepperButtonsProps, 'stepBy' | 'onReleas
     );
 
     function renderTriangle(part: 'up' | 'down', step: number) {
-        const shape = stepperShapes[part], clip = `${clipId}-${part}`, isPressed = pressedStep === step;
+        const shape = StepperShapes[part], clip = `${clipId}-${part}`, isPressed = pressedStep === step;
         return (
             <s.G part={part} partStates={isPressed ? ['pressed'] : p.disabled ? ['disabled'] : undefined}
                  onPointerDown={e => {
@@ -86,7 +86,7 @@ export function StepperDrawing(p: Pick<StepperButtonsProps, 'stepBy' | 'onReleas
 }
 
 /** The shapes of `StepperDrawing`, square, in its viewBox. */
-export const stepperShapes = {
+export const StepperShapes = {
     viewBox: '0 0 30 30',
     up: {
         points: '0,0 30,0 0,30',

@@ -6,8 +6,9 @@ import type {
 } from './contracts.js';
 import type { Editors } from './registry.js';
 
-// Aliases: entries of the `e` registry that are named after the type of value that they edit rather
-// than after a widget. Each renders another entry, which an app can change (see `GenericEditors`).
+// Generic editors: entries of the `e` registry that are named after the type of value that they
+// edit rather than after a specific editor component. Each renders another entry, which an app
+// can change (see `GenericEditors`).
 
 /** The props of `e.Boolean`: those of every standard editor of booleans. */
 export type BooleanProps = SwitchProps & CheckBoxProps;
@@ -26,10 +27,10 @@ export type MultiChoiceProps<T> = ToggleButtonsProps<T> & CheckBoxGroupProps<T>;
  *
  *      initUi({ heads: [htmlHead, { e: { Boolean: p => <e.CheckBox {...p}/> } }] })
  *
- *  An alias takes the props of the standard editors of its type. An editor may ignore a prop only if
- *  the user can still see and store the same values: `hideValue` affects an `e.Number` only while
- *  that is a Stepper, but every editor that an `e.Choice` can be has the "(None)" option of
- *  `noneLabel` or `noneValue`. An editor that an app makes for an alias should do the same. */
+ *  A generic editor takes the props of the standard editors of its type. An editor may ignore a prop
+ *  only if the user can still see and store the same values: `hideValue` affects an `e.Number` only
+ *  while that is a Stepper, but every editor that an `e.Choice` can be has the "(None)" option of
+ *  `noneLabel` or `noneValue`. An editor that an app makes for a generic editor should do the same. */
 export interface GenericEditors {
     /** Edits a boolean: an `e.Switch` by default. Takes `BooleanProps`.
      *  @example
@@ -86,21 +87,21 @@ export interface GenericEditors {
     MultiChoice<T>(props: MultiChoiceProps<T>): ReactNode;
 }
 
-/** The entry that each alias renders by default. The modules of plain widgets declare the aliases
- *  that render them (`@loyc/hydral/react/dateBox` declares `e.Date`). TypeScript programs that do
- *  not import those modules have no such keys of `Editors`, hence the `string`s. */
-const aliasTargets: Record<string, string> = {
+/** The entry that each generic editor renders by default. The modules of plain editors declare the
+ *  generic editors that render them (`@loyc/hydral/react/dateBox` declares `e.Date`). TypeScript
+ *  programs that do not import those modules have no such keys of `Editors`, hence the `string`s. */
+const genericTargets: Record<string, string> = {
     Boolean: 'Switch', Number: 'NumberBox', String: 'TextBox', Choice: 'Select', MultiChoice: 'ToggleButtons',
     Date: 'DateBox', Time: 'TimeBox', DateTime: 'DateTimeBox', Color: 'ColorSelect',
 };
 
-/** Makes the default aliases of `editors`. Each finds its target when it renders, so that replacing
- *  `e.Switch` changes `e.Boolean` too. */
-export function makeEditorAliases(editors: Editors): AliasComponents {
-    const aliases: AliasComponents = {};
-    for (const [alias, target] of Object.entries(aliasTargets))
-        aliases[alias] = props => createElement(Reflect.get(editors, target), props);
-    return aliases;
+/** Makes the default generic editors of `editors`. Each finds its target when it renders, so that
+ *  replacing `e.Switch` changes `e.Boolean` too. */
+export function makeGenericEditors(editors: Editors): GenericEditorComponents {
+    const components: GenericEditorComponents = {};
+    for (const [name, target] of Object.entries(genericTargets))
+        components[name] = props => createElement(Reflect.get(editors, target), props);
+    return components;
 }
 
-type AliasComponents = Record<string, (props: object) => ReactNode>;
+type GenericEditorComponents = Record<string, (props: object) => ReactNode>;

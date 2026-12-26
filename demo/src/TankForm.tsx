@@ -4,8 +4,9 @@ import '@loyc/hydral/react/timeBox';
 import '@loyc/hydral/react/dateTimeBox';
 import '@loyc/hydral/react/colorSelect';
 
-import { colorBlindPresets } from '@loyc/hydral';
-import { c, e, isSameColor, m, reactive, useMessageBox } from '@loyc/hydral/react';
+import { ColorBlindPresets } from '@loyc/hydral';
+import { c, e, m, reactive, useMessageBox } from '@loyc/hydral/react';
+import { isSameColor } from '@loyc/hydral/impl';
 
 import { celsius, cubicFeet, cubicMeters, demo, held, liters, revertTank } from './demoModel.js';
 
@@ -35,7 +36,7 @@ export const TankForm = reactive(function TankForm() {
             <e.DateTimeBox label="Last filled" value={t.lastFilled}/>
             {/* `preview` says when a color is chosen (not merely dragged over), for the recent colors */}
             <e.ColorSelect label="Map color" value={t.mapColor} noneLabel="Default color" noneColor="#0080ff"
-                           allowTransparent presets={[colorBlindPresets, recentColors.get()]}
+                           allowTransparent presets={[ColorBlindPresets, recentColors.get()]}
                            preview={(color, isBeingSet) => {
                                if (isBeingSet && color !== undefined) {
                                    recentColors.set([color, ...recentColors.get()

@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 
-import { convertColorToHsla, convertHslaToColor, formatColorCode, parseColorCode, type Hsla } from '../colors.js';
+import {
+    convertColorToHsla, convertHslaToColor, formatColorCode, parseColorCode, type ColorChannel, type Hsla,
+} from '../colors.js';
+import type { Codec } from '../holders.js';
 import { t } from '../translation.js';
-import type {
-    Codec, ColorBarProps, ColorChannel, ColorEditorProps, HeldColor, WidgetAccessibilityProps,
-} from './contracts.js';
-import { useField, useTextEditing, type FieldState } from './editing.js';
-import type { WidgetEvents, WidgetPointerEvent } from './events.js';
+import type { ColorBarProps, ColorEditorProps, ElementAccessibilityProps, HeldColor } from './contracts.js';
+import { useField, useTextEditing, type FieldLogic } from './editing.js';
+import type { ElementEventProps, ElementPointerEvent } from './events.js';
 
 // Head-neutral behavior of the color editors' wheel and bars (`e.ColorWheel`, `e.ColorBar`), which
 // heads that cannot draw them as the plain widgets do (with `m.Svg`) also use.
@@ -33,18 +34,19 @@ export function getCssColor(color: HeldColor): string | undefined {
 }
 
 /** What `useColorEditing` gives a color wheel or bar. */
-export interface ColorEditing {
+export interface ColorEditLogic {
     /** The color shown: the value previewed or stored, or `noneColor` while the value is
      *  `noneValue`; a medium gray if `isBlank`. */
     color: Hsla;
     /** The value is blank or not a # code (such as "red"), so the wheel or bar shows no thumb. */
     isBlank: boolean;
-    field: FieldState;
+    field: FieldLogic;
     /** Handlers for the control (the focusable element): pressing the main button previews the
      *  color at the pointer, dragging previews the colors that it passes, and releasing stores the
      *  last one (see `EditorProps.preview`); Escape or a cancelled pointer cancels the drag; a key
      *  that changes the color stores the new color at once. */
-    events: Pick<WidgetEvents, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onKeyDown'>;
+    events: Pick<ElementEventProps,
+        'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onKeyDown'>;
 }
 
 /** Behavior of a color wheel or bar: `getColorAt(e, color)` gives the color at a pointer's position
@@ -52,8 +54,8 @@ export interface ColorEditing {
  *  color to (or undefined, to leave the key alone). The color stays in HSL while the user edits it,
  *  so that a gray, which has no hue in RGB, keeps the hue it had. */
 export function useColorEditing<T extends HeldColor>(
-    p: ColorEditorProps<T>, getColorAt: (e: WidgetPointerEvent, color: Hsla) => Hsla | undefined,
-    getColorForKey: (key: string, color: Hsla) => Hsla | undefined): ColorEditing {
+    p: ColorEditorProps<T>, getColorAt: (e: ElementPointerEvent, color: Hsla) => Hsla | undefined,
+    getColorForKey: (key: string, color: Hsla) => Hsla | undefined): ColorEditLogic {
     const codec = p.codec ?? colorCodec as Codec<T, number>;
     // Drags and their cancellation work as in a slider, which previews through text editing
     const editing = useTextEditing(p);
@@ -113,7 +115,7 @@ export function useColorEditing<T extends HeldColor>(
             remembered = memory.current = { number: n, hsla: convertColorToHsla(n) };
         return remembered.hsla;
     }
-    function dragTo(e: WidgetPointerEvent) {
+    function dragTo(e: ElementPointerEvent) {
         const target = getColorAt(e, color);
         if (target)
             show(target, editing.preview);
@@ -133,7 +135,7 @@ export function useColorEditing<T extends HeldColor>(
 }
 
 /** What `useColorBar` gives a ColorBar. */
-export interface ColorBarEditing extends ColorEditing {
+export interface ColorBarLogic extends ColorEditLogic {
     /** Where the thumb is: the channel's value as a fraction of the bar's length (0 to 1). */
     fraction: number;
     /** Gets the colors (as CSS) at `count` evenly spaced points from the start of the bar to its
@@ -141,7 +143,7 @@ export interface ColorBarEditing extends ColorEditing {
     getColors(count: number): string[];
     /** The control's role (`slider`), name (the label, or the channel's, such as "Lightness"),
      *  value (in degrees of hue, or in percent) and `tabIndex`. */
-    control: Pick<WidgetAccessibilityProps, 'role' | 'aria-label' | 'aria-valuemin' | 'aria-valuemax' | 'aria-valuenow'
+    control: Pick<ElementAccessibilityProps, 'role' | 'aria-label' | 'aria-valuemin' | 'aria-valuemax' | 'aria-valuenow'
                   | 'aria-disabled'> & { tabIndex?: 0 | -1 };
 }
 
@@ -149,8 +151,8 @@ export interface ColorBarEditing extends ColorEditing {
  *  position (clamped to 0 to 1), or undefined to ignore it. Arrow keys move the thumb 5 degrees of
  *  hue or 5 percent, and Home and End move it to the ends. */
 export function useColorBar<T extends HeldColor>(p: ColorBarProps<T>,
-                                                 getFractionAt: (e: WidgetPointerEvent) => number | undefined)
-    : ColorBarEditing {
+                                                 getFractionAt: (e: ElementPointerEvent) => number | undefined)
+    : ColorBarLogic {
     const channel = p.channel, max = channel === 'hue' ? 360 : 100;
     const editing = useColorEditing(p, (e, color) => {
         const fraction = getFractionAt(e);

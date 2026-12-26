@@ -1,4 +1,4 @@
-import type { MenuCommand, MenuItem, TabInfo, TabStripProps } from './contracts.js';
+import type { MenuCommand, MenuItem, TabItem, TabStripProps } from './contracts.js';
 
 // Head-neutral keyboard behavior of menus and tabs, following the WAI-ARIA menu and tabs
 // patterns, and what choosing a menu item does. Keys are named as in `KeyboardEvent.key`.
@@ -16,9 +16,8 @@ export interface MenuKeyOptions {
     headMovesFocus?: boolean;
 }
 
-/** Which way the items of a list run, for its arrow keys: top to bottom, left to right, or right
- *  to left. */
-export type ListAxis = 'vertical' | 'ltr' | 'rtl';
+/** Which way items flow, for arrow-key navigation: top to bottom, left to right, or right to left. */
+export type FlowAxis = 'vertical' | 'ltr' | 'rtl';
 
 /** Finds what a key does in a menu whose item number `index` has the focus (-1 if none does):
  *  arrow keys, Home and End move the focus, skipping separators; a letter moves it to the next
@@ -62,7 +61,7 @@ export type TabKeyAction = { select: number } | { close: number };
 /** Finds what a key does on a tab: the arrow keys of the tabs' `axis`, Home and End select another
  *  tab, and Delete closes a closable tab. Leave out `axis` for a head whose tabs move the focus
  *  themselves, as MUI's `Tabs` do. */
-export function getTabKeyAction(tabs: readonly TabInfo[], index: number, key: string, axis?: ListAxis)
+export function getTabKeyAction(tabs: readonly TabItem[], index: number, key: string, axis?: FlowAxis)
     : TabKeyAction | undefined {
     if (key === 'Delete')
         return tabs[index]?.closable ? { close: index } : undefined;
@@ -78,8 +77,8 @@ export function closeTab(p: Pick<TabStripProps, 'tabs' | 'selected' | 'onClose'>
         p.selected.set(neighbor.id);
 }
 
-/** Gets the axis of a list that runs down if `vertical`, and otherwise in the direction of text. */
-export function getListAxis(vertical: boolean, isRtl: boolean): ListAxis {
+/** Gets the axis of items that run down if `vertical`, and otherwise in the direction of text. */
+export function getFlowAxis(vertical: boolean, isRtl: boolean): FlowAxis {
     return vertical ? 'vertical' : isRtl ? 'rtl' : 'ltr';
 }
 
@@ -93,7 +92,7 @@ export function getTabId(idPrefix: string | undefined, kind: 'tab' | 'panel', in
  *  `axis` (ArrowLeft goes to the next item if it is `rtl`), wrapping around, the first for Home
  *  and the last for End, skipping items for which `canFocus` is false. Returns undefined for
  *  other keys, or if no item can be focused. */
-export function getRovingIndex(key: string, index: number, count: number, axis: ListAxis,
+export function getRovingIndex(key: string, index: number, count: number, axis: FlowAxis,
                                canFocus: (i: number) => boolean = () => true): number | undefined {
     const [previousKey, nextKey] = axis === 'vertical' ? ['ArrowUp', 'ArrowDown']
         : axis === 'rtl' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];

@@ -1,12 +1,13 @@
 import { useId, useState, type ReactNode } from 'react';
 
-import { formatTime, msPerDay, msPerMinute, parseTypedTime } from '../dates.js';
+import { formatTime, MsPerDay, MsPerMinute, parseTimeInput } from '../dates.js';
 import { dateTranslations } from '../dateTranslations.js';
+import type { Codec } from '../holders.js';
 import { getLanguage, t } from '../translation.js';
 import { addDefaultTranslations } from '../translationMaps.js';
-import type { Codec, TimeBoxProps, TimeEditorOwnProps } from './contracts.js';
-import { PickerButton, renderDateEditor, usePickerPopup, usePicking, type Picking } from './dateEditing.js';
-import { getPopupListTarget, usePopupContent, type FieldPopup } from './fieldPopups.js';
+import type { TimeBoxProps } from './contracts.js';
+import { PickerButton, renderDateEditor, usePickerPopup, usePicking, type PickerLogic } from './dateEditing.js';
+import { getPopupListTarget, usePopupContent, type FieldPopupLogic } from './fieldPopups.js';
 import { Schedule } from './icons.js';
 import { getListOptionId } from './lists.js';
 import { reactive } from './reactivity.js';
@@ -36,7 +37,7 @@ declare module './registry.js' {
     }
 }
 
-declare module './aliases.js' {
+declare module './genericEditors.js' {
     interface GenericEditors {
         /** Edits a time of day: an `e.TimeBox` by default. Takes `TimeBoxProps`.
          *  Import `@loyc/hydral/react/timeBox` to use it.
@@ -59,12 +60,12 @@ declare module './aliases.js' {
 
 /** A TimeBox made of other widgets: an `e.TextBox` that shows the time as the user's language
  *  does (2:30 PM in American English, 14:30 in German) and reads times leniently (see
- *  `parseTypedTime`), followed by a `TimePicker`. */
+ *  `parseTimeInput`), followed by a `TimePicker`. */
 export const PlainTimeBox = reactive(function PlainTimeBox<T>(p: TimeBoxProps<T>) {
     const codec = p.codec ?? timeCodec as Codec<T, number>;
     const picking = usePicking(p, codec);
     const popup = usePickerPopup(picking, 'listbox');
-    return renderDateEditor(p, codec, picking, parseTypedTime, (time, locale) => formatTime(time, p.precision, locale),
+    return renderDateEditor(p, codec, picking, parseTimeInput, (time, locale) => formatTime(time, p.precision, locale),
                             <TimePicker picking={picking} popup={popup} precision={p.precision} step={p.step}/>,
                             [popup]);
 });
@@ -79,10 +80,10 @@ const timeCodec: Codec<unknown, number> = {
 };
 
 /** Props of `TimePicker`. */
-export type TimePickerProps = TimeEditorOwnProps & {
-    picking: Picking<number>;
+export type TimePickerProps = Pick<TimeBoxProps, 'precision' | 'step'> & {
+    picking: PickerLogic<number>;
     /** The popup of the list (see `usePickerPopup`). */
-    popup: FieldPopup;
+    popup: FieldPopupLogic;
 };
 
 /** A button that opens a list of the times of a day (an `e.ListBox`), every `step` minutes, in a
@@ -100,8 +101,8 @@ export function TimePicker(p: TimePickerProps) {
 const TimeList = reactive(function TimeList(p: TimePickerProps) {
     const locale = getLanguage();
     const listId = useId();
-    const step = (p.step ?? 30) * msPerMinute;
-    const [times] = useState(() => Array.from({ length: Math.ceil(msPerDay / step) }, (_, i) => i * step));
+    const step = (p.step ?? 30) * MsPerMinute;
+    const [times] = useState(() => Array.from({ length: Math.ceil(MsPerDay / step) }, (_, i) => i * step));
     const value = p.picking.getValue();
     const [cursor, setCursor] = useState(value === undefined ? 0
         : Math.min(times.length - 1, Math.round(value / step)));

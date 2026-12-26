@@ -1,5 +1,6 @@
 import { holdTree, holdValue, makeReactiveState, type ReactivityAdapter } from '@loyc/hydral';
-import { c, e, initUi, reactive, simpleReactivityAdapter, type AnyComponent } from '@loyc/hydral/react';
+import { c, e, initUi, reactive, simpleReactivityAdapter } from '@loyc/hydral/react';
+import type { AnyComponent } from '@loyc/hydral/impl';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
@@ -34,10 +35,10 @@ test('T114 editing one of 100 fields renders that field alone', () => {
         return <c.FlexCol>{names.map(name => <e.TextBox key={name} label={name} value={held[name]}/>)}</c.FlexCol>;
     });
     render(<Form/>);
-    expect(renders).toEqual({ Form: 1, FlexCol: 1, TextBox: 100, Field: 100 });
+    expect(renders).toEqual({ Form: 1, FlexCol: 1, TextBox: 100, FieldEditorFrame: 100 });
     renders = {};
     fireEvent.change(screen.getByLabelText('field7'), { target: { value: 'x' } });
-    expect(renders).toEqual({ TextBox: 1, Field: 1 });
+    expect(renders).toEqual({ TextBox: 1, FieldEditorFrame: 1 });
 });
 
 test('T115 moving the cursor in a list of 10,000 options formats only the options shown', () => {

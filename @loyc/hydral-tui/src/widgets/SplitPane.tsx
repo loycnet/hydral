@@ -1,7 +1,8 @@
+import { m, reactive, type SplitPaneProps } from '@loyc/hydral/react';
 import {
-    getClassNames, getPaneLayout, getSeparatorPosition, getSplitPaneSides, m, pickAccessibilityProps,
-    reactive, useSplitPane, type FullSplitPaneProps, type PaneIndex,
-} from '@loyc/hydral/react';
+    getClassNames, getPaneLayout, getSeparatorPosition, getSplitPaneSides, type PaneIndex, pickAccessibilityProps,
+    useSplitPane,
+} from '@loyc/hydral/impl';
 
 import { Box } from '../host/components.js';
 import { getLength, useLayoutSizes } from './measuring.js';
@@ -15,7 +16,7 @@ import { pickEvents, useWidgetStyle } from './styling.js';
  *  state `horizontal` or `vertical`; when both panes have settings and do not fit, it has the
  *  state `overlapping`, and the pane underneath has the state `covered` until it is clicked or
  *  focused. */
-export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
+export const SplitPane = reactive(function SplitPane(p: SplitPaneProps) {
     const { horizontal, sides } = getSplitPaneSides(p);
     // The sizes of the container (0) and of the panes (1 and 2)
     const [sizes, onLayoutOf] = useLayoutSizes();

@@ -1,4 +1,5 @@
-import { getNodeText, m, reactive, type FullModalProps } from '@loyc/hydral/react';
+import { m, type ModalProps, reactive } from '@loyc/hydral/react';
+import { getNodeText } from '@loyc/hydral/impl';
 import { useState } from 'react';
 import { Modal as NativeModal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -11,12 +12,12 @@ import { claimTap, mergeProps, useWidgetEvents } from './events.js';
  *  of the `buttons`. Android's back button closes it, as Escape does in the HTML head, and so
  *  does a press on the backdrop if `closeOnBackdropClick`. Its content is mounted only while it
  *  is shown. */
-export const Modal = reactive(function Modal(p: FullModalProps) {
+export const Modal = reactive(function Modal(p: ModalProps) {
     return p.open.get() ? <ShownModal {...p}/> : null;
 });
 
 // Renders the content only once the Modal is shown, since `autoFocus` fails before that on Android
-function ShownModal(p: FullModalProps) {
+function ShownModal(p: ModalProps) {
     const [isShown, setIsShown] = useState(false);
     return (
         <NativeModal transparent visible statusBarTranslucent navigationBarTranslucent animationType="none"
@@ -26,7 +27,7 @@ function ShownModal(p: FullModalProps) {
     );
 }
 
-function OpenModal(p: FullModalProps) {
+function OpenModal(p: ModalProps) {
     const root = useWidgetStyle('Modal', p);
     const backdrop = root.part('backdrop'), title = root.part('title'), content = root.part('content');
     const buttons = root.part('buttons');

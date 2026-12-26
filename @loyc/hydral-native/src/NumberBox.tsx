@@ -1,8 +1,9 @@
 import { t, Unit, type Holder } from '@loyc/hydral';
+import { m, type NumberBoxProps, reactive, type SliderProps, type StepperButtonsProps } from '@loyc/hydral/react';
 import {
-    getClearing, getFieldFrameProps, getSliderValue, getStepsForKey, m, reactive, StepperDrawing, useDragging,
-    useField, useNumberEditing, type FullStepperButtonsProps, type NumberBoxProps, type SliderProps,
-} from '@loyc/hydral/react';
+    getClearing, getFieldFrameProps, getSliderValue, getStepsForKey, StepperDrawing, useDragging, useField,
+    useNumberEditing,
+} from '@loyc/hydral/impl';
 import { useLayoutEffect, useRef } from 'react';
 import { View, type HostInstance, type KeyDownEvent, type ViewProps } from 'react-native';
 
@@ -38,7 +39,7 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
  *  input moves the thumb there, and dragging moves it on, in whole `step`s from `min`; if a native
  *  parent such as a ScrollView takes the touch over, the value is restored. The input is an
  *  adjustable control whose screen-reader actions `increment` and `decrement` step the value.
- *  The value is shown as text (see `FieldFrameProps.shownValue`), with a × that clears it if `blank`
+ *  The value is shown as text (see `FieldEditorFrameProps.shownValue`), with a × that clears it if `blank`
  *  is given. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
     const editing = useNumberEditing(p);
@@ -67,7 +68,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
         dragging.move(pageX, pageY);
     });
     return (
-        <m.Field {...getFieldFrameProps('Slider', p, field)}
+        <m.FieldEditorFrame {...getFieldFrameProps('Slider', p, field)}
                  shownValue={<>{editing.valueText}{getClearing(p, editing, field).button}</>}>
             <SliderInput {...responder} {...field.editable && getStepActions(steps => editing.stepBy(steps))}
                          nativeID={field.controlId} role="slider" aria-label={field.labelText}
@@ -76,7 +77,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
                          aria-disabled={!field.editable} onLayout={onLayoutOf(0)}
                          thumbAt={thumbAt.get()} isBlank={editing.isBlank}
                          thumbStates={dragging.isDragging ? ['dragging'] : []}/>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
@@ -103,7 +104,7 @@ const untouchable = { pointerEvents: 'none' } as const;
 /** A stepper split diagonally into an increase and a decrease button (see `StepperDrawing`). As a
  *  `control`, it takes focus and steps with ArrowUp and ArrowDown, and screen readers can
  *  step the value with the actions `increment` and `decrement`. */
-export const StepperButtons = reactive(function StepperButtons(p: FullStepperButtonsProps) {
+export const StepperButtons = reactive(function StepperButtons(p: StepperButtonsProps) {
     const root = useWidgetStyle('StepperButtons', p, p.disabled ? ['disabled'] : undefined);
     const c = p.control, isFocusable = !!c && !p.disabled;
     const accessibility: ViewProps = c ? {

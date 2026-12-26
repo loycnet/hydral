@@ -2,7 +2,7 @@ export * from './Button.js';
 export * from './Choices.js';
 export * from './colors.js';
 export type * from './extras.js';
-export * from './Field.js';
+export * from './FieldEditorFrame.js';
 export * from './GroupBox.js';
 export * from './head.js';
 export * from './ListBox.js';

@@ -5,7 +5,7 @@ import { t } from './translation.js';
  *  sign, and a "." decimal point even where the locale uses ",", unless "." groups digits there.
  *  Group separators must separate groups of three digits, so that ambiguous text such as "1,5" in
  *  English is refused rather than guessed. Returns undefined for blank text, or an Error. */
-export function parseTypedNumber(text: string, locale?: string): number | Error | undefined {
+export function parseNumericInput(text: string, locale?: string): number | Error | undefined {
     let s = text.trim().replace(/[−﹣－]/g, '-').replace(/[\s'’_]/g, '');
     if (s === '')
         return undefined;

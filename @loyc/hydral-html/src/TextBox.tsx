@@ -1,11 +1,11 @@
+import { m, reactive, type TextAreaProps, type TextBoxProps } from '@loyc/hydral/react';
 import {
-    m, reactive, useField, usePasswordReveal, useTextEditing, type PasswordReveal, type TextAreaProps,
-    type TextBoxProps, type TextEditing,
-} from '@loyc/hydral/react';
+    type PasswordRevealLogic, type TextEditLogic, useField, usePasswordReveal, useTextEditing,
+} from '@loyc/hydral/impl';
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
 
 import { framedEditorCss, noRevealButtonCss, textAreaCss } from './css.js';
-import { getControlAttributes, getFieldFrameProps } from './Field.js';
+import { getControlAttributes, getFieldFrameProps } from './FieldEditorFrame.js';
 import { installCss, partClass } from './styling.js';
 
 /** A one-line text box for a holder of any type; non-strings need `parse` (and maybe `stringify`).
@@ -18,13 +18,13 @@ export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>)
     const reveal = usePasswordReveal(p);
     const input = p.htmlInput;
     return (
-        <m.Field {...getFieldFrameProps('TextBox', p, field)} atEnd={reveal.atEnd}>
+        <m.FieldEditorFrame {...getFieldFrameProps('TextBox', p, field)} atEnd={reveal.atEnd}>
             <input {...getTextInputAttributes(p, reveal)} {...input} {...getControlAttributes(p, field)}
                    {...getTextEvents(editing, input)}
                    className={partClass('input')} value={editing.text} placeholder={p.placeholder}
                    readOnly={field.readOnly} disabled={field.disabled} autoFocus={p.autoFocus}/>
             {renderUnit(p.unit)}
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
@@ -33,7 +33,9 @@ export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>)
  *  for a password, `autoComplete="current-password"`, and no spell checking or capitalization of
  *  the text while it is shown. Give `htmlInput` an `autoComplete` of `new-password` in a form that
  *  chooses a password. */
-export function getTextInputAttributes(p: Pick<TextBoxProps, 'isPassword' | 'controlAria'>, reveal: PasswordReveal) {
+export function getTextInputAttributes(
+    p: Pick<TextBoxProps, 'isPassword' | 'controlAria'>, reveal: PasswordRevealLogic,
+) {
     return {
         ...p.controlAria,
         ...p.isPassword
@@ -55,17 +57,17 @@ export const TextArea = reactive(function TextArea<T = string>(p: TextAreaProps<
     const field = useField(p, editing.error);
     const textArea = p.htmlTextArea;
     return (
-        <m.Field {...getFieldFrameProps('TextArea', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('TextArea', p, field)}>
             <textarea rows={3} {...textArea} {...getControlAttributes(p, field)} {...getTextEvents(editing, textArea)}
                       className={partClass('input')} value={editing.text} placeholder={p.placeholder}
                       readOnly={field.readOnly} disabled={field.disabled} autoFocus={p.autoFocus}/>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
 /** Event handlers of a text control, which call any handlers the app gave in `htmlInput`. */
 export function getTextEvents<E extends HTMLInputElement | HTMLTextAreaElement>(
-    editing: Pick<TextEditing, 'onTextChange' | 'onFocus' | 'onBlur' | 'onKey'>,
+    editing: Pick<TextEditLogic, 'onTextChange' | 'onFocus' | 'onBlur' | 'onKey'>,
     app: {
         onChange?(e: ChangeEvent<E>): void; onFocus?(e: FocusEvent<E>): void; onBlur?(e: FocusEvent<E>): void;
         onKeyDown?(e: KeyboardEvent<E>): void;

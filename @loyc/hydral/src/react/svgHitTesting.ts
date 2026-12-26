@@ -1,3 +1,4 @@
+import type { Matrix2D } from '../geometry.js';
 import type { SvgShapeProps } from './svg.js';
 
 /** Queries a mounted drawing in viewBox coordinates, independently of pointer events. */
@@ -12,20 +13,7 @@ export interface DrawingHandle {
      *  events), as `SVGGraphicsElement.getScreenCTM()` does; null before layout. Its inverse
      *  converts a pointer's position into the viewBox:
      *  `drawing.getScreenCTM()?.inverse().transformPoint({ x: e.clientX, y: e.clientY })`. */
-    getScreenCTM(): DrawingMatrix | null;
-}
-
-/** The parts of a `DOMMatrix` that convert between coordinate systems: the affine matrix
- *  [a c e; b d f; 0 0 1], which takes (x, y) to (ax + cy + e, bx + dy + f). */
-export interface DrawingMatrix {
-    readonly a: number;
-    readonly b: number;
-    readonly c: number;
-    readonly d: number;
-    readonly e: number;
-    readonly f: number;
-    inverse(): DrawingMatrix;
-    transformPoint(point: { x: number; y: number }): { x: number; y: number };
+    getScreenCTM(): Matrix2D | null;
 }
 
 /** Controls which shapes participate in a point query. */
@@ -58,9 +46,9 @@ export interface SvgHitNode<T> {
 }
 
 /** Builds a live handle. Reading the tree on demand also sees independently updated children. */
-export function createSvgDrawing<T>(getRoot: () => SvgHitNode<T> | undefined,
-                                    read: (child: T) => SvgHitNode<T> | undefined,
-                                    getScreenCTM: () => DrawingMatrix | null): DrawingHandle {
+export function makeSvgDrawing<T>(getRoot: () => SvgHitNode<T> | undefined,
+                                  read: (child: T) => SvgHitNode<T> | undefined,
+                                  getScreenCTM: () => Matrix2D | null): DrawingHandle {
     return {
         hitTest: (x, y, options) => hits(x, y, options).next().value,
         hitTestAll: (x, y, options) => Array.from(hits(x, y, options)),
@@ -134,7 +122,7 @@ interface Element {
 export interface SvgHitSurface extends Element {
     getElementById(id: string): Element | null;
     /** Browsers may return the older SVGMatrix, which has no `transformPoint()`. */
-    getScreenCTM?(): Omit<DrawingMatrix, 'inverse' | 'transformPoint'> | null;
+    getScreenCTM?(): Omit<Matrix2D, 'inverse' | 'transformPoint'> | null;
 }
 
 const tags: Record<string, SvgHitNode<Element>['type'] | undefined> = {
@@ -143,8 +131,8 @@ const tags: Record<string, SvgHitNode<Element>['type'] | undefined> = {
 };
 
 /** Queries SVG geometry in a browser without requiring the point to be on screen. */
-export function createWebSvgDrawing(getRoot: () => SvgHitSurface | null): DrawingHandle {
-    return createSvgDrawing(() => {
+export function makeWebSvgDrawing(getRoot: () => SvgHitSurface | null): DrawingHandle {
+    return makeSvgDrawing(() => {
         const root = getRoot();
         return root ? read(root) : undefined;
     }, read, () => {
@@ -193,7 +181,7 @@ export function createWebSvgDrawing(getRoot: () => SvgHitSurface | null): Drawin
  *  coordinates, as the surface's `viewBox` and `preserveAspectRatio` do (for heads without a
  *  browser's `getScreenCTM()`). Without a valid viewBox, the matrix only moves to the area. */
 export function getViewBoxMatrix(area: Bounds, viewBox?: string, preserveAspectRatio = 'xMidYMid meet')
-    : DrawingMatrix {
+    : Matrix2D {
     const [minX, minY, width, height] = viewBox?.trim().split(/[\s,]+/).map(Number) ?? [];
     if (!(width > 0 && height > 0))
         return makeMatrix(1, 0, 0, 1, area.x, area.y);
@@ -209,7 +197,7 @@ export function getViewBoxMatrix(area: Bounds, viewBox?: string, preserveAspectR
 
 const fractions: Record<string, number> = { Min: 0, Mid: 0.5, Max: 1 };
 
-function makeMatrix(a: number, b: number, c: number, d: number, e: number, f: number): DrawingMatrix {
+function makeMatrix(a: number, b: number, c: number, d: number, e: number, f: number): Matrix2D {
     return {
         a, b, c, d, e, f,
         inverse() {

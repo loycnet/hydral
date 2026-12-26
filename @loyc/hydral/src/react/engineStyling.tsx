@@ -3,7 +3,7 @@ import {
 } from 'react';
 
 import type { ComputedStyle, StyledNode, StyleProperties } from '../css/types.js';
-import type { WidgetProps } from './contracts.js';
+import type { ElementProps } from './contracts.js';
 import { getClassNames } from './styling.js';
 
 // Styling for heads that do not render with a browser's CSS, such as the React Native and terminal
@@ -25,13 +25,13 @@ export interface StyledPartBase<P> {
     readonly computed: ComputedStyle;
     /** Styles a part of this node, such as `'label'`, with states of its own if given, and the
      *  classes and style in `own`, such as a SplitPane's settings for a pane. */
-    part(name: string, states?: readonly string[], own?: OwnStyleProps): P;
+    part(name: string, states?: readonly string[], own?: CoreStyleProps): P;
     /** Makes this node the parent of the widgets in `children` (as their styled ancestor). */
     provide(children: ReactNode): ReactNode;
 }
 
-/** The props of a widget that choose its style. */
-export type OwnStyleProps = Pick<WidgetProps, 'className' | 'class' | 'style'>;
+/** The core props of an element that choose its style (`className`, `class`, `style`). */
+export type CoreStyleProps = Pick<ElementProps, 'className' | 'class' | 'style'>;
 
 /** What a head tells `makeEngineStyler`. */
 export interface EngineStylerHead<P extends StyledPartBase<P>> {
@@ -51,7 +51,7 @@ export interface EngineStyler<P extends StyledPartBase<P>> {
     /** Computes the style of a widget's root using its `type`, `className`, `class`, `style` and
      *  states (including those from `givePositionStates`). Its parent is the nearest enclosing
      *  styled node. */
-    useWidgetStyle(type: string, p: OwnStyleProps, states?: readonly string[]): P;
+    useWidgetStyle(type: string, p: CoreStyleProps, states?: readonly string[]): P;
     /** Styles a part of the nearest enclosing styled node, such as the `input` part of the frame in
      *  which an editor's Field puts its control. */
     usePart(name: string, states?: readonly string[]): P;

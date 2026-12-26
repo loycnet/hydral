@@ -1,12 +1,13 @@
+import { m, type RadioGroupProps, reactive, type SegmentedControlProps, type SelectProps } from '@loyc/hydral/react';
 import {
-    areOptionsEqual, getChoice, getSelectRowKey, getSelectRows, isSearchable, m, reactive, useEditorAction, useField,
-    type FieldState, type RadioGroupProps, type SegmentedControlProps, type SelectProps, type UntypedEditorProps,
-} from '@loyc/hydral/react';
+    areOptionsEqual, type FieldLogic, getChoice, getSelectRowKey, getSelectRows, isSearchable, type UntypedEditorProps,
+    useEditorAction, useField,
+} from '@loyc/hydral/impl';
 import { useRef, type KeyboardEvent } from 'react';
 
 import { checkCss, framedEditorCss, segmentedCss, selectCss } from './css.js';
 import { DropDownSelect, getSelectRowText } from './DropDownSelect.js';
-import { getControlAttributes, getFieldFrameProps } from './Field.js';
+import { getControlAttributes, getFieldFrameProps } from './FieldEditorFrame.js';
 import { installCss, partClass } from './styling.js';
 
 /** Radio buttons, one per option, each in a `<label>` with the class `h-option`. */
@@ -16,7 +17,7 @@ export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>)
     const field = useField(p, editing.error);
     const choice = getChoice(p);
     return (
-        <m.Field {...getFieldFrameProps('RadioGroup', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('RadioGroup', p, field)}>
             <div role="radiogroup" {...getGroupAttributes(p, field)} className={partClass('options')}>
                 {choice.rows.map((row, i) =>
                     <label key={row.key} className={partClass('option')}
@@ -28,7 +29,7 @@ export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>)
                         <span className={partClass('text')}>{row.label}</span>
                     </label>)}
             </div>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
@@ -43,7 +44,7 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
     // Only the chosen button (or the first) is in the tab order; arrow keys move between them
     const focusable = Math.max(0, choice.selectedIndex);
     return (
-        <m.Field {...getFieldFrameProps('SegmentedControl', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('SegmentedControl', p, field)}>
             <div role="radiogroup" {...getGroupAttributes(p, field)} className={partClass('options')}
                  onKeyDown={onKeyDown}>
                 {choice.rows.map((row, i) =>
@@ -56,7 +57,7 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
                         {row.label}
                     </button>)}
             </div>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 
     function onKeyDown(e: KeyboardEvent) {
@@ -88,7 +89,7 @@ export const NativeSelect = reactive(function NativeSelect<T>(p: SelectProps<T>)
     const value = p.value.get();
     const chosen = rows.findIndex(row => areOptionsEqual(p, row.value, value));
     return (
-        <m.Field {...getFieldFrameProps('Select', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('Select', p, field)}>
             <select {...p.htmlSelect} {...getControlAttributes(p, field)} className={partClass('input')}
                     value={chosen < 0 ? '' : String(chosen)} disabled={!field.editable} autoFocus={p.autoFocus}
                     onChange={e => editing.set(rows[Number(e.target.value)].value)}>
@@ -98,12 +99,12 @@ export const NativeSelect = reactive(function NativeSelect<T>(p: SelectProps<T>)
                         {getSelectRowText(p, row)}
                     </option>)}
             </select>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
 /** Attributes that name a group of options after the field's label. */
-export function getGroupAttributes(p: UntypedEditorProps, field: FieldState) {
+export function getGroupAttributes(p: UntypedEditorProps, field: FieldLogic) {
     const attributes = getControlAttributes(p, field);
     const isLabelShown = p.label !== undefined && !attributes['aria-label'];
     return { ...attributes, 'aria-labelledby': isLabelShown ? attributes.id + '-label' : undefined };

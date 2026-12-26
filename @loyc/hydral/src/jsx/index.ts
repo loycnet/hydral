@@ -9,9 +9,9 @@ import type {
     DivProps, HeadingLevel, HeadingProps, ImageProps, LinkProps, ProgressBarProps, SpanProps,
 } from '../react/contracts.js';
 import type { GridProps, GridRowProps } from '../react/layoutContracts.js';
-import { widgetEventNames } from '../react/events.js';
+import { ElementEventNames } from '../react/events.js';
 import { c, isHtmlHead, m } from '../react/registry.js';
-import { spanTags, type SpanTag } from '../react/styling.js';
+import { SpanTags, type SpanTag } from '../react/styling.js';
 
 export { replaceElementCreation } from './global.js';
 
@@ -40,12 +40,12 @@ export interface JsxRuntime<Element = ReactElement> {
 }
 /** The exports of a runtime like `react/jsx-runtime`, which production builds of JSX call. */
 export interface JsxProductionRuntime<Element = ReactElement> extends JsxRuntime<Element> {
-    jsx: JsxFunction<Element>;
-    jsxs: JsxFunction<Element>;
+    jsx: JsxFunc<Element>;
+    jsxs: JsxFunc<Element>;
 }
 /** The exports of a runtime like `react/jsx-dev-runtime`, which development builds of JSX call. */
 export interface JsxDevelopmentRuntime<Element = ReactElement> extends JsxRuntime<Element> {
-    jsxDEV: JsxDevFunction<Element>;
+    jsxDEV: JsxDevFunc<Element>;
 }
 
 /** The type of an element: a tag or a component. */
@@ -53,11 +53,11 @@ export type JsxType = ReactJSX.ElementType;
 /** The mutable props object that compiled JSX supplies for one element. */
 export type JsxProps = Record<string, unknown>;
 /** Makes an element through a production JSX runtime. */
-export type JsxFunction<Element = ReactElement> = NonNullable<JsxRuntime<Element>['jsx']>;
+export type JsxFunc<Element = ReactElement> = NonNullable<JsxRuntime<Element>['jsx']>;
 /** Makes an element through a development JSX runtime, including its source location. */
-export type JsxDevFunction<Element = ReactElement> = NonNullable<JsxRuntime<Element>['jsxDEV']>;
+export type JsxDevFunc<Element = ReactElement> = NonNullable<JsxRuntime<Element>['jsxDEV']>;
 /** A function like `React.createElement`. */
-export type CreateElementFunction<Element = ReactElement>
+export type CreateElementFunc<Element = ReactElement>
     = (type: JsxType, props?: JsxProps | null, ...children: ReactNode[]) => Element;
 
 /** Controls development-time validation in `convertJsxTagsToWidgets`. */
@@ -111,7 +111,7 @@ export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>
     };
 
     // This is the hot path: a component costs one typeof check and one call.
-    function convertTagsFor(create: JsxFunction<Element>): JsxFunction<Element> {
+    function convertTagsFor(create: JsxFunc<Element>): JsxFunc<Element> {
         return (type, props, key) => create(typeof type === 'string' ? convertTag(type, props) : type, props, key);
     }
     function convertTag(tag: string, props: JsxProps, checkProps?: boolean): JsxType {
@@ -127,8 +127,8 @@ export function convertJsxTagsToWidgets<Element>(underlying: JsxRuntime<Element>
 /** Wraps a function like `React.createElement` so that it converts the tags that
  *  `convertJsxTagsToWidgets` converts, without changing the props object it is given. `fragment`
  *  is the type of `<>...</>` (React's `Fragment` by default). */
-export function convertCreateElementTags<Element>(create: CreateElementFunction<Element>,
-                                                  fragment: JsxType = ReactFragment): CreateElementFunction<Element> {
+export function convertCreateElementTags<Element>(create: CreateElementFunc<Element>,
+                                                  fragment: JsxType = ReactFragment): CreateElementFunc<Element> {
     return (type, props, ...children) => {
         if (typeof type === 'string') {
             const convert = conversions.get(type);
@@ -252,7 +252,7 @@ const customTags = new Set<string>();
 
 /** `React.createElement`, converting the tags that `convertJsxTagsToWidgets` converts. Compiled
  *  JSX calls it instead of `jsx` when a `key` follows a spread (`<b {...p} key="k"/>`). */
-export const createElement: CreateElementFunction = convertCreateElementTags(createReactElement);
+export const createElement: CreateElementFunc = convertCreateElementTags(createReactElement);
 
 /** Makes the conversions of the tags of `JSX.IntrinsicElements`. They read the registries when
  *  called, as `initUi` may fill them after this runs. */
@@ -286,7 +286,7 @@ function makeConversions(): Map<string, Conversion> {
     ]);
     for (const tag of groupingTags)
         conversions.set(tag, (_, fragment) => fragment);
-    for (const tag of spanTags) {
+    for (const tag of SpanTags) {
         conversions.set(tag, props => {
             addClass(props, tag);
             return m.Span;
@@ -329,7 +329,7 @@ function warnIfNotWidgetProps(tag: string, props: JsxProps, warned: Set<string>)
         if (name !== 'key' && !isPropOfTag(tag, name) && !warned.has(id)) {
             warned.add(id);
             const reason = tag === 'br' ? 'takes no props' : groupingTags.has(tag) ? 'only groups rows'
-                : 'is a widget, which takes the props of WidgetProps (see JSX.IntrinsicElements)';
+                : 'is a widget, which takes the props of ElementProps (see JSX.IntrinsicElements)';
             console.warn(`<${tag}> has no prop '${name}': under @loyc/hydral/jsx, it ${reason}`);
         }
     }
@@ -337,6 +337,6 @@ function warnIfNotWidgetProps(tag: string, props: JsxProps, warned: Set<string>)
 
 function isPropOfTag(tag: string, name: string): boolean {
     return tag !== 'br' && (groupingTags.has(tag) ? name === 'children'
-        : plainWidgetProps.has(name) || name.startsWith('aria-') || widgetEventNames.has(name)
+        : plainWidgetProps.has(name) || name.startsWith('aria-') || ElementEventNames.has(name)
           || !!otherProps.get(tag)?.includes(name));
 }

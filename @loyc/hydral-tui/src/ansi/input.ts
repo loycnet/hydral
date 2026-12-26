@@ -1,4 +1,5 @@
 import { packColor } from '@loyc/hydral';
+import type { ModifierKeys } from '@loyc/hydral/react';
 
 // Parses what a terminal sends: keys (in the legacy encodings and the kitty keyboard protocol's),
 // mouse reports (SGR encoding), pasted text, and replies to the queries in sequences.ts. Key names
@@ -6,15 +7,7 @@ import { packColor } from '@loyc/hydral';
 // so the parser keeps an unfinished sequence until more arrives; a lone Escape is ambiguous (it
 // also starts every sequence), so the owner calls `flush()` when no more input came for a while.
 
-/** The modifier keys held during a key press or mouse report. */
-export interface Modifiers {
-    shiftKey: boolean;
-    altKey: boolean;
-    ctrlKey: boolean;
-    metaKey: boolean;
-}
-
-export interface KeyInput extends Modifiers {
+export interface KeyInput extends ModifierKeys {
     type: 'key';
     /** As in `KeyboardEvent.key`: 'a', 'A', 'Enter', 'ArrowLeft', 'F1'... */
     key: string;
@@ -24,7 +17,7 @@ export interface KeyInput extends Modifiers {
     event: 'press' | 'repeat' | 'release';
 }
 
-export interface MouseInput extends Modifiers {
+export interface MouseInput extends ModifierKeys {
     type: 'mouse';
     action: 'down' | 'up' | 'move' | 'wheel';
     /** 0 main, 1 middle, 2 right (as in the DOM); for a move, the button held, or -1. */
@@ -50,7 +43,7 @@ export type TerminalInput =
     | { type: 'cursor-position'; row: number; column: number }
     | { type: 'sgr-state'; parameters: string };
 
-const noModifiers: Modifiers = { shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
+const noModifierKeys: ModifierKeys = { shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
 const pasteStart = '\x1b[200~', pasteEnd = '\x1b[201~';
 
 export class InputParser {
@@ -113,7 +106,7 @@ export class InputParser {
                 i = end + pasteEnd.length;
                 continue;
             }
-            const used = b[i] === '\x1b' ? this.parseEscape(b, i, final) : this.parseKey(b, i, noModifiers);
+            const used = b[i] === '\x1b' ? this.parseEscape(b, i, final) : this.parseKey(b, i, noModifierKeys);
             if (used === 0)
                 break;
             if (this.paste === undefined)
@@ -129,7 +122,7 @@ export class InputParser {
         if (i + 1 >= b.length) {
             if (!final)
                 return 0;
-            this.emitKey('Escape', 'Escape', noModifiers);
+            this.emitKey('Escape', 'Escape', noModifierKeys);
             return 1;
         }
         const next = b[i + 1];
@@ -156,22 +149,22 @@ export class InputParser {
             if (i + 2 >= b.length) {
                 if (!final)
                     return 0;
-                this.emitKey('O', 'KeyO', { ...noModifiers, altKey: true, shiftKey: true });
+                this.emitKey('O', 'KeyO', { ...noModifierKeys, altKey: true, shiftKey: true });
                 return 2;
             }
-            this.parseFinal(b[i + 2], noModifiers);
+            this.parseFinal(b[i + 2], noModifierKeys);
             return 3;
         }
         if (next === '\x1b') {
             // ESC ESC [ A is Alt+ArrowUp in some terminals; otherwise two Escapes
-            this.emitKey('Escape', 'Escape', noModifiers);
+            this.emitKey('Escape', 'Escape', noModifierKeys);
             return 1;
         }
-        return 1 + this.parseKey(b, i + 1, { ...noModifiers, altKey: true });
+        return 1 + this.parseKey(b, i + 1, { ...noModifierKeys, altKey: true });
     }
 
     /** Parses a key that is not an escape sequence; returns how many characters it used. */
-    private parseKey(b: string, i: number, mods: Modifiers): number {
+    private parseKey(b: string, i: number, mods: ModifierKeys): number {
         const ch = b[i], code = b.charCodeAt(i);
         if (ch === '\r' || ch === '\n')
             this.emitKey('Enter', 'Enter', mods);
@@ -212,7 +205,7 @@ export class InputParser {
         const fields = params.split(';');
         const [number, modifierField = '1', textField] = fields;
         const [modifierText, eventText] = modifierField.split(':');
-        const mods = decodeModifiers(Number(modifierText) || 1);
+        const mods = decodeModifierKeys(Number(modifierText) || 1);
         const event = eventText === '2' ? 'repeat' : eventText === '3' ? 'release' : 'press';
         if (final === 'R' && this.cursorReports > 0 && fields.length === 2) {
             this.cursorReports--;
@@ -237,14 +230,14 @@ export class InputParser {
     }
 
     /** Parses the final letter of CSI 1;mods X or SS3 X: arrows, Home, End and F1 to F4. */
-    private parseFinal(final: string, mods: Modifiers, event: KeyInput['event'] = 'press'): void {
+    private parseFinal(final: string, mods: ModifierKeys, event: KeyInput['event'] = 'press'): void {
         const name = finalKeys[final];
         if (name)
             this.emitKey(name, name, mods, event);
     }
 
     /** Parses a key of the kitty keyboard protocol: CSI code[:shifted] ; mods[:event] ; text u. */
-    private parseKittyKey(number: string, mods: Modifiers, event: KeyInput['event'], textField?: string): void {
+    private parseKittyKey(number: string, mods: ModifierKeys, event: KeyInput['event'], textField?: string): void {
         const [codeText, shiftedText] = number.split(':');
         const point = Number(codeText);
         const special = kittyKeys[point];
@@ -261,7 +254,7 @@ export class InputParser {
 
     private parseMouse(params: string, release: boolean): void {
         const [flags, column, row] = params.split(';').map(Number);
-        const mods: Modifiers = {
+        const mods: ModifierKeys = {
             shiftKey: (flags & 4) !== 0, altKey: (flags & 8) !== 0, ctrlKey: (flags & 16) !== 0, metaKey: false,
         };
         const low = flags & 3, x = column - 1, y = row - 1;
@@ -291,11 +284,11 @@ export class InputParser {
             this.emit({ type: 'sgr-state', parameters: body.slice(3) });
     }
 
-    private emitKey(key: string, code: string, mods: Modifiers, event: KeyInput['event'] = 'press'): void {
+    private emitKey(key: string, code: string, mods: ModifierKeys, event: KeyInput['event'] = 'press'): void {
         this.emit({ type: 'key', key, code, event, ...mods });
     }
 
-    private emitText(text: string, mods: Modifiers): void {
+    private emitText(text: string, mods: ModifierKeys): void {
         // A capital letter typed alone means Shift was held
         const shiftKey = mods.shiftKey || (text.length === 1 && text !== text.toLowerCase());
         this.emit({ type: 'key', key: text, code: getCharacterCode(text), event: 'press', ...mods, shiftKey });
@@ -322,7 +315,7 @@ function getCharacterCode(key: string): string {
 
 /** Decodes the modifier parameter of xterm and kitty sequences: 1 + a bit set of Shift (1), Alt
  *  (2), Ctrl (4) and Meta or Super (8). */
-function decodeModifiers(value: number): Modifiers {
+function decodeModifierKeys(value: number): ModifierKeys {
     const bits = value - 1;
     return { shiftKey: (bits & 1) !== 0, altKey: (bits & 2) !== 0, ctrlKey: (bits & 4) !== 0,
              metaKey: (bits & 8) !== 0 || (bits & 32) !== 0 };

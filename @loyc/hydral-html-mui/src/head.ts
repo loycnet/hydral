@@ -4,7 +4,7 @@ import { htmlStructureHead, InfoTip, Separator, StepperButtons } from '@loyc/hyd
 
 import { Button, ButtonBar } from './Button.js';
 import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Select, Switch, ToggleButtons } from './Choices.js';
-import { Field } from './Field.js';
+import { FieldEditorFrame } from './FieldEditorFrame.js';
 import { Expander, GroupBox } from './GroupBox.js';
 import { ComboBox, ListBox } from './ListBox.js';
 import { Menu } from './Menu.js';
@@ -22,7 +22,7 @@ export const htmlMuiHead = {
     e: { ...htmlStructureHead.e, TextBox, TextArea, NumberBox, Slider, CheckBox, Switch, RadioGroup, SegmentedControl,
          Select, ListBox, ComboBox, ToggleButtons, CheckBoxGroup },
     c: { ...htmlStructureHead.c, Popup, Modal, ButtonBar, GroupBox, Expander },
-    m: { ...htmlStructureHead.m, InfoTip, Separator, StepperButtons, Button, Field, ProgressBar, Link, Menu,
+    m: { ...htmlStructureHead.m, InfoTip, Separator, StepperButtons, Button, FieldEditorFrame, ProgressBar, Link, Menu,
          TabStrip },
     setUp() {
         htmlStructureHead.setUp();

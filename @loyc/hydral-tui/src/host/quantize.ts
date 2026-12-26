@@ -1,5 +1,5 @@
 import { isVisibleColor, toColor } from '../ansi/colors.js';
-import { cellHeight, cellWidth, type HostNode } from './nodes.js';
+import { CellHeight, CellWidth, type HostNode } from './nodes.js';
 
 // Turns the pixel lengths of margins, borders, paddings and gaps into whole cells, before Yoga
 // lays out the host tree in cells (docs/design/tui-head.md, S4). Between one row (or column) of
@@ -58,11 +58,11 @@ interface Run {
 }
 
 const vertical: Axis = {
-    start: 'Top', end: 'Bottom', unit: cellHeight, gap: 'rowGap', size: 'height',
+    start: 'Top', end: 'Bottom', unit: CellHeight, gap: 'rowGap', size: 'height',
     isStacking: node => getDirection(node).startsWith('column'),
 };
 const horizontal: Axis = {
-    start: 'Left', end: 'Right', unit: cellWidth, gap: 'columnGap', size: 'width',
+    start: 'Left', end: 'Right', unit: CellWidth, gap: 'columnGap', size: 'width',
     isStacking: node => getDirection(node).startsWith('row'),
 };
 

@@ -4,7 +4,7 @@ import { Icon, Stepper, type Head } from '@loyc/hydral/react';
 import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './Button.js';
 import { CheckBox, Switch } from './CheckBox.js';
 import { useNativeClipboard } from './clipboard.js';
-import { Field } from './Field.js';
+import { FieldEditorFrame } from './FieldEditorFrame.js';
 import { Grid, GridRow } from './Grid.js';
 import { NumberBox, StepperButtons } from './NumberBox.js';
 import { InfoTip, Popup } from './Popup.js';
@@ -38,12 +38,12 @@ export const nativeHead = {
          ButtonBar, GroupBox, Expander,
          Modal, TabPanels, Tabs,
          SplitPane, Scroller, Html },
-    m: { Button, Field, InfoTip, Span, Heading, Svg, Icon, StepperButtons,
+    m: { Button, FieldEditorFrame, InfoTip, Span, Heading, Svg, Icon, StepperButtons,
          ProgressBar, Image, Link, Separator,
          Menu, MenuButton, ContextMenu, TabStrip,
-         Draggable, HScrollBar, VScrollBar,
-         installTheme },
+         Draggable, HScrollBar, VScrollBar },
     rendersHtml: false,
+    installTheme,
     useClipboard: useNativeClipboard,
     setUp: () => addDefaultTranslations(widgetTranslations),
 } satisfies Head;

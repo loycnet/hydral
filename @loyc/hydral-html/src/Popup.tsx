@@ -1,6 +1,5 @@
-import {
-    getAnchorRect, mergeRefs, reactive, useEffectIf, type FullPopupProps, type PopupAnchor,
-} from '@loyc/hydral/react';
+import { type PopupAnchor, type PopupProps, reactive, useEffectIf } from '@loyc/hydral/react';
+import { getEdgeRect, mergeRefs } from '@loyc/hydral/impl';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 import { popupCss } from './css.js';
@@ -8,16 +7,16 @@ import { useOverlay } from './overlays.js';
 import { hasPopoverApi, hidePopover, placePopover, showPopover } from './placePopover.js';
 import { installCss, mergeProps, useWidgetStyle } from './styling.js';
 
-export { getAnchorRect } from '@loyc/hydral/react';
+export { getEdgeRect } from '@loyc/hydral/impl';
 
 /** Content shown next to its anchor while `open` holds true, in the browser's top layer if the
  *  browser has the Popover API (otherwise as a `position: fixed` element). Its content is
  *  mounted only while it is open. */
-export const Popup = reactive(function Popup(p: FullPopupProps) {
+export const Popup = reactive(function Popup(p: PopupProps) {
     return p.open.get() ? <OpenPopup {...p}/> : null;
 });
 
-function OpenPopup(p: FullPopupProps) {
+function OpenPopup(p: PopupProps) {
     const ref = useRef<HTMLDivElement>(null);
     installCss(popupCss);
     const root = useWidgetStyle('Popup', p);
@@ -34,7 +33,7 @@ function OpenPopup(p: FullPopupProps) {
  *  in the top layer (give the element `popover="manual"` when `hasPopoverApi()`), next to the
  *  anchor, following it when the page scrolls, and closing when the user presses Escape or the
  *  mouse outside it (see `useOverlay`). Returns whether it is shown: render the content only then. */
-export function usePopup(p: Pick<FullPopupProps, 'open' | 'anchor' | 'beside'>, ref: RefObject<HTMLElement | null>)
+export function usePopup(p: Pick<PopupProps, 'open' | 'anchor' | 'beside'>, ref: RefObject<HTMLElement | null>)
     : boolean {
     const isShown = useOverlay(ref, {
         show: showPopover,
@@ -42,7 +41,7 @@ export function usePopup(p: Pick<FullPopupProps, 'open' | 'anchor' | 'beside'>, 
         close: () => p.open.set(false),
         closeOnPressOutside: () => getAnchorElement(p.anchor),
     });
-    const place = () => placePopover(ref.current, getAnchorRect(p.anchor), { beside: p.beside });
+    const place = () => placePopover(ref.current, getEdgeRect(p.anchor), { beside: p.beside });
     const latestPlace = useRef(place);
     useLayoutEffect(() => {
         latestPlace.current = place;

@@ -3,7 +3,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 
 import { holdValue } from '../holders.js';
-import type { NumberEditorProps } from './contracts.js';
+import type { NumberEditorProps, SelectionMode } from './contracts.js';
 import { e, initUi, type Editors, type Head } from './registry.js';
 // Declare e.Date etc. without running the modules, so that their entries are missing
 import type {} from './plain.js';
@@ -26,12 +26,12 @@ afterEach(() => {
     cleanup();
 });
 
-test.each(Object.entries(defaults))('T101 e.%s renders e.%s by default', (alias, target) => {
-    const Alias = Reflect.get(e, alias);
-    expect(getText(<Alias/>)).toBe(target);
+test.each(Object.entries(defaults))('T101 e.%s renders e.%s by default', (generic, target) => {
+    const Generic = Reflect.get(e, generic);
+    expect(getText(<Generic/>)).toBe(target);
 });
 
-test('T102 an alias passes its props on, and follows the replacement of the widget that it renders', () => {
+test('T102 a generic editor passes its props on, and follows the replacement of the widget that it renders', () => {
     expect(getText(<e.Number value={count} max={9}/>)).toBe('NumberBox9');
     initUi({ heads: [fakeHead, { e: { NumberBox: () => 'mine' } }] });
     expect(getText(<e.Number value={count}/>)).toBe('mine');
@@ -49,7 +49,7 @@ test('T103 an app can change a default, before or after a head, even depending o
     }
 });
 
-test('T104 an alias takes the props of every standard editor of its type, and no others', () => {
+test('T104 a generic editor takes the props of every standard editor of its type, and no others', () => {
     const common: NumberEditorProps = { value: count };
     render(<>
         <e.Number {...common} hideValue/>
@@ -70,7 +70,7 @@ test('T104 an alias takes the props of every standard editor of its type, and no
 });
 
 test('T109 a ListBox can be the default editor of a choice or of several', () => {
-    const several = holdValue(['a']), isMultiple: boolean = several.get().length > 0;
+    const several = holdValue(['a']), selMode: SelectionMode = several.get().length > 0 ? 'multi' : 'single';
     initUi({ heads: { e: {
         ListBox: p => p.selection ? 'several' : p.value ? 'one' : 'none',
         Choice: p => <e.ListBox {...p}/>,
@@ -78,7 +78,7 @@ test('T109 a ListBox can be the default editor of a choice or of several', () =>
     } } });
     expect(getText(<e.Choice value={holdValue('a')} list={['a', 'b']}/>)).toBe('one');
     expect(getText(<e.MultiChoice value={several} list={['a', 'b']}/>)).toBe('several');
-    expect(getText(<e.ListBox selection={several} multiple={isMultiple} list={['a', 'b']}/>)).toBe('several');
+    expect(getText(<e.ListBox selection={several} selMode={selMode} list={['a', 'b']}/>)).toBe('several');
     e.Choice = e.ListBox;
     const optional = holdValue<string | undefined>('a');
     expect(getText(<e.Choice value={optional} list={['a', 'b']} noneLabel="(Any)"/>)).toBe('one');
@@ -90,13 +90,13 @@ test('T109 a ListBox can be the default editor of a choice or of several', () =>
     <e.ListBox value={several} list={['a', 'b']}/>;
     // @ts-expect-error `selection` holds an array
     <e.ListBox selection={holdValue('a')} list={['a', 'b']}/>;
-    // @ts-expect-error `multiple` requires `selection`
-    <e.ListBox value={holdValue('a')} list={['a', 'b']} multiple/>;
+    // @ts-expect-error `selMode="multi"` requires `selection`
+    <e.ListBox value={holdValue('a')} list={['a', 'b']} selMode="multi"/>;
     // @ts-expect-error A list has one holder
     <e.ListBox value={holdValue('a')} selection={several} list={['a', 'b']}/>;
 });
 
-test('T105 the alias of a plain widget whose module was not imported says which module to import', () => {
+test('T105 the generic editor of a plain widget whose module was not imported says which module to import', () => {
     initUi({ heads: saved });
     expect(() => render(<e.Date value={holdValue(new Date())}/>))
         .toThrow("e.DateBox is missing: import '@loyc/hydral/react/dateBox'");

@@ -1,7 +1,7 @@
 import {
-    getProgress, reactive, type FullImageProps, type FullLinkProps, type FullProgressBarProps, type ImageFit,
-    type WidgetMouseEvent,
+    type ElementMouseEvent, type ImageFit, type ImageProps, type LinkProps, type ProgressBarProps, reactive,
 } from '@loyc/hydral/react';
+import { getProgress } from '@loyc/hydral/impl';
 import {
     Image as NativeImage, Linking, Text, View, type ImageResizeMode, type ImageStyle, type ViewStyle,
 } from 'react-native';
@@ -12,7 +12,7 @@ import { useWidgetStyle } from './styling.js';
 
 /** A bar that fills as a task progresses: a View with the role `progressbar` (see `getProgress`)
  *  holding a View, the part `fill`, whose width is the part of the task done. */
-export const ProgressBar = reactive(function ProgressBar(p: FullProgressBarProps) {
+export const ProgressBar = reactive(function ProgressBar(p: ProgressBarProps) {
     const root = useWidgetStyle('ProgressBar', p);
     const progress = getProgress(p);
     return (
@@ -25,7 +25,7 @@ export const ProgressBar = reactive(function ProgressBar(p: FullProgressBarProps
 
 /** A picture from a URL: an `Image`, whose `resizeMode` comes from `fit`. React Native cannot know
  *  the size of a picture before it downloads it, so give the widget a size in its `style`. */
-export const Image = reactive(function Image(p: FullImageProps) {
+export const Image = reactive(function Image(p: ImageProps) {
     const root = useWidgetStyle('Image', p);
     return <NativeImage {...mergeProps(p.nativeImage, useWidgetEvents(p))} nativeID={p.id} source={{ uri: p.src }}
                         alt={p.alt} aria-label={p['aria-label'] ?? p.alt} resizeMode={resizeModes[p.fit ?? 'fill']}
@@ -36,7 +36,7 @@ export const Image = reactive(function Image(p: FullImageProps) {
  *  `onClick` handler calls `preventDefault()`. Touch clicks reach enclosing widgets first;
  *  activations without a touch run only this link's `onClick`, as Button's do.
  *  React Native has no tabs, so `newTab` does nothing. */
-export const Link = reactive(function Link(p: FullLinkProps) {
+export const Link = reactive(function Link(p: LinkProps) {
     const [pressed, pressEvents] = usePressed();
     const root = useWidgetStyle('Link', p, getStates({ pressed }));
     // A touch's click comes along its path (see Button)
@@ -52,7 +52,7 @@ export const Link = reactive(function Link(p: FullLinkProps) {
         </Text>
     );
 
-    function openUrlOnClick(e: WidgetMouseEvent) {
+    function openUrlOnClick(e: ElementMouseEvent) {
         p.onClick?.(e);
         // A touch event reaches enclosing widgets after this handler returns
         void Promise.resolve().then(() => {

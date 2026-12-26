@@ -1,7 +1,7 @@
 import type { ProgressBarProps } from './contracts.js';
 
 /** What a head shows for `m.ProgressBar`. */
-export interface Progress {
+export interface ProgressLogic {
     /** The part of the task done, from 0 to 1. */
     fraction: number;
     /** The root's role and values for screen readers: `value` clamped to [0, `max`]. */
@@ -15,7 +15,7 @@ export interface Progress {
 
 /** Gets how full an `m.ProgressBar` is: `value` out of `max` (1 by default), clamped to [0, `max`];
  *  a value that is not a number counts as 0. */
-export function getProgress(p: Pick<ProgressBarProps, 'value' | 'max'>): Progress {
+export function getProgress(p: Pick<ProgressBarProps, 'value' | 'max'>): ProgressLogic {
     const max = Math.max(0, p.max ?? 1);
     const now = Math.min(max, Math.max(0, p.value)) || 0;
     return {

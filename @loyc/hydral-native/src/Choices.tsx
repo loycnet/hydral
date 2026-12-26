@@ -1,8 +1,11 @@
 import {
-    getChoice, getFieldFrameProps, getMultiChoice, getMultiChoiceRows, m, reactive, useEditorAction, useField,
-    type CheckBoxGroupProps, type ChoiceRow, type FieldState, type MultiChoiceEditorProps, type RadioGroupProps,
-    type SegmentedControlProps, type ToggleButtonsProps, type UntypedEditorProps, type UntypedHolder,
+    type CheckBoxGroupProps, m, type MultiChoiceEditorProps, type RadioGroupProps, reactive,
+    type SegmentedControlProps, type ToggleButtonsProps,
 } from '@loyc/hydral/react';
+import {
+    type ChoiceRow, type FieldLogic, getChoice, getFieldFrameProps, getMultiChoice, getMultiChoiceRows,
+    type UntypedEditorProps, type UntypedHolder, useEditorAction, useField,
+} from '@loyc/hydral/impl';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -58,7 +61,7 @@ function renderChoices(type: string, p: UntypedEditorProps & { value: UntypedHol
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     return (
-        <m.Field {...getFieldFrameProps(type, p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps(type, p, field)}>
             <Options role={role === 'radio' ? 'radiogroup' : 'group'} field={field}>
                 {rows.map((row, i) =>
                     <Option key={row.key} role={role} checked={isChosen(i)} disabled={!field.editable}
@@ -68,11 +71,11 @@ function renderChoices(type: string, p: UntypedEditorProps & { value: UntypedHol
                             : row.label}
                     </Option>)}
             </Options>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 }
 
-function Options(p: { role: 'radiogroup' | 'group'; field: FieldState; children: ReactNode }) {
+function Options(p: { role: 'radiogroup' | 'group'; field: FieldLogic; children: ReactNode }) {
     const options = usePart('options');
     return (
         <View role={p.role} nativeID={p.field.controlId} aria-label={p.field.labelText} style={options.view}>

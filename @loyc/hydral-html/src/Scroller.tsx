@@ -1,9 +1,11 @@
 import { t } from '@loyc/hydral';
 import {
-    getScrollerAdornments, getScrollerStates, layoutAdornments, m, reactive, ScrollerContext,
-    storeScrollPosition, useRepeatWhileHeld, useScrollBar, type AdornmentPosition, type FullScrollBarProps,
-    type FullScrollerProps, type HeldRepeater, type ScrollAxis, type ScrollerInfo,
+    m, reactive, type ScrollAxis, type ScrollBarProps, ScrollerContext, type ScrollerContextValue, type ScrollerProps,
 } from '@loyc/hydral/react';
+import {
+    type AdornmentPosition, getScrollerAdornments, getScrollerStates, type HoldRepeatLogic, layOutAdornments,
+    storeScrollPosition, useRepeatWhileHeld, useScrollBar,
+} from '@loyc/hydral/impl';
 import {
     useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject,
 } from 'react';
@@ -33,14 +35,14 @@ const noSize = { width: 0, height: 0 };
  *  content. The root has the state `fill` or `fit`, `vertical` or `horizontal` when `direction`
  *  says so, and `hidden-scrollbars` when `scrollBars` is `'none'` or `'stumpy'`, which hides the
  *  browser's scroll bars (on both axes, since CSS cannot hide one). */
-export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
+export const Scroller = reactive(function Scroller(p: ScrollerProps) {
     const viewId = useId();
     const rootRef = useRef<HTMLDivElement>(null), viewRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null), adornmentRefs = useRef<Array<HTMLDivElement | null>>([]);
     const adornments = getScrollerAdornments(p);
     const [measured, measureAgain] = useMeasurement(
         measure, unmeasured, () => [viewRef.current, contentRef.current, ...adornmentRefs.current]);
-    const { positions, insets } = layoutAdornments(
+    const { positions, insets } = layOutAdornments(
         adornments.map((adornment, i) => ({ at: adornment.at, ...measured.adornments[i] ?? noSize })),
         p.gap ?? 4);
     const padding = `${insets.top}px ${insets.right}px ${insets.bottom}px ${insets.left}px`;
@@ -59,7 +61,7 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
     useWheelForwarding(rootRef, viewRef);
     installCss(scrollerCss);
     const root = useWidgetStyle('Scroller', p, getScrollerStates(p));
-    const info: ScrollerInfo = { x: measured.x, y: measured.y, viewId, scrollTo };
+    const info: ScrollerContextValue = { x: measured.x, y: measured.y, viewId, scrollTo };
     const html = p.htmlViewport;
     return (
         <ScrollerContext.Provider value={info}>
@@ -126,17 +128,17 @@ export const Scroller = reactive(function Scroller(p: FullScrollerProps) {
  *  unless a theme or `style` sets one. Clicking the track scrolls by a page; pressing an arrow
  *  scrolls 40px, and again and again while held. It has the state `disabled` when there is nothing
  *  to scroll. */
-export const HScrollBar = reactive(function HScrollBar(p: FullScrollBarProps) {
+export const HScrollBar = reactive(function HScrollBar(p: ScrollBarProps) {
     return renderScrollBar('HScrollBar', 'x', p);
 });
 
 /** A vertical scroll bar, like `HScrollBar`. */
-export const VScrollBar = reactive(function VScrollBar(p: FullScrollBarProps) {
+export const VScrollBar = reactive(function VScrollBar(p: ScrollBarProps) {
     return renderScrollBar('VScrollBar', 'y', p);
 });
 
 // Called unconditionally by HScrollBar and VScrollBar, so it may use hooks
-function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProps) {
+function renderScrollBar(type: string, axisName: 'x' | 'y', p: ScrollBarProps) {
     const horizontal = axisName === 'x';
     const bar = useScrollBar(axisName, p);
     const trackRef = useRef<HTMLDivElement>(null);
@@ -181,7 +183,7 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: FullScrollBarProp
     );
 
     // The arrows are hidden from screen readers, which use the scroll bar's keys instead
-    function renderArrow(part: string, repeater: HeldRepeater) {
+    function renderArrow(part: string, repeater: HoldRepeatLogic) {
         return (
             <div className={partClass(part)} aria-hidden {...getHoldEvents(repeater, bar.canScroll)}>
                 <div className={partClass('glyph')}/>
@@ -213,7 +215,7 @@ function useWheelForwarding(rootRef: RefObject<HTMLElement | null>, viewRef: Ref
     }, [rootRef, viewRef]);
 }
 
-/** The inline style that puts an adornment where `layoutAdornments` said, clear of the browser's
+/** The inline style that puts an adornment where `layOutAdornments` said, clear of the browser's
  *  scroll bars, and keeps it from reaching past the far end of its edge. */
 function getAdornmentStyle(position: AdornmentPosition, measured: ScrollerMeasurement): CSSProperties {
     const { fromX, x, fromY, y } = position, { barWidth, barHeight } = measured;

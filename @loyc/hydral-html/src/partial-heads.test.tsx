@@ -99,7 +99,7 @@ describe('each partial head has the widgets that its widget needs', () => {
         Tabs: [() => <c.Tabs tabs={tabs} selected={text()} onClose={() => {}}/>],
         TabStrip: [() => <m.TabStrip tabs={tabs} selected={text()} onClose={() => {}}/>],
         TabPanels: [() => <c.TabPanels tabs={tabs} selected={text()} idPrefix="t"/>],
-        Field: [() => <m.Field {...field} type="Custom">Content</m.Field>],
+        FieldEditorFrame: [() => <m.FieldEditorFrame {...field} type="Custom">Content</m.FieldEditorFrame>],
         InfoTip: [() => <m.InfoTip>Help</m.InfoTip>],
         Button: [() => <m.Button tooltip="Help">OK</m.Button>],
         Span: [() => <m.Span>Text</m.Span>],

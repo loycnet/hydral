@@ -1,6 +1,5 @@
-import {
-    getPaneLayout, getSeparatorPosition, m, reactive, useSplitPane, type FullSplitPaneProps, type PaneIndex,
-} from '@loyc/hydral/react';
+import { m, reactive, type SplitPaneProps } from '@loyc/hydral/react';
+import { getPaneLayout, getSeparatorPosition, type PaneIndex, useSplitPane } from '@loyc/hydral/impl';
 import { useRef } from 'react';
 
 import { splitPaneCss } from './css.js';
@@ -12,7 +11,7 @@ import { installCss, joinClasses, useWidgetStyle } from './styling.js';
  *  with the class `h-separator`, which arrow keys also move. The root has the state `horizontal`
  *  or `vertical`; when both panes have settings and do not fit, it has the state `overlapping`,
  *  and the pane underneath has the state `covered`. */
-export const SplitPane = reactive(function SplitPane(p: FullSplitPaneProps) {
+export const SplitPane = reactive(function SplitPane(p: SplitPaneProps) {
     const rootRef = useRef<HTMLDivElement>(null);
     const paneRefs = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
     const [available] = useMeasurement(measureAvailable, 0,

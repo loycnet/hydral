@@ -1,7 +1,6 @@
 import { t } from '@loyc/hydral';
-import {
-    e, reactive, stringifyValue, useComboBoxList, useField, useHeldState, useTextEditing, type ComboBoxProps,
-} from '@loyc/hydral/react';
+import { type ComboBoxProps, e, reactive, useHeldState } from '@loyc/hydral/react';
+import { stringifyValue, useComboBoxList, useField, useTextEditing } from '@loyc/hydral/impl';
 import { Pressable, Text, type PressableProps } from 'react-native';
 
 import { getStates, usePressed } from './Button.js';

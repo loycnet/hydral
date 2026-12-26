@@ -12,20 +12,24 @@ const expectedExports = {
         'setTranslators', 'fillPlaceholders', 'choosePlural',
         'chooseLanguage', 'makeTranslator', 'mergeTranslationMaps', 'widgetTranslations', 'addDefaultTranslations',
         'dateTranslations', 'colorTranslations',
-        'parseTypedDate', 'formatTime', 'combineDateAndTime', 'parseColorCode', 'convertHslaToColor',
-        'colorBlindPresets',
+        'parseDateInput', 'formatTime', 'combineDateAndTime', 'parseColorCode', 'convertHslaToColor',
+        'ColorBlindPresets',
     ],
     '@loyc/hydral/css': ['StyleEngine', 'parseSelector', 'compileStyleSheets', 'addDefaultStyles',
                           'addStyleRewrites', 'addStyleProperties'],
     // Registers the names of CSS's colors when imported
     '@loyc/hydral/css/namedColors': [],
     '@loyc/hydral/react': [
-        'composeHeads', 'initUi', 'e', 'c', 'm', 's', 'reactive', 'useField', 'MessageBox', 'showQuestion',
+        'composeHeads', 'initUi', 'installTheme', 'e', 'c', 'm', 's', 'reactive', 'MessageBox', 'showQuestion',
         'showYesNoQuestion', 'showYesNoCancelQuestion', 'showOkCancelQuestion',
-        'getMenuKeyAction', 'getTabKeyAction', 'getRovingIndex',
-        'runMenuCommand', 'useDragging', 'useHeldStateIfNotHolder', 'useSplitPane', 'computeOverlapSplit',
-        'ScrollerContext', 'useScrollBar', 'computeScrollThumb', 'layoutAdornments', 'getAnchorRect', 'placePopup',
-        'colorCodec', 'useColorBar',
+        'useHeldStateIfNotHolder', 'useHeldStateIfMissing', 'ScrollerContext', 'colorCodec', 'findMatches',
+        'SvgGradients',
+    ],
+    '@loyc/hydral/impl': [
+        'useField', 'getMenuKeyAction', 'getTabKeyAction', 'getRovingIndex',
+        'runMenuCommand', 'useDragging', 'useSplitPane', 'computeOverlapSplit',
+        'useScrollBar', 'computeScrollThumb', 'layOutAdornments', 'getEdgeRect', 'placePopup',
+        'useColorBar', 'useListEditing', 'planRows', 'RowTreeNode',
     ],
     // Plain widgets, which register themselves in the registries when imported
     '@loyc/hydral/react/plain': [],
@@ -45,7 +49,7 @@ const expectedExports = {
     '@loyc/hydral-html': [
         'TextBox', 'CheckBox', 'htmlHead', 'htmlHeadWithoutTranslations', 'htmlLazyHead',
         'htmlLazyHeadWithoutTranslations', 'installTheme', 'Popup', 'Menu', 'MenuButton', 'ContextMenu', 'Modal',
-        'Tabs', 'TabStrip', 'TabPanels', 'ButtonBar', 'getAnchorRect', 'Svg', 'htmlSvg',
+        'Tabs', 'TabStrip', 'TabPanels', 'ButtonBar', 'getEdgeRect', 'Svg', 'htmlSvg',
         'Draggable', 'SplitPane', 'Scroller', 'HScrollBar', 'VScrollBar', 'GroupBox', 'Expander', 'Separator',
     ],
     '@loyc/hydral-html-3d': [
@@ -53,18 +57,17 @@ const expectedExports = {
         'SplitPane', 'Scroller', 'GroupBox', 'ListBox', 'StageEngine',
         'computeHalfCoveredTilt', 'computeClipInset', 'computeOffAxisFrustum',
         'computeRecessedParallaxOffset',
-        'getProceduralNormalTexture', 'getProceduralColorTexture', 'createSurfaceMaterial',
-        'LIGHTING_PRESETS',
+        'getProceduralNormalTexture', 'getProceduralColorTexture', 'makeSurfaceMaterial',
+        'LightingPresets',
     ],
     '@loyc/hydral-html-mui': [
-        'htmlMuiHead', 'Field', 'TextBox', 'NumberBox', 'Button', 'Menu', 'Modal', 'Popup', 'TabStrip', 'ListBox',
-        'ComboBox', 'DropDownSelect', 'GroupBox', 'Expander',
+        'htmlMuiHead', 'FieldEditorFrame', 'TextBox', 'NumberBox', 'Button', 'Menu', 'Modal', 'Popup', 'TabStrip',
+        'ListBox', 'ComboBox', 'DropDownSelect', 'GroupBox', 'Expander',
     ],
     '@loyc/hydral-tui': ['tuiHead', 'renderTui', 'renderForTest', 'TuiSession', 'Box', 'Text', 'TextInput', 'TextBox'],
     '@loyc/hydral-tui/browser': ['TuiBrowserHost'],
 };
 // Lists, searchable selects, combo boxes and multiple choices
-expectedExports['@loyc/hydral/react'].push('useListEditing', 'planRows', 'RowTreeNode', 'findMatches');
 expectedExports['@loyc/hydral-html'].push('ListBox', 'ComboBox', 'DropDownSelect', 'ToggleButtons', 'CheckBoxGroup');
 // Hooks that heads built on the HTML head reuse
 expectedExports['@loyc/hydral-html'].push('usePopup', 'useOverlay', 'closeLastOverlay', 'useMenuItems', 'useListBox',
@@ -91,7 +94,7 @@ for (const [packageName, names] of Object.entries(expectedExports)) {
         const { e, m, initUi } = await import('@loyc/hydral/react');
         initUi({ heads: module.htmlMuiHead });
         assert.equal(e.TextBox, module.TextBox, `The MUI head should install its TextBox`);
-        assert.equal(m.Field, module.Field, `The MUI head should install its Field`);
+        assert.equal(m.FieldEditorFrame, module.FieldEditorFrame, `The MUI head should install its FieldEditorFrame`);
     }
     if (packageName === '@loyc/hydral-tui') {
         // Renders a form in a terminal in memory (which needs Yoga's WebAssembly to load)

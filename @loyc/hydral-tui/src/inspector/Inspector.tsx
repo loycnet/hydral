@@ -4,7 +4,7 @@ import '@loyc/hydral/react/dateBox';
 import { convertHslaToColor, Unit } from '@loyc/hydral';
 import {
     c, e, initUi, m, reactive, simpleReactivityAdapter, useClipboard, useHeldState, type MenuItem,
-    type WidgetKeyEvent,
+    type ElementKeyEvent,
 } from '@loyc/hydral/react';
 
 import { loadLayoutEngine } from '../host/layout.js';
@@ -114,7 +114,7 @@ const InputPage = reactive(function InputPage({ session }: { session: InspectedS
         </c.FlexCol>
     );
 
-    function keepKey(e: WidgetKeyEvent) {
+    function keepKey(e: ElementKeyEvent) {
         if (!['Tab', 'Shift+Tab', 'Ctrl+C'].includes(getKeyName(e)))
             e.preventDefault();
     }

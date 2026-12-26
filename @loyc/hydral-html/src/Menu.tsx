@@ -1,8 +1,10 @@
 import {
-    c, getMenuKeyAction, m, mergeRefs, reactive, runMenuCommand, useHeldState, type FullContextMenuProps,
-    type FullMenuButtonProps, type FullMenuProps, type MenuCommand, type MenuKeyAction, type MenuKeyOptions,
-    type PopupAnchor,
+    c, type ContextMenuProps, m, type MenuButtonProps, type MenuCommand, type MenuProps, type PopupAnchor, reactive,
+    useHeldState,
 } from '@loyc/hydral/react';
+import {
+    getMenuKeyAction, type MenuKeyAction, type MenuKeyOptions, mergeRefs, runMenuCommand,
+} from '@loyc/hydral/impl';
 import { Fragment, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 
 import { menuCss } from './css.js';
@@ -14,13 +16,13 @@ import { installCss, joinClasses, mergeProps, partClass, useWidgetStyle } from '
  *  `expanded`, which means that its submenu is open), and inside items, `check`, `icon`,
  *  `text`, `shortcut` and `arrow`. The menu focuses its first item when it opens, and hovering
  *  an item focuses it. A submenu is another `c.Popup` inside the menu's element. */
-export const Menu = reactive(function Menu(p: FullMenuProps) {
+export const Menu = reactive(function Menu(p: MenuProps) {
     return <MenuPopup {...p} closeAll={() => p.open.set(false)} isSubmenu={false} autoFocus/>;
 });
 
 /** A button that opens a menu under it, with the class `h-MenuButton` besides `h-Button`, and a
  *  part `arrow` after its content. ArrowDown and ArrowUp open the menu, too. */
-export const MenuButton = reactive(function MenuButton(p: FullMenuButtonProps) {
+export const MenuButton = reactive(function MenuButton(p: MenuButtonProps) {
     installCss(menuCss);
     const open = useHeldState(false);
     const button = useRef<HTMLButtonElement>(null);
@@ -51,7 +53,7 @@ export const MenuButton = reactive(function MenuButton(p: FullMenuButtonProps) {
 /** Shows a menu when the user asks for the context menu of its children, with a right click or
  *  from the keyboard. Its element (with the class `h-ContextMenu`) has `display: contents`, so
  *  it does not affect the layout. */
-export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps) {
+export const ContextMenu = reactive(function ContextMenu(p: ContextMenuProps) {
     const at = useHeldState<PopupAnchor>();
     installCss(menuCss);
     const root = useWidgetStyle('ContextMenu', p);
@@ -78,7 +80,7 @@ export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps
 });
 
 /** Props of the items of an open menu (see `useMenuItems`). */
-export interface MenuListProps extends FullMenuProps {
+export interface MenuListProps extends MenuProps {
     /** Closes the top menu, and so its submenus. */
     closeAll(): void;
     isSubmenu: boolean;

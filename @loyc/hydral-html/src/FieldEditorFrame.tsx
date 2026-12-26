@@ -1,6 +1,5 @@
-import {
-    isValueByLabel, m, reactive, type FieldState, type FullFieldFrameProps, type UntypedEditorProps,
-} from '@loyc/hydral/react';
+import { type FieldEditorFrameProps, m, reactive } from '@loyc/hydral/react';
+import { type FieldLogic, isValueByLabel, type UntypedEditorProps } from '@loyc/hydral/impl';
 
 import { fieldCss } from './css.js';
 import { installCss, partClass, useWidgetStyle } from './styling.js';
@@ -12,7 +11,7 @@ import { installCss, partClass, useWidgetStyle } from './styling.js';
  *  the label or in the frame), `adornment`, `message`.
  *  With `labelPlacement="border"`, the label is in `control` too, before the frame, and editors
  *  whose frame has a border draw it through the label's middle (see defaults.ts). */
-export const Field = reactive(function Field(p: FullFieldFrameProps) {
+export const FieldEditorFrame = reactive(function FieldEditorFrame(p: FieldEditorFrameProps) {
     installCss(fieldCss);
     const placement = p.labelPlacement ?? 'left';
     const tooltipIsTitle = p.tooltipMode === 'title' && typeof p.tooltip === 'string';
@@ -47,11 +46,11 @@ export const Field = reactive(function Field(p: FullFieldFrameProps) {
     );
 });
 
-export { getFieldFrameProps } from '@loyc/hydral/react';
+export { getFieldFrameProps } from '@loyc/hydral/impl';
 
 /** Gets the attributes that every editor's control needs: its id, and its accessible name when
  *  the label is not shown. */
-export function getControlAttributes(p: UntypedEditorProps, field: FieldState)
+export function getControlAttributes(p: UntypedEditorProps, field: FieldLogic)
     : { id: string; 'aria-invalid'?: boolean; 'aria-label'?: string } {
     return {
         id: field.controlId,

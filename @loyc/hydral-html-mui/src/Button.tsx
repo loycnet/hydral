@@ -1,6 +1,7 @@
 import {
-    m, mergeProps, reactive, reactiveWithRef, TooltipModeContext, type FullButtonBarProps, type FullButtonProps,
+    type ButtonBarProps, type ButtonProps, m, reactive, reactiveWithRef, TooltipModeContext,
 } from '@loyc/hydral/react';
+import { mergeProps } from '@loyc/hydral/impl';
 import { unfocusable, type ButtonPropsWithRef } from '@loyc/hydral-html';
 import MuiButton, { type ButtonProps as MuiButtonProps } from '@mui/material/Button';
 import ButtonGroup from '@mui/material/ButtonGroup';
@@ -34,7 +35,7 @@ export const Button = reactiveWithRef(function Button(p: ButtonPropsWithRef) {
 });
 
 /** A MUI `ButtonGroup` (role `group`), a row (or, if `vertical`, a column) of joined buttons. */
-export const ButtonBar = reactive(function ButtonBar(p: FullButtonBarProps) {
+export const ButtonBar = reactive(function ButtonBar(p: ButtonBarProps) {
     const root = useMuiStyle('ButtonBar', p, p.vertical ? ['vertical'] : undefined);
     const { color: _, ...div } = mergeProps(p.htmlDiv, root);
     return (
@@ -49,7 +50,7 @@ export const ButtonBar = reactive(function ButtonBar(p: FullButtonBarProps) {
 const neutralOutlineSx = (theme: Theme) => ({ borderColor: alpha(theme.palette.text.primary, 0.23) });
 
 /** Gets the MUI color of a button: its color set if the theme's palette has it, else `inherit`. */
-function getButtonColor(theme: Theme, p: FullButtonProps): MuiButtonProps['color'] {
+function getButtonColor(theme: Theme, p: ButtonProps): MuiButtonProps['color'] {
     const name = p.color ?? (p.primary ? 'primary' : 'default');
     const color: unknown = Reflect.get(theme.palette, name);
     const isPaletteColor = name !== 'default' && typeof color === 'object' && color !== null && 'main' in color;

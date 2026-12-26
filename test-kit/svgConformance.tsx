@@ -1,5 +1,5 @@
 import {
-    initUi, linearGradient, m, radialGradient, s, SvgGradients, type DrawingHandle, type Head,
+    type DrawingHandle, type Head, initUi, linearGradient, m, radialGradient, s, SvgGradients,
 } from '@loyc/hydral/react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';

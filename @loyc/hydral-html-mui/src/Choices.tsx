@@ -1,9 +1,11 @@
 import {
-    areOptionsEqual, c, getChoice, getMultiChoice, getOptionKey, getSelectRowKey, getSelectRows,
-    isSearchable, m, reactive, useEditorAction, useField, type BoolEditorProps, type CheckBoxGroupProps,
-    type CheckBoxProps, type FieldState, type RadioGroupProps, type SegmentedControlProps, type SelectProps,
-    type SwitchProps, type ToggleButtonsProps,
+    type BooleanEditorProps, c, type CheckBoxGroupProps, type CheckBoxProps, m, type RadioGroupProps, reactive,
+    type SegmentedControlProps, type SelectProps, type SwitchProps, type ToggleButtonsProps,
 } from '@loyc/hydral/react';
+import {
+    areOptionsEqual, type FieldLogic, getChoice, getMultiChoice, getOptionKey, getSelectRowKey, getSelectRows,
+    isSearchable, useEditorAction, useField,
+} from '@loyc/hydral/impl';
 import {
     getControlAttributes, getFieldFrameProps, getGroupAttributes, getSelectRowLabel, getSelectRowText,
     getWrappingRowIndex, SelectList, useDropDownSelect,
@@ -24,7 +26,7 @@ import {
     forwardRef, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 
-import { getLabelPlacement, getInputProps } from './Field.js';
+import { getLabelPlacement, getInputProps } from './FieldEditorFrame.js';
 import { Input } from './Input.js';
 import { ArrowDropDownIcon } from './icons.js';
 
@@ -63,7 +65,7 @@ export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>)
     const field = useField(p, editing.error);
     const choice = getChoice(p);
     return (
-        <m.Field {...getFieldFrameProps('RadioGroup', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('RadioGroup', p, field)}>
             <MuiRadioGroup row {...getGroupAttributes(p, field)} name={field.controlId} className="h-options"
                            value={choice.selectedIndex >= 0 ? String(choice.selectedIndex) : ''}
                            onChange={e => editing.change(choice.rows[Number(e.target.value)].choose)}>
@@ -73,7 +75,7 @@ export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>)
                                       control={<Radio size="small"
                                                       autoFocus={p.autoFocus && i === Math.max(0, choice.selectedIndex)}/>}/>)}
             </MuiRadioGroup>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
@@ -87,7 +89,7 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
     // Only the chosen button (or the first) is in the tab order; arrow keys move between them
     const focusable = Math.max(0, choice.selectedIndex);
     return (
-        <m.Field {...getFieldFrameProps('SegmentedControl', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('SegmentedControl', p, field)}>
             <ToggleButtonGroup exclusive size="small" role="radiogroup" {...getGroupAttributes(p, field)}
                                className="h-options" disabled={!field.editable} onKeyDown={onKeyDown}>
                 {choice.rows.map((row, i) =>
@@ -99,7 +101,7 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
                         {row.label}
                     </ToggleButton>)}
             </ToggleButtonGroup>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 
     function onKeyDown(e: KeyboardEvent) {
@@ -122,7 +124,7 @@ export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroup
     const field = useField(p, editing.error);
     const choice = getMultiChoice(p);
     return (
-        <m.Field {...getFieldFrameProps('CheckBoxGroup', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('CheckBoxGroup', p, field)}>
             <FormGroup row role="group" {...getGroupAttributes(p, field)} className="h-options">
                 {p.list.map((option, i) =>
                     <FormControlLabel key={getOptionKey(p, i)} className="h-option" label={choice.getLabel(option)}
@@ -131,7 +133,7 @@ export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroup
                                                          autoFocus={p.autoFocus && i === 0}
                                                          onChange={() => editing.change(() => choice.toggle(i))}/>}/>)}
             </FormGroup>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
@@ -146,7 +148,7 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
     const [focusedIndex, setFocusedIndex] = useState(0);
     const focusable = Math.min(focusedIndex, p.list.length - 1);
     return (
-        <m.Field {...getFieldFrameProps('ToggleButtons', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('ToggleButtons', p, field)}>
             <ToggleButtonGroup size="small" {...getGroupAttributes(p, field)} className="h-options"
                                disabled={!field.editable} onKeyDown={onKeyDown}>
                 {p.list.map((option, i) =>
@@ -158,7 +160,7 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
                         {choice.getLabel(option)}
                     </ToggleButton>)}
             </ToggleButtonGroup>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 
     function onKeyDown(e: KeyboardEvent) {
@@ -185,7 +187,7 @@ export const NativeSelect = reactive(function NativeSelect<T>(p: SelectProps<T>)
     const value = p.value.get();
     const chosen = rows.findIndex(row => areOptionsEqual(p, row.value, value));
     return (
-        <m.Field {...getFieldFrameProps('Select', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('Select', p, field)}>
             <MuiNativeSelect input={<Input {...getInputProps('Select', p, field)}
                                   disabled={!field.editable}/>}
                              value={chosen < 0 ? '' : String(chosen)}
@@ -197,7 +199,7 @@ export const NativeSelect = reactive(function NativeSelect<T>(p: SelectProps<T>)
                         {getSelectRowText(p, row)}
                     </option>)}
             </MuiNativeSelect>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
@@ -209,7 +211,7 @@ export const DropDownSelect = reactive(function DropDownSelect<T>(p: SelectProps
     const select = useDropDownSelect(p);
     const { ref, disabled: _, autoFocus, ...picker } = select.pickerProps;
     return (
-        <m.Field {...select.frameProps}>
+        <m.FieldEditorFrame {...select.frameProps}>
             <Input {...getInputProps('Select', p, select.field,
                                     <ArrowDropDownIcon className="h-arrow" sx={arrowSx}/>)}
                    disabled={!select.field.editable} value={select.chosen ? 'chosen' : ''}
@@ -222,7 +224,7 @@ export const DropDownSelect = reactive(function DropDownSelect<T>(p: SelectProps
             <c.Popup {...select.popupProps}>
                 <SelectList {...select.listProps}/>
             </c.Popup>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
@@ -263,23 +265,23 @@ const Picker = styled('div')({
 
 const arrowSx = { color: 'action.active', mr: -0.75, pointerEvents: 'none' };
 
-function useBoolEditor(p: BoolEditorProps) {
+function useBoolEditor(p: BooleanEditorProps) {
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     return { editing, field, checked: !!p.value.get() };
 }
 
-function renderBoolField(type: string, p: BoolEditorProps, field: FieldState, checked: boolean,
+function renderBoolField(type: string, p: BooleanEditorProps, field: FieldLogic, checked: boolean,
                          control: ReactElement) {
     const placement = getLabelPlacement(field);
     const isLabelAfter = p.label !== undefined && placement !== 'none' && (p.labelAfter || placement === 'border');
     return (
-        <m.Field {...getFieldFrameProps(type, p, field)} label={isLabelAfter ? undefined : p.label}
+        <m.FieldEditorFrame {...getFieldFrameProps(type, p, field)} label={isLabelAfter ? undefined : p.label}
                  states={checked ? [...field.states, 'checked'] : field.states}>
             {isLabelAfter
                 ? <FormControlLabel className="h-check" label={p.label} disabled={!field.editable} sx={{ mr: 0 }}
                                     control={control}/>
                 : control}
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 }

@@ -1,7 +1,7 @@
 import { getTriangleStyle, type StyleSheet } from '@loyc/hydral/css';
 import {
-    getButtonColorProperties, getRaisedStyle, blockTagSheet, headingSheet, iconSheet, spanTagSheet,
-} from '@loyc/hydral/react';
+    blockTagSheet, getButtonColorProperties, getRaisedStyle, headingSheet, iconSheet, spanTagSheet,
+} from '@loyc/hydral/impl';
 
 // The look of the HTML head: plain and compact, with labels on the left, thin borders, little
 // rounding and no animation. Colors come from CSS variables, so a theme can change them all:
@@ -85,7 +85,7 @@ export const defaultSheets = {
             minWidth: 0, color: text,
             '&:label-left': { gridTemplateColumns: 'var(--h-label-width, 9em) minmax(0, 1fr)' },
             '&:label-left > control, &:label-left > message': { gridColumn: 2 },
-            // The second column is for a value beside the label (see `FieldFrameProps.shownValue`)
+            // The second column is for a value beside the label (see `FieldEditorFrameProps.shownValue`)
             '&:label-top': { gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: 0 },
             '&:label-top > value': { paddingLeft: 8 },
             '&:label-top > control, &:label-top > message': { gridColumn: '1 / -1' },

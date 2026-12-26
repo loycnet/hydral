@@ -10,15 +10,15 @@ export type StyleValue = string | number;
  *  this interface, and to `StyleEngine` with `addStyleProperties` or `addStyleRewrites`:
  *
  *      declare module '@loyc/hydral/css' {
- *          interface ExtraStyleProps { transition?: string }
+ *          interface StyleExtras { transition?: string }
  *      }
  */
-export interface ExtraStyleProps {}
+export interface StyleExtras {}
 
 /** A flat style object: properties with React-style camelCase names, plus custom properties such
  *  as `--accent`, which inherit and can be read with `var(--accent)`. `StyleProperties` adds
  *  nested rules and `extends`. */
-export type StyleProps = { [P in PropertyName]?: StyleValue } & ExtraStyleProps
+export type StyleProps = { [P in PropertyName]?: StyleValue } & StyleExtras
     & { [custom: `--${string}`]: StyleValue | undefined };
 
 /** A CSS-like style object: properties plus nested rules. A nested rule's key is a selector that

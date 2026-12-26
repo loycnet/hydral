@@ -1,4 +1,4 @@
-import { defaultColor, getChannels, getColorParameters, type ColorDepth } from '../ansi/colors.js';
+import { DefaultColor, getChannels, getColorParameters, type ColorDepth } from '../ansi/colors.js';
 import { moveTo, setHyperlink } from '../ansi/sequences.js';
 import { Attr, type Cell, type CellBuffer } from './buffer.js';
 
@@ -60,15 +60,15 @@ function getStyleChange(from: Cell | undefined, to: Cell, depth: ColorDepth): st
         if (to.attrs & attr && (reset || !(from!.attrs & attr)))
             parameters.push(code);
     }
-    if (reset ? to.fg !== defaultColor : to.fg !== from!.fg)
+    if (reset ? to.fg !== DefaultColor : to.fg !== from!.fg)
         parameters.push(getColorParameters(to.fg, false, depth));
-    if (reset ? to.bg !== defaultColor : to.bg !== from!.bg)
+    if (reset ? to.bg !== DefaultColor : to.bg !== from!.bg)
         parameters.push(getColorParameters(to.bg, true, depth));
     if (to.attrs & Attr.Underline && depth === 'truecolor'
         && (reset || to.underline !== from!.underline)) {
         // Terminals without underline colors skip colon subparameters together; semicolons can
         // make them interpret the 2 as faint text
-        if (to.underline !== defaultColor)
+        if (to.underline !== DefaultColor)
             parameters.push(`58:2::${getChannels(to.underline).join(':')}`);
         else if (!reset)
             parameters.push('59');

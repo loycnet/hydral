@@ -1,24 +1,19 @@
-import { useLayoutEffect, useRef, useState, type AriaAttributes, type AriaRole } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import type { Holder } from '../holders.js';
-import type { FocusHandlers, ModifierKeys, WidgetEvent, WidgetKeyEvent } from './events.js';
+import type { ControlAria } from './contracts.js';
+import type { ElementEvent, FocusHandlers, KeyPress } from './events.js';
 
 // What editors whose popup opens under them have in common (a Select, a ComboBox, and the date,
 // time and color editors): the focus stays in the field, which passes the keys that move the
 // popup's highlight to the popup, and the popup closes when the focus leaves both.
 
-/** A key press as `FieldPopup.onKey` reads it, such as a `WidgetKeyEvent` or a DOM `KeyboardEvent`. */
-export type KeyPress = Pick<WidgetKeyEvent, 'key'> & Partial<ModifierKeys>;
-
 /** Handles a key, named as in `KeyboardEvent.key`, that a field passes to its open popup; returns
  *  true if it used the key. */
 export type PopupKeyHandler = (key: string) => boolean;
 
-/** ARIA attributes of a field's control, which `FieldPopup` gives it. */
-export type ControlAria = AriaAttributes & { role?: AriaRole };
-
 /** What `useFieldPopup` gives a field with a popup. */
-export interface FieldPopup {
+export interface FieldPopupLogic {
     /** For the `open` prop of the field's `c.Popup`. */
     readonly open: Holder<boolean>;
     /** Whether the popup can open: the field is neither read-only nor disabled. */
@@ -34,7 +29,7 @@ export interface FieldPopup {
     onKey(e: KeyPress): boolean;
     /** Calls `onKey` for a key event that no handler prevented, and prevents it if used: for the
      *  `onKeyDown` of the field's control, or a plain widget's `onKeyDownCapture` (on its frame). */
-    onKeyDown(e: KeyPress & Pick<WidgetEvent, 'defaultPrevented' | 'preventDefault'>): void;
+    onKeyDown(e: KeyPress & Pick<ElementEvent, 'defaultPrevented' | 'preventDefault'>): void;
     /** For the frame around the field, which holds the popup: `onFocus` and `onBlur`, which close
      *  the popup when the focus leaves both. */
     readonly frameEvents: Pick<FocusHandlers, 'onFocus' | 'onBlur'>;
@@ -48,9 +43,9 @@ export interface FieldPopup {
  *  is editable) and shows while `dropDown.open` holds true. `hasPopup` is the popup's kind, for
  *  `aria-haspopup`. The popup's content registers itself with `usePopupContent`. */
 export function useFieldPopup(dropDown: { open: Holder<boolean>; show(): void }, isEditable: boolean,
-                              hasPopup: 'listbox' | 'dialog'): FieldPopup {
+                              hasPopup: 'listbox' | 'dialog'): FieldPopupLogic {
     const [activeId, setActiveId] = useState<string>();
-    const content = useRef<FieldPopup['content']['current']>(undefined);
+    const content = useRef<FieldPopupLogic['content']['current']>(undefined);
     /** Whether the focus is inside the popup, where its own widgets handle keys. */
     const isFocusInPopup = useRef(false);
     /** Whether the focus left the field or the popup, and has not entered either since. */
@@ -63,7 +58,7 @@ export function useFieldPopup(dropDown: { open: Holder<boolean>; show(): void },
             isFocusInPopup.current = false;
     }, [isOpen]);
     const close = () => open.set(false);
-    const popup: FieldPopup = {
+    const popup: FieldPopupLogic = {
         open,
         editable: isEditable,
         controlAria: {
@@ -124,7 +119,7 @@ export function useFieldPopup(dropDown: { open: Holder<boolean>; show(): void },
 /** Lets the content of a field's open popup handle the keys that the field passes to it (see
  *  `FieldPopup.onKey`) with `onKey`, and names its highlighted item, whose id is `activeId`, in
  *  the field's `aria-activedescendant`. */
-export function usePopupContent(popup: FieldPopup, onKey: PopupKeyHandler, activeId?: string): void {
+export function usePopupContent(popup: FieldPopupLogic, onKey: PopupKeyHandler, activeId?: string): void {
     const registered = popup.content.current;
     useLayoutEffect(() => {
         if (registered)
@@ -140,11 +135,11 @@ export function usePopupContent(popup: FieldPopup, onKey: PopupKeyHandler, activ
 }
 
 /** The number of rows that PageDown and PageUp move through a list in a popup. */
-export const popupPageSize = 8;
+export const PopupPageSize = 8;
 
 /** Finds the row that a key passed to a list in a popup moves its cursor to, from row `cursor` (or
  *  from none, if it is -1) of `count`: ArrowDown and ArrowUp move one row, and PageDown and PageUp
- *  `popupPageSize` rows, stopping at the ends, so that the key is used there too, rather than
+ *  `PopupPageSize` rows, stopping at the ends, so that the key is used there too, rather than
  *  scrolling the page. Returns undefined for other keys. */
 export function getPopupListTarget(key: string, cursor: number, count: number): number | undefined {
     const step = listSteps[key];
@@ -153,5 +148,5 @@ export function getPopupListTarget(key: string, cursor: number, count: number): 
 }
 
 const listSteps: Partial<Record<string, number>> = {
-    ArrowDown: 1, ArrowUp: -1, PageDown: popupPageSize, PageUp: -popupPageSize,
+    ArrowDown: 1, ArrowUp: -1, PageDown: PopupPageSize, PageUp: -PopupPageSize,
 };

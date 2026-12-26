@@ -1,5 +1,5 @@
 import type { StyleSheet } from '../css/types.js';
-import type { FullIconProps, IconProps } from './contracts.js';
+import type { IconProps } from './contracts.js';
 import { m, s } from './registry.js';
 import { getClassNames } from './styling.js';
 
@@ -8,7 +8,7 @@ import { getClassNames } from './styling.js';
  *  sheet says (`iconSheet`), holding an `s.Path` per layer, filled with the color of the text
  *  (`currentColor`). A layer whose color is `'faint'` is the part `faint`, whose opacity the style
  *  sheet gives; another color is a CSS color. */
-export function Icon(p: FullIconProps) {
+export function Icon(p: IconProps) {
     const { icon, size, ...rest } = p;
     return (
         <m.Svg {...rest} {...getIconAccessibility(p)} viewBox={icon.viewBox ?? '0 0 24 24'}

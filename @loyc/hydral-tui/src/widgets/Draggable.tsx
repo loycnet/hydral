@@ -1,7 +1,5 @@
-import {
-    mergeProps, pickAccessibilityProps, reactive, useDragging, type FullDraggableProps,
-    type WidgetKeyEvent, type WidgetPointerEvent,
-} from '@loyc/hydral/react';
+import { type DraggableProps, type ElementKeyEvent, type ElementPointerEvent, reactive } from '@loyc/hydral/react';
+import { mergeProps, pickAccessibilityProps, useDragging } from '@loyc/hydral/impl';
 
 import { Box } from '../host/components.js';
 import { getStates, pickEvents, useFocused, useWidgetStyle } from './styling.js';
@@ -11,7 +9,7 @@ import { getStates, pickEvents, useFocused, useWidgetStyle } from './styling.js'
  *  only an `xValue` or only a `yValue`, and `focus`. With `keyStep`, it is in the Tab order and
  *  arrow keys move it; while it has the focus, Escape cancels a drag, restoring the values.
  *  `tuiBox` passes props to the Box (its style goes over the widget's). */
-export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
+export const Draggable = reactive(function Draggable(p: DraggableProps) {
     const dragging = useDragging(p);
     const [focused, focusEvents] = useFocused();
     const root = useWidgetStyle('Draggable', p, [...dragging.states, ...getStates({ focus: focused })]);
@@ -19,17 +17,17 @@ export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
     return (
         <Box {...mergeProps(box, { ...pickEvents(p, ['onClick'], p.keyStep === undefined) }, {
                  ...focusEvents,
-                 onPointerDown: (e: WidgetPointerEvent) => {
+                 onPointerDown: (e: ElementPointerEvent) => {
                      if (e.button === 0) {
                          e.currentTarget.setPointerCapture(e.pointerId);
                          dragging.start(e.clientX, e.clientY);
                      }
                  },
                  // Does nothing unless the button went down on the Draggable
-                 onPointerMove: (e: WidgetPointerEvent) => dragging.move(e.clientX, e.clientY),
+                 onPointerMove: (e: ElementPointerEvent) => dragging.move(e.clientX, e.clientY),
                  onPointerUp: () => dragging.stop(),
                  onPointerCancel: () => dragging.onKey('Escape'),
-                 onKeyDown: (e: WidgetKeyEvent) => {
+                 onKeyDown: (e: ElementKeyEvent) => {
                      if (dragging.onKey(e.key))
                          e.preventDefault();
                  },

@@ -1,4 +1,5 @@
-import { m, mergeRefs, reactive, type FullModalProps, type FullPopupProps } from '@loyc/hydral/react';
+import { m, type ModalProps, type PopupProps, reactive } from '@loyc/hydral/react';
+import { mergeRefs } from '@loyc/hydral/impl';
 import { closeLastOverlay, hasPopoverApi, joinClasses, mergeProps, useOverlay, usePopup } from '@loyc/hydral-html';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -12,11 +13,11 @@ import { useMuiStyle } from './styling.js';
 /** Content shown next to its anchor while `open` holds true: a MUI `Paper` shown as the HTML head's
  *  Popup is (see `usePopup`), in the browser's top layer if it has the Popover API. Its content is
  *  mounted only while it is open. */
-export const Popup = reactive(function Popup(p: FullPopupProps) {
+export const Popup = reactive(function Popup(p: PopupProps) {
     return p.open.get() ? <OpenPopup {...p}/> : null;
 });
 
-function OpenPopup(p: FullPopupProps) {
+function OpenPopup(p: PopupProps) {
     const ref = useRef<HTMLDivElement>(null);
     const root = useMuiStyle('Popup', p);
     const isShown = usePopup(p, ref);
@@ -32,11 +33,11 @@ function OpenPopup(p: FullPopupProps) {
  *  `DialogTitle`, `DialogContent` and `DialogActions` holding an `m.Button` for each of the
  *  `buttons`. Escape closes the popup or modal opened last, as in the HTML head (`useOverlay`),
  *  unless a widget used the key. It is mounted only while it is open, so it does not fade out. */
-export const Modal = reactive(function Modal(p: FullModalProps) {
+export const Modal = reactive(function Modal(p: ModalProps) {
     return p.open.get() ? <OpenModal {...p}/> : null;
 });
 
-function OpenModal(p: FullModalProps) {
+function OpenModal(p: ModalProps) {
     const paper = useRef<HTMLDivElement>(null);
     const titleId = useId();
     const root = useMuiStyle('Modal', { ...p, title: undefined });

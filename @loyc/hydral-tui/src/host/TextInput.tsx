@@ -1,10 +1,11 @@
-import { mergeRefs, type WidgetKeyEvent, type WidgetPointerEvent } from '@loyc/hydral/react';
+import type { ElementKeyEvent, ElementPointerEvent } from '@loyc/hydral/react';
+import { mergeRefs } from '@loyc/hydral/impl';
 import { useRef, useState, type Ref } from 'react';
 
 import { getGraphemeWidth, splitGraphemes } from '../cells/width.js';
 import { Box, Text } from './components.js';
 import type { HostEvent } from './dispatch.js';
-import { cellHeight, cellWidth, type HostNode, type HostProps, type HostStyle } from './nodes.js';
+import { CellHeight, CellWidth, type HostNode, type HostProps, type HostStyle } from './nodes.js';
 import { useTuiSession } from './session.js';
 
 // A text field for the terminal, as React Native's TextInput is for phones: it keeps the caret and
@@ -34,7 +35,7 @@ export interface TextInputProps extends Pick<HostProps, 'id' | 'role' | 'aria-la
     /** The style of selected text (its background, typically). */
     selectionStyle?: HostStyle;
     /** Runs before the field's own handling of a key, which `preventDefault()` cancels. */
-    onKeyDown?(event: WidgetKeyEvent & HostEvent): void;
+    onKeyDown?(event: ElementKeyEvent & HostEvent): void;
     ref?: Ref<HostNode>;
 }
 
@@ -130,7 +131,7 @@ export function TextInput(p: TextInputProps) {
                 // (An empty row is a row tall, as a browser's empty input is, although React gives
                 // its Text no text)
                 : rows.slice(s.y, s.y + size.height).map((row, i) =>
-                    <Text key={s.y + i} style={{ whiteSpace: 'nowrap', minHeight: cellHeight }}>
+                    <Text key={s.y + i} style={{ whiteSpace: 'nowrap', minHeight: CellHeight }}>
                         {renderRow(row.start, row.end)}
                     </Text>)}
         </Box>
@@ -149,7 +150,7 @@ export function TextInput(p: TextInputProps) {
         </>;
     }
 
-    function onKeyDown(e: WidgetKeyEvent & HostEvent) {
+    function onKeyDown(e: ElementKeyEvent & HostEvent) {
         p.onKeyDown?.(e);
         if (e.defaultPrevented)
             return;
@@ -251,10 +252,10 @@ export function TextInput(p: TextInputProps) {
     }
 
     /** Finds the grapheme index nearest a pointer's position. */
-    function findIndexAt(e: WidgetPointerEvent) {
+    function findIndexAt(e: ElementPointerEvent) {
         const box = node.current!.getContentBox();
-        const column = Math.floor(e.clientX / cellWidth) - box.x + s.x;
-        const row = Math.min(rows.length - 1, Math.max(0, Math.floor(e.clientY / cellHeight) - box.y + s.y));
+        const column = Math.floor(e.clientX / CellWidth) - box.x + s.x;
+        const row = Math.min(rows.length - 1, Math.max(0, Math.floor(e.clientY / CellHeight) - box.y + s.y));
         return findIndexInRow(rows[row], shown, column);
     }
 }

@@ -1,14 +1,15 @@
 import {
-    c, getMenuKeyAction, m, mergeProps, mergeRefs, pickAccessibilityProps, reactive,
-    runMenuCommand, useHeldState, type FullContextMenuProps, type FullMenuButtonProps, type FullMenuProps,
-    type Measurable, type MenuCommand, type MenuKeyAction, type PopupAnchor, type WidgetEvent, type WidgetKeyEvent,
-    type WidgetPointerEvent,
+    c, type ContextMenuProps, type ElementEvent, type ElementKeyEvent, type ElementPointerEvent, m, type Measurable,
+    type MenuButtonProps, type MenuCommand, type MenuProps, type PopupAnchor, reactive, useHeldState,
 } from '@loyc/hydral/react';
+import {
+    getMenuKeyAction, type MenuKeyAction, mergeProps, mergeRefs, pickAccessibilityProps, runMenuCommand,
+} from '@loyc/hydral/impl';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 
 import { Box } from '../host/components.js';
 import type { HostEvent } from '../host/dispatch.js';
-import { cellHeight, type HostNode } from '../host/nodes.js';
+import { CellHeight, type HostNode } from '../host/nodes.js';
 import {
     getStates, getStyleExtending, PartBox, PartText, pickEvents, useFocused, usePart, useWidgetStyle,
 } from './styling.js';
@@ -20,13 +21,13 @@ import {
  *  first item when it opens; hovering an item focuses it, which highlights it, and opens its
  *  submenu, another `c.Popup` beside the item, one row higher, so that its first item is beside the
  *  item and its border joins the menu's. The keys are the core's (`getMenuKeyAction`). */
-export const Menu = reactive(function Menu(p: FullMenuProps) {
+export const Menu = reactive(function Menu(p: MenuProps) {
     return <MenuPopup {...p} closeAll={() => p.open.set(false)} isSubmenu={false} autoFocus/>;
 });
 
 /** A Button that opens a menu under it. Its root counts as a `MenuButton` besides a `Button`, and
  *  has a part `arrow` (▾) after its content. ArrowDown and ArrowUp open the menu, too. */
-export const MenuButton = reactive(function MenuButton(p: FullMenuButtonProps) {
+export const MenuButton = reactive(function MenuButton(p: MenuButtonProps) {
     const open = useHeldState(false);
     const button = useRef<HostNode>(null);
     const { items, ...buttonProps } = p;
@@ -56,7 +57,7 @@ export const MenuButton = reactive(function MenuButton(p: FullMenuButtonProps) {
 /** Shows a menu when the user asks for the context menu of its children: at the pointer for a right
  *  click or a long press, and under the focused node for keyboard shortcuts outside pointer mode.
  *  Its root (with the type `ContextMenu`) is a Box around the children, which takes part in layout. */
-export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps) {
+export const ContextMenu = reactive(function ContextMenu(p: ContextMenuProps) {
     const at = useHeldState<PopupAnchor>();
     const root = useWidgetStyle('ContextMenu', p);
     const open = {
@@ -69,7 +70,7 @@ export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps
     return (
         <Box {...pickAccessibilityProps(p)} id={p.id} style={root.style}
              {...mergeProps(p.tuiBox, { ...pickEvents(p) }, {
-                 onContextMenu: (e: WidgetPointerEvent & HostEvent) => {
+                 onContextMenu: (e: ElementPointerEvent & HostEvent) => {
                      e.preventDefault(); // no hover instead
                      // Keyboard shortcuts have no pressed pointer button; pointer mode does
                      at.set(e.pointerType === '' && !e.buttons ? e.target : { x: e.clientX, y: e.clientY });
@@ -82,7 +83,7 @@ export const ContextMenu = reactive(function ContextMenu(p: FullContextMenuProps
 });
 
 /** Props of the items of an open menu (see `useMenuItems`). */
-interface MenuListProps extends FullMenuProps {
+interface MenuListProps extends MenuProps {
     /** Closes the top menu, and so its submenus. */
     closeAll(): void;
     isSubmenu: boolean;
@@ -177,10 +178,10 @@ function useMenuItems(p: MenuListProps) {
                 'aria-checked': item.checked ? !!item.checked.get() : undefined,
                 'aria-haspopup': item.submenu ? 'menu' as const : undefined,
                 'aria-expanded': item.submenu ? submenu?.index === i : undefined,
-                onKeyDown: (e: WidgetKeyEvent) => onKeyDown(e, i),
+                onKeyDown: (e: ElementKeyEvent) => onKeyDown(e, i),
                 // Closes the submenu of another item
                 onFocus: () => submenu && submenu.index !== i && setSubmenu(undefined),
-                onPointerEnter: (e: WidgetPointerEvent) => e.pointerType === 'mouse' && focusItem(i, true),
+                onPointerEnter: (e: ElementPointerEvent) => e.pointerType === 'mouse' && focusItem(i, true),
                 onClick: () => item.submenu ? focusItem(i, true) : runItem(i),
             };
         },
@@ -194,7 +195,7 @@ function useMenuItems(p: MenuListProps) {
         },
     };
 
-    function onKeyDown(e: WidgetKeyEvent, index: number) {
+    function onKeyDown(e: ElementKeyEvent, index: number) {
         // The session closes the overlay opened last with Escape, even when the focus is on the
         // item of a submenu opened by hovering
         const hasModifier = e.ctrlKey || e.altKey || e.metaKey;
@@ -246,13 +247,13 @@ function getSubmenuAnchor(item: HostNode | null): Measurable | undefined {
     return item ? {
         getBoundingClientRect() {
             const area = item.getBoundingClientRect();
-            return { ...area, y: area.y - cellHeight };
+            return { ...area, y: area.y - CellHeight };
         },
     } : undefined;
 }
 
 /** Stops a context menu asked for inside a menu from reaching a ContextMenu around it. */
-function stopContextMenu(e: WidgetEvent) {
+function stopContextMenu(e: ElementEvent) {
     e.preventDefault();
     e.stopPropagation();
 }

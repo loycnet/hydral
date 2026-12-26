@@ -3,7 +3,7 @@
 import { holdValue } from '@loyc/hydral';
 import {
     c, e, initUi, m, MessageBox, showOkCancelQuestion, showYesNoQuestion, useHeldState, type MenuItem,
-    type MessageBoxRef, type TabInfo,
+    type MessageBoxRef, type TabItem,
 } from '@loyc/hydral/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
@@ -187,7 +187,7 @@ describe('T35 native menus, modals and tabs', () => {
     });
 });
 
-const tabs: TabInfo[] = [
+const tabs: TabItem[] = [
     { id: 'a', label: 'Alpha', content: 'A content' },
     { id: 'b', label: 'Beta', content: <Note/>, closable: true },
     { id: 'c', label: 'Gamma', content: 'C content' },

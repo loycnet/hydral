@@ -538,7 +538,7 @@ export function describeHeadConformance(headName: string, head: Head): void {
             fireEvent.keyDown(separator, { key: 'ArrowRight' });
             expect(size.get()).toBe(185);
             cleanup();
-            render(<c.SplitPane top={{ size: 100, minSizeLT: 95 }}><span>Top</span><span>Bottom</span></c.SplitPane>);
+            render(<c.SplitPane top={{ size: 100, minSize: 95 }}><span>Top</span><span>Bottom</span></c.SplitPane>);
             fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowDown' });
             expect(screen.getByRole('separator').getAttribute('aria-valuenow')).toBe('110');
             fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowUp' });

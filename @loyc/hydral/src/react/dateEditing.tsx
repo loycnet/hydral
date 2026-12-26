@@ -1,11 +1,12 @@
 import { useRef, type ReactNode } from 'react';
 
+import type { Codec } from '../holders.js';
 import { getLanguage } from '../translation.js';
 import type { Message } from '../validation.js';
-import type { Codec, DateEditorProps, EditorProps, IconData, Measurable } from './contracts.js';
+import type { ControlAria, DateEditorProps, EditorProps, IconData, Measurable } from './contracts.js';
 import { useEditorAction } from './editing.js';
 import { mergeProps } from './events.js';
-import { useFieldPopup, type ControlAria, type FieldPopup } from './fieldPopups.js';
+import { useFieldPopup, type FieldPopupLogic } from './fieldPopups.js';
 import { useHeldState } from './hooks.js';
 import { c, e, m } from './registry.js';
 
@@ -15,7 +16,7 @@ import { c, e, m } from './registry.js';
 // the holder's value through a codec.
 
 /** What a picker does with the value of a date or time editor, of type V. */
-export interface Picking<V> {
+export interface PickerLogic<V> {
     /** Gets the value stored, or undefined if it is blank. Pickers read it when they open, since
      *  the box's text may have stored a value without re-rendering the editor. */
     getValue(): V | undefined;
@@ -36,10 +37,12 @@ export interface Picking<V> {
  *  `codec`, with `format`, and stores what `parse` reads from the text (or `p.blank`, for blank
  *  text), followed by `pickers` after `p.atEnd`, whose `popups` it handles keys for (see
  *  `withPopups`). Both use the user's language (`getLanguage`). */
-export function renderDateEditor<T, V extends Date | number>(p: DateEditorProps<T>, codec: Codec<T, V>, picking: Picking<V>,
-                                       parse: (text: string, locale: string) => V | Error | undefined,
-                                       format: (value: V, locale: string) => string, pickers: ReactNode,
-                                       popups: readonly FieldPopup[]): ReactNode {
+export function renderDateEditor<T, V extends Date | number>(
+    p: DateEditorProps<T>, codec: Codec<T, V>, picking: PickerLogic<V>,
+    parse: (text: string, locale: string) => V | Error | undefined,
+    format: (value: V, locale: string) => string, pickers: ReactNode,
+    popups: readonly FieldPopupLogic[],
+): ReactNode {
     const locale = getLanguage();
     return (
         <e.TextBox<T> {...withPopups(p, popups)} equals={p.equals ?? areEqual}
@@ -69,7 +72,7 @@ export function renderDateEditor<T, V extends Date | number>(p: DateEditorProps<
 }
 
 /** Lets pickers preview and store values of an editor whose values `codec` converts to V's. */
-export function usePicking<T, V>(p: EditorProps<T>, codec: Codec<T, V>): Picking<V> {
+export function usePicking<T, V>(p: EditorProps<T>, codec: Codec<T, V>): PickerLogic<V> {
     const editing = useEditorAction(p);
     const hasPreviewed = useRef(false);
     return {
@@ -94,8 +97,8 @@ export function usePicking<T, V>(p: EditorProps<T>, codec: Codec<T, V>): Picking
 
 /** Makes a picker of a part of a value, such as the date of a date and time: `getPart` gets the
  *  part of a value, and `setPart` puts a part in a value (undefined if the value is blank). */
-export function mapPicking<V, W>(picking: Picking<V>, getPart: (value: V) => W,
-                                 setPart: (part: W, value: V | undefined) => V): Picking<W> {
+export function mapPicking<V, W>(picking: PickerLogic<V>, getPart: (value: V) => W,
+                                 setPart: (part: W, value: V | undefined) => V): PickerLogic<W> {
     return {
         ...picking,
         getValue() {
@@ -110,19 +113,21 @@ export function mapPicking<V, W>(picking: Picking<V>, getPart: (value: V) => W,
 /** Adds what a text box needs for the popups that its pickers open (see `useFieldPopup`) to its
  *  props: its frame's handlers of the focus and of keys, which go to the open popup (or to the
  *  first, which ArrowDown opens), and the ARIA attributes of its control. */
-export function withPopups<P extends object>(p: P, popups: readonly FieldPopup[]): P & { controlAria?: ControlAria } {
+export function withPopups<P extends object>(
+    p: P, popups: readonly FieldPopupLogic[],
+): P & { controlAria?: ControlAria } {
     const getShown = () => popups.find(popup => popup.open.get()) ?? popups[0];
     return mergeProps(p, {
         ...popups.reduce((events, popup) => mergeProps(events, popup.frameEvents), {}),
-        onKeyDownCapture: (e: Parameters<FieldPopup['onKeyDown']>[0]) => getShown()?.onKeyDown(e),
+        onKeyDownCapture: (e: Parameters<FieldPopupLogic['onKeyDown']>[0]) => getShown()?.onKeyDown(e),
         controlAria: getShown()?.controlAria,
     });
 }
 
 /** Keeps the popup of a picker (see `useFieldPopup`), whose previews end with `picking.cancel()`
  *  when it closes. */
-export function usePickerPopup(picking: Pick<Picking<unknown>, 'editable' | 'cancel'>,
-                               hasPopup: 'listbox' | 'dialog'): FieldPopup {
+export function usePickerPopup(picking: Pick<PickerLogic<unknown>, 'editable' | 'cancel'>,
+                               hasPopup: 'listbox' | 'dialog'): FieldPopupLogic {
     const isOpen = useHeldState(false);
     const open = {
         get: isOpen.get,
@@ -138,7 +143,7 @@ export function usePickerPopup(picking: Pick<Picking<unknown>, 'editable' | 'can
 /** Props of `PickerButton`. */
 export interface PickerButtonProps {
     /** The popup that the button opens (see `usePickerPopup`). */
-    popup: FieldPopup;
+    popup: FieldPopupLogic;
     /** The button's name for screen readers. */
     label: string;
     /** The icon on the button. */

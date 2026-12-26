@@ -1,10 +1,12 @@
-import { placePopup, type AnchorRect, type PlacePopupOptions } from '@loyc/hydral/react';
+import type { EdgeRect } from '@loyc/hydral';
+import { placePopup, type PlacePopupOptions } from '@loyc/hydral/impl';
 
-export type { AnchorRect, PlacePopupOptions as PlacePopoverOptions } from '@loyc/hydral/react';
+export type { EdgeRect } from '@loyc/hydral';
+export type { PlacePopupOptions as PlacePopoverOptions } from '@loyc/hydral/impl';
 
 /** Places a `position: fixed` popover next to `anchor` as `placePopup` says. Call it from the
  *  popover's `ref` callback. */
-export function placePopover(popover: HTMLElement | null, anchor: AnchorRect, options: PlacePopupOptions = {})
+export function placePopover(popover: HTMLElement | null, anchor: EdgeRect, options: PlacePopupOptions = {})
     : void {
     if (popover) {
         // Measures the popover's natural height, without a limit set by an earlier placement

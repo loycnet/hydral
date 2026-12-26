@@ -1,9 +1,11 @@
 import {
-    getChoice, getFieldFrameProps, getMultiChoice, getMultiChoiceRows, getRovingIndex, m, reactive, useEditorAction,
-    useField,
-    type CheckBoxGroupProps, type CheckBoxProps, type ChoiceRow, type FieldState, type RadioGroupProps, type SegmentedControlProps,
-    type SwitchProps, type ToggleButtonsProps, type UntypedEditorProps, type UntypedHolder, type WidgetKeyEvent,
+    type CheckBoxGroupProps, type CheckBoxProps, type ElementKeyEvent, m, type RadioGroupProps, reactive,
+    type SegmentedControlProps, type SwitchProps, type ToggleButtonsProps,
 } from '@loyc/hydral/react';
+import {
+    type ChoiceRow, type FieldLogic, getChoice, getFieldFrameProps, getMultiChoice, getMultiChoiceRows, getRovingIndex,
+    type UntypedEditorProps, type UntypedHolder, useEditorAction, useField,
+} from '@loyc/hydral/impl';
 import { useRef, type ReactNode } from 'react';
 
 import { Box, Text } from '../host/components.js';
@@ -32,16 +34,16 @@ function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, role: 'ch
     const toggle = () => editing.set(!checked);
     const isLabelAfter = p.labelAfter && p.label !== undefined && field.labelPlacement !== 'none';
     return (
-        <m.Field {...getFieldFrameProps(type, p, field)} label={isLabelAfter ? undefined : p.label}
+        <m.FieldEditorFrame {...getFieldFrameProps(type, p, field)} label={isLabelAfter ? undefined : p.label}
                  states={checked ? [...field.states, 'checked'] : field.states}>
-            <Choice {...p.tuiBox} id={field.controlId} part="input" role={role} checked={checked} field={field}
+            <ChoiceOption {...p.tuiBox} id={field.controlId} part="input" role={role} checked={checked} field={field}
                     autoFocus={p.autoFocus} onChoose={toggle}>
                 {role === 'switch'
                     ? <Text style={{ whiteSpace: 'nowrap' }}><TrackText>{getMark(checked)}</TrackText></Text>
                     : <MarkText before={before} after={after}>{getMark(checked)}</MarkText>}
                 {isLabelAfter && p.label}
-            </Choice>
-        </m.Field>
+            </ChoiceOption>
+        </m.FieldEditorFrame>
     );
 }
 
@@ -100,7 +102,7 @@ function renderOptions(type: string, p: UntypedEditorProps & { value: UntypedHol
     const chosen = info.rows.findIndex((_, i) => info.isChosen(i));
     // In a single choice, only the chosen option (or the first) is in the Tab order
     const tabStop = Math.max(0, chosen);
-    const onKeyDown = (e: WidgetKeyEvent) => {
+    const onKeyDown = (e: ElementKeyEvent) => {
         const current = nodes.current.findIndex(node => node?.isFocused());
         const next = getRovingIndex(e.key, current < 0 ? tabStop : current, info.rows.length, axis);
         if (next !== undefined && next !== current) {
@@ -111,9 +113,9 @@ function renderOptions(type: string, p: UntypedEditorProps & { value: UntypedHol
         }
     };
     return (
-        <m.Field {...getFieldFrameProps(type, p, field)} onKeyDown={onKeyDown}>
+        <m.FieldEditorFrame {...getFieldFrameProps(type, p, field)} onKeyDown={onKeyDown}>
             {info.rows.map((row, i) =>
-                <Choice key={row.key} part="option" role={role} checked={info.isChosen(i)} field={field}
+                <ChoiceOption key={row.key} part="option" role={role} checked={info.isChosen(i)} field={field}
                         id={i === tabStop ? field.controlId : undefined} nodeRef={node => nodes.current[i] = node}
                         tabIndex={isSingle && i !== tabStop ? -1 : 0} autoFocus={p.autoFocus && i === tabStop}
                         onChoose={() => editing.change(row.choose)}>
@@ -121,15 +123,15 @@ function renderOptions(type: string, p: UntypedEditorProps & { value: UntypedHol
                         {info.isChosen(i) ? info.mark[1] : ' '}
                     </MarkText>}
                     {row.label}
-                </Choice>)}
-        </m.Field>
+                </ChoiceOption>)}
+        </m.FieldEditorFrame>
     );
 }
 
 /** A focusable box (a part of the Field's frame, with the states `checked` and `focus`) that
  *  Space, Enter or a click chooses. Bare text in it, such as its label, takes its text style. */
-function Choice(p: Parameters<typeof Box>[0] & {
-    part: string; checked: boolean; field: FieldState; onChoose(): void; nodeRef?(node: HostNode | null): void;
+function ChoiceOption(p: Parameters<typeof Box>[0] & {
+    part: string; checked: boolean; field: FieldLogic; onChoose(): void; nodeRef?(node: HostNode | null): void;
 }) {
     const { part, checked, field, onChoose, nodeRef, ...rest } = p;
     const [focused, focusEvents] = useFocused();

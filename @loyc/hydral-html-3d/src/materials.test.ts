@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
-    createSurfaceMaterial, DEFAULT_CONTAINER_LIGHTS, disposeSurfaceMaterial, getDefaultTileSizePx,
-    getProceduralColorTexture, getProceduralNormalTexture, LIGHTING_PRESETS,
+    makeSurfaceMaterial, DefaultContainerLights, disposeSurfaceMaterial, getDefaultTileSizePx,
+    getProceduralColorTexture, getProceduralNormalTexture, LightingPresets,
     resolveContainerLights, updateSurfaceMaterial, type BumpTextureKind,
 } from './materials.js';
 
@@ -47,7 +47,7 @@ describe('procedural normal textures and surface materials', () => {
         const grainTex = getProceduralColorTexture('grain', 64, 42);
         expect(grainTex).toBeInstanceOf(THREE.DataTexture);
 
-        const woodMat = createSurfaceMaterial({ bumpKind: 'wood', seed: 3 });
+        const woodMat = makeSurfaceMaterial({ bumpKind: 'wood', seed: 3 });
         expect(woodMat.map).toBe(getProceduralColorTexture('wood', 256, 3));
         expect(woodMat.normalMap).toBe(getProceduralNormalTexture('wood', 256, 3));
         const otherSeed = getProceduralColorTexture('wood', 256, 9);
@@ -94,7 +94,7 @@ describe('procedural normal textures and surface materials', () => {
 
         // Verify Light Mode PBR diffuse + ACESFilmic luminance stays bright (readable for #1f2328),
         // avoids clipping, and keeps unmistakable relief on plaster/brushed/grain.
-        const preset = LIGHTING_PRESETS.light;
+        const preset = LightingPresets.light;
         const [lx, ly, lz] = preset.fillPosition;
         const lLen = Math.hypot(lx, ly, lz);
         const ldir = [lx / lLen, ly / lLen, lz / lLen];
@@ -135,7 +135,7 @@ describe('procedural normal textures and surface materials', () => {
     });
 
     it('configures and updates MeshStandardMaterial properties cleanly', () => {
-        const mat = createSurfaceMaterial({
+        const mat = makeSurfaceMaterial({
             color: '#c8d0da', bumpKind: 'fabric', bumpScale: 0.9, roughness: 0.35, metalness: 0.15,
         });
         expect(mat.roughness).toBeCloseTo(0.35);
@@ -159,20 +159,20 @@ describe('procedural normal textures and surface materials', () => {
     it('resolves container edge lights and provides distinct light/dark lighting presets', () => {
         expect(resolveContainerLights(undefined)).toEqual([]);
         expect(resolveContainerLights(false)).toEqual([]);
-        expect(resolveContainerLights('auto')).toBe(DEFAULT_CONTAINER_LIGHTS);
-        expect(LIGHTING_PRESETS.light.ambientIntensity).toBeGreaterThan(LIGHTING_PRESETS.dark.ambientIntensity);
-        expect(LIGHTING_PRESETS.light.fillIntensity).toBeGreaterThan(3);
-        expect(LIGHTING_PRESETS.dark.sconceMultiplier).toBeGreaterThan(LIGHTING_PRESETS.light.sconceMultiplier);
+        expect(resolveContainerLights('auto')).toBe(DefaultContainerLights);
+        expect(LightingPresets.light.ambientIntensity).toBeGreaterThan(LightingPresets.dark.ambientIntensity);
+        expect(LightingPresets.light.fillIntensity).toBeGreaterThan(3);
+        expect(LightingPresets.dark.sconceMultiplier).toBeGreaterThan(LightingPresets.light.sconceMultiplier);
     });
 
     it('disposes evicted procedural textures only after their final referencing material releases them', () => {
-        const pinned = createSurfaceMaterial({ bumpKind: 'grain', seed: 9001 });
+        const pinned = makeSurfaceMaterial({ bumpKind: 'grain', seed: 9001 });
         const pinnedTex = pinned.normalMap!;
         const disposeSpy = vi.spyOn(pinnedTex, 'dispose');
 
         // Fill cache past its 64-entry LRU cap so seed 9001 is evicted while `pinned` still uses it
         for (let seed = 9002; seed < 9075; seed++) {
-            const temp = createSurfaceMaterial({ bumpKind: 'grain', seed });
+            const temp = makeSurfaceMaterial({ bumpKind: 'grain', seed });
             disposeSurfaceMaterial(temp);
         }
         expect(disposeSpy).not.toHaveBeenCalled();

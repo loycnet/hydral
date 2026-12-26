@@ -1,4 +1,5 @@
-import { isValueByLabel, m, reactive, type FullFieldFrameProps } from '@loyc/hydral/react';
+import { type FieldEditorFrameProps, m, reactive } from '@loyc/hydral/react';
+import { isValueByLabel } from '@loyc/hydral/impl';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
@@ -11,11 +12,11 @@ import { useWidgetEvents } from './events.js';
  *  Parts: `line` (holding `label` and `control`), `control` (the frame and the InfoTip), `frame`,
  *  `adornment`, `value` (see `shownValue`; in the frame, or after `label` in a row, `labelLine`),
  *  `message`. A hidden label (`labelPlacement="none"`) is not rendered: the editor
- *  names its control with `FieldState.labelText` instead. With `labelPlacement="border"`, the
+ *  names its control with `FieldLogic.labelText` instead. With `labelPlacement="border"`, the
  *  control holds `outline`, a column of the label and the frame. If the frame has a top border,
  *  it moves up by half the label's measured height, so that its border runs through the label's
  *  middle (the label is drawn above it, with a background that hides the border). */
-export const Field = reactive(function Field(p: FullFieldFrameProps) {
+export const FieldEditorFrame = reactive(function FieldEditorFrame(p: FieldEditorFrameProps) {
     const placement = p.labelPlacement ?? 'left';
     const states = [...p.states ?? [], 'label-' + placement];
     const root = useWidgetStyle(p.type, { ...p, style: getStyleExtending('Field', p.style) }, states);

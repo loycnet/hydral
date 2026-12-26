@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { formatNumber, parseTypedNumber } from './numbers.js';
+import { formatNumber, parseNumericInput } from './numbers.js';
 
-describe('T15 parseTypedNumber', () => {
+describe('T15 parseNumericInput', () => {
     test.each<[string, string, number | undefined]>([
         ['en-US', '1,234.5', 1234.5],
         ['en-US', '−3', -3],
@@ -16,16 +16,16 @@ describe('T15 parseTypedNumber', () => {
         ['fr-FR', '1,5', 1.5],
         ['fr-FR', '1.5', 1.5],
     ])('%s: "%s" is %s', (locale, text, expected) => {
-        expect(parseTypedNumber(text, locale)).toBe(expected);
+        expect(parseNumericInput(text, locale)).toBe(expected);
     });
 
     test.each([['en-US', '1,5'], ['en-US', '1,2345'], ['de-DE', '1.5'], ['en-US', '12abc'], ['en-US', '1.2.3']])(
         '%s: "%s" is refused', (locale, text) => {
-            expect(parseTypedNumber(text, locale)).toBeInstanceOf(Error);
+            expect(parseNumericInput(text, locale)).toBeInstanceOf(Error);
         });
 });
 
-describe('T15 parseTypedNumber without formatToParts, as on Hermes', () => {
+describe('T15 parseNumericInput without formatToParts, as on Hermes', () => {
     const formatToParts = Object.getOwnPropertyDescriptor(Intl.NumberFormat.prototype, 'formatToParts')!;
     afterEach(() => Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', formatToParts));
 
@@ -36,12 +36,12 @@ describe('T15 parseTypedNumber without formatToParts, as on Hermes', () => {
         ['en-GB', '12,345.5', 12345.5],
     ])('%s: "%s" is %s', (locale, text, expected) => {
         Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', { value: undefined, configurable: true });
-        expect(parseTypedNumber(text, locale)).toBe(expected);
+        expect(parseNumericInput(text, locale)).toBe(expected);
     });
 
     test('Regression_2026_12_3: reads separators when the locale formats non-Latin digits', () => {
         Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', { value: undefined, configurable: true });
-        expect(parseTypedNumber('1\u066c234\u066b5', 'ar-EG')).toBe(1234.5);
+        expect(parseNumericInput('1\u066c234\u066b5', 'ar-EG')).toBe(1234.5);
     });
 });
 

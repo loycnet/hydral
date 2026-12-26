@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 
 import {
-    combineDateAndTime, formatDateTime, getLocalDate, getTimeOfDay, parseTypedDateTime,
+    combineDateAndTime, formatDateTime, getLocalDate, getTimeOfDay, parseDateTimeInput,
 } from '../dates.js';
-import type { Codec, DateTimeBoxProps } from './contracts.js';
+import type { Codec } from '../holders.js';
+import type { DateTimeBoxProps } from './contracts.js';
 import { DatePicker } from './dateBox.js';
 import { mapPicking, renderDateEditor, usePickerPopup, usePicking } from './dateEditing.js';
 import { reactive } from './reactivity.js';
@@ -35,7 +36,7 @@ declare module './registry.js' {
     }
 }
 
-declare module './aliases.js' {
+declare module './genericEditors.js' {
     interface GenericEditors {
         /** Edits a date and time: an `e.DateTimeBox` by default. Takes `DateTimeBoxProps`.
          *  Import `@loyc/hydral/react/dateTimeBox` to use it.
@@ -57,7 +58,7 @@ declare module './aliases.js' {
 }
 
 /** A DateTimeBox made of other widgets: an `e.TextBox` that shows an instant's local date and time
- *  (see `formatDateTime`) and reads them leniently (see `parseTypedDateTime`), followed by a
+ *  (see `formatDateTime`) and reads them leniently (see `parseDateTimeInput`), followed by a
  *  `DatePicker`, which keeps the time of day, and a `TimePicker`, which keeps the date (today's,
  *  if the box is blank). ArrowDown opens the calendar, where Enter stores a day and opens the
  *  list of times. */
@@ -69,7 +70,7 @@ export const PlainDateTimeBox = reactive(function PlainDateTimeBox<T>(p: DateTim
     const time = mapPicking(picking, getTimeOfDay,
                             (timeOfDay, instant) => combineDateAndTime(getLocalDate(instant ?? new Date()), timeOfDay));
     const datePopup = usePickerPopup(date, 'dialog'), timePopup = usePickerPopup(time, 'listbox');
-    return renderDateEditor(p, codec, picking, parseTypedDateTime,
+    return renderDateEditor(p, codec, picking, parseDateTimeInput,
                             (instant, locale) => formatDateTime(instant, p.precision, locale),
                             <>
                                 <DatePicker picking={date} popup={datePopup} next={timePopup}/>

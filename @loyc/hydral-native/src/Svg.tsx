@@ -1,7 +1,8 @@
 import {
-    pickAccessibilityProps, pickWidgetEvents, reactive, useSvgPaint, widgetEventNames, type SvgElements,
-    type SvgProps, type SvgShapeProps, type WidgetAccessibilityProps, type WidgetEvents,
+    type ElementAccessibilityProps, type ElementEventProps, reactive, type SvgElements, type SvgProps,
+    type SvgShapeProps,
 } from '@loyc/hydral/react';
+import { ElementEventNames, pickAccessibilityProps, pickElementEvents, useSvgPaint } from '@loyc/hydral/impl';
 import {
     createContext, useContext, useMemo, useRef, type JSXElementConstructor, type ReactNode, type Ref,
 } from 'react';
@@ -51,7 +52,7 @@ export const nativeSvg: SvgElements = {
     LinearGradient: S.LinearGradient, RadialGradient: S.RadialGradient, Stop: S.Stop,
 };
 
-type NativeShapeProps<P> = Omit<Omit<P, keyof WidgetEvents | keyof WidgetAccessibilityProps>,
+type NativeShapeProps<P> = Omit<Omit<P, keyof ElementEventProps | keyof ElementAccessibilityProps>,
     'fill' | 'stroke' | 'part' | 'partStates'> & {
     ref?: Ref<Geometry>;
     color?: string;
@@ -82,7 +83,7 @@ function makeShape<P extends SvgShapeProps>(Shape: JSXElementConstructor<NativeS
         const node = useRef<ShapeNode>(undefined);
         node.current ??= { entry: makeEntry(), hasHandlers: false };
         const self = node.current;
-        self.entry.events = pickWidgetEvents(p) ?? {};
+        self.entry.events = pickElementEvents(p) ?? {};
         self.parent = context?.parent;
         self.hasHandlers = Object.keys(self.entry.events).length > 0 || !!self.parent?.hasHandlers;
         const { fill, stroke, part, partStates, ...attrs } = omitRootProps(p);
@@ -136,13 +137,13 @@ function onStartShouldSetResponderCapture() {
 
 /** Leaves out a widget's event handlers, which `useWidgetEvents` or the shape handles, and its
  *  accessibility props, which `useWidgetEvents` and the surface handle. */
-function omitRootProps<P extends object>(p: P): Omit<P, keyof WidgetEvents | keyof WidgetAccessibilityProps> {
+function omitRootProps<P extends object>(p: P): Omit<P, keyof ElementEventProps | keyof ElementAccessibilityProps> {
     const rest: Partial<P> = {}, accessibility = pickAccessibilityProps(p);
     for (const [name, value] of Object.entries(p)) {
-        if (!widgetEventNames.has(name) && !(name in accessibility))
+        if (!ElementEventNames.has(name) && !(name in accessibility))
             Object.assign(rest, { [name]: value });
     }
-    return rest as Omit<P, keyof WidgetEvents | keyof WidgetAccessibilityProps>;
+    return rest as Omit<P, keyof ElementEventProps | keyof ElementAccessibilityProps>;
 }
 
 /** On the web, the browser dispatches events. react-native-svg reports clicks through `onPress`. */
@@ -151,6 +152,6 @@ function getWebShapeHandlers(p: SvgShapeProps) {
     return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, ...getWebClick(p) };
 }
 
-function getWebClick({ onClick }: WidgetEvents) {
+function getWebClick({ onClick }: ElementEventProps) {
     return onClick && { onPress: (e: GestureResponderEvent) => onClick(makeClickEvent(e)) };
 }

@@ -1,4 +1,5 @@
-import { reactive, useDragging, type FullDraggableProps } from '@loyc/hydral/react';
+import { type DraggableProps, reactive } from '@loyc/hydral/react';
+import { useDragging } from '@loyc/hydral/impl';
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 
 import { draggableCss } from './css.js';
@@ -9,7 +10,7 @@ import { installCss, mergeProps, useWidgetStyle } from './styling.js';
  *  `dragging` during a drag, and `horizontal` or `vertical` if it has only an `xValue` or only a
  *  `yValue`. With `keyStep`, it is focusable and arrow keys move it. Adapted from
  *  agentic-react-chat's Draggable. */
-export const Draggable = reactive(function Draggable(p: FullDraggableProps) {
+export const Draggable = reactive(function Draggable(p: DraggableProps) {
     const dragging = useDragging(p);
     const pointer = useRef<{ element: HTMLDivElement; id: number } | undefined>(undefined);
     const removeEscapeListener = useRef<() => void>(undefined);

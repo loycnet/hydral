@@ -1,6 +1,6 @@
 import {
     c, e, m, reactive, showQuestion, showYesNoCancelQuestion, useMessageBox, type Measurable,
-    type MenuItem, type TabInfo,
+    type MenuItem, type TabItem,
 } from '@loyc/hydral/react';
 import { useRef } from 'react';
 
@@ -114,7 +114,7 @@ const PumpSettingsTab = reactive(function PumpSettingsTab() {
     );
 });
 
-const allTabs: TabInfo[] = [
+const allTabs: TabItem[] = [
     { id: 'pumps', label: 'Pumps', content: <PumpSettingsTab/> },
     { id: 'notes', label: 'Notes', content: <NotesTab/> },
     { id: 'log', label: 'Log', icon: '≡', closable: true, content: 'Close this tab with its × or the Delete key.' },

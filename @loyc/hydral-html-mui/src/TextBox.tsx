@@ -1,8 +1,8 @@
 import { t } from '@loyc/hydral';
 import {
-    getClearing, m, reactive, useField, useNumberEditing, usePasswordReveal, useTextEditing, type NumberBoxProps,
-    type SliderProps, type TextAreaProps, type TextBoxProps,
+    m, type NumberBoxProps, reactive, type SliderProps, type TextAreaProps, type TextBoxProps,
 } from '@loyc/hydral/react';
+import { getClearing, useField, useNumberEditing, usePasswordReveal, useTextEditing } from '@loyc/hydral/impl';
 import {
     getControlAttributes, getFieldFrameProps, getTextEvents, getTextInputAttributes, installCss, noRevealButtonCss,
 } from '@loyc/hydral-html';
@@ -11,7 +11,7 @@ import MuiSlider from '@mui/material/Slider';
 import { mergeSlotProps } from '@mui/material/utils';
 import { useRef, type KeyboardEvent } from 'react';
 
-import { getInputProps, renderInputAdornment } from './Field.js';
+import { getInputProps, renderInputAdornment } from './FieldEditorFrame.js';
 import { Input } from './Input.js';
 
 /** A one-line text box for a holder of any type; non-strings need `parse` (and maybe `stringify`):
@@ -23,7 +23,7 @@ export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>)
     const field = useField(p, editing.error);
     const reveal = usePasswordReveal(p);
     return (
-        <m.Field {...getFieldFrameProps('TextBox', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('TextBox', p, field)}>
             <Input {...getInputProps('TextBox', { ...p, atEnd: reveal.atEnd }, field,
                                     renderInputAdornment('end', p.unit))}
                    value={editing.text} placeholder={p.placeholder} {...p.muiInput}
@@ -31,7 +31,7 @@ export const TextBox = reactive(function TextBox<T = string>(p: TextBoxProps<T>)
                        ...getTextInputAttributes(p, reveal), ...p.htmlInput, ...getControlAttributes(p, field),
                        ...getTextEvents(editing, p.htmlInput),
                    }}/>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
@@ -40,14 +40,14 @@ export const TextArea = reactive(function TextArea<T = string>(p: TextAreaProps<
     const editing = useTextEditing(p, { multiline: true });
     const field = useField(p, editing.error);
     return (
-        <m.Field {...getFieldFrameProps('TextArea', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('TextArea', p, field)}>
             <Input {...getInputProps('TextArea', p, field)} multiline minRows={3}
                    value={editing.text} placeholder={p.placeholder} {...p.muiInput}
                    inputProps={{
                        ...p.htmlTextArea, ...getControlAttributes(p, field),
                        ...getTextEvents(editing, p.htmlTextArea),
                    }}/>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
@@ -65,19 +65,19 @@ export const NumberBox = reactive(function NumberBox<T extends number | undefine
             </InputAdornment>}
     </>;
     return (
-        <m.Field {...getFieldFrameProps('NumberBox', p, field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('NumberBox', p, field)}>
             <Input {...getInputProps('NumberBox', p, field, end)} value={editing.text}
                    placeholder={p.placeholder} {...p.muiInput}
                    inputProps={{
                        inputMode: 'decimal', ...p.htmlInput, ...getControlAttributes(p, field),
                        ...getTextEvents(editing, p.htmlInput),
                    }}/>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 });
 
 /** A MUI `Slider` for numbers between `min` (0 by default) and `max` (100 by default). The value is
- *  shown as text (see `FieldFrameProps.shownValue`), with a × that clears it if `blank` is given, as
+ *  shown as text (see `FieldEditorFrameProps.shownValue`), with a × that clears it if `blank` is given, as
  *  Delete and Backspace do. Escape cancels a drag. */
 export const Slider = reactive(function Slider<T extends number | undefined = number>(p: SliderProps<T>) {
     const editing = useNumberEditing(p);
@@ -87,7 +87,8 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const min = editing.min ?? 0, max = editing.max ?? 100;
     const clearing = getClearing(p, editing, field);
     return (
-        <m.Field {...getFieldFrameProps('Slider', p, field)} shownValue={<>{editing.valueText}{clearing.button}</>}>
+        <m.FieldEditorFrame {...getFieldFrameProps('Slider', p, field)}
+                            shownValue={<>{editing.valueText}{clearing.button}</>}>
             <MuiSlider size="small" value={editing.getShownValue() ?? min} min={min} max={max} step={editing.step}
                        disabled={!field.editable} sx={{ mx: 1 }} {...p.muiSlider}
                        onChange={(e, value) => {
@@ -120,7 +121,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
                                                    ...editing.isBlank && { 'aria-valuetext': t('(None)') },
                                                    autoFocus: p.autoFocus, onKeyDown }),
                        }}/>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 
     function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {

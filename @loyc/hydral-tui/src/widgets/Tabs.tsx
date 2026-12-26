@@ -1,8 +1,10 @@
 import { t } from '@loyc/hydral';
 import {
-    c, closeTab, getListAxis, getTabId, getTabKeyAction, m, mergeProps, pickAccessibilityProps, reactive,
-    type FullTabPanelsProps, type FullTabsProps, type FullTabStripProps, type TabInfo, type WidgetKeyEvent,
+    c, type ElementKeyEvent, m, reactive, type TabItem, type TabPanelsProps, type TabsProps, type TabStripProps,
 } from '@loyc/hydral/react';
+import {
+    closeTab, getFlowAxis, getTabId, getTabKeyAction, mergeProps, pickAccessibilityProps,
+} from '@loyc/hydral/impl';
 import { Fragment, useId, useRef, type ReactNode } from 'react';
 
 import { Box } from '../host/components.js';
@@ -11,7 +13,7 @@ import { getStates, PartText, pickEvents, useFocused, useHovered, usePart, useWi
 
 /** An `m.TabStrip` followed by the `c.TabPanels` of its tabs, in a Box with the type `Tabs` and,
  *  if `vertical`, the state `vertical` (which puts the strip on the left). */
-export const Tabs = reactive(function Tabs(p: FullTabsProps) {
+export const Tabs = reactive(function Tabs(p: TabsProps) {
     const idPrefix = useId();
     const root = useWidgetStyle('Tabs', p, p.vertical ? ['vertical'] : undefined);
     return (
@@ -32,7 +34,7 @@ export const Tabs = reactive(function Tabs(p: FullTabsProps) {
  *  `divider` (│) separate the tabs of a row. Selection follows the focus, and only the selected
  *  tab is in the Tab order. The keys are the core's (`getTabKeyAction`): arrow keys, Home and End
  *  select another tab, and Delete closes a closable one. */
-export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
+export const TabStrip = reactive(function TabStrip(p: TabStripProps) {
     const root = useWidgetStyle('TabStrip', p, p.vertical ? ['vertical'] : undefined);
     const tabsPart = root.part('tabs');
     const tabNodes = useRef<Array<HostNode | null>>([]);
@@ -64,8 +66,8 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
         return content !== undefined && <Box style={adornment.style}>{adornment.provideToBox(content)}</Box>;
     }
 
-    function onKeyDown(e: WidgetKeyEvent, index: number) {
-        const action = getTabKeyAction(p.tabs, index, e.key, getListAxis(!!p.vertical, false));
+    function onKeyDown(e: ElementKeyEvent, index: number) {
+        const action = getTabKeyAction(p.tabs, index, e.key, getFlowAxis(!!p.vertical, false));
         if (action) {
             e.preventDefault();
             if ('close' in action) {
@@ -80,7 +82,7 @@ export const TabStrip = reactive(function TabStrip(p: FullTabStripProps) {
 
 /** A tab of a TabStrip. Keyboard users close tabs with Delete, so its × is not focusable. */
 function Tab({ tab, isSelected, nodeRef, onClose, ...p }: Parameters<typeof Box>[0] & {
-    tab: TabInfo; isSelected: boolean; nodeRef(node: HostNode | null): void; onClose(): void;
+    tab: TabItem; isSelected: boolean; nodeRef(node: HostNode | null): void; onClose(): void;
 }) {
     const [focused, focusEvents] = useFocused();
     const [hovered, hoverEvents] = useHovered();
@@ -107,7 +109,7 @@ function Tab({ tab, isSelected, nodeRef, onClose, ...p }: Parameters<typeof Box>
 /** The panels of tabs: a Box with the part `panel` for the selected tab, or for every tab if
  *  `keepMounted`, with `display: 'none'` on the others, in a `c.Scroller` that scrolls them when
  *  they are taller than the room they get (as `overflow: auto` does in the HTML head). */
-export const TabPanels = reactive(function TabPanels(p: FullTabPanelsProps) {
+export const TabPanels = reactive(function TabPanels(p: TabPanelsProps) {
     const root = useWidgetStyle('TabPanels', p);
     const panel = root.part('panel');
     const selected = p.selected.get();

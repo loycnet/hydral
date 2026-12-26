@@ -39,7 +39,7 @@ export function installTheme(sheet: StyleSheet): () => void {
  *  `htmlHead` includes it; an app that gives `initUi` its own choice of widgets adds it if it needs
  *  it: `initUi({ heads: [widgets, htmlStyles] })`. */
 export const htmlStyles = {
-    m: { installTheme },
+    installTheme,
     setUp() {
         setNestedStyleCompiler(compileNestedStyle);
         watchStyleAdditions(updateStyles);

@@ -2,7 +2,7 @@
 import { box, dummyReactivityAdapter, holdValue } from '@loyc/hydral';
 import {
     c, e, initUi, m, MessageBox, showYesNoQuestion, simpleReactivityAdapter, useHeldState, type MenuItem,
-    type MessageBoxFn, type ModalButton,
+    type MessageBoxFunc, type ModalButton,
 } from '@loyc/hydral/react';
 import { useState, type ReactNode } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
@@ -118,7 +118,7 @@ describe('T1 Modal', () => {
 
 describe('T2 MessageBox', () => {
     test('showYesNoQuestion focuses the default button, and returns the button pressed', async () => {
-        const show: { current: MessageBoxFn | undefined } = { current: undefined };
+        const show: { current: MessageBoxFunc | undefined } = { current: undefined };
         const t = await renderForTest(<MessageBox show={show}/>, { columns: 40, rows: 8 });
         const answer = showYesNoQuestion(show, 'Save', 'Save the changes?', 'no');
         await t.settle();
@@ -131,7 +131,7 @@ describe('T2 MessageBox', () => {
     });
 
     test('Escape closes it, returning undefined', async () => {
-        const show: { current: MessageBoxFn | undefined } = { current: undefined };
+        const show: { current: MessageBoxFunc | undefined } = { current: undefined };
         const t = await renderForTest(<MessageBox show={show}/>, { columns: 40, rows: 8 });
         const answer = showYesNoQuestion(show, 'Save', 'Save the changes?');
         await t.settle();

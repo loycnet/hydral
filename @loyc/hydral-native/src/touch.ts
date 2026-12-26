@@ -1,4 +1,4 @@
-import type { Dragging } from '@loyc/hydral/react';
+import type { DragLogic } from '@loyc/hydral/impl';
 import { useRef } from 'react';
 import type { GestureResponderEvent, ViewProps } from 'react-native';
 
@@ -10,7 +10,7 @@ import type { GestureResponderEvent, ViewProps } from 'react-native';
  *  when it lifts, and is cancelled, restoring the values, if the responder is terminated, as when
  *  a native ScrollView takes the gesture over. JavaScript parents cannot take it over. `start`
  *  replaces the call to `dragging.start`, e.g. to jump to the touch first. */
-export function useDragResponder(dragging: Dragging, enabled: boolean, start?: (e: GestureResponderEvent) => void)
+export function useDragResponder(dragging: DragLogic, enabled: boolean, start?: (e: GestureResponderEvent) => void)
     : ViewProps {
     const touchId = useRef<number | undefined>(undefined);
     return {

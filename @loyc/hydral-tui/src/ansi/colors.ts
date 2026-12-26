@@ -2,7 +2,7 @@ import { getOpacity, mixColors } from '@loyc/hydral';
 import { parseColor, type ComputedValue } from '@loyc/hydral/css';
 
 // Colors in the terminal head: numbers 0xTTRRGGBB (see colors.ts in @loyc/hydral). Cells hold opaque
-// ones, 0xRRGGBB, or `defaultColor` for the terminal's own default foreground or background, whose
+// ones, 0xRRGGBB, or `DefaultColor` for the terminal's own default foreground or background, whose
 // value the head may not know. Converting them to escape sequences depends on how many colors the
 // terminal shows.
 
@@ -11,7 +11,7 @@ import { parseColor, type ComputedValue } from '@loyc/hydral/css';
 export type ColorDepth = 'truecolor' | 256 | 16;
 
 /** The terminal's default foreground or background color. */
-export const defaultColor = -1;
+export const DefaultColor = -1;
 
 /** Gets a style value as a color: computed styles hold numbers, and hand-written styles may hold CSS
  *  color strings. Undefined for anything else, such as a keyword the engine does not know. */
@@ -25,18 +25,18 @@ export function isVisibleColor(value: ComputedValue | undefined): boolean {
     return getOpacity(toColor(value) ?? 0xff000000) > 0;
 }
 
-/** Mixes `color` over `below` by the color's opacity, giving an opaque color (or `defaultColor` if
- *  `color` is undefined). `below` may be `defaultColor`, whose value is `assumed` (the terminal's
+/** Mixes `color` over `below` by the color's opacity, giving an opaque color (or `DefaultColor` if
+ *  `color` is undefined). `below` may be `DefaultColor`, whose value is `assumed` (the terminal's
  *  background, if known). */
 export function blendOver(color: number | undefined, below: number, assumed: number): number {
-    return color === undefined ? defaultColor
-        : mixColors((below === defaultColor ? assumed : below) & 0xffffff, color & 0xffffff, getOpacity(color));
+    return color === undefined ? DefaultColor
+        : mixColors((below === DefaultColor ? assumed : below) & 0xffffff, color & 0xffffff, getOpacity(color));
 }
 
 /** Gets the SGR parameters that set the foreground (or, with `background`, the background) to a
  *  packed color in the given color depth, such as '38;2;255;0;0'. */
 export function getColorParameters(color: number, background: boolean, depth: ColorDepth): string {
-    if (color === defaultColor)
+    if (color === DefaultColor)
         return background ? '49' : '39';
     if (depth === 'truecolor')
         return `${background ? 48 : 38};2;${getChannels(color).join(';')}`;

@@ -1,12 +1,10 @@
-import {
-    getListOptionId, m, mergeRefs, reactive, useField, useListEditing, type Editors,
-    type KeyModifiers, type ListBoxProps,
-} from '@loyc/hydral/react';
+import { type Editors, type ListBoxProps, m, reactive } from '@loyc/hydral/react';
+import { getListOptionId, type ListClickModifiers, mergeRefs, useField, useListEditing } from '@loyc/hydral/impl';
 import { useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
 
 import { getGroupAttributes } from './Choices.js';
 import { listBoxCss } from './css.js';
-import { getFieldFrameProps } from './Field.js';
+import { getFieldFrameProps } from './FieldEditorFrame.js';
 import { installCss, partClass } from './styling.js';
 import { useVirtualRows } from './virtualRows.js';
 
@@ -23,7 +21,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
     installCss(listBoxCss);
     const listBox = useListBox(p, defaultRowHeight);
     return (
-        <m.Field {...getFieldFrameProps('ListBox', p, listBox.field)}>
+        <m.FieldEditorFrame {...getFieldFrameProps('ListBox', p, listBox.field)}>
             <div {...listBox.listProps} className={partClass('list')}>
                 {listBox.hasNone && renderRow(-1)}
                 {listBox.rows.slots.map(slot => 'row' in slot ? renderRow(slot.row)
@@ -32,7 +30,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                 {!p.list.length && p.placeholder !== undefined
                     && <div className={partClass('placeholder')}>{p.placeholder}</div>}
             </div>
-        </m.Field>
+        </m.FieldEditorFrame>
     );
 
     function renderRow(index: number) {
@@ -137,8 +135,8 @@ export function useListBox<T>(p: ListBoxProps<T>, rowHeight: number) {
 
 /** Gets the modifier keys of a mouse or keyboard event, where `ctrl` means ⌘ on a Mac (whose
  *  Ctrl+click means a right click). */
-export function getKeyModifiers(e: KeyboardEvent | MouseEvent): KeyModifiers {
-    return { shift: e.shiftKey, ctrl: isMac ? e.metaKey : e.ctrlKey };
+export function getKeyModifiers(e: KeyboardEvent | MouseEvent): ListClickModifiers {
+    return { shiftKey: e.shiftKey, ctrlKey: isMac ? e.metaKey : e.ctrlKey };
 }
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.userAgent);

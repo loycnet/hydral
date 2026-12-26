@@ -1,5 +1,5 @@
 import type { StyleProperties, StyleSheet } from '@loyc/hydral/css';
-import { blockTagSheet, getButtonColorProperties, headingSheet, spanTagSheet } from '@loyc/hydral/react';
+import { blockTagSheet, getButtonColorProperties, headingSheet, spanTagSheet } from '@loyc/hydral/impl';
 
 import { makeLayoutSheet } from './layoutSheet.js';
 import { makeOverlaySheet } from './overlaySheet.js';
@@ -42,14 +42,14 @@ export interface Palette {
     codeText: string;
 }
 
-export const darkPalette: Palette = {
+export const DarkPalette: Palette = {
     text: '#c3c7cf', bright: '#ffffff', muted: '#8a919e', line: '#5d6573', field: '#232830', fieldFocus: '#2f4160',
     accent: '#4aa3ff', accentText: '#0b1320', error: '#f0706a', warning: '#e5c07b', popup: '#262b35',
     button: '#3a404c', buttonText: '#f2f4f8', selection: '#3d5a80', italic: '#b9c7e0', code: '#2a2e37',
     codeText: '#e5c07b',
 };
 
-export const lightPalette: Palette = {
+export const LightPalette: Palette = {
     text: '#3b4049', bright: '#000000', muted: '#6b7280', line: '#9aa3b0', field: '#eef0f4', fieldFocus: '#cfe0f9',
     accent: '#0b63c5', accentText: '#ffffff', error: '#c4221b', warning: '#9a6700', popup: '#ffffff',
     button: '#dde1e8', buttonText: '#1a1d22', selection: '#b5d3ff', italic: '#3d4f74', code: '#eceef2',
@@ -62,7 +62,7 @@ const sheets = new Map<boolean, StyleSheet>();
 export function getDefaultSheet(isDark: boolean): StyleSheet {
     let sheet = sheets.get(isDark);
     if (!sheet)
-        sheets.set(isDark, sheet = makeDefaultSheet(isDark ? darkPalette : lightPalette));
+        sheets.set(isDark, sheet = makeDefaultSheet(isDark ? DarkPalette : LightPalette));
     return sheet;
 }
 
@@ -133,7 +133,7 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             '& adornment': { flexDirection: 'row', color: c.muted },
             '& > message': { color: c.error },
             '&:warning > message': { color: c.warning },
-            // A label with a value at the end of its line (see `FieldFrameProps.shownValue`)
+            // A label with a value at the end of its line (see `FieldEditorFrameProps.shownValue`)
             '& labelLine': { flexDirection: 'row', justifyContent: 'space-between', columnGap: 10 },
             '& labelLine > label': { flexShrink: 1 },
             '& labelLine > value': { flexShrink: 0, minWidth: 0 },

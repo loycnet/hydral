@@ -3,7 +3,7 @@ import {
     type Config, type Node as YogaNode, type Yoga,
 } from 'yoga-layout/load';
 
-import { cellHeight, cellWidth, type HostNode } from './nodes.js';
+import { CellHeight, CellWidth, type HostNode } from './nodes.js';
 import { getDirection, quantize } from './quantize.js';
 import {
     collectTextPieces, getInlineBoxes, getLinesWidth, getTextLineOffset, layoutText, type InlineBox, type TextLine,
@@ -172,11 +172,11 @@ function applyStyle(node: HostNode, y: YogaNode): void {
     // A box without content gets its size from the quantizer's cells, even along a flex basis
     const isContentless = cells.contentwidth !== undefined || cells.contentheight !== undefined;
     const isInRow = !!node.parent && getDirection(node.parent).startsWith('row');
-    y.setFlexBasis(isContentless ? 'auto' : toLength(s.flexBasis, isInRow ? cellWidth : cellHeight, 'auto'));
+    y.setFlexBasis(isContentless ? 'auto' : toLength(s.flexBasis, isInRow ? CellWidth : CellHeight, 'auto'));
     y.setPositionType(s.position === 'absolute' ? PositionType.Absolute : PositionType.Relative);
     y.setOverflow(s.overflow === 'hidden' || s.overflow === 'clip' ? Overflow.Hidden
                   : s.overflow === 'scroll' ? Overflow.Scroll : Overflow.Visible);
-    y.setAspectRatio(typeof s.aspectRatio === 'number' ? s.aspectRatio * cellHeight / cellWidth : undefined);
+    y.setAspectRatio(typeof s.aspectRatio === 'number' ? s.aspectRatio * CellHeight / CellWidth : undefined);
     for (const [name, edge, unit] of sides) {
         const margin = s['margin' + name];
         const gap = cells['gap' + name] ?? 0;
@@ -187,7 +187,7 @@ function applyStyle(node: HostNode, y: YogaNode): void {
         const position = toLength(s[name.toLowerCase()], unit, undefined);
         y.setPosition(edge, position === 'auto' ? undefined : position);
     }
-    for (const [name, unit, axis] of [['width', cellWidth, 'Left'], ['height', cellHeight, 'Top']] as const) {
+    for (const [name, unit, axis] of [['width', CellWidth, 'Left'], ['height', CellHeight, 'Top']] as const) {
         const content = cells['content' + name];
         if (content !== undefined) {
             // A box without content: its size is its edges and the cells the quantizer gave it
@@ -218,8 +218,8 @@ function place(node: HostNode, x: number, y: number, changed: HostNode[], isRoot
             changed.push(node);
         }
     }
-    const scrollX = Math.round((node.props.scrollLeft ?? 0) / cellWidth);
-    const scrollY = Math.round((node.props.scrollTop ?? 0) / cellHeight);
+    const scrollX = Math.round((node.props.scrollLeft ?? 0) / CellWidth);
+    const scrollY = Math.round((node.props.scrollTop ?? 0) / CellHeight);
     for (const child of getYogaChildren(node))
         place(child, node.x - scrollX, node.y - scrollY, changed);
     if (node.type === 'text' && getInlineBoxes(node).length) {
@@ -281,8 +281,8 @@ function capitalize(text: string): string {
     return text[0].toUpperCase() + text.slice(1);
 }
 
-const sides = [['Top', Edge.Top, cellHeight], ['Right', Edge.Right, cellWidth], ['Bottom', Edge.Bottom, cellHeight],
-               ['Left', Edge.Left, cellWidth]] as const;
+const sides = [['Top', Edge.Top, CellHeight], ['Right', Edge.Right, CellWidth], ['Bottom', Edge.Bottom, CellHeight],
+               ['Left', Edge.Left, CellWidth]] as const;
 const flexDirections: Record<string, FlexDirection> = {
     row: FlexDirection.Row, 'row-reverse': FlexDirection.RowReverse, column: FlexDirection.Column,
     'column-reverse': FlexDirection.ColumnReverse,

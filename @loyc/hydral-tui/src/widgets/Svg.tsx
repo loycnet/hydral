@@ -1,6 +1,5 @@
-import {
-    pickAccessibilityProps, type DrawingHandle, type SvgImplementations, type SvgProps,
-} from '@loyc/hydral/react';
+import type { DrawingHandle, SvgProps } from '@loyc/hydral/react';
+import { pickAccessibilityProps, type SvgImplementations } from '@loyc/hydral/impl';
 import { useImperativeHandle } from 'react';
 
 import { Box } from '../host/components.js';

@@ -12,7 +12,7 @@ export interface InputEntry {
 }
 
 /** How many entries `InspectedSession.log` keeps. */
-export const logLength = 50;
+export const LogLength = 50;
 
 /** A session that keeps a log of its input, and the terminal's answers to the startup questions. */
 export class InspectedSession extends TuiSession {
@@ -39,7 +39,7 @@ export class InspectedSession extends TuiSession {
         else if (input || !/^\x1b[\]P]/.test(bytes)) { // OSC and DCS strings are answers too
             const log = this.log.get(), isSameMove = isMouseMove(input) && isMouseMove(log[0]?.input);
             this.log.set([{ id: isSameMove ? log[0].id : ++this.lastId, bytes, input },
-                          ...log.slice(isSameMove ? 1 : 0, logLength - 1)]);
+                          ...log.slice(isSameMove ? 1 : 0, LogLength - 1)]);
             if (isMouseMove(input) && input.button < 0)
                 this.hasHover.set(true);
         }

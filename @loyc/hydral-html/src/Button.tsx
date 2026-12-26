@@ -1,8 +1,8 @@
 import {
-    addHeadingClass, getButtonStyle, getSpanTag, m, reactive, reactiveWithRef, TooltipModeContext,
-    type FullButtonProps, type FullDivProps, type FullFlexProps, type FullHeadingProps, type FullHtmlProps,
-    type FullSpanProps,
+    type ButtonProps, type DivProps, type FlexProps, type HeadingProps, type HtmlProps, m, reactive, reactiveWithRef,
+    type SpanProps, TooltipModeContext,
 } from '@loyc/hydral/react';
+import { addHeadingClass, getButtonStyle, getSpanTag } from '@loyc/hydral/impl';
 import { useContext, type MouseEvent, type Ref } from 'react';
 
 import { buttonCss, divCss, flexCss, headingCss, spanCss } from './css.js';
@@ -29,48 +29,48 @@ export const Button = reactiveWithRef(function Button(p: ButtonPropsWithRef) {
 });
 
 /** The props of a Button in a head, which gets its ref from `reactiveWithRef`. */
-export type ButtonPropsWithRef = FullButtonProps & { forwardedRef?: FullButtonProps['ref'] };
+export type ButtonPropsWithRef = ButtonProps & { forwardedRef?: ButtonProps['ref'] };
 
 /** The attributes of a button that is not focusable (see `ButtonProps.focusable`). */
 export const unfocusable = { tabIndex: -1, onMouseDown: (e: MouseEvent) => e.preventDefault() };
 
 /** Arranges its children in a row. */
-export const FlexRow = reactive(function FlexRow(p: FullFlexProps) {
+export const FlexRow = reactive(function FlexRow(p: FlexProps) {
     return renderFlex('FlexRow', p, flexCss);
 });
 
 /** A container whose inline children flow in paragraphs, as in an HTML `<div>` (`display: block`). */
-export const Div = reactive(function Div(p: FullDivProps) {
+export const Div = reactive(function Div(p: DivProps) {
     return renderFlex('Div', p, divCss);
 });
 
 /** Arranges its children in a column. */
-export const FlexCol = reactive(function FlexCol(p: FullFlexProps) {
+export const FlexCol = reactive(function FlexCol(p: FlexProps) {
     return renderFlex('FlexCol', p, flexCss);
 });
 
 /** A run of text, as a `<span>`, or as the HTML text element that its class names, such as `<b>`
  *  for `<m.Span class="b">` (see `getSpanTag`). */
-export const Span = reactive(function Span(p: FullSpanProps) {
+export const Span = reactive(function Span(p: SpanProps) {
     installCss(spanCss);
     const Tag = getSpanTag(p) ?? 'span';
     return <Tag {...p.htmlSpan} {...useWidgetStyle('Span', p)} id={p.id}>{p.children}</Tag>;
 });
 
 /** The heading of a section, as an `<h1>`...`<h6>` element. */
-export const Heading = reactive(function Heading(p: FullHeadingProps) {
+export const Heading = reactive(function Heading(p: HeadingProps) {
     installCss(headingCss);
     const Tag = `h${p.level}` as const;
     return <Tag {...p.htmlHeading} {...useWidgetStyle('Heading', addHeadingClass(p))} id={p.id}>{p.children}</Tag>;
 });
 
 /** The escape hatch to HTML: renders its children, which may hold HTML elements. */
-export function Html(p: FullHtmlProps) {
+export function Html(p: HtmlProps) {
     return p.children;
 }
 
 // Called unconditionally by FlexRow and FlexCol, so it may use hooks
-function renderFlex(type: string, p: FullFlexProps, css: HeadCss) {
+function renderFlex(type: string, p: FlexProps, css: HeadCss) {
     installCss(css);
     const root = useWidgetStyle(type, p);
     const gap = typeof p.gap === 'number' ? `${p.gap}px` : p.gap;

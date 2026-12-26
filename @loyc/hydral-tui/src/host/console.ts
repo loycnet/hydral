@@ -3,9 +3,9 @@
 // calls to a `ConsoleSink` (see `TuiOptions.console`), and gives the console back when it exits.
 
 /** The console methods that a session takes over. */
-export const consoleMethods = ['log', 'info', 'warn', 'error', 'debug'] as const;
+export const ConsoleMethodNames = ['log', 'info', 'warn', 'error', 'debug'] as const;
 /** A console method whose calls a session can intercept. */
-export type ConsoleMethod = typeof consoleMethods[number];
+export type ConsoleMethod = typeof ConsoleMethodNames[number];
 /** The methods in effect before a console hook, bound to `console`, for printing after release. */
 export type ConsoleMethods = Pick<Console, ConsoleMethod>;
 
@@ -60,11 +60,11 @@ export function hookConsole(sink: ConsoleSink): () => void {
         log: console.log, info: console.info, warn: console.warn, error: console.error, debug: console.debug,
     };
     const print = Object.fromEntries(
-        consoleMethods.map(method => [method, methods[method].bind(console)]),
+        ConsoleMethodNames.map(method => [method, methods[method].bind(console)]),
     ) as ConsoleMethods;
     const hooks = new Map<ConsoleMethod, (...args: unknown[]) => void>();
     let isHooked = true;
-    for (const method of consoleMethods) {
+    for (const method of ConsoleMethodNames) {
         const hook = (...args: unknown[]) => isHooked ? sink.write(method, args) : print[method](...args);
         hooks.set(method, hook);
         console[method] = hook;
@@ -72,7 +72,7 @@ export function hookConsole(sink: ConsoleSink): () => void {
     return () => {
         if (isHooked) {
             isHooked = false;
-            for (const method of consoleMethods) {
+            for (const method of ConsoleMethodNames) {
                 if (console[method] === hooks.get(method))
                     console[method] = methods[method];
             }
