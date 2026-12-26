@@ -7,9 +7,9 @@ renders them as plain HTML (`@loyc/hydral-html`), Material UI (`@loyc/hydral-htm
 (`@loyc/hydral-native`), a text terminal (`@loyc/hydral-tui`), or HTML with a 3D backdrop
 (`@loyc/hydral-html-3d`, experimental).
 
-**Size:** a sign-up form, together with the HTML head that renders it, takes less than 10 KiB minified and
-gzipped, not counting React. An app contains only the head and the widgets that it imports. The manual
-has [measured sizes](https://hydral.loyc.net/minimizing-bundle-size) of bigger examples.
+**Size:** a sign-up form takes less than 10 KiB (minified and gzipped, not counting React) if the app imports
+only the HTML widgets that the form uses, or about 42 KiB with all of them (`htmlHead`), as in the example
+below. The manual shows [how to choose, and measured sizes](https://hydral.loyc.net/minimizing-bundle-size).
 
 ![One panel in two heads: with a 3D backdrop on the left, and in a terminal on the right](manual/static/heads.jpg)
 
