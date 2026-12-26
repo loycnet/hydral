@@ -107,6 +107,7 @@ export const defaultSheets = {
                 gridColumn: 1, gridRow: 1, alignSelf: 'start', justifySelf: 'start', fontSize: '0.88em',
             },
             '&:label-border > control > value': { gridColumn: 2, gridRow: 1, fontSize: '0.88em' },
+            '&:label-border > control > label, &:label-border > control > value': { marginBottom: 3 },
             '&:label-border > control > frame': { gridColumn: '1 / 3', gridRow: '2 / 4' },
             '&:label-border > control > InfoTip': { gridColumn: 3, gridRow: '2 / 4' },
             '& > message': { fontSize: '0.85em', color: error },
@@ -131,6 +132,11 @@ export const defaultSheets = {
             '& input': {
                 flex: '1 1 auto', minWidth: 0, padding: '4px 6px', border: 'none', outline: 'none',
                 background: 'transparent', font: 'inherit', color: 'inherit',
+            },
+            // Room for the lower half of the label, and as much below the text. Transparent borders add
+            // it without overriding each input's own padding, and keep it clickable, unlike margins.
+            '&:label-border > control > frame > input': {
+                borderTop: '3px solid transparent', borderBottom: '3px solid transparent',
             },
         },
     },
@@ -461,6 +467,8 @@ export const defaultSheets = {
             '& > control > frame': {
                 alignItems: 'stretch', border: `1px solid ${line}`, borderRadius: 3, backgroundColor: field,
             },
+            // Keeps the label from covering the first option's text
+            '&:label-border > control > frame': { paddingTop: 3, paddingBottom: 3 },
             '&:focus > control > frame': { borderColor: accent, boxShadow: `0 0 0 1px ${accent}` },
             '&:invalid > control > frame': { borderColor: error },
             '& list': {
