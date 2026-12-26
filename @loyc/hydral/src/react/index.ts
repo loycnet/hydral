@@ -8,11 +8,11 @@ export type {
     ColorBarProps, ColorChoiceProps, ColorEditorProps, ColorSelectProps, ColorWheelProps, ComboBoxProps,
     ComponentExtras, ContextMenuProps, DateBoxProps, DateEditorProps, DateTimeBoxProps, DivProps, EditorProps,
     ElementAccessibilityProps, ElementProps, FieldEditorFrameProps, FlexProps, HeadingLevel, HeadingProps, HeldColor,
-    HtmlProps, IconColor, IconData, IconLayer, IconProps, ImageFit, ImageProps, InfoTipProps, LabelPlacement, LinkProps,
-    ListBoxChoice, ListBoxProps, Measurable, MenuButtonProps, MenuCommand, MenuItem, MenuProps, MessageBoxContent,
+    HtmlProps, IconColor, IconData, IconLayer, IconProps, ImageFit, ImageProps, InfoTipProps, LabelPlacement,
+    LinkProps, ListBoxChoice, ListBoxProps, MenuButtonProps, MenuCommand, MenuItem, MenuProps, MessageBoxContent,
     MessageBoxFunc, MessageBoxProps, MessageBoxProviderProps, MessageBoxRef, MessageBoxTarget, ModalButton, ModalProps,
     MultiChoiceEditorProps, NoneOptionProps, NumberBoxProps, NumberEditorProps, NumberRange, ParsedTextEntryProps,
-    PopupAnchor, PopupProps, PresetColor, PresetColorsProps, ProgressBarProps, RadioGroupProps, SegmentedControlProps,
+    PopupProps, PresetColor, PresetColorsProps, ProgressBarProps, RadioGroupProps, SegmentedControlProps,
     SelectionMode, SelectProps, SliderProps, SpanProps, StepperButtonsProps, StepperControl, StepperProps,
     StringEditorProps, SwitchProps, TabItem, TabPanelsProps, TabsProps, TabStripProps, TextAreaProps, TextBoxProps,
     TextEntryProps, TimeBoxProps, ToggleButtonsProps, TooltipMode,
@@ -38,8 +38,13 @@ export * from './widgets/messageBox.js';
 export type * from './contracts/layoutContracts.js';
 export { Stepper } from './widgets/stepper.js';
 export { Icon } from './widgets/icon.js';
-export { colorCodec } from './logic/colorEditing.js';
-export type { ButtonColor } from './contracts/buttonColors.js';
-export { ScrollerContext, type ScrollAxis, type ScrollerContextValue } from './logic/scrolling.js';
-export * from './all-purpose/search.js';
-export type { SpanTag } from './framework/styling.js';
+export { ScrollerContext, type ScrollerContextValue } from './logic/scrolling.js';
+
+// Lower-level parts that the API above uses
+export * from '../all-purpose/search.js';
+export type { Measurable, PopupAnchor } from '../all-purpose/geometry.js';
+export type { ButtonColor } from '../css/buttonColors.js';
+export type { SpanTag } from '../css/sharedSheets.js';
+export type { AdornmentPlacement } from '../geometry/adornments.js';
+export type { ScrollAxis } from '../geometry/scrollBars.js';
+export { colorCodec } from '../holders/codecs.js';

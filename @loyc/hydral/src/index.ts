@@ -1,5 +1,6 @@
 export * from './all-purpose/colors.js';
-export * from './parsing/dates.js';
+export * from './all-purpose/dates.js';
+export * from './parsing/parseDateInput.js';
 export * from './all-purpose/geometry.js';
 export * from './holders/holders.js';
 export * from './all-purpose/numbers.js';

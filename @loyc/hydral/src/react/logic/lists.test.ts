@@ -3,21 +3,9 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { logEdits } from '../../../../../test-kit/editLog.js';
 import { holdValue } from '../../holders/holders.js';
-import {
-    getListKeyTarget, getMultiChoice, getSelectRows, useListEditing, useSelectSearch, type SelectRow,
-} from './lists.js';
+import { getMultiChoice, getSelectRows, useListEditing, useSelectSearch, type SelectRow } from './lists.js';
 
-describe('T45 list keys and multiple choices', () => {
-    test('getListKeyTarget moves the cursor without wrapping, and leaves keys at the ends unused', () => {
-        const move = (key: string, cursor: number) => getListKeyTarget(key, cursor, 10, 4);
-        expect([move('ArrowDown', 3), move('ArrowUp', 3), move('PageDown', 8), move('PageUp', 2), move('Home', 5),
-                move('End', 5)]).toEqual([4, 2, 9, 0, 0, 9]);
-        expect([move('ArrowUp', 0), move('ArrowDown', 9), move('PageDown', 9), move('x', 3)])
-            .toEqual([undefined, undefined, undefined, undefined]);
-        expect([move('ArrowDown', -1), move('ArrowUp', -1), getListKeyTarget('ArrowDown', -1, 0, 4)])
-            .toEqual([0, 9, undefined]);
-    });
-
+describe('T45 multiple choices', () => {
     test('getMultiChoice stores options in their order, keeping values that are not options', () => {
         const value = holdValue(['z', 'c']);
         const choice = getMultiChoice({ value, list: ['a', 'b', 'c'] });

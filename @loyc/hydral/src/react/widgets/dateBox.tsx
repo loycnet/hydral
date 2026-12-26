@@ -1,8 +1,10 @@
 import { useId, useState, type ReactNode } from 'react';
 
 import {
-    formatDate, getDateFormat, getFirstDayOfWeek, getLocalDate, MsPerDay, parseDateInput,
-} from '../../parsing/dates.js';
+    addMonths, formatDate, getDateFormat, getDayNumber, getFirstDayOfWeek, getLocalDate, getWeekday, MsPerDay,
+} from '../../all-purpose/dates.js';
+import { dateCodec } from '../../holders/codecs.js';
+import { parseDateInput } from '../../parsing/parseDateInput.js';
 import { dateTranslations } from '../../language/dateTranslations.js';
 import type { Codec } from '../../holders/holders.js';
 import { getLanguage, t } from '../../language/translation.js';
@@ -13,6 +15,8 @@ import { usePopupContent, type FieldPopupLogic } from '../logic/fieldPopups.js';
 import { CalendarToday } from '../contracts/icons.js';
 import { reactive } from '../all-purpose/reactivity.js';
 import { c, m, setRegistryDefaults } from '../framework/registry.js';
+
+export { dateCodec } from '../../holders/codecs.js';
 
 // `import '@loyc/hydral/react/dateBox'` makes `e.DateBox` a DateBox made of other widgets (a "plain"
 // widget), unless a head provides one.
@@ -60,14 +64,6 @@ export const PlainDateBox = reactive(function PlainDateBox<T>(p: DateBoxProps<T>
 
 addDefaultTranslations(dateTranslations);
 setRegistryDefaults({ e: { DateBox: PlainDateBox } });
-
-/** The codec of a DateBox without a `codec`: it reads a `Date` (at midnight UTC) or a "YYYY-MM-DD"
- *  string, and writes the type that it read, or a `Date` if the holder held neither. */
-export const dateCodec: Codec<unknown, Date> = {
-    // An ISO date without a time is read as midnight UTC
-    decode: value => value instanceof Date ? value : typeof value === 'string' && value ? new Date(value) : undefined,
-    encode: (date, oldValue) => typeof oldValue === 'string' ? date.toISOString().slice(0, 10) : date,
-};
 
 /** Props of `DatePicker`. */
 export interface DatePickerProps {
@@ -174,24 +170,4 @@ function getKeyTarget(key: string, day: number): number | undefined {
         PageUp: addMonths(day, -1), PageDown: addMonths(day, 1),
     };
     return targets[key];
-}
-
-/** Gets the number of a date's day since January 1, 1970 (UTC). */
-function getDayNumber(date: Date): number {
-    return Math.floor(date.getTime() / MsPerDay);
-}
-
-/** Gets a day's place in its week (0 to 6) for weeks that start on `firstDayOfWeek`. */
-function getWeekday(day: number, firstDayOfWeek: number): number {
-    // Day 0 (January 1, 1970) was a Thursday
-    return ((day + 4 - firstDayOfWeek) % 7 + 7) % 7;
-}
-
-/** Moves a day by whole months, to the month's last day if it is shorter. */
-function addMonths(day: number, months: number): number {
-    const date = new Date(day * MsPerDay);
-    const dayOfMonth = date.getUTCDate();
-    date.setUTCMonth(date.getUTCMonth() + months + 1, 0);
-    date.setUTCDate(Math.min(dayOfMonth, date.getUTCDate()));
-    return date.getTime() / MsPerDay;
 }

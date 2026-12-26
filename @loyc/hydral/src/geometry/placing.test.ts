@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import type { EdgeRect } from '../../all-purpose/geometry.js';
+import type { EdgeRect } from '../all-purpose/geometry.js';
 import { getDropDownRoom, getEdgeRect, placePopup } from './placing.js';
 
 const window = { width: 400, height: 300 };

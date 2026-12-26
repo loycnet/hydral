@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 
 import { isLightColor } from '../../all-purpose/colors.js';
-import { colorCodec, getCssColor, isSameColor } from '../logic/colorEditing.js';
+import { colorCodec, isSameColor } from '../../holders/codecs.js';
+import { getCssColor } from '../logic/colorEditing.js';
 import type { HeldColor, PresetColorsProps } from '../contracts/contracts.js';
 import { getChoice, getFieldFrameProps, useEditorAction, useField } from '../logic/editing.js';
 import type { ElementKeyEvent } from '../all-purpose/events.js';

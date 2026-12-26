@@ -1181,10 +1181,11 @@ and `c.Div`, whose children flow as in an HTML `<div>` (`display: block`): text 
 together in paragraphs, which wrap, and other widgets stack. Like every widget, they take the
 widget events, so they serve where HTML code would put handlers on a `<div>`.
 
-The other layout widgets' contracts are in `layoutContracts.ts`; their head-neutral behavior and
-geometry are in `dragging.ts` (`useDragging`), `splitting.ts` (`useSplitPane`,
-`computeOverlapSplit`) and `scrolling.ts` (`layOutAdornments`, `computeScrollThumb`, `useScrollBar`,
-`ScrollerContext`).
+The other layout widgets' contracts are in `react/contracts/layoutContracts.ts`. Their
+head-neutral behavior is in `react/logic/dragging.ts` (`useDragging`), `splitting.ts`
+(`useSplitPane`) and `scrolling.ts` (`useScrollBar`, `ScrollerContext`). Their geometry is in
+`geometry/overlapSplit.ts` (`computeOverlapSplit`), `adornments.ts` (`layOutAdornments`) and
+`scrollBars.ts` (`computeScrollThumb`).
 
 | Registry | Widgets |
 |---|---|

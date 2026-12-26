@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { StyleEngine } from '../../css/engine.js';
+import { StyleEngine } from './engine.js';
 import { getButtonColorProperties, getButtonStyle } from './buttonColors.js';
 
 describe('T56 button color sets', () => {

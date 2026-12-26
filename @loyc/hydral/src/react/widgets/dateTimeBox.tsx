@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
-import {
-    combineDateAndTime, formatDateTime, getLocalDate, getTimeOfDay, parseDateTimeInput,
-} from '../../parsing/dates.js';
+import { combineDateAndTime, formatDateTime, getLocalDate, getTimeOfDay } from '../../all-purpose/dates.js';
+import { instantCodec } from '../../holders/codecs.js';
+import { parseDateTimeInput } from '../../parsing/parseDateInput.js';
 import type { Codec } from '../../holders/holders.js';
 import type { DateTimeBoxProps } from '../contracts/contracts.js';
 import { DatePicker } from './dateBox.js';
@@ -80,9 +80,3 @@ export const PlainDateTimeBox = reactive(function PlainDateTimeBox<T>(p: DateTim
 });
 
 setRegistryDefaults({ e: { DateTimeBox: PlainDateTimeBox } });
-
-/** The codec of a DateTimeBox without a `codec`: an instant is a `Date`. */
-const instantCodec: Codec<unknown, Date> = {
-    decode: value => value instanceof Date ? value : undefined,
-    encode: instant => instant,
-};

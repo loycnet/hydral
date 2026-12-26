@@ -101,3 +101,16 @@ export function isLightColor(color: number): boolean {
 function formatHex(n: number, digits: number): string {
     return n.toString(16).padStart(digits, '0');
 }
+
+/** Gets a channel of a color as a fraction of its range (0 to 1). */
+export function getColorChannel(color: Hsla, channel: ColorChannel): number {
+    return color[channelKeys[channel]] / (channel === 'hue' ? 360 : 1);
+}
+
+/** Gets a color with one channel replaced by a fraction of its range, clamped to 0 to 1. */
+export function replaceColorChannel(color: Hsla, channel: ColorChannel, fraction: number): Hsla {
+    const clamped = Math.max(0, Math.min(1, fraction));
+    return { ...color, [channelKeys[channel]]: channel === 'hue' ? clamped * 360 : clamped };
+}
+
+const channelKeys = { hue: 'h', saturation: 's', lightness: 'l', opacity: 'a' } as const;

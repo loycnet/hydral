@@ -1,6 +1,8 @@
 import { useId, useState, type ReactNode } from 'react';
 
-import { formatTime, MsPerDay, MsPerMinute, parseTimeInput } from '../../parsing/dates.js';
+import { formatTime, MsPerDay, MsPerMinute } from '../../all-purpose/dates.js';
+import { timeCodec } from '../../holders/codecs.js';
+import { parseTimeInput } from '../../parsing/parseDateInput.js';
 import { dateTranslations } from '../../language/dateTranslations.js';
 import type { Codec } from '../../holders/holders.js';
 import { getLanguage, t } from '../../language/translation.js';
@@ -72,12 +74,6 @@ export const PlainTimeBox = reactive(function PlainTimeBox<T>(p: TimeBoxProps<T>
 
 addDefaultTranslations(dateTranslations);
 setRegistryDefaults({ e: { TimeBox: PlainTimeBox } });
-
-/** The codec of a TimeBox without a `codec`: a time of day is a number of milliseconds. */
-const timeCodec: Codec<unknown, number> = {
-    decode: value => typeof value === 'number' ? value : undefined,
-    encode: time => time,
-};
 
 /** Props of `TimePicker`. */
 export type TimePickerProps = Pick<TimeBoxProps, 'precision' | 'step'> & {

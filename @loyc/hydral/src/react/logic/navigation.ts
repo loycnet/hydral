@@ -1,3 +1,4 @@
+import { getRovingIndex, type FlowAxis } from '../../all-purpose/keys.js';
 import type { MenuCommand, MenuItem, TabItem, TabStripProps } from '../contracts/contracts.js';
 
 // Head-neutral keyboard behavior of menus and tabs, following the WAI-ARIA menu and tabs
@@ -15,9 +16,6 @@ export interface MenuKeyOptions {
      *  as MUI's `MenuList` does. Submenu keys still open and close submenus. */
     headMovesFocus?: boolean;
 }
-
-/** Which way items flow, for arrow-key navigation: top to bottom, left to right, or right to left. */
-export type FlowAxis = 'vertical' | 'ltr' | 'rtl';
 
 /** Finds what a key does in a menu whose item number `index` has the focus (-1 if none does):
  *  arrow keys, Home and End move the focus, skipping separators; a letter moves it to the next
@@ -77,41 +75,9 @@ export function closeTab(p: Pick<TabStripProps, 'tabs' | 'selected' | 'onClose'>
         p.selected.set(neighbor.id);
 }
 
-/** Gets the axis of items that run down if `vertical`, and otherwise in the direction of text. */
-export function getFlowAxis(vertical: boolean, isRtl: boolean): FlowAxis {
-    return vertical ? 'vertical' : isRtl ? 'rtl' : 'ltr';
-}
-
 /** Gets the `id` of a tab or of its panel, if the TabStrip and TabPanels share an `idPrefix`. */
 export function getTabId(idPrefix: string | undefined, kind: 'tab' | 'panel', index: number): string | undefined {
     return idPrefix && `${idPrefix}-${kind}-${index}`;
-}
-
-/** Finds the index that a navigation key moves to among `count` items, of which number `index`
- *  has the focus (-1 if none does): the next or previous item for the arrow keys of the list's
- *  `axis` (ArrowLeft goes to the next item if it is `rtl`), wrapping around, the first for Home
- *  and the last for End, skipping items for which `canFocus` is false. Returns undefined for
- *  other keys, or if no item can be focused. */
-export function getRovingIndex(key: string, index: number, count: number, axis: FlowAxis,
-                               canFocus: (i: number) => boolean = () => true): number | undefined {
-    const [previousKey, nextKey] = axis === 'vertical' ? ['ArrowUp', 'ArrowDown']
-        : axis === 'rtl' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
-    const step = key === nextKey ? 1 : key === previousKey ? -1 : 0;
-    let start: number | undefined, delta = step;
-    if (step)
-        start = index < 0 ? (step > 0 ? 0 : count - 1) : index + step;
-    else if (key === 'Home')
-        [start, delta] = [0, 1];
-    else if (key === 'End')
-        [start, delta] = [count - 1, -1];
-    if (start !== undefined) {
-        for (let n = 0; n < count; n++) {
-            const i = ((start + n * delta) % count + count) % count;
-            if (canFocus(i))
-                return i;
-        }
-    }
-    return undefined;
 }
 
 /** Finds the next item after `index`, wrapping around, whose label is a string that starts with

@@ -1,4 +1,4 @@
-import type { StyleProperties } from '../../css/types.js';
+import type { StyleProperties } from './types.js';
 
 /** The built-in button color sets: MUI's, and `default`. A theme can define more. */
 export type ButtonColor = 'default' | 'primary' | 'secondary' | 'error' | 'warning' | 'info' | 'success';

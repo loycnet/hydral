@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { getViewBoxMatrix } from './svgHitTesting.js';
+import { getViewBoxMatrix } from './matrices.js';
 
 describe('T61 getViewBoxMatrix', () => {
     const area = { x: 10, y: 20, width: 400, height: 100 };

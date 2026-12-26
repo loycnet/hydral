@@ -164,23 +164,6 @@ export function getPositionStates(index: number, count: number): string[] {
         : index === 0 ? ['first-child'] : index === count - 1 ? ['last-child'] : [];
 }
 
-const extendingStyles = new Map<string, WeakMap<StyleProperties, StyleProperties>>();
-const noStyle: StyleProperties = {};
-
-/** Adds `type` to the types that a widget's root counts as, as if `style` had `extends: [type]`,
- *  keeping the style object stable, so that the root's style is computed again only when its own
- *  style changes. An editor's root counts as a `Field` this way, and a MenuButton as a `Button`
- *  that counts as a `MenuButton`. */
-export function getStyleExtending(type: string, style: StyleProperties | undefined): StyleProperties {
-    let styles = extendingStyles.get(type);
-    if (!styles)
-        extendingStyles.set(type, styles = new WeakMap());
-    let extended = styles.get(style ?? noStyle);
-    if (!extended)
-        styles.set(style ?? noStyle, extended = { ...style, extends: [type, ...style?.extends ?? []] });
-    return extended;
-}
-
 /** Lists `children` with the children of fragments in place of the fragments, keeping the
  *  keys of elements unique. */
 function flattenFragments(children: ReactNode, keyPrefix = ''): ReactNode[] {

@@ -1,4 +1,3 @@
-import type { StyleSheet } from '../../css/types.js';
 import type { IconProps } from '../contracts/contracts.js';
 import { m, s } from '../framework/registry.js';
 import { getClassNames } from '../framework/styling.js';
@@ -27,11 +26,3 @@ export function getIconAccessibility(p: Pick<IconProps, 'aria-label'>)
     : { role?: 'img'; 'aria-hidden': true | undefined } {
     return p['aria-label'] ? { role: 'img', 'aria-hidden': undefined } : { 'aria-hidden': true };
 }
-
-/** Rules that the heads that draw icons with `Icon` put in their default style sheets: an icon is
- *  1.25em square, about a line of text, and the opacity of a two-tone icon's faint layer is
- *  `--h-icon-faint` (0.3 by default), which themes can set on any container. */
-export const iconSheet: StyleSheet = {
-    'Svg.icon': { width: '1.25em', height: '1.25em', flexShrink: 0 },
-    'Svg.icon faint': { opacity: 'var(--h-icon-faint, 0.3)' },
-};

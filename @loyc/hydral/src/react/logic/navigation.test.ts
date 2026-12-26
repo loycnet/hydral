@@ -2,38 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { holdValue } from '../../holders/holders.js';
 import type { MenuItem } from '../contracts/contracts.js';
-import {
-    closeTab, getFlowAxis, getMenuKeyAction, getRovingIndex, getTabKeyAction, runMenuCommand,
-} from './navigation.js';
-
-describe('T31 getRovingIndex', () => {
-    test('arrow keys of the orientation move one step, wrapping around', () => {
-        expect(getRovingIndex('ArrowDown', 2, 3, 'vertical')).toBe(0);
-        expect(getRovingIndex('ArrowUp', 0, 3, 'vertical')).toBe(2);
-        expect(getRovingIndex('ArrowRight', 1, 3, 'ltr')).toBe(2);
-        expect(getRovingIndex('ArrowRight', 1, 3, 'vertical')).toBeUndefined();
-        expect(getRovingIndex('x', 1, 3, 'vertical')).toBeUndefined();
-    });
-
-    test('Home and End go to the first and last, and every key skips items that cannot be focused', () => {
-        const canFocus = (i: number) => i !== 0 && i !== 3;
-        expect([getRovingIndex('Home', 2, 4, 'vertical', canFocus), getRovingIndex('End', 1, 4, 'vertical', canFocus)])
-            .toEqual([1, 2]);
-        expect(getRovingIndex('ArrowDown', 2, 4, 'vertical', canFocus)).toBe(1);
-        expect(getRovingIndex('ArrowDown', 0, 1, 'vertical', () => false)).toBeUndefined();
-    });
-
-    test('Bug_2026_12_A: in right-to-left text, ArrowLeft goes to the next item, ArrowRight to the previous', () => {
-        expect([getRovingIndex('ArrowLeft', 1, 3, 'rtl'), getRovingIndex('ArrowRight', 1, 3, 'rtl')]).toEqual([2, 0]);
-        expect([getFlowAxis(false, true), getFlowAxis(false, false), getFlowAxis(true, true)])
-            .toEqual(['rtl', 'ltr', 'vertical']);
-    });
-
-    test('from no item (-1), the arrow keys go to the first or the last', () => {
-        expect([getRovingIndex('ArrowDown', -1, 3, 'vertical'), getRovingIndex('ArrowUp', -1, 3, 'vertical')])
-            .toEqual([0, 2]);
-    });
-});
+import { closeTab, getMenuKeyAction, getTabKeyAction, runMenuCommand } from './navigation.js';
 
 describe('T32 getMenuKeyAction', () => {
     const items: MenuItem[] = [

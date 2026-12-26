@@ -4,6 +4,7 @@ import {
 } from 'react';
 import type { JSXSource } from 'react/jsx-dev-runtime';
 
+import { SpanTags, type SpanTag } from '../css/sharedSheets.js';
 import type { StyleProperties } from '../css/types.js';
 import type {
     DivProps, HeadingLevel, HeadingProps, ImageProps, LinkProps, ProgressBarProps, SpanProps,
@@ -11,7 +12,6 @@ import type {
 import type { GridProps, GridRowProps } from '../react/contracts/layoutContracts.js';
 import { ElementEventNames } from '../react/all-purpose/events.js';
 import { c, isHtmlHead, m } from '../react/framework/registry.js';
-import { SpanTags, type SpanTag } from '../react/framework/styling.js';
 
 export { replaceElementCreation } from './global.js';
 

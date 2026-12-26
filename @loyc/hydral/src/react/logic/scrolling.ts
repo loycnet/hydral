@@ -1,18 +1,13 @@
 import { createContext, createElement, useContext, useEffect, useState } from 'react';
 
-import type { Insets } from '../../all-purpose/geometry.js';
+import {
+    computeScrollBarLength, computeScrollThumb, type ScrollAxis, type ScrollThumb,
+} from '../../geometry/scrollBars.js';
 import type { Holder } from '../../holders/holders.js';
-import type { AdornmentPlacement, ScrollBarProps, ScrollerAdornment, ScrollerProps } from '../contracts/layoutContracts.js';
+import type { ScrollBarProps, ScrollerAdornment, ScrollerProps } from '../contracts/layoutContracts.js';
 import { m } from '../framework/registry.js';
 
-// Head-neutral behavior and geometry of a Scroller, its adornments and its scroll bars.
-
-/** The scroll position, the content's size and the visible size along one axis, in pixels. */
-export interface ScrollAxis {
-    position: number;
-    contentSize: number;
-    viewSize: number;
-}
+// Head-neutral behavior of a Scroller and its scroll bars. Their geometry is in geometry/.
 
 /** What a Scroller tells the components inside it, such as its scroll bars. */
 export interface ScrollerContextValue {
@@ -137,135 +132,4 @@ export function useScrollBar(axisName: 'x' | 'y', p: ScrollBarProps): ScrollBarL
             return !!(lines || pages) || key === 'Home' || key === 'End';
         },
     };
-}
-
-/** Where a scroll bar's thumb goes, from `computeScrollThumb`. */
-export interface ScrollThumb {
-    /** The distance in pixels from the start of the track to the thumb. */
-    start: number;
-    /** The thumb's length in pixels. */
-    length: number;
-    /** How many pixels the content scrolls when the thumb moves one pixel. */
-    perPixel: number;
-}
-
-/** Computes a scroll bar's preferred track length: a base thumb size of 5% of the visible size,
- *  clamped to 16–40 device-independent pixels, times the content size over the visible size.
- *  The head caps the track at the room left along its edge after the arrows, shrinking the thumb
- *  in proportion. When there is nothing to scroll, the track is as long as the base thumb size. */
-export function computeScrollBarLength(axis: ScrollAxis): number {
-    const thumb = Math.min(40, Math.max(16, 0.05 * axis.viewSize));
-    return axis.contentSize > axis.viewSize && axis.viewSize > 0 ? thumb * axis.contentSize / axis.viewSize : thumb;
-}
-
-/** Computes where a scroll bar's thumb goes: its length is the track's length in proportion to
- *  the visible part of the content, but at least `minLength`; it fills the track if there is
- *  nothing to scroll. Scroll bar widgets pass zero for `minLength` so that a capped bar's thumb
- *  shrinks in proportion. */
-export function computeScrollThumb(trackLength: number, axis: ScrollAxis, minLength = 20): ScrollThumb {
-    const range = axis.contentSize - axis.viewSize;
-    if (range <= 0 || trackLength <= 0) {
-        return { start: 0, length: Math.max(0, trackLength), perPixel: 0 };
-    } else {
-        const length = Math.min(trackLength, Math.max(minLength, trackLength * axis.viewSize / axis.contentSize));
-        const travel = trackLength - length;
-        const position = Math.max(0, Math.min(range, axis.position));
-        return { start: travel * position / range, length, perPixel: travel > 0 ? range / travel : 0 };
-    }
-}
-
-/** An adornment's placement and measured size, for `layOutAdornments`. */
-export interface AdornmentBox {
-    at: AdornmentPlacement;
-    width: number;
-    height: number;
-}
-
-/** Where `layoutAdornments` puts an adornment: `x` is the distance in pixels from the visible
- *  area's edge named by `fromX` to the adornment's nearest edge, or for `'center'`, from the
- *  area's center line to the adornment's left edge (often negative). `y` is likewise. */
-export interface AdornmentPosition {
-    x: number;
-    y: number;
-    fromX: 'left' | 'center' | 'right';
-    fromY: 'top' | 'center' | 'bottom';
-}
-
-/** Gets how far to scroll so that a span from `start` to `end` shows between `viewStart` and
- *  `viewEnd` (a viewport's edges less its scroll padding), scrolling as little as it can: 0 if it
- *  shows already, and if it is too long to show whole, as far as brings its start to `viewStart`. */
-export function getRevealDelta(start: number, end: number, viewStart: number, viewEnd: number): number {
-    return start < viewStart ? start - viewStart : Math.max(0, Math.min(end - viewEnd, start - viewStart));
-}
-
-/** Adornment positions and reserved scroll room, from `layOutAdornments`. */
-export interface AdornmentLayout {
-    /** The position of each adornment, in the order given. */
-    positions: AdornmentPosition[];
-    /** The extra scroll room at each edge: the thickness of the thickest adornment there. */
-    insets: Insets;
-}
-
-type Edge = keyof Insets;
-
-/** Lays out a Scroller's adornments. Adornments with the same placement form a stack along their
- *  edge, starting at the end that the placement names, in the order given, with `gap` pixels
- *  between them; a `center` stack is centered on its edge. Two stacks that start at the same
- *  corner (such as `top-right` and `right-top`) would overlap, so the stack whose first
- *  adornment comes later in `boxes` starts `gap` pixels past the other stack's thickness. */
-export function layOutAdornments(boxes: readonly AdornmentBox[], gap: number): AdornmentLayout {
-    const insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
-    const stacks = new Map<string, number[]>(); // indexes of the boxes in each place
-    boxes.forEach((box, i) => {
-        const edge = getEdge(box.at);
-        insets[edge] = Math.max(insets[edge], getThickness(box));
-        const stack = stacks.get(box.at);
-        if (stack)
-            stack.push(i);
-        else
-            stacks.set(box.at, [i]);
-    });
-    const positions: AdornmentPosition[] = [];
-    for (const [at, stack] of stacks) {
-        const [edge, end] = at.split('-') as [Edge, Edge | 'center'];
-        let offset = 0;
-        if (end === 'center') {
-            offset = -(sumOf(stack, getLength) + gap * (stack.length - 1)) / 2;
-        } else {
-            const crossing = stacks.get(`${end}-${edge}`);
-            if (crossing && crossing[0] < stack[0])
-                offset = Math.max(...crossing.map(i => getThickness(boxes[i]))) + gap;
-        }
-        for (const i of stack) {
-            positions[i] = edge === 'top' || edge === 'bottom'
-                ? { fromY: edge, y: 0, fromX: end as AdornmentPosition['fromX'], x: offset }
-                : { fromX: edge, x: 0, fromY: end as AdornmentPosition['fromY'], y: offset };
-            offset += getLength(i) + gap;
-        }
-    }
-    return { positions, insets };
-
-    // The adornment's size along its edge
-    function getLength(i: number): number {
-        const box = boxes[i];
-        return isOnTopOrBottom(box.at) ? box.width : box.height;
-    }
-}
-
-function getEdge(at: AdornmentPlacement): Edge {
-    return at.slice(0, at.indexOf('-')) as Edge;
-}
-
-/** Reports whether the place is on the top or bottom edge, so its stack runs across the area. */
-export function isOnTopOrBottom(at: AdornmentPlacement): boolean {
-    return at.startsWith('top') || at.startsWith('bottom');
-}
-
-/** The adornment's size away from its edge. */
-function getThickness(box: AdornmentBox): number {
-    return isOnTopOrBottom(box.at) ? box.height : box.width;
-}
-
-function sumOf(indexes: readonly number[], getValue: (i: number) => number): number {
-    return indexes.reduce((sum, i) => sum + getValue(i), 0);
 }

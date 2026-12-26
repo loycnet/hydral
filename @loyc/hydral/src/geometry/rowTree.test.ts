@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { planRows } from './rows.js';
 import { RowTreeNode } from './rowTree.js';
+import { planRows } from './rows.js';
 
 describe('T43 RowTreeNode', () => {
     /** root: A, B (B1, B2 (B2a)), C; every row 10 pixels tall */

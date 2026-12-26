@@ -2,8 +2,7 @@ import { createContext, isValidElement, useLayoutEffect, useRef, useState, type 
 
 import { computeGridColumns, getGridContentWidths, parseGridColumns, type GridTrack } from '../../css/grid.js';
 import type { ComputedStyle } from '../../css/types.js';
-import type { Size } from '../../all-purpose/geometry.js';
-import type { Measurable } from '../contracts/contracts.js';
+import type { Measurable, Size } from '../../all-purpose/geometry.js';
 import { countGridColumns, placeGridCells, type GridCell } from './grid.js';
 import type { GridProps } from '../contracts/layoutContracts.js';
 

@@ -2,11 +2,12 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 
-import { MsPerMinute } from '../../parsing/dates.js';
+import { MsPerMinute } from '../../all-purpose/dates.js';
+import { dateCodec } from '../../holders/codecs.js';
 import { holdValue } from '../../holders/holders.js';
 import { getLanguage, setLanguage, t } from '../../language/translation.js';
 import type { ButtonProps, IconProps, PopupProps, TextBoxProps } from '../contracts/contracts.js';
-import { dateCodec, PlainDateBox } from './dateBox.js';
+import { PlainDateBox } from './dateBox.js';
 import { stringifyValue } from '../logic/editing.js';
 import { e, initUi, setRegistryDefaults, type Editors, type Head } from '../framework/registry.js';
 

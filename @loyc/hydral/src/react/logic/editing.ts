@@ -1,5 +1,6 @@
 import { useContext, useId, useRef, useState, type ReactNode } from 'react';
 
+import { getStepsForKey } from '../../all-purpose/keys.js';
 import { formatNumber } from '../../all-purpose/numbers.js';
 import { parseNumericInput } from '../../parsing/parseNumericInput.js';
 import { runInAction } from '../../holders/reactivity.js';
@@ -339,11 +340,6 @@ export function useTextEditing<T>(p: EditorProps<T> & ParsedTextEntryProps<T>,
     function getErrorOf(result: T | Error): Message | undefined {
         return result instanceof Error ? getThrownMessage(result) : undefined;
     }
-}
-
-/** Gets the steps that a key takes in a number editor: 1 for ArrowUp, -1 for ArrowDown, else 0. */
-export function getStepsForKey(key: string): number {
-    return key === 'ArrowUp' ? 1 : key === 'ArrowDown' ? -1 : 0;
 }
 
 /** What `useNumberEditing` gives a number box. */

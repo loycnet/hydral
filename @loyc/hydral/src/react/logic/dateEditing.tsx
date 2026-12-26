@@ -1,9 +1,10 @@
 import { useRef, type ReactNode } from 'react';
 
+import type { Measurable } from '../../all-purpose/geometry.js';
 import type { Codec } from '../../holders/holders.js';
 import { getLanguage } from '../../language/translation.js';
 import type { Message } from '../../all-purpose/validation.js';
-import type { ControlAria, DateEditorProps, EditorProps, IconData, Measurable } from '../contracts/contracts.js';
+import type { ControlAria, DateEditorProps, EditorProps, IconData } from '../contracts/contracts.js';
 import { useEditorAction } from './editing.js';
 import { mergeProps } from '../all-purpose/events.js';
 import { useFieldPopup, type FieldPopupLogic } from './fieldPopups.js';

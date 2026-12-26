@@ -1,10 +1,10 @@
 import { useId, type ReactNode } from 'react';
 
 import { formatColorCode } from '../../all-purpose/colors.js';
+import { colorCodec, isSameColor } from '../../holders/codecs.js';
 import type { Codec } from '../../holders/holders.js';
 import { t } from '../../language/translation.js';
 import { ColorTextBox, getPresetColors, useRefreshingHolder } from './colorChoice.js';
-import { colorCodec, isSameColor } from '../logic/colorEditing.js';
 import type { ColorChoiceProps, ColorSelectProps, HeldColor, PresetColor } from '../contracts/contracts.js';
 import { PickerButton, usePickerPopup, withPopups } from '../logic/dateEditing.js';
 import { useEditorAction } from '../logic/editing.js';

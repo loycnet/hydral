@@ -18,15 +18,16 @@ const defaultTopic = 'For writing widgets and heads';
 /** The topics of functions and classes, with the source files that declare those of each. */
 const topics: Record<string, string[]> = {
     'Setting up': ['registry', 'mobx', 'reactivity', 'simpleReactivity'],
-    Holders: ['holders', 'hooks', 'contexts'],
-    'Numbers and units': ['numbers', 'units'],
+    Holders: ['holders', 'codecs', 'hooks', 'contexts'],
+    'Numbers and units': ['numbers', 'units', 'parseNumericInput'],
     Validation: ['validation'],
-    'Dates and times': ['dates'],
+    'Dates and times': ['dates', 'parseDateInput'],
     Translation: ['translation', 'translationHelpers', 'translationMaps', 'widgetTranslations'],
     'Message boxes': ['messageBox'],
-    Styling: ['styling', 'engineStyling', 'compile', 'engine', 'selectors', 'color', 'grid', 'triangle'],
+    Styling: ['styling', 'engineStyling', 'extending', 'sharedSheets', 'compile', 'engine', 'selectors',
+              'color', 'grid', 'triangle'],
     Colors: ['colors', 'colorEditing', 'buttonColors', 'presetColors'],
-    'SVG drawings': ['svgGradients', 'svgHitTesting', 'icon'],
+    'SVG drawings': ['svgGradients', 'svgHitTesting', 'matrices', 'icon'],
     [defaultTopic]: [],
 };
 

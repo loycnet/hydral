@@ -47,3 +47,12 @@ export interface Matrix2D {
     inverse(): Matrix2D;
     transformPoint(point: { x: number; y: number }): { x: number; y: number };
 }
+
+/** Something that measures itself, such as an HTML element. */
+export interface Measurable {
+    getBoundingClientRect(): PointOrRect;
+}
+
+/** What a popup appears next to: a point or rectangle, something that measures itself (such as an
+ *  HTML element, which the popup then follows when the page scrolls), or a ref to either. */
+export type PopupAnchor = PointOrRect | Measurable | { readonly current: PointOrRect | Measurable | null };

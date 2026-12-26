@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import type { AdornmentPlacement } from '../../geometry/adornments.js';
 import type { Holder } from '../../holders/holders.js';
 import type { ComponentExtras, ElementProps, FlexBaseProps } from './contracts.js';
 
@@ -71,15 +72,6 @@ export interface SplitPaneProps extends ElementProps, ComponentExtras.SplitPane 
     noContainer?: boolean;
     children: [ReactNode, ReactNode];
 }
-
-/** Where an adornment goes. The first word names the edge of a Scroller's visible area that it
- *  hugs; the second names the end of that edge where its stack starts, or `center` for a stack
- *  centered on the edge. Adornments with the same placement stack along the edge in the order
- *  given, so two `top-right` adornments sit side by side, and two `right-top` ones above each
- *  other. */
-export type AdornmentPlacement =
-    | 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right'
-    | 'left-top' | 'left-center' | 'left-bottom' | 'right-top' | 'right-center' | 'right-bottom';
 
 /** A component drawn over an edge of a Scroller's visible area, such as a title bar or a scroll bar. */
 export interface ScrollerAdornment {

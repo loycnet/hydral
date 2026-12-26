@@ -56,7 +56,10 @@ export function readWidgets(): { widgets: WidgetInfo[]; aliases: AliasInfo[]; ap
     ], options);
     const checker = program.getTypeChecker();
     const documented = new Set<ts.Symbol>();
-    const api = entryPoints.flatMap(readApi), pages = new Map(api.map(symbol => [symbol.name, symbol.page]));
+    // TypeDoc gives a symbol that several entry points export a page under the first of them
+    const api = entryPoints.flatMap(readApi)
+        .filter((symbol, i, all) => all.findIndex(s => s.name === symbol.name) === i);
+    const pages = new Map(api.map(symbol => [symbol.name, symbol.page]));
 
     const entries = Object.entries(registries).flatMap(([registry, interfaceName]) => {
         const type = checker.getDeclaredTypeOfSymbol(findExport(core + 'react/index.ts', interfaceName));

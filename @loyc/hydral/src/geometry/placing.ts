@@ -1,5 +1,4 @@
-import type { EdgeRect, Size } from '../../all-purpose/geometry.js';
-import type { PopupAnchor } from '../contracts/contracts.js';
+import type { EdgeRect, PopupAnchor, Size } from '../all-purpose/geometry.js';
 
 // Head-neutral geometry of popups: where a popup goes next to its anchor, in window coordinates.
 // Adapted from agentic-react-chat (src/widgets/place-popover.ts).

@@ -6,9 +6,9 @@ import './presetColors.js';
 import { useReducer, type ReactNode } from 'react';
 
 import { ColorBlindPresets, formatColorCode, parseColorCode } from '../../all-purpose/colors.js';
+import { colorCodec } from '../../holders/codecs.js';
 import type { Codec, ReadOnlyHolder } from '../../holders/holders.js';
 import { t } from '../../language/translation.js';
-import { colorCodec } from '../logic/colorEditing.js';
 import type { ColorChoiceProps, ColorEditorProps, HeldColor, PresetColor } from '../contracts/contracts.js';
 import { getFieldFrameProps, hasNoneOption, useField } from '../logic/editing.js';
 import { getListOptionId } from '../logic/lists.js';

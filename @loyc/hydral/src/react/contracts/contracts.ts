@@ -1,12 +1,12 @@
 import type { AriaAttributes, AriaRole, FunctionComponent, ReactNode, Ref } from 'react';
 
 import type { ColorChannel } from '../../all-purpose/colors.js';
+import type { Measurable, PopupAnchor } from '../../all-purpose/geometry.js';
 import type { StyleProperties } from '../../css/types.js';
-import type { PointOrRect } from '../../all-purpose/geometry.js';
 import type { Codec, Holder, ReadOnlyHolder } from '../../holders/holders.js';
 import type { Unit } from '../../all-purpose/units.js';
 import type { Message } from '../../all-purpose/validation.js';
-import type { ButtonColor } from './buttonColors.js';
+import type { ButtonColor } from '../../css/buttonColors.js';
 import type { ElementEventProps } from '../all-purpose/events.js';
 
 // Props of the components that every head provides. Editor props are defined by the type of data
@@ -446,15 +446,6 @@ export interface StepperControl {
 }
 
 // ---- Popups, menus, dialogs and tabs ----
-
-/** Something that measures itself, such as an HTML element. */
-export interface Measurable {
-    getBoundingClientRect(): PointOrRect;
-}
-
-/** What a popup appears next to: a point or rectangle, something that measures itself (such as an
- *  HTML element, which the popup then follows when the page scrolls), or a ref to either. */
-export type PopupAnchor = PointOrRect | Measurable | { readonly current: PointOrRect | Measurable | null };
 
 interface PopupBaseProps extends ElementProps {
     /** Whether the popup is shown. The popup sets it to false when the user presses Escape or

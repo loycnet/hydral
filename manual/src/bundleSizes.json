@@ -3,39 +3,39 @@
   "datatableTree": 11193,
   "examples": {
     "SignUpForm": {
-      "widgets": 9832,
-      "partial": 14948,
-      "htmlHead": 42734,
+      "widgets": 9586,
+      "partial": 14965,
+      "htmlHead": 42791,
       "htmlLazyHead": {
-        "first": 32263,
-        "later": 13542
+        "first": 32490,
+        "later": 13408
       }
     },
     "HydraForm": {
-      "widgets": 12873,
-      "partial": 17975,
-      "htmlHead": 42890,
+      "widgets": 12632,
+      "partial": 17983,
+      "htmlHead": 42950,
       "htmlLazyHead": {
-        "first": 32436,
-        "later": 13542
+        "first": 32646,
+        "later": 13407
       }
     },
     "TankPanel": {
-      "widgets": 26034,
-      "partial": 31536,
-      "htmlHead": 43376,
+      "widgets": 26042,
+      "partial": 31580,
+      "htmlHead": 43434,
       "htmlLazyHead": {
-        "first": 32913,
-        "later": 13540
+        "first": 33140,
+        "later": 13407
       }
     },
     "TankTable": {
-      "widgets": 35123,
-      "partial": 37501,
-      "htmlHead": 49515,
+      "widgets": 35142,
+      "partial": 37556,
+      "htmlHead": 49567,
       "htmlLazyHead": {
-        "first": 39185,
-        "later": 13541
+        "first": 39410,
+        "later": 13406
       }
     }
   }

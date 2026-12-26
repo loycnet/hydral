@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { getListKeyTarget } from '../../all-purpose/keys.js';
 import type { Holder } from '../../holders/holders.js';
 import type { Optionalize } from '../../all-purpose/types.js';
-import { t } from '../../language/translation.js';
 import type { Message } from '../../all-purpose/validation.js';
 import type {
     ChoiceEditorProps, ComboBoxProps, EditorProps, ListBoxProps, MultiChoiceEditorProps, SelectProps,
@@ -14,7 +14,7 @@ import {
 import type { ElementEvent, KeyPress, ModifierKeys } from '../all-purpose/events.js';
 import { getPopupListTarget, useFieldPopup, usePopupContent, type FieldPopupLogic } from './fieldPopups.js';
 import { useHeldState, useHeldStateIfMissing } from '../all-purpose/hooks.js';
-import { findMatches } from '../all-purpose/search.js';
+import { findMatches } from '../../all-purpose/search.js';
 import { getNodeText } from '../all-purpose/text.js';
 
 // Head-neutral behavior of lists and of editors that choose any number of options.
@@ -224,28 +224,6 @@ export function useSelectSearch<T>(p: SelectProps<T> & { choose(row: SelectRow<T
         return text.trim() ? shownRows.findIndex(row => row.kind === 'option')
             : shownRows.findIndex(row => areOptionsEqual(p, row.value, value));
     }
-}
-
-/** Finds the row that a key moves the keyboard cursor to in a list whose rows are numbered from
- *  `first` (-1 if a "(None)" row precedes row 0) to `count - 1`, from row `cursor` (or from none,
- *  if it is less than `first`): ArrowDown and ArrowUp move one row, PageDown and PageUp
- *  `pageSize` rows, and Home and End to the first and last rows. Returns undefined for other keys,
- *  and for keys that would move the cursor past either end, so that a widget around the list can
- *  use them. */
-export function getListKeyTarget(key: string, cursor: number, count: number, pageSize: number, first = 0)
-    : number | undefined {
-    const step = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : key === 'PageDown' ? pageSize
-        : key === 'PageUp' ? -pageSize : 0;
-    let target: number | undefined;
-    if (count > first) {
-        if (key === 'Home' || key === 'End')
-            target = key === 'Home' ? first : count - 1;
-        else if (step && cursor < first)
-            target = step > 0 ? first : count - 1;
-        else if (step)
-            target = Math.max(first, Math.min(count - 1, cursor + step));
-    }
-    return target === cursor ? undefined : target;
 }
 
 /** Gets the id of option number `index` in a ListBox or PresetColors with `id` `listId`, for a
