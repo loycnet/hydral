@@ -49,9 +49,9 @@ function writeComponents() {
         const write = (name: string, text: string) => writeFileSync(new URL(`${folder}/${name}.md`, root), text);
         for (const widget of members)
             write(widget.name, getWidgetPage(widget));
-        write('index', [`# ${title}`, about, ...getLabelPlacementPicker(registry), ...members.flatMap(widget => [
+        write('index', [`# ${title}`, about, ...getEditorLookPicker(registry), ...members.flatMap(widget => [
             `## [${widget.name}](${widget.name}.md)`, linkTypes(widget.description),
-            ...widget.examples.slice(0, 1).map(toDemo),
+            ...toDemos(registry, widget.examples.slice(0, 1)),
         ])].join('\n\n') + '\n');
         return {
             type: 'category', label: title, link: { type: 'doc', id: `components/${folder}/index` },
@@ -72,16 +72,16 @@ function getGenericEditorsPage(): string {
         + 'ignore a prop only if the user can still see and store the same values. To get a particular widget, use '
         + 'its own name, such as `e.CheckBox`, or `e.TextBox` for a password '
         + '(see [Editors](editors/index.md)).',
-        ...getLabelPlacementPicker('e'),
+        ...getEditorLookPicker('e'),
         ...aliases.flatMap(({ registry, name, description, examples }) =>
-            [`## ${registry}.${name}`, linkEditors(linkTypes(description)), ...examples.map(toDemo)]),
+            [`## ${registry}.${name}`, linkEditors(linkTypes(description)), ...toDemos(registry, examples)]),
     ].join('\n\n') + '\n';
 }
 
 function getWidgetPage({ registry, name, description, examples, props }: WidgetInfo): string {
     return [
         `---\ntitle: ${name}\n---`, `# ${registry}.${name}`, linkTypes(description),
-        ...getLabelPlacementPicker(registry), ...examples.map(toDemo),
+        ...getEditorLookPicker(registry), ...toDemos(registry, examples),
         '## Props',
         // The theme's CodeBlock shows it as a table
         '```json props-table\n' + JSON.stringify(props) + '\n```',
@@ -90,12 +90,15 @@ function getWidgetPage({ registry, name, description, examples, props }: WidgetI
 
 /** On pages of editors, gets a block that the theme's CodeBlock shows as a picker, which applies to
  *  all the examples of the page. */
-function getLabelPlacementPicker(registry: string): string[] {
-    return registry === 'e' ? ['```text label-placement\n```'] : [];
+function getEditorLookPicker(registry: string): string[] {
+    return registry === 'e' ? ['```text editor-look\n```'] : [];
 }
 
-function toDemo(code: string): string {
-    return '```tsx demo\n' + code + '```';
+/** Gets live examples. Those of editors are narrower than the page, since most editors are as wide as
+ *  their container, which would put their InfoTips far from their controls. */
+function toDemos(registry: string, examples: string[]): string[] {
+    const options = registry === 'e' ? ' max-width=600' : '';
+    return examples.map(code => '```tsx demo' + options + '\n' + code + '```');
 }
 
 /** Links names of types in backquotes, such as `GridProps`, to their pages. */

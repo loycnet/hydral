@@ -3,8 +3,8 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { findComponentName } from '../exampleCode';
 import { headLabels, headNames, type HeadName } from '../heads';
 import { CodeEditor } from './CodeEditor';
+import { useEditorLook } from './EditorLookPicker';
 import { HeadDemo } from './HeadDemo';
-import { useLabelPlacement } from './LabelPlacementPicker';
 import styles from './Playground.module.css';
 
 export interface PlaygroundProps {
@@ -19,11 +19,13 @@ export interface PlaygroundProps {
     codeBelow?: boolean;
     /** The least height of the result, in pixels. */
     height?: number;
+    /** The greatest width of the result, in pixels, without its padding. */
+    maxWidth?: number;
 }
 
 /** Shows a component in one head at a time, next to its code, which the reader can edit. */
 export function Playground(p: PlaygroundProps): ReactNode {
-    const { code: initialCode, layout = 'tabs', height } = p;
+    const { code: initialCode, layout = 'tabs', height, maxWidth } = p;
     const [edits, setEdits] = useState<Record<string, string>>({});
     const code = edits[initialCode] ?? initialCode;
     const [head, setHead] = useState<HeadName>('html');
@@ -32,7 +34,7 @@ export function Playground(p: PlaygroundProps): ReactNode {
     const isCodeBelow = layout === 'tabs' && codeBelow;
     const isEditing = layout === 'tabs' && !isCodeBelow && isEditTab;
     const [error, setError] = useState<string>();
-    const panelId = useId(), labelPlacement = useLabelPlacement();
+    const panelId = useId(), editorLook = useEditorLook();
     const header = (
         <div className={styles.header}>
             <TabList>
@@ -58,9 +60,11 @@ export function Playground(p: PlaygroundProps): ReactNode {
             <div className={styles.panes} {...layout === 'tabs' && { id: panelId, role: 'tabpanel' }}>
                 <div className={styles.result} hidden={isEditing}>
                     {layout === 'split' && header}
-                    <div {...layout === 'split' && { id: panelId, role: 'tabpanel' }}>
+                    {/* 2rem is the padding of styles.demo */}
+                    <div {...layout === 'split' && { id: panelId, role: 'tabpanel' }}
+                         style={{ maxWidth: maxWidth && `calc(${maxWidth}px + 2rem)` }}>
                         <HeadDemo key={head} head={head} code={code} name={findComponentName(initialCode) ?? ''}
-                                  height={height} labelPlacement={labelPlacement} className={styles.demo}
+                                  height={height} {...editorLook} className={styles.demo}
                                   onError={setError}/>
                     </div>
                 </div>
