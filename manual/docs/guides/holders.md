@@ -50,18 +50,18 @@ function ThresholdEditor() {
 ### Model objects (`@loyc/hydral`)
 
 - **`hold(value)`** creates a trivial read-only `ReadOnlyHolder<T>`.
-- **`holdValue(initialValue, onChanging?, delayedWrite?, onChangingThis?)`** creates a mutable
+- **`holdValue(initialValue, onChanging?, onChanged?, handlerThis?)`** creates a mutable
   standalone `Holder<T>` (not reactive on its own; see [Reactivity](validation-units-reactivity.md#reactivity)
   for `box()`).
 - **`holdProp(model, attr, options?)`** and **`holdProps(model, propNames, options?)`** wrap properties
   of a model object and set each holder's `$name` to the property name, prefixed by `options.prefix`
-  when given. `HoldOptions` also supports `onChanging`, `delayedWrite` and `runInAction`. Instead of an
-  options object, you can pass the callback and the other options by position, as in
-  `holdProp(model, 'name', onChanging, true)`, which saves making the object. The `onChanging` callback
-  can normalize a write by returning a replacement value or reject it by throwing an `Error`.
-  Set `delayedWrite: true` whenever `onChanging` may
-  throw to reject a value — by default, Hydral assigns the new value to `model` before calling
-  `onChanging`.
+  when given. `HoldOptions` also supports `runInAction` and two handlers:
+  - `onChanging(newValue, oldValue, attr)` is called before each write. To replace the value, return
+    another one; to refuse it, throw an `Error`, whose message the editor shows.
+  - `onChanged(newValue, oldValue, attr)` is called after each change.
+
+  Instead of an options object, you can pass the handlers by position, as in
+  `holdProp(model, 'name', onChanging, onChanged)`, which saves making the object.
   You need not call `set()` in a MobX action, since `mobxReactivityAdapter` runs each write in one (see
   [Reactivity](validation-units-reactivity.md#reactivity)). If the model is not reactive, you can pass
   `runInAction: false` to skip that and save time.
@@ -76,7 +76,6 @@ import { holdProps } from '@loyc/hydral';
 const tank = { name: 'Tank 7', volume: 1.5 };
 const h = holdProps(tank, ['name', 'volume'], {
   prefix: 'primary.',
-  delayedWrite: true,
   onChanging(next, _old, attr) {
     if (attr === 'name' && typeof next === 'string' && !next.trim())
       throw new Error('Name cannot be blank');
@@ -135,8 +134,8 @@ Keep these rules in mind when using `holdTree`:
   example next to a global model.
 - **Replace arrays and built-in objects as a whole** (`Date`, `RegExp`, `Error`, `Map`, `Set` and functions). In
   TypeScript, their nodes have only `get`, `set` and `$name`, not holders of their elements or properties.
-- **In `options.onChanging`, expect the dotted path without the prefix** as the third argument: `options.prefix` affects
-  only `$name`. The other options are those of `holdProps`.
+- **In `onChanging` and `onChanged`, expect the dotted path without the prefix** as the third argument: `options.prefix`
+  affects only `$name`. The other options are those of `holdProps`.
 
 ### Validating a nested form
 

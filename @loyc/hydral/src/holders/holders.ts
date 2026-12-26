@@ -84,75 +84,44 @@ export type HeldTreeChildren<T> = [NonNullable<T>] extends [TreeLeaf] ? {} : {
  *  The root itself is not a `Holder`, so top-level `get`/`set` properties do not collide. */
 export type HeldTree<M extends object> = HeldTreeChildren<M>;
 
-/** Options of `holdTree`. `onChanging` receives the unprefixed dotted path as its third
- *  argument; `prefix` affects only `$name`. */
+/** Options of `holdTree`. `onChanging` and `onChanged` receive the unprefixed dotted path as their
+ *  third argument; `prefix` affects only `$name`. */
 export type HoldTreeOptions<This = unknown> = HoldOptions<This, unknown, string>;
 
-/** This is the type of user-defined change handlers in this library. If your change handler
- *  returns something other than `undefined`, it is assigned to the underlying model instead of 
- *  `newValue`. However, the standard holders will not alter the value in the underlying model 
- *  if the change handler returns whatever value is the current value.
- * 
- *  @param attr The name of the attribute on the underlying model. If the holder came from
- *              holdValue then this parameter is always "value".
- * 
- *  Note: TypeScript does not require you to accept all four parameters.
+/** A handler that a holder's `set()` calls before it writes `newValue`. It can refuse the value by
+ *  throwing an error, or return something other than `undefined` to write that instead.
+ *
+ *  @param oldValue The current value.
+ *  @param attr The name of the property on the underlying model. If the holder came from
+ *              `holdValue` then this parameter is always "value".
  */
-export type OnChanging<This, T, Name> = 
+export type OnChanging<This, T, Name> =
   (this: This, newValue: T, oldValue: T, attr: Name) => T|void;
+
+/** A handler that a holder's `set()` calls after it changed the value, unless the value is still
+ *  equal (`===`) to `oldValue`.
+ *
+ *  @param newValue The value that the model has now.
+ *  @param attr As for `OnChanging`.
+ */
+export type OnChanged<This, T, Name> =
+  (this: This, newValue: T, oldValue: T, attr: Name) => void;
 
 /** Options of `holdProp`, `holdProps` and `holdTree`. */
 export interface HoldOptions<This, T, Name> {
   /** Text placed before each property name to form the holder's `$name`, such as
    *  `'hydraulics.'`, so that widgets find validation messages about a nested object. */
   prefix?: string;
-  /** Called when `set()` is called; see the documentation of `OnChanging`. */
+  /** Called before `set()` writes a value, which it can replace or refuse; see `OnChanging`. */
   onChanging?: OnChanging<This, T, Name>;
-  /** If true, changes are not written immediately but only after `onChanging` is called,
-   *  and only if the new value is !== the current value. */
-  delayedWrite?: boolean;
+  /** Called after `set()` changed the value; see `OnChanged`. */
+  onChanged?: OnChanged<This, T, Name>;
   /** Whether `set()` does its work in the `runInAction` of the installed `ReactivityAdapter`, so
    *  that it can change a MobX model anywhere (default true). False makes `set()` faster, for a
    *  model that is not reactive. */
   runInAction?: boolean;
-  /** The value of `this` inside `onChanging` (the model by default). */
-  onChangingThis?: This;
-}
-
-// Save memory by storing the `delayedWrite` bit on the prototype, not each instance
-let EagerValueHolder = NewValueHolderClass(false);
-let DelayedValueHolder = NewValueHolderClass(true);
-
-function NewValueHolderClass(delayedWrite: boolean)
-  : { new(value: any, onChanging?: OnChanging<Holder<any>, any, "value">, onChangingThis?: any): Holder<any> }
-{
-  class ValueHolder<T> implements Holder<T>
-  {
-    onChangingThis?: any;
-
-    /** Initializes the ValueHolder. */
-    constructor(protected value: T, protected onChanging?: OnChanging<Holder<T>, T, "value">, onChangingThis?: any) {
-      this.onChanging = onChanging;
-      if (onChangingThis)
-        this.onChangingThis = onChangingThis;
-    }
-    get() {
-      return this.value;
-    }
-    set(newValue: T) {
-      let oldValue = this.value;
-      if (this.onChanging) {
-        if (!delayedWrite)
-          this.value = newValue;
-        let result = this.onChanging.call(this.onChangingThis || this, newValue, oldValue, "value");
-        if (result !== undefined)
-          newValue = result;
-      }
-      if (this.value !== newValue)
-        this.value = newValue;
-    }
-  }
-  return ValueHolder;
+  /** The value of `this` inside `onChanging` and `onChanged` (the model by default). */
+  handlerThis?: This;
 }
 
 /** Returns a trivial read-only holder whose `get()` returns `value`. */
@@ -160,33 +129,33 @@ export function hold<T>(value: T) {
   return { get() { return value; } };
 }
 
-/** Creates a wrapper around a value, implementing Holder<T> and providing change 
- *  notification. The change logic for a value-holder is the same as a prop-holder
- *  returned from holdProps(): the onChanging handler can change the value written,
- *  and it is called after or before the change is made, depending on whether the
- *  delayedWrite constructor parameter is truthy.
- * 
+/** Creates a wrapper around a value, implementing `Holder<T>` and providing change notification,
+ *  like that of `holdProp`.
+ *
  *  @param initialValue Initial value returned by `get()` on the returned Holder<T>.
- *  @param onChanging Change handler (see documentation of OnChanging)
- *  @param delayedWrite If true, changes are not written immediately but
- *         only after `onChanging` is called, and only if the new value is different (!==).
- *  @param onChangingThis The value of `this` inside `onChanging`; if this parameter
- *         is missing/undefined, `this` will be the Holder itself.
+ *  @param onChanging Called before `set()` writes a value, which it can replace or refuse (see
+ *         `OnChanging`).
+ *  @param onChanged Called after `set()` changed the value (see `OnChanged`).
+ *  @param handlerThis The value of `this` inside the handlers; if this parameter is
+ *         missing/undefined, `this` will be the Holder itself.
  */
-export function holdValue<T>(initialValue: T, onChanging?: OnChanging<Holder<T>, T, "value">, delayedWrite?: boolean): Holder<T>
-export function holdValue<T, This>(initialValue: T, onChanging?: OnChanging<Holder<T>, T, "value">, delayedWrite?: boolean, onChangingThis?: This): Holder<T>
-export function holdValue<T, This>(initialValue: T, 
+export function holdValue<T>(initialValue: T,
   onChanging?: OnChanging<Holder<T>, T, "value">,
-  delayedWrite?: boolean,
-  onChangingThis?: This): Holder<T>
+  onChanged?: OnChanged<Holder<T>, T, "value">): Holder<T>
+export function holdValue<T, This>(initialValue: T,
+  onChanging: OnChanging<This, T, "value"> | undefined,
+  onChanged: OnChanged<This, T, "value"> | undefined,
+  handlerThis: This): Holder<T>
+export function holdValue<T, This>(initialValue: T,
+  onChanging?: OnChanging<This, T, "value">,
+  onChanged?: OnChanged<This, T, "value">,
+  handlerThis?: This): Holder<T>
 {
-  return (delayedWrite
-    ? new DelayedValueHolder(initialValue, onChanging, onChangingThis) 
-    : new EagerValueHolder(initialValue, onChanging, onChangingThis));
+  return new ValueHolder(initialValue, onChanging, onChanged, handlerThis);
 }
 
 /** What holders of the property `attr` of `model` have in common. `Name` is the type of the name
- *  that `onChanging` gets. */
+ *  that the handlers get. */
 abstract class PropWriter<M, P extends keyof M, This, Name> {
   abstract readonly model: M;
   abstract readonly attr: P;
@@ -195,27 +164,52 @@ abstract class PropWriter<M, P extends keyof M, This, Name> {
    *  bodies are always strict code, in which writing to a read-only property throws, even in a
    *  script that a bundler made of this module. */
   protected writeProp(newValue: M[P], name: Name, onChanging: OnChanging<This, M[P], Name> | undefined,
-                      delayedWrite: boolean | undefined, inAction: boolean | undefined, onChangingThis: unknown): void {
+                      onChanged: OnChanged<This, M[P], Name> | undefined, inAction: boolean | undefined,
+                      handlerThis: unknown): void {
     const { attr } = this;
     // Reads `this.model` each time, since `onChanging` may replace objects in a tree
     const write = () => {
       if (onChanging) {
-        const oldValue = this.model[attr];
-        if (!delayedWrite)
-          this.model[attr] = newValue;
-        const result = onChanging.call(onChangingThis as This, newValue, oldValue, name);
+        const result = onChanging.call(handlerThis as This, newValue, this.model[attr], name);
         if (result !== undefined)
           newValue = result;
-        else if (!delayedWrite)
-          return;
       }
-      if (this.model[attr] !== newValue)
+      const oldValue = this.model[attr];
+      if (oldValue !== newValue) {
         this.model[attr] = newValue;
+        if (onChanged) {
+          // The model's own setter may have changed or ignored the value
+          newValue = this.model[attr];
+          if (oldValue !== newValue)
+            onChanged.call(handlerThis as This, newValue, oldValue, name);
+        }
+      }
     };
     if (inAction ?? true)
       runInAction(write);
     else
       write();
+  }
+}
+
+/** The holder returned by `holdValue`: its model is itself. */
+class ValueHolder<T, This> extends PropWriter<{ value: T }, 'value', This, 'value'> implements Holder<T> {
+  constructor(public value: T, private _onChanging: OnChanging<This, T, 'value'> | undefined,
+              private _onChanged: OnChanged<This, T, 'value'> | undefined, private _handlerThis: This | undefined) {
+    super();
+  }
+
+  get model() {
+    return this;
+  }
+  get attr() {
+    return 'value' as const;
+  }
+  get() {
+    return this.value;
+  }
+  set(newValue: T) {
+    this.writeProp(newValue, 'value', this._onChanging, this._onChanged, false, this._handlerThis ?? this);
   }
 }
 
@@ -225,32 +219,31 @@ class PropHolder<M, P extends keyof M, This> extends PropWriter<M, P, This, P> i
   // prevents the others from being initialized to undefined
   declare private _prefix?: string;
   declare private _onChanging?: OnChanging<This, M[P], P>;
-  declare private _delayedWrite?: boolean;
+  declare private _onChanged?: OnChanged<This, M[P], P>;
   declare private _runInAction?: boolean;
-  declare private _onChangingThis?: This;
+  declare private _handlerThis?: This;
 
   /** The parameters are those of `holdProp`. */
   constructor(readonly model: M, readonly attr: P,
               options: HoldOptions<This, M[P], P> | OnChanging<This, M[P], P> | undefined,
-              delayedWrite: boolean | undefined, runInAction: boolean | undefined, onChangingThis: This | undefined) {
+              onChanged: OnChanged<This, M[P], P> | undefined, runInAction: boolean | undefined,
+              handlerThis: This | undefined) {
     super();
-    if (typeof options === 'function') {
-      this._onChanging = options;
-    } else if (options) {
-      if (options.prefix)
-        this._prefix = options.prefix;
-      if (options.onChanging)
-        this._onChanging = options.onChanging;
-      delayedWrite ??= options.delayedWrite;
-      runInAction ??= options.runInAction;
-      onChangingThis ??= options.onChangingThis;
-    }
-    if (delayedWrite)
-      this._delayedWrite = true;
+    let prefix: string | undefined, onChanging: OnChanging<This, M[P], P> | undefined;
+    if (typeof options === 'function')
+      onChanging = options;
+    else if (options)
+      ({ prefix, onChanging, onChanged = onChanged, runInAction = runInAction, handlerThis = handlerThis } = options);
+    if (prefix)
+      this._prefix = prefix;
+    if (onChanging)
+      this._onChanging = onChanging;
+    if (onChanged)
+      this._onChanged = onChanged;
     if (runInAction === false)
       this._runInAction = false;
-    if (onChangingThis !== undefined)
-      this._onChangingThis = onChangingThis;
+    if (handlerThis !== undefined)
+      this._handlerThis = handlerThis;
   }
 
   // A getter, so that the prefix is concatenated only when a widget asks for the name
@@ -261,51 +254,45 @@ class PropHolder<M, P extends keyof M, This> extends PropWriter<M, P, This, P> i
     return this.model[this.attr];
   }
   set(newValue: M[P]) {
-    this.writeProp(newValue, this.attr, this._onChanging, this._delayedWrite, this._runInAction,
-      this._onChangingThis ?? this.model);
+    this.writeProp(newValue, this.attr, this._onChanging, this._onChanged, this._runInAction,
+      this._handlerThis ?? this.model);
   }
 }
 
 /** A helper function that bundles a getter and setter into a Holder object.
  *  For example, `holdProp(model, "foo").get()` returns the value of `model.foo`, 
  *  and `holdProp(model, "foo").set("newVal")` changes the value of `model.foo`
- *  to "newVal". If you provide a change handler, it is called 
- *  before, after, or instead of updating the model. For example, the 
- *  following code creates a reference called `foo` so that if you write 
+ *  to "newVal". You can provide handlers to call before and after the change. For example, the
+ *  following code creates a reference called `foo` so that if you write
  *  `foo.set("YES")`, the callback prints a message describing the change:
- *  
- *      var onChange = (newVal:any, oldVal:any, attr:any) => {
+ *
+ *      const foo = holdProp(model, "foo", undefined, (newVal, oldVal, attr) => {
  *        console.log(attr + " changed from " + oldVal + " to " + newVal);
- *      };
- *      var foo = holdProp(this.state, "foo", onChange, false);
- * 
- *  If you want holders for several properties, and the same change handler 
+ *      });
+ *
+ *  If you want holders for several properties, and the same handlers
  *  can be used for all of them, call holdProps instead.
  * 
  *  @param model An object that contains a property you want to bind.
  *  @param attr  The name of a property of `model` that you want to bind.
- *  @param optionsOrChangeHandler `HoldOptions`, or just its `onChanging`: a function that
- *         will be called later, when `set()` is called on the returned holder. It can change
- *         the value to be assigned by returning the desired value, or it can return
- *         `undefined` to accept the default change behavior, which is
- *         `model[attr] = newValue`. See the documentation of `OnChanging` for details.
- *  @param delayedWrite If true, changes are not written immediately but only after
- *         `onChanging` is called, and only if the new value is !== model[attr].
- *         This parameter and those after it override the options of the same names.
+ *  @param optionsOrOnChanging `HoldOptions`, or just its `onChanging`: a function that
+ *         `set()` calls before it writes a value, which it can replace or refuse (see
+ *         `OnChanging`). Options override the parameters of the same names.
+ *  @param onChanged Called after `set()` changed the value (see `OnChanged`).
  *  @param runInAction Whether `set()` does its work in the `runInAction` of the installed
  *         `ReactivityAdapter` (default true). False makes `set()` faster, for a model that is
  *         not reactive.
- *  @param onChangingThis The value of `this` inside `onChanging`; if this parameter
+ *  @param handlerThis The value of `this` inside the handlers; if this parameter
  *         is missing/undefined, `this` will be `model`.
  */
 export function holdProp<M, Attr extends keyof M, This = M>(model: M, attr: Attr, 
-  optionsOrChangeHandler?: HoldOptions<This, M[Attr], Attr> | OnChanging<This, M[Attr], Attr> | undefined,
-  delayedWrite?: boolean,
+  optionsOrOnChanging?: HoldOptions<This, M[Attr], Attr> | OnChanging<This, M[Attr], Attr> | undefined,
+  onChanged?: OnChanged<This, M[Attr], Attr>,
   runInAction?: boolean,
-  onChangingThis?: This
+  handlerThis?: This
   ): Holder<M[Attr]>
 {
-  return new PropHolder(model, attr, optionsOrChangeHandler, delayedWrite, runInAction, onChangingThis);
+  return new PropHolder(model, attr, optionsOrOnChanging, onChanged, runInAction, handlerThis);
 }
 
 /** Given an object and a list of property names, constructs a new 
@@ -313,24 +300,24 @@ export function holdProp<M, Attr extends keyof M, This = M>(model: M, attr: Attr
  * 
  *  @param model An object that contains properties you want to wrap in holders.
  *  @param propNames Names of properties of `model` that you want holders for.
- *  @param optionsOrChangeHandler As for `holdProp`, and shared by all the holders: the third
- *         parameter to `onChanging` is an element of `propNames`.
- *  @param delayedWrite As for `holdProp`.
+ *  @param optionsOrOnChanging As for `holdProp`, and shared by all the holders: the third
+ *         parameter to the handlers is an element of `propNames`.
+ *  @param onChanged As for `holdProp`.
  *  @param runInAction As for `holdProp`.
- *  @param onChangingThis As for `holdProp`.
+ *  @param handlerThis As for `holdProp`.
  **/
 export function holdProps<M, Props extends keyof M, This = M>
   (model: M,
    propNames: Props[],
-   optionsOrChangeHandler?: HoldOptions<This, M[Props], Props> | OnChanging<This, M[Props], Props>,
-   delayedWrite?: boolean,
+   optionsOrOnChanging?: HoldOptions<This, M[Props], Props> | OnChanging<This, M[Props], Props>,
+   onChanged?: OnChanged<This, M[Props], Props>,
    runInAction?: boolean,
-   onChangingThis?: This):
+   handlerThis?: This):
   { [P in Props]-?: Holder<M[P]> }
 {
   const holders = {} as { [P in Props]-?: Holder<M[P]> };
   for (const name of propNames)
-    holders[name] = new PropHolder(model, name, optionsOrChangeHandler, delayedWrite, runInAction, onChangingThis);
+    holders[name] = new PropHolder(model, name, optionsOrOnChanging, onChanged, runInAction, handlerThis);
   return holders;
 }
 
@@ -387,8 +374,8 @@ class TreeNode extends PropWriter<TreeObject, string | symbol, unknown, string> 
   write(newValue: unknown) {
     if (Object(this.model) !== this.model)
       throw new Error(`Cannot set '${this.path}': parent object is ${this.model}`);
-    const { onChanging, delayedWrite, runInAction, onChangingThis } = this.options;
-    this.writeProp(newValue, this.path, onChanging, delayedWrite, runInAction, onChangingThis ?? this.root);
+    const { onChanging, onChanged, runInAction, handlerThis } = this.options;
+    this.writeProp(newValue, this.path, onChanging, onChanged, runInAction, handlerThis ?? this.root);
   }
 }
 

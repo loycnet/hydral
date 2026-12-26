@@ -86,7 +86,7 @@ behave depends on the installed `ReactivityAdapter`:
 
 | Adapter | Where it comes from | Behavior |
 |---|---|---|
-| `dummyReactivityAdapter` *(default)* | `@loyc/hydral` | No reactivity beyond React's own (`useHeldState` / `useState`). `reactive()` is a pass-through and `box()` returns a plain `holdValue()`. |
+| `dummyReactivityAdapter` *(default)* | `@loyc/hydral` | No reactivity beyond React's own (`useHeldState` / `useState`). `reactive()` is a pass-through and `box()` returns a holder like that of `holdValue()`. |
 | `simpleReactivityAdapter` | `@loyc/hydral/react` | Lightweight, zero-dependency tracker: `reactive()` components re-render when a `box()` or `makeReactiveState()` field they read changes, and `runInAction()` batches invalidations. |
 | `mobxReactivityAdapter` | `@loyc/hydral/mobx` | Connects Hydral widgets to MobX and `mobx-react-lite`: widgets observe MobX observables automatically, `box()` creates MobX boxes, `useComputed()` memoizes with MobX `computed()`, and edits run in MobX actions. |
 

@@ -1,4 +1,4 @@
-import { holdValue, type Holder } from './holders.js';
+import type { Holder } from './holders.js';
 
 /** Connects Hydral to a reactivity library such as MobX, so that a widget re-renders when an
  *  observable value it read changes, even if its parent does not re-render, and holders write to
@@ -20,7 +20,8 @@ export const dummyReactivityAdapter: ReactivityAdapter = {
     observer: component => component,
     runInAction: fn => fn(),
     computed: fn => ({ get: fn }),
-    box: value => holdValue(value),
+    // Not `holdValue`, which would put the code for its handlers in every app
+    box: value => ({ get: () => value, set: newValue => { value = newValue; } }),
 };
 
 let adapter = dummyReactivityAdapter;

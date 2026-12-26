@@ -55,23 +55,29 @@ describe('holders', () => {
         expect(holdTree(model, { prefix: 'h.' }).pipeLength.$name).toBe('h.pipeLength');
     });
 
-    test('T22: HoldOptions works like the positional arguments, which override it', () => {
+    test('T22: HoldOptions works like the positional arguments, and overrides them', () => {
         const model = { x: 1 }, log: unknown[] = [], counter = { count: 0 };
-        // Logs the model's value during the call, which is the old one if delayedWrite is true
+        // Logs the model's value during the calls: the old one, then the new one
         function onChanging(this: { count: number }, newValue: number) {
             log.push([model.x, newValue, ++this.count]);
         }
-        const options = { onChanging, delayedWrite: true, onChangingThis: counter, prefix: 'p.' };
+        function onChanged(this: { count: number }, newValue: number, oldValue: number, attr: string) {
+            log.push([model.x, newValue, oldValue, attr, this.count]);
+        }
+        const options = { onChanging, onChanged, handlerThis: counter, prefix: 'p.' };
         const holders = [
             holdProp(model, 'x', options),
-            holdProp(model, 'x', onChanging, true, undefined, counter),
+            holdProp(model, 'x', onChanging, onChanged, undefined, counter),
             holdProps(model, ['x'], options).x,
-            holdProps(model, ['x'], onChanging, true, undefined, counter).x,
-            holdProp(model, 'x', options, false),
-            holdProp(model, 'x', options, undefined, undefined, { count: 9 }),
+            holdProps(model, ['x'], onChanging, onChanged, undefined, counter).x,
+            holdProp(model, 'x', { prefix: 'p.', onChanging }, onChanged, undefined, counter),
+            holdProp(model, 'x', options, () => { throw new Error('overridden'); }, undefined, { count: 9 }),
         ];
-        holders.forEach((held, i) => held.set(i + 2));
-        expect(log).toEqual([[1, 2, 1], [2, 3, 2], [3, 4, 3], [4, 5, 4], [6, 6, 5], [6, 7, 10]]);
+        holders.forEach((held, i) => {
+            const x = i + 2;
+            held.set(x);
+            expect(log.splice(0)).toEqual([[x - 1, x, i + 1], [x, x, x - 1, 'x', i + 1]]);
+        });
         expect(holders.map(held => held.$name)).toEqual(['p.x', 'x', 'p.x', 'x', 'p.x', 'p.x']);
         // By default, `this` is the model
         holdProp(model, 'x', function() {
@@ -79,6 +85,46 @@ describe('holders', () => {
             log.push(this);
         }).set(0);
         expect(log.pop()).toBe(model);
+    });
+
+    test('onChanging can replace or refuse a value, and onChanged is called only after a change', () => {
+        const model = { x: 1, inner: { x: 1 } };
+        const onChanging = (value: unknown) => {
+            if (value === 13)
+                throw new Error('Unlucky');
+            return Math.round(Number(value));
+        };
+        const onChanged = vi.fn();
+        for (const [name, held] of Object.entries({
+            value: holdValue(1, onChanging, onChanged), x: holdProp(model, 'x', onChanging, onChanged),
+            'inner.x': holdTree(model, { onChanging, onChanged }).inner.x,
+        })) {
+            held.set(1.2);
+            expect(() => held.set(13)).toThrow('Unlucky');
+            expect([held.get(), onChanged.mock.calls.length]).toEqual([1, 0]);
+            held.set(2.2);
+            expect([held.get(), onChanged.mock.calls.splice(0)]).toEqual([2, [[2, 1, name]]]);
+        }
+    });
+
+    test('onChanged gets the value that the setter of the model stored, if it changed', () => {
+        const model = { stored: 1, get x() { return this.stored; }, set x(value) { this.stored = Math.round(value); } };
+        const onChanged = vi.fn(), held = holdProp(model, 'x', { onChanged });
+        held.set(1.2);
+        held.set(2.2);
+        expect(onChanged.mock.calls).toEqual([[2, 1, 'x']]);
+    });
+
+    test('the handlers of holdValue get the holder as `this`, unless handlerThis is given', () => {
+        const log: unknown[] = [], context = { name: 'context' };
+        const held = holdValue(1, function() { log.push(this); }, function() { log.push(this.get()); });
+        held.set(2);
+        holdValue(1, undefined, function() { log.push(this.name); }, context).set(2);
+        expect(log).toEqual([held, 2, 'context']);
+        // @ts-expect-error: the handler needs a handlerThis with a `name`
+        holdValue(1, undefined, function(this: { name: string }) { log.push(this.name); });
+        // The handlers can widen the type of the value
+        expectTypeOf(holdValue(null, (next: string | null) => next)).toEqualTypeOf<Holder<string | null>>();
     });
 
     test('holdTree creates cached recursive holders with dotted $names and nested .name properties', async () => {
@@ -157,10 +203,9 @@ describe('holders', () => {
         const onChanging = () => { log.push('change'); };
         const makeHolders = (runInAction?: boolean) => [
             holdProp(model, 'count', { onChanging, runInAction }),
-            holdProp(model, 'count', onChanging, false, runInAction),
+            holdProp(model, 'count', onChanging, undefined, runInAction),
             holdProps(model, ['count'], { onChanging, runInAction }).count,
-            holdProps(model, ['count'], onChanging, false, runInAction).count,
-            holdProp(model, 'count', { onChanging, runInAction: !(runInAction ?? true) }, false, runInAction ?? true),
+            holdProps(model, ['count'], onChanging, undefined, runInAction).count,
             holdTree(model, { onChanging, runInAction }).inner.count,
         ];
         setReactivityAdapter({
@@ -173,7 +218,7 @@ describe('holders', () => {
             ] as const) {
                 const holders = makeHolders(runInAction);
                 holders.forEach((held, i) => held.set(i + 1));
-                expect(model).toEqual({ count: 5, inner: { count: 6 } });
+                expect(model).toEqual({ count: 4, inner: { count: 5 } });
                 expect(log.splice(0)).toEqual(holders.flatMap(() => expected));
             }
         } finally {
@@ -243,22 +288,23 @@ describe('holders', () => {
         expect(await Promise.resolve(held)).toBe(held);
     });
 
-    test.each([false, true])('Regression_2026_12_TreeWrite: follows replaced parent (delayedWrite=%s)', delayedWrite => {
+    test('Regression_2026_12_TreeWrite: follows a parent that onChanging replaced', () => {
         const model = { nested: { count: 1 } };
-        const context = { calls: 0 };
+        const log: unknown[] = [];
         const held = holdTree(model, {
-            prefix: 'site.', delayedWrite, onChangingThis: context,
-            onChanging(next, previous, path) {
-                expect(this).toBe(context);
-                expect([next, previous, path, model.nested.count])
-                    .toEqual([2, 1, 'nested.count', delayedWrite ? 1 : 2]);
-                this.calls++;
+            prefix: 'site.', handlerThis: log,
+            onChanging(...args) {
+                this.push([...args, model.nested.count]);
                 model.nested = { count: 5 };
                 return 4;
             },
+            onChanged(...args) {
+                this.push([...args, model.nested.count]);
+            },
         });
         held.nested.count.set(2);
-        expect([model.nested.count, context.calls, held.nested.count.$name]).toEqual([4, 1, 'site.nested.count']);
+        expect(log).toEqual([[2, 1, 'nested.count', 1], [4, 5, 'nested.count', 4]]);
+        expect(held.nested.count.$name).toBe('site.nested.count');
     });
 });
 

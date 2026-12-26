@@ -1011,8 +1011,8 @@ So a session on the process's own stdout or stderr sends console calls to `TuiOp
   | one `holdProp` | 2.4 µs, 1.4 KB | 0.01 µs, 32 bytes |
 
   A `PropHolder` has a field for each option that differs from its default, since "the requirement for
-  holders itself" is "a substantial efficiency hit": a holder with a change handler takes 40 bytes, and
-  one with `delayedWrite` too, 48.
+  holders itself" is "a substantial efficiency hit": a holder with one handler takes 40 bytes, and one
+  with two, 48.
 - **`runInAction`**: "why not just call it from holdTree without a `{ runInAction }` option?" So
   holders call that of the installed `ReactivityAdapter`. But "holdProp isn't necessarily used on a
   reactive property... how about an opt-out?" So `runInAction: false` is an option, which makes `set()`
@@ -1021,8 +1021,12 @@ So a session on the process's own stdout or stderr sends console calls to `TuiOp
   What renders (`reactive`, `Observer`, `useComputed`) stays in `react/`, as does
   `simpleReactivityAdapter`, whose `observer` uses hooks.
 - **`holdProp` and `holdProps` keep positional parameters**, and take a `HoldOptions` in place of the
-  change handler: "I intentionally turned down an options object argument for efficiency"; "Just
-  _allow_ one".
+  handler: "I intentionally turned down an options object argument for efficiency"; "Just _allow_ one".
+- **`onChanging` and `onChanged`** replace a handler whose timing depended on `delayedWrite`. "It's not
+  clear to me that one default is better than the other. You might be throwing something from the
+  handler, or you might want to simply handle the fact that a new value was assigned (past tense)." So
+  "we may as well have two args for onChanging and onChanged instead, or rather optionsOrOnChanging and
+  onChanged".
 
 ## 2026-12-25: translations that apps opt out of
 
