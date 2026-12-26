@@ -1,9 +1,10 @@
 # Writing Head-Neutral UI
 
-Hydral components run on HTML, Material UI, React Native, and text terminals because they render
-through the `e`, `c`, `m`, and `s` widget registries instead of raw DOM tags. Non-HTML heads such
-as `@loyc/hydral-native` and `@loyc/hydral-tui` cannot render HTML elements (`<span>`, `<div>`, `<b>`,
-`<table>`, etc.).
+Follow this page if your components should work in React Native or a terminal as well as in web pages. If your app
+only uses the HTML, MUI or 3D head, you can mix HTML elements with Hydral's widgets freely.
+
+Render widgets from the registries `e`, `c`, `m` and `s` instead of HTML elements (`<span>`, `<div>`, `<b>`, `<table>`,
+etc.), because `@loyc/hydral-native` and `@loyc/hydral-tui` cannot render those.
 
 ## Core head-neutral widgets
 
@@ -94,22 +95,22 @@ What `@loyc/hydral/jsx` converts:
   style of a `c.Div`, it makes a column, except in HTML heads.
 - `<a>` becomes `m.Link`, `<img>` becomes `m.Image`, and `<progress>` becomes `m.ProgressBar`.
 
-TypeScript restricts lowercase tags in those files to the supported subset and checks their props
-against the corresponding Hydral widgets (and development builds warn in the console about props
-that the widgets lack). If your app uses another JSX runtime such as Emotion, `@loyc/hydral/jsx` exports
-`convertJsxTagsToWidgets()` and `convertCreateElementTags()` to wrap it.
+In those files, use only the tags above, with the props of the corresponding Hydral widgets. TypeScript
+rejects others (and development builds warn in the console about props that the widgets lack). If your app
+uses another JSX runtime such as Emotion, wrap it with `convertJsxTagsToWidgets()` or
+`convertCreateElementTags()` from `@loyc/hydral/jsx`.
 
 To use other tags, add them with `addTagConversions()`; see
 [Supporting more HTML and CSS](../third-party-components.mdx#supporting-more-html-and-css).
 
 ### Converting third-party elements (`globallyReplaceElementCreation`)
 
-`@loyc/hydral/jsx` only transforms JSX in files compiled with it; it does not affect elements created
-by third-party libraries or `React.createElement`. To convert those of a library, have your bundler
-give it `@loyc/hydral/jsx/jsx-runtime` in place of `react/jsx-runtime`; see
-[Third-party components](../third-party-components.mdx), which also says which
-components that works for. Failing that, on non-HTML heads, `initUi` can patch React's element
-creation functions globally to convert the same tag subset:
+The steps above affect only your own files. To convert the elements that a library creates, configure your
+bundler to give it `@loyc/hydral/jsx/jsx-runtime` in place of `react/jsx-runtime`.
+[Third-party components](../third-party-components.mdx) explains how, and which components that works for.
+
+If you cannot do that, and your head does not render HTML, tell `initUi` to patch React's own functions
+for creating elements, in the whole app:
 
 ```ts
 import { replaceElementCreation } from '@loyc/hydral/jsx';
@@ -117,7 +118,7 @@ import { replaceElementCreation } from '@loyc/hydral/jsx';
 initUi({ heads: nativeHead, globallyReplaceElementCreation: replaceElementCreation });
 ```
 
-Use it only as a last resort on non-HTML heads: `initUi()` rejects it when an HTML head is active,
+Use this only as a last resort: `initUi()` rejects it when an HTML head is active,
 it breaks `react-native-web` (whose `View` renders `<div>`), it leaves unsupported props unchecked,
 and ESM named imports or bundlers that copy `createElement` before `initUi()` runs bypass the patch.
 See `UiOptions.globallyReplaceElementCreation` for the complete list of caveats.

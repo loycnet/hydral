@@ -25,9 +25,16 @@ return (
 );
 ```
 
-Next, [get started](getting-started.md), look up a widget in the
-[API reference](api/index.md), or try something bigger in the [playground](/playground).
-You can also use [React components that were not made for Hydral](third-party-components.mdx), in every head.
+## Where to go next
+
+- **To build an app**, [get started](getting-started.md), and then read about [holders](guides/holders.md). Look for
+  widgets in the galleries of [editors](components/editors/index.md),
+  [containers](components/containers/index.md) and [other widgets](components/misc/index.md), or try something bigger
+  in the [playground](/playground). The pages under "Building apps" cover one topic each. You can also use
+  [React components that were not made for Hydral](third-party-components.mdx), in every head.
+- **To publish components made of Hydral widgets**, read
+  [Writing components for libraries](extending/writing-components.md).
+- **To support another platform or design system**, read [Building heads](extending/building-heads.md).
 
 ## The registries
 

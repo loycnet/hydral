@@ -62,9 +62,9 @@ function ThresholdEditor() {
   Set `delayedWrite: true` whenever `onChanging` may
   throw to reject a value — by default, Hydral assigns the new value to `model` before calling
   `onChanging`.
-  With `mobxReactivityAdapter` installed, `set()` works outside a MobX action too, since the
-  [reactivity adapter](validation-units-reactivity.md#reactivity) runs each write in one. If the model
-  is not reactive, `runInAction: false` skips that to save time.
+  You need not call `set()` in a MobX action, since `mobxReactivityAdapter` runs each write in one (see
+  [Reactivity](validation-units-reactivity.md#reactivity)). If the model is not reactive, you can pass
+  `runInAction: false` to skip that and save time.
 - **`mapHolder(holder, read, write?)`** adapts a binding in both directions, for example
   `mapHolder(ratio, n => n * 100, n => n / 100)`. Omit the inverse for a read-only view.
 - **`holdWithUnit(holder, unit)`** adapts a numeric holder between a base unit stored in
@@ -120,22 +120,23 @@ tree.hydraulics.pumpSize.$name; // 'hydraulics.pumpSize'
 
 Keep these rules in mind when using `holdTree`:
 
-- **Root vs nested nodes:** the root returned by `holdTree(model)` exposes only child holders (it
-  is not itself a `Holder`, so top-level model properties named `get`, `set`, or `$name` do not
-  collide). Nested nodes reserve `get`, `set`, and `$name` for the holder API; read nested model
-  properties with those names from the node's `get()` result.
-- **Stable child holders:** replacing a parent object (`plant.hydraulics = { pumpSize: 50 }`)
-  preserves existing child holders — `tree.hydraulics.pumpSize.get()` reads from the new object.
-- **Missing intermediate objects:** if an intermediate object is `null` or `undefined`, reading a
-  descendant holder returns `undefined`. Writing to a descendant requires its parent object to
-  exist.
-- **Where to create it:** creating a tree costs little until you use its holders, so a component
-  can call `holdTree(p.order)` whenever it renders. A tree that outlives a render, such as one next
-  to a global model, also keeps the identity of its holders.
-- **Leaf types:** arrays and built-in objects (`Date`, `RegExp`, `Error`, `Map`, `Set`, and
-  functions) expose only the holder API in TypeScript rather than child holders.
-- **Options:** `options.onChanging` receives the unprefixed dotted path as its third argument;
-  `options.prefix` affects only `$name`. The other options are those of `holdProps`.
+- **Don't use the root as a holder.** What `holdTree(model)` returns has only child holders, and no `get` or `set` of
+  its own.
+- **Avoid nested properties named `get`, `set` or `$name`**, since nested nodes use those names for the holder API. If
+  your model has such a property, read it from the parent's value: `tree.valve.get().set`. (At the top level of the
+  model, these names cause no problem.)
+- **Create missing parent objects before you write to their properties.** If `plant.hydraulics` is `null` or
+  `undefined`, `tree.hydraulics.pumpSize.get()` returns `undefined`, but calling its
+  `set` throws an error.
+- **Keep your holders when you replace a parent object.** After `plant.hydraulics = { pumpSize: 50 }`,
+  `tree.hydraulics.pumpSize` reads from the new object.
+- **Call `holdTree` wherever it is convenient**, even each time a component renders, as in `holdTree(p.order)`. It costs
+  little until you use its holders. If you need the same holder objects on every render, create the tree once, for
+  example next to a global model.
+- **Replace arrays and built-in objects as a whole** (`Date`, `RegExp`, `Error`, `Map`, `Set` and functions). In
+  TypeScript, their nodes have only `get`, `set` and `$name`, not holders of their elements or properties.
+- **In `options.onChanging`, expect the dotted path without the prefix** as the third argument: `options.prefix` affects
+  only `$name`. The other options are those of `holdProps`.
 
 ### Validating a nested form
 

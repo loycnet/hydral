@@ -3,7 +3,7 @@
 //   and a page for each widget, with live examples and a props table, from the packages' doc comments
 // - the code of examples/ in the pages that show it (see includeExamples)
 // - generated/sidebar.json: the sidebar's items for those, and for functions by topic (see sidebars.ts)
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
 import { includeExamples } from './includeExamples.js';
 import { readWidgets, type ApiSymbol, type WidgetInfo } from './readWidgets.js';
@@ -36,7 +36,7 @@ const pages = new Map(api.map(symbol => [symbol.name, symbol.page]));
 
 mkdirSync(new URL('generated/', manual), { recursive: true });
 writeFileSync(new URL('generated/sidebar.json', manual), JSON.stringify({
-    components: writeComponents(), guides: listGuides(), functions: listFunctions(api),
+    components: writeComponents(), functions: listFunctions(api),
 }, undefined, 2));
 console.log(`Wrote the pages of ${widgets.length} widgets`);
 
@@ -67,7 +67,7 @@ function getGenericEditorsPage(): string {
     return [
         '# Generic editors',
         'Use a generic editor to edit a value of some type without choosing a specific widget: `e.Boolean` is a Switch, '
-        + 'unless the app [changes that default](/guides/extending-hydral#changing-the-default-editor-of-a-type). '
+        + 'unless the app [changes that default](/guides/customizing-widgets#changing-the-default-editor-of-a-type). '
         + 'A generic editor takes the props of the standard editors of its type, and the editor that it renders may '
         + 'ignore a prop only if the user can still see and store the same values. To get a particular widget, use '
         + 'its own name, such as `e.CheckBox`, or `e.TextBox` for a password '
@@ -101,13 +101,6 @@ function toDemo(code: string): string {
 /** Links names of types in backquotes, such as `GridProps`, to their pages. */
 function linkTypes(text: string): string {
     return text.replace(/`([A-Z]\w+)`/g, (match, name) => pages.has(name) ? `[${match}](/${pages.get(name)})` : match);
-}
-
-function listGuides() {
-    const order = ['holders', 'head-neutral', 'styling'];
-    const getRank = (id: string) => (order.indexOf(id) + order.length + 1) % (order.length + 1);
-    return readdirSync(new URL('docs/guides/', manual)).map(name => name.replace(/\.mdx?$/, ''))
-        .sort((a, b) => getRank(a) - getRank(b) || a.localeCompare(b)).map(id => `guides/${id}`);
 }
 
 /** Lists the pages of functions and classes in the API reference by topic. */

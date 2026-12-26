@@ -28,7 +28,7 @@ as text and subtle UI details that other libraries often get wrong.
 - **Type-based editor aliases (`e.Boolean`, `e.Number`, `e.Choice`, ...).** Components can request
   an editor by value type, and the app chooses the widget in `initUi` — even conditionally on
   props (such as `e.Slider` when `min` and `max` are given, `e.NumberBox` otherwise).
-  [Aliases](/components/aliases).
+  [Aliases](/components/generic).
 - **Built-in `Unit` conversion and locale-aware numbers.** Store base units (`m³`, Kelvin) in your
   model while displaying and parsing user-facing units (`L`, `°C`, `L/h`) with `Unit`,
   `unit.over()`, `unit.times()`, `displayRange`, and strict locale parsing.

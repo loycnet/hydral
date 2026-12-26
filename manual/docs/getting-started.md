@@ -86,8 +86,8 @@ export const TankForm = reactive(function TankForm() {
 });
 ```
 
-This one needs a reactivity adapter, so that the form renders again when the model changes:
-`initUi({ heads: htmlHead, reactivity: simpleReactivityAdapter })`, or `mobxReactivityAdapter` (see
+For a form like this one, install a reactivity adapter, so that the form renders again when the model changes. Call
+`initUi({ heads: htmlHead, reactivity: simpleReactivityAdapter })`, or use `mobxReactivityAdapter` (see
 [Reactivity](guides/validation-units-reactivity.md#reactivity)).
 
 ## The other heads
@@ -112,10 +112,12 @@ more), and `mobx` with `mobx-react-lite` for `@loyc/hydral/mobx`. [Packages](pac
 
 ## Modules
 
-The packages contain only ES modules. Bundlers and browsers' import maps take them as they are (but Parcel needs
-`"@parcel/resolver-default": { "packageExports": true }` in your package.json), and Node.js 20.19, 22.12 and later
-can also load them with `require`. Vitest needs no configuration. Jest runs CommonJS by default, so
-have Babel convert the packages, which Jest does not do for packages unless you ask it to:
+The packages contain only ES modules. Most bundlers, browsers' import maps and Vitest need no configuration for them,
+and Node.js 20.19, 22.12 and later can also load them with `require`.
+
+If you use Parcel, put `"@parcel/resolver-default": { "packageExports": true }` in your package.json.
+
+If you use Jest, which runs CommonJS by default, tell it to have Babel convert the packages:
 
 ```js title="jest.config.js"
 module.exports = {
@@ -134,7 +136,7 @@ module.exports = {
 };
 ```
 
-Babel's configuration must be in `babel.config.js`, since Babel does not apply a `.babelrc` to packages.
+Put Babel's configuration in `babel.config.js`, not `.babelrc`, which Babel does not apply to packages.
 
 ## What needs React?
 
@@ -145,5 +147,5 @@ models, tests and server code can use them:
   dates, validation messages, color conversions, translation, and `makeReactiveState`.
 - **`@loyc/hydral/css`**: the style language, `StyleEngine`, and the compiler to CSS.
 
-The HTML head and the experimental 3D head also work with Preact 10 and 11, if your bundler replaces
-`react` and `react-dom` with `preact/compat`. The other heads need React itself.
+To use Preact 10 or 11 instead of React, configure your bundler to replace `react` and `react-dom` with
+`preact/compat`. This works with the HTML head and the experimental 3D head. The other heads need React itself.

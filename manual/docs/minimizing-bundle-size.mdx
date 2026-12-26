@@ -36,8 +36,7 @@ To reuse a selection, call `composeHeads(FlexCol, Select, Button)` from `@loyc/h
 It returns a head without installing it. Put overrides last, for example
 `initUi({ heads: [formHead, { m: { Button: CompanyButton } }] })`.
 
-Date, time and color editors are not in any head, so they need the partial heads of the widgets
-that they are made of:
+If you use a date, time or color editor, add the partial heads of the widgets that it is made of:
 
 | Editor | Partial heads |
 |---|---|
@@ -48,9 +47,9 @@ that they are made of:
 
 ## Loading the larger widgets later
 
-`htmlLazyHead` has the same widgets as `htmlHead`, but the page needs only the common ones to show, those that
-forms are made of. The others (lists, tabs, menus, popups, dialogs, scrollers...) load meanwhile, in one more
-request:
+If your app's first screen has only the widgets that forms are made of, use `htmlLazyHead` instead of `htmlHead`. It has
+the same widgets, but the larger ones (lists, tabs, menus, popups, dialogs, scrollers...) load after the page starts, in
+one more request:
 
 ```tsx
 import { htmlLazyHead } from '@loyc/hydral-html';
@@ -58,15 +57,16 @@ import { htmlLazyHead } from '@loyc/hydral-html';
 initUi({ heads: htmlLazyHead, reactivity: simpleReactivityAdapter });
 ```
 
-Until they have loaded, such widgets show nothing, so this suits apps whose first screen has none of them.
+Until they have loaded, such widgets show nothing.
 
 ## Bundling only the widgets you use
 
-`initUi` accepts any set of widgets in place of `htmlHead`. This is the main module of the sign-up form below:
+To choose the widgets one by one, pass `initUi` an object with those that you need in place of `htmlHead`. This is
+the main module of the sign-up form below:
 
 <MainModule name="SignUpForm"/>
 
-`rendersHtml` tells the core that the browser can show HTML elements (see `isHtmlHead`).
+Set `rendersHtml` to `true`, which tells the core that the browser can show HTML elements (see `isHtmlHead`).
 
 List the widgets that your components use, and also those that these widgets use in turn. If one is missing,
 rendering throws an error that names it, such as "m.FieldEditorFrame is missing". The most common ones are:
@@ -84,12 +84,15 @@ rendering throws an error that names it, such as "m.FieldEditorFrame is missing"
 
 ## Leaving out the style compiler
 
-Browsers understand CSS, not Hydral's style sheets, whose selectors name widgets, parts and states (`TextBox`, `label`,
-`:invalid`) and can be nested. Hydral's own styles are compiled to CSS when Hydral is built, but a compiler in the head
-must compile, in the browser, what Hydral does not know in advance: themes (`installTheme`), the default styles of
-[widget libraries](guides/library-author-guidelines.md#styles) (`addDefaultStyles`), and styles with nested rules, such
-as `style={{ '&:hover': { opacity: 0.9 } }}`. It takes about 3 KiB. `htmlHead` always includes it. An app
-that picks its widgets does not, so there is nothing to turn off; if you need it, add `htmlStyles`:
+Hydral's style compiler takes about 3 KiB. It turns these styles into CSS in the browser:
+
+- themes (`installTheme`)
+- styles with nested rules, such as `style={{ '&:hover': { opacity: 0.9 } }}`
+- the default styles of widget libraries (`addDefaultStyles`)
+
+If you use none of these, use [partial heads](#partial-heads) or
+[pick your widgets](#bundling-only-the-widgets-you-use), which leave the compiler out. (`htmlHead` always includes it.)
+If you do need it, add the partial head `Styles`, or `htmlStyles`, which is the same thing:
 
 ```tsx
 import { htmlStyles } from '@loyc/hydral-html';
@@ -98,14 +101,14 @@ initUi({ heads: [widgets, htmlStyles], reactivity: simpleReactivityAdapter });
 ```
 
 Without it, a nested style throws an error that says so, `installTheme` is missing, and the default styles of
-libraries have no effect, which a warning in the console explains. You can still use flat
-styles, such as `style={{ color: 'red' }}`, and your own CSS files (see
+libraries have no effect, which a warning in the console explains. Use flat
+styles instead, such as `style={{ color: 'red' }}`, and your own CSS files (see
 [Styling](guides/styling.md#styling-the-html-head-with-plain-css)).
 
 ## Leaving out translations
 
 Whole heads include translations of Hydral's own phrases, such as "No matches", into eight languages. They take about
-2.5 KiB. An app that shows only English can leave them out:
+2.5 KiB. If your app shows only English, leave them out:
 
 ```tsx
 import { htmlHeadWithoutTranslations } from '@loyc/hydral-html'; // or htmlLazyHeadWithoutTranslations
@@ -113,7 +116,8 @@ import { htmlHeadWithoutTranslations } from '@loyc/hydral-html'; // or htmlLazyH
 initUi({ heads: htmlHeadWithoutTranslations, reactivity: simpleReactivityAdapter });
 ```
 
-An app that uses partial heads or picks its widgets does not include them. If you need them, add `Translations`:
+If you use partial heads or pick your widgets, the translations are already left out. If you need them, add
+`Translations`:
 
 ```tsx
 import { Button, Select, Translations } from '@loyc/hydral-html/partial-heads';
@@ -124,9 +128,8 @@ initUi({ heads: [Select, Button, Translations] });
 The date, time and color editors, such as `@loyc/hydral/react/dateBox`, bring along the translations of their own
 phrases: about 1 KiB for dates and times, and 1 KiB for colors.
 
-Widget libraries with many phrases may offer the same choice, by an entry point such as
-`acme-gauges/without-translations` (see
-[Guidelines for library authors](guides/library-author-guidelines.md#many-phrases)).
+If you use a widget library, look in its readme for an entry point without translations, such as
+`acme-gauges/without-translations`, and import from that instead.
 
 ## Icons, dates and colors
 

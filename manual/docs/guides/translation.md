@@ -1,124 +1,178 @@
 # Translation
 
-Hydral widgets display a small set of built-in English phrases — such as `"Cancel"` in `MessageBox`,
-`"(None)"` in `e.Select`, `"Please enter a number"` under `e.NumberBox`, and screen-reader labels
-such as `"More information"`. Every phrase goes through `t()` from `@loyc/hydral` when the widget
-renders.
+This page tells app developers how to choose the app's language and translate its text. If you write a widget
+library, see [Translating a library](../extending/writing-components.md#translations). If you write a head, see
+[Translating a head](../extending/building-heads.md#translate-the-heads-phrases).
 
-The heads include translations of these phrases into German, Spanish, French, Japanese, Korean,
-Portuguese, Russian and Chinese, and widget libraries can include translations of theirs. So the
-widgets speak the user's language without any setup. By default, that is the browser's language (or
-outside a browser, that of the OS or device). To choose another, use the `language` setting:
+Hydral's widgets show a few phrases of their own, such as "Cancel" in a `MessageBox`, "(None)" in an `e.Select`,
+"Please enter a number" under an `e.NumberBox`, and names that only screen readers announce. The heads include
+translations of these into German, Spanish, French, Japanese, Korean, Portuguese, Russian and Chinese, and widget
+libraries can include translations of theirs.
 
-```ts
-initUi({ heads: htmlHead, language: 'en' }); // for an app that shows only English
-```
+## Choose the language
 
-To leave these translations out of your bundle, see
-[Minimizing bundle size](/minimizing-bundle-size#leaving-out-translations). To translate your app's own phrases, or change
-the translations of the widgets', read on.
+By default, the widgets use the language of the browser (or outside a browser, of the OS or device). If your app does
+not support that language, the widgets' phrases and your own text end up in different languages. To prevent that,
+tell `initUi` which language to use:
 
-The translation API is organized into three layers.
+- **If your app has only one language**, name it:
 
-## 1. `t` and translators (for any translation system)
+  ```ts
+  initUi({ heads: htmlHead, language: 'en' });
+  ```
 
-A `Translator` is a function `(untranslated, values, key) => string | undefined`. Calling
-`t(untranslated, values?, key?)` asks the installed translators in order and skips any result that
-is `undefined` or merely repeats the untranslated text (with or without its `{name}` placeholders
-filled) or the key. Next, it tries the default translations that heads and libraries include. If
-there is still no translation, `t()` fills the placeholders in `untranslated`.
+- **If your app has several**, pick the best one for the user:
 
-Because fallback answers are skipped automatically, third-party libraries such as i18next plug in
-directly through `initUi()`:
+  ```ts
+  import { chooseLanguage } from '@loyc/hydral';
 
-```ts
-import type { Translator } from '@loyc/hydral';
-import { initUi } from '@loyc/hydral/react';
-import { htmlHead } from '@loyc/hydral-html';
+  const language = chooseLanguage(navigator.languages, ['en', 'de', 'fr']) ?? 'en';
+  initUi({ heads: htmlHead, language });
+  ```
 
-// Example adapter for a third-party i18n function (such as i18next.t):
-declare const i18next: { t(key: string, options: Record<string, unknown>): string };
+If your app shows only English, you can also
+[leave the translations out of your bundle](../minimizing-bundle-size.mdx#leaving-out-translations).
 
-const i18nextTranslator: Translator = (untranslated, values, key) =>
-  i18next.t(key ?? untranslated, { ...values, defaultValue: untranslated });
+## Translate your app's phrases
 
-initUi({
-  heads: htmlHead,
-  language: 'de',
-  translators: [i18nextTranslator],
-});
-```
+If you already use a translation library such as i18next, keep using it for your own text, and skip to
+[Use another translation system](#use-another-translation-system). Otherwise, use Hydral's `t`:
 
-`t()` stops at the first translator that gives a different text. So if a translator answers phrases
-that it doesn't know with something else, such as `"[missing]"`, make it return `undefined` for them,
-or the default translations never get a turn.
+1. Pass each phrase, in English, to `t` while a component renders. Don't call `t` at the top level of a module, where
+   it would run before `initUi` installs your translations.
+2. Write the translations in a `TranslationMap`, by phrase and then by language code.
+3. Give the map to `initUi`, wrapped in `makeTranslator`.
 
-## 2. Helpers (for any translation system)
-
-`@loyc/hydral` exports standalone helpers you can use with any translation backend:
-
-- `fillPlaceholders(text, values)` replaces `{name}` placeholders.
-- `choosePlural(language, count, forms)` selects a plural form via `Intl.PluralRules`.
-- `chooseLanguage(preferred, available)` picks the best matching locale (for example, from
-  `navigator.languages`).
-
-## 3. `TranslationMap`
-
-Hydral's own `TranslationMap` stores translations keyed by phrase and then by language code. Each
-entry is either a string or a function of `values`, so translation files are plain TypeScript
-rather than JSON.
-
-- `makeTranslator(map, language?)` creates a `Translator` from a map. Region tags such as
-  `'de-AT'` fall back to `'de'`; omitting `language` follows `setLanguage()`.
-- `mergeTranslationMaps([...])` combines multiple maps.
-- `addDefaultTranslations(map)` is for [libraries](library-author-guidelines.md#translations): it adds
-  a map that `t()` tries after the app's translators.
-- `widgetTranslations` is the map of Hydral's own phrases, which the heads add this way.
-
-```ts
-import { makeTranslator, type TranslationMap } from '@loyc/hydral';
-import { initUi } from '@loyc/hydral/react';
+```tsx
+import { makeTranslator, t, type TranslationMap } from '@loyc/hydral';
+import { initUi, m, reactive } from '@loyc/hydral/react';
 import { htmlHead } from '@loyc/hydral-html';
 
 const appTranslations: TranslationMap = {
-  'Delete {n} file(s)?': {
-    en: ({ n }) => (n === 1 ? 'Delete the file?' : 'Delete {n} files?'),
-    de: ({ n }) => (n === 1 ? 'Die Datei löschen?' : '{n} Dateien löschen?'),
-  },
-  'Cancel': { de: 'Abbruch' }, // instead of Hydral's translation
+  'Delete {name}': { de: '{name} löschen', fr: 'Supprimer {name}' },
 };
 
-initUi({
-  heads: htmlHead,
-  language: 'de',
-  translators: [makeTranslator(appTranslations)],
+initUi({ heads: htmlHead, language: 'de', translators: [makeTranslator(appTranslations)] });
+
+const DeleteButton = reactive(function DeleteButton({ name }: { name: string }) {
+  return <m.Button>{t('Delete {name}', { name })}</m.Button>; // "Pumpe 1 löschen"
 });
 ```
 
-## Switching languages at runtime
+Put values in `{name}` placeholders, as above, instead of joining strings, since word order differs between languages.
+A translation for `de` also serves regions such as `de-AT`. If a phrase has no translation, `t` returns the English.
 
-Calling `setLanguage()` or `initUi({ language })` does not automatically re-render mounted widgets.
-To switch languages live without remounting, install a reactive adapter (`simpleReactivityAdapter`
-or `mobxReactivityAdapter`), keep the active language in one of its boxes or a MobX observable, and read it in
-a translator, so that `reactive()` widgets that show a phrase re-render when it changes:
+To split a large map into several files, combine them with `mergeTranslationMaps([map1, map2])`.
+
+### Plurals
+
+Where the text depends on a number, write a function of the values instead of a string. Add an `en` entry too if the
+English text varies:
 
 ```ts
-import { setLanguage } from '@loyc/hydral';
+const appTranslations: TranslationMap = {
+  'Delete {n} file(s)?': {
+    en: ({ n }) => n === 1 ? 'Delete the file?' : 'Delete {n} files?',
+    de: ({ n }) => n === 1 ? 'Die Datei löschen?' : '{n} Dateien löschen?',
+  },
+};
+
+t('Delete {n} file(s)?', { n: 3 }); // "Delete 3 files?"
+```
+
+For a language with more than two forms, such as Russian, call `choosePlural`:
+
+```ts
+ru: ({ n }) => choosePlural('ru', Number(n), {
+  one: 'Удалить {n} файл?', few: 'Удалить {n} файла?', many: 'Удалить {n} файлов?', other: 'Удалить {n} файла?',
+}),
+```
+
+### Phrases with two meanings
+
+If the same English text needs two translations, give one of them a key as the third argument of `t`, and use the key in
+the map:
+
+```ts
+const appTranslations: TranslationMap = {
+  'Open': { de: 'Offen' },              // the valve is open
+  'command.open': { de: 'Öffnen' },     // open a file
+};
+
+t('Open');                            // "Offen"
+t('Open', undefined, 'command.open'); // "Öffnen"
+```
+
+## Change or add translations of the widgets' phrases
+
+Put your translations in the same map as your app's. `t` asks your translators before it uses the translations that
+heads and libraries include, so yours win:
+
+```ts
+const appTranslations: TranslationMap = {
+  'Cancel': { de: 'Abbruch' }, // instead of "Abbrechen"
+};
+```
+
+To support a language that Hydral lacks, translate the phrases that are the keys of `widgetTranslations`,
+`dateTranslations` (if you use the date and time editors) and `colorTranslations` (if you use the color editors). All
+three are exported by `@loyc/hydral`.
+
+## Use another translation system
+
+Write a `Translator`: a function that gets the English phrase, its values and its key, and returns the translation.
+List it in `translators`. This one asks i18next:
+
+```ts
+import type { Translator } from '@loyc/hydral';
+import i18next from 'i18next';
+
+const askI18next: Translator = (untranslated, values, key) =>
+  i18next.t(key ?? untranslated, { ...values, defaultValue: untranslated });
+
+initUi({ heads: htmlHead, language: i18next.language, translators: [askI18next] });
+```
+
+Return `undefined`, the English phrase or the key for a phrase that you cannot translate. Then `t` tries the next
+translator, and finally the translations that heads and libraries include. If your system returns something else for
+unknown phrases, such as `"[missing]"`, convert that to `undefined`; otherwise it appears on the screen.
+
+With your own translation system, you can still use Hydral's helpers: `fillPlaceholders(text, values)` replaces
+`{name}` placeholders, and `choosePlural` and `chooseLanguage` work as shown above.
+
+## Let the user switch languages
+
+`setLanguage` and `initUi({ language })` do not re-render anything. The simplest solution is to save the user's
+choice and reload the page.
+
+To switch without reloading, make the widgets depend on the language:
+
+1. Install a reactivity adapter: `simpleReactivityAdapter` or `mobxReactivityAdapter`.
+2. Keep the language in a box of that adapter (or a MobX observable), and read the box in a translator. Then every
+   `reactive()` component that calls `t` re-renders when the box changes.
+3. Wrap your own components that call `t` in `reactive()`. Hydral's widgets already are.
+4. To switch, call `setLanguage` first, and then set the box.
+
+```ts
+import { makeTranslator, setLanguage } from '@loyc/hydral';
 import { initUi, simpleReactivityAdapter } from '@loyc/hydral/react';
 import { htmlHead } from '@loyc/hydral-html';
 
-// Not box('en'), which would not be reactive until initUi has installed the adapter
+// Don't write box('en') here: it is not reactive until initUi has installed the adapter
 const language = simpleReactivityAdapter.box('en');
 const watchLanguage = () => {
   language.get();
-  return undefined; // lets the other translators and the default translations answer
+  return undefined; // lets the next translator answer
 };
-initUi({ heads: htmlHead, reactivity: simpleReactivityAdapter, language: 'en', translators: [watchLanguage] });
+initUi({
+  heads: htmlHead, reactivity: simpleReactivityAdapter, language: 'en',
+  translators: [watchLanguage, makeTranslator(appTranslations)], // watchLanguage must come first
+});
 
 function switchLanguage(next: string) {
-  setLanguage(next); // first, since the default translations use it when the widgets re-render
+  setLanguage(next); // first, since the widgets use it when they re-render
   language.set(next);
 }
 ```
 
-See [docs/design/translation.md](https://github.com/loycnet/hydral/blob/master/docs/design/translation.md) for design details and edge cases.
+See the [design notes](https://github.com/loycnet/hydral/blob/master/docs/design/translation.md) for edge cases.

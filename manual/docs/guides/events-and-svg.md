@@ -85,8 +85,8 @@ function StatusBadge({ active }: { active: boolean }) {
 ### Inline gradients
 
 Pass `linearGradient(...colors)` or `radialGradient(...colors)` directly to `fill` or `stroke`
-instead of manually managing `<s.Defs>` IDs. `m.Svg` automatically generates unique gradient IDs
-for shapes passed in its JSX; if a custom child component returns shapes using inline gradients,
+instead of manually managing `<s.Defs>` IDs. `m.Svg` generates unique gradient IDs for the shapes in
+its own JSX, as in the example below. If you write a component that returns shapes with inline gradients,
 wrap its output in `<SvgGradients>`:
 
 ```tsx

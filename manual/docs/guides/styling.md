@@ -1,22 +1,20 @@
 # Cross-Head Styling
 
-Hydral styles widgets in every head with one TypeScript-checked style language defined in
-`@loyc/hydral/css`.
+You can style widgets in every head with one style language, which resembles CSS and which TypeScript checks. Choose
+where to put your styles:
 
-- Browser heads (`@loyc/hydral-html`, and the experimental `@loyc/hydral-html-3d`) come with their
-  default style sheet compiled to CSS, and compile themes to CSS in the browser, so web bundles
-  never include `StyleEngine`.
-- `@loyc/hydral-html-mui` styles its Material UI widgets through MUI's `ThemeProvider` while
-  keeping Hydral's CSS rules for the structural widgets it inherits from `htmlStructureHead`.
-- Non-browser heads (`@loyc/hydral-native`, `@loyc/hydral-tui`) evaluate the same style sheets with
-  `StyleEngine` and convert the computed properties into React Native `ViewStyle` / `TextStyle`
-  objects or terminal cell attributes.
+- **To restyle the whole app, in any head**, [install a theme](#installing-a-theme).
+- **To style one widget**, use its [`style` prop](#inline-widget-styles).
+- **If your app only uses the HTML head**, you can write [plain CSS files](#styling-the-html-head-with-plain-css)
+  instead.
+- **In the MUI head**, use MUI's `ThemeProvider` to restyle the widgets that are made of Material UI components, such as
+  buttons and editors. Use Hydral themes for the others, such as `c.Grid` and `m.Span`.
 
 ## Installing a theme
 
-After `initUi`, call `installTheme(sheet)` from `@loyc/hydral/react`, which forwards to the active
-head. It returns a function that removes the theme. Browser heads restyle the page at once; the
-others restyle each widget when it next renders, so install themes before you render the app.
+Call `installTheme(sheet)` from `@loyc/hydral/react` after `initUi`, and before you render the app. (If
+you call it later, browser heads restyle the page at once, but the others restyle each widget only
+when it next renders.) To remove the theme, call the function that `installTheme` returns.
 
 ```tsx
 import { installTheme } from '@loyc/hydral/react';
@@ -36,13 +34,13 @@ const removeTheme = installTheme({
 });
 ```
 
-Each head also exports `installTheme` itself (e.g. from `@loyc/hydral-tui`), for a theme that suits
-only that head.
+If a theme suits only one head, call the `installTheme` that this head exports (e.g. from
+`@loyc/hydral-tui`) instead.
 
 ## Styling the HTML head with plain CSS
 
-The rules of the HTML head are in a cascade layer, so the CSS files of your app beat them, whatever
-their specificity. The class of a widget is its name after `h-`, and so is that of a part:
+In your CSS files, select a widget or a part of one by the class `h-` plus its name. Your rules beat those
+of the HTML head whatever their specificity, because the head's rules are in a cascade layer:
 
 ```css
 :root { --h-accent: #0a66c2; }
@@ -50,34 +48,33 @@ their specificity. The class of a widget is its name after `h-`, and so is that 
 .h-TextBox .h-label { font-weight: bold; }
 ```
 
-An app that styles its widgets only so, and with flat `style` props, can leave the style compiler
-out of its bundle: see [Minimizing bundle size](../minimizing-bundle-size.mdx#leaving-out-the-style-compiler).
+If you style widgets only this way and with flat `style` props, you can leave the style compiler
+out of your bundle: see [Minimizing bundle size](../minimizing-bundle-size.mdx#leaving-out-the-style-compiler).
 
 ## Style language highlights
 
-- **Colors:** write # codes (`'#ff8000'`), `rgb()`, `hsl()` or `color-mix(in srgb, ...)`. The React
-  Native and terminal heads know only `black`, `white` and `transparent` by name, unless the app
-  imports the rest of CSS's named colors: `import '@loyc/hydral/css/namedColors';`. In a property whose
-  name ends in `color`, a number 0xTTRRGGBB also works, as in the color editors: `borderColor: 0xff8000`
-  is opaque, since the top byte is transparency. That is so in every widget's `style`, with or without the
-  style compiler, but not in the styles of plain elements (`<div style={...}>`, or `htmlDiv` and the like),
-  which React handles.
-- **CamelCase properties:** properties use React's camelCase names (`backgroundColor`,
-  `borderRadius`, `paddingInline`), so TypeScript flags typos at compile time.
-- **Widget, part, class, and state selectors:** selectors target widget types (`TextBox`, `Button`),
-  internal parts (`label`, `frame`, `input`), classes (`.primary`), and states (`:hover`, `:focus`,
-  `:invalid`, `:disabled`, `:read-only`).
+- **Colors:** write # codes (`'#ff8000'`), `rgb()`, `hsl()` or `color-mix(in srgb, ...)`. To use CSS's named
+  colors in the React Native and terminal heads, import them with
+  `import '@loyc/hydral/css/namedColors';`. Without it, these heads know only `black`, `white` and
+  `transparent`.
+- **Colors as numbers:** in a property whose name ends in `color`, you can also write a number 0xTTRRGGBB, as in
+  the color editors. The top byte is transparency, so `borderColor: 0xff8000` is opaque. Don't write numbers in
+  the styles of plain elements (`<div style={...}>`, or `htmlDiv` and the like), which React handles.
+- **Properties:** write their names in camelCase, as in React (`backgroundColor`, `borderRadius`,
+  `paddingInline`). TypeScript flags typos.
+- **Selectors:** select widgets by type (`TextBox`, `Button`), by class (`.primary`) and by state (`:hover`,
+  `:focus`, `:invalid`, `:disabled`, `:read-only`), and the parts inside them by name (`label`, `frame`, `input`).
 - **Sass-like nesting (`&`):** nest state, descendant, and part rules inside a widget rule or inside
   a widget's own `style` prop.
 - **Custom properties (`--h-*`):** define variables on `'*'` or any container and read them with
   `var(--h-accent)`. For example, `--h-icon-faint` controls the opacity of two-tone icons in
   `m.Icon`.
-- **`extends`:** share rules or mixins between selectors without repeating declarations. (In the HTML
-  head, an app that gives `initUi` its own choice of widgets gets a widget's rules when that widget
-  first renders, so a style can extend only widgets that have rendered.)
-- **Cascade layers:** each `installTheme()` call creates a new cascade layer that beats the default
-  styles of the head and of [libraries](library-author-guidelines.md#styles) and all earlier themes regardless of selector specificity. A widget's own `style`
-  prop always beats all themes.
+- **`extends`:** share rules or mixins between selectors without repeating declarations. (If you use the HTML
+  head and [pick your own widgets](../minimizing-bundle-size.mdx#bundling-only-the-widgets-you-use), extend only
+  widgets that have rendered, since a widget's rules are added when it first renders.)
+- **Priority:** install the theme that should win last. A theme beats earlier themes and all default styles,
+  including those of libraries, whatever the specificity of their selectors. A widget's own `style` prop beats all
+  themes.
 
 ## Adding CSS properties
 
@@ -98,9 +95,6 @@ import { m } from '@loyc/hydral/react';
   Save
 </m.Button>
 ```
-
-On HTML heads, flat properties become inline styles and nested rules compile once into a generated
-class. On native and TUI heads, `StyleEngine` resolves both against the widget's live state.
 
 ## Further reading
 

@@ -19,20 +19,20 @@ const litersPerHour = liters.over(hours); // derived ratio unit
   `<e.Slider unit={...}/>`.
 - `NumberBox` parses typed numbers in the user's locale (`parseNumericInput`), groups thousands when
   unfocused, and steps values with arrow keys or optional `step` buttons.
-- Use `unit.over(denominator)` and `unit.times(other)` to build derived ratio and product units
-  (units with a non-zero `offset` cannot be multiplied or divided).
+- Use `unit.over(denominator)` and `unit.times(other)` to build derived ratio and product units. Don't
+  call them on or with units that have an `offset`, such as °C: they throw an error.
 - Use `holdWithUnit(holder, unit)` to adapt a numeric holder into display units for any consumer.
 
 ## Validation
 
-Editors show validation errors and warnings from four sources:
+To show an error or a warning in an editor, do one of these:
 
-1. The `parse` prop returning or throwing an `Error`.
-2. The holder's `set()` function throwing an `Error`.
-3. The `messages` prop (`readonly Message[]`) passed directly to the editor.
-4. `IssuesContext`, which provides a `ValidationIssues` map (`ReadonlyMap<string, readonly Message[]>`)
-   matched against each holder's `$name` (prefixed by any enclosing `<IssueScope prefix="...">` or
-   `HoldOptions.prefix`).
+1. Return or throw an `Error` in the function that you pass as `parse`.
+2. Throw an `Error` in the holder's `set()` function.
+3. Pass an array of `Message`s to the editor as its `messages` prop.
+4. Provide an `IssuesContext` around your form. Its value is a `ValidationIssues` map
+   (`ReadonlyMap<string, readonly Message[]>`) whose keys are the `$name`s of holders. If the form is in an
+   `<IssueScope prefix="...">`, or you gave its holders a `HoldOptions.prefix`, include the prefix in the keys.
 
 An editor shows its own `parse` / `set` error first, or else the most severe `Message` (`'Error'`,
 `'Warning'`, `'Note'`, `'Info'`, `'Debug'`), preferring `shortMessage` when present.
@@ -64,10 +64,11 @@ function ValidatedSection() {
 
 ### Text editing and error timing
 
-In text and number editors, unparseable text stays in the box with an error while focused; pressing
-Escape reverts unsaved text. By default, blurring reverts invalid text to the model's value; pass
-`keepBadText` to leave invalid text in the box after blur, and `showErrorEarly` to control whether
-errors appear while typing before blur.
+While a text or number editor has the focus, text that it cannot parse stays in the box with an error, and Escape
+reverts it. When the editor loses the focus, invalid text reverts to the model's value. To leave it in the box
+instead, pass `keepBadText`. Then the first error appears only when the editor loses the focus. (After that, errors
+appear while the user types, until the editor loses the focus without an error.) To show errors while typing from the
+start, pass `showErrorEarly` too.
 
 With `preview`, a text editor waits for confirmation before storing valid input. At confirmation,
 the editor discards the draft if the stored value differs from the one it started with, even
@@ -118,7 +119,8 @@ need reactive tracking inside a component that is not itself wrapped in `reactiv
 
 For a large tree of editable objects, we recommend MobX with the adapter above.
 [MobX](https://mobx.js.org/observable-state.html) observes nested plain objects and arrays by
-default. Class instances manage their own observability, often with `makeAutoObservable(this)`.
+default. It does not observe class instances, so make those observable yourself, for example by
+calling `makeAutoObservable(this)` in the constructor.
 The example shares one order. For independent forms, create an order per form and pass it
 as a prop. The adapter runs editors' writes and the `set()` of holders from `holdProp`, `holdProps`
 and `holdTree` in MobX actions. Wrap your own assignments to the model, such as `order.address.city = 'Banff'`, in actions too.

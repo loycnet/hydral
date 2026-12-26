@@ -471,8 +471,9 @@ datatable-tree
 
 ### 2. Call `initUi` before anything renders
 
-The runtime looks up `c.Grid` and the other widgets when the component makes its elements, so the head must be
-installed by then.
+The runtime looks up `c.Grid` and the other widgets when the component makes its elements. If no
+head is installed by then, those elements throw an error when they render. So don't make elements at the top level of a
+module, such as `const icon = <b>+</b>`, which runs before `initUi`.
 
 ### 3. Replace the style sheet
 

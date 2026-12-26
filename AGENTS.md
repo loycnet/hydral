@@ -23,11 +23,16 @@ Each fact has one home. Link to it from elsewhere rather than repeating it:
 
 | What | Where |
 |---|---|
-| What users need to know: concepts, how-tos, pitfalls, sizes | The manual: `manual/docs/*.md(x)`, and `manual/docs/guides/` for one topic each |
+| What app developers need to know: concepts, how-tos, pitfalls, sizes | The manual: `manual/docs/*.md(x)`, and `manual/docs/guides/` for one topic each |
+| What authors of widget libraries and of heads need to know besides that | `manual/docs/extending/`, with a page for each of the two |
 | What a widget, prop or function does | Its doc comment, from which the manual's component and API pages are generated |
 | How and why Hydral is built as it is, and decisions with the user's words | `docs/design/` (one file per subject; `decisions.md` for the rest) |
 | How to build, test, run demos | `CONTRIBUTING.md` |
 | What agents need besides that: a map of the repo, directives | This file |
+
+List each new page of the manual in `manual/sidebars.ts`, under its audience. In the manual, word an
+instruction as an instruction, not as a description that the reader must interpret: "List heads in
+`devDependencies`", not "The head is only a development dependency".
 
 Keep readmes short, since people read them on GitHub and npm to decide whether to look further: what the
 package is, its size, how to install it, one example, and links to the manual. When a change makes
