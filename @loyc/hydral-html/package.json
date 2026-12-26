@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydral-html",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "React form and UI widgets (text and number boxes, selects, dates, lists, menus, dialogs, tabs...) rendered as plain HTML: the HTML head of Hydral. A small form takes less than 10 KiB (minified and gzipped, without React)",
   "license": "MIT",
   "publishConfig": {
@@ -47,7 +47,7 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "@loyc/hydral": "^0.7.0",
+    "@loyc/hydral": "^0.8.0",
     "react": ">=18",
     "react-dom": ">=18"
   }

@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydral-html-mui",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "React form and UI widgets rendered with Material UI: the MUI head of Hydral, whose components also render as plain HTML, React Native or a text terminal",
   "license": "MIT",
   "publishConfig": {
@@ -42,12 +42,12 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@loyc/hydral-html": "^0.7.0"
+    "@loyc/hydral-html": "^0.8.0"
   },
   "peerDependencies": {
     "@emotion/react": "^11.5.0",
     "@emotion/styled": "^11.3.0",
-    "@loyc/hydral": "^0.7.0",
+    "@loyc/hydral": "^0.8.0",
     "@mui/material": "^9.6.0",
     "react": ">=18",
     "react-dom": ">=18"

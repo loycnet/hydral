@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydral-tui",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "React UI toolkit for the terminal, with mouse support, also over SSH: text and number boxes, selects, dates, lists, menus, dialogs, tabs... The terminal head of Hydral, whose components also run in browsers. To try it: npx @loyc/hydral-tui",
   "license": "MIT",
   "publishConfig": {
@@ -63,7 +63,7 @@
     "@types/react-reconciler": "^0.34.1"
   },
   "peerDependencies": {
-    "@loyc/hydral": "^0.7.0",
+    "@loyc/hydral": "^0.8.0",
     "react": ">=19.3"
   }
 }

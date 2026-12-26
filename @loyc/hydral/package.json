@@ -1,6 +1,6 @@
 {
   "name": "@loyc/hydral",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "The core of Hydral, a slim React UI toolkit whose components render as HTML, Material UI, React Native or a text terminal. Apps bundle only what they import",
   "license": "(MIT AND Apache-2.0)",
   "publishConfig": {
