@@ -15,6 +15,7 @@ export default {
             'guides/validation-units-reactivity',
             'guides/lists',
             'guides/events-and-svg',
+            'icons',
             'guides/styling',
             'guides/customizing-widgets',
             'guides/translation',

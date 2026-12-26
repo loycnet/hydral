@@ -4,7 +4,7 @@ import { Attr, intersect, isInside, type CellBuffer, type Rect } from '../cells/
 import { getPlacedLines } from './layout.js';
 import { CellHeight, CellWidth, type HostNode } from './nodes.js';
 import { getBorderPixels, getContentlessSize, hasBackground, isBorderVisible } from './quantize.js';
-import { getInlineBoxes, getNodeOpacity } from './text.js';
+import { getNodeOpacity, getShownBoxes } from './text.js';
 
 // Draws a laid-out host tree into a cell buffer (docs/design/tui-head.md, S4.2): backgrounds,
 // padding that the quantizer gave a row or column (as a half block when the padding is thinner
@@ -552,11 +552,11 @@ function forEachCell(rect: Rect, clip: Rect, buffer: CellBuffer, action: (x: num
     }
 }
 
-/** Gets the nodes that are painted inside a node, in paint order: a box's children, or the boxes in
- *  an outermost text (but not layers). */
+/** Gets the nodes painted inside a node, in paint order. Absolute boxes stay in their paragraph
+ *  for painting and hit testing, so its opacity, clipping and pointer events apply to them. */
 export function getPaintedChildren(node: HostNode): HostNode[] {
-    return sortByZIndex(node.type === 'text' ? getInlineBoxes(node)
-        : node.children.filter(c => !c.props.layer && c.type !== 'raw'));
+    return sortByZIndex(node.type === 'text' ? getShownBoxes(node)
+        : node.children.filter(child => child.type !== 'raw' && !child.props.layer));
 }
 
 /** Orders children by `zIndex`, keeping tree order among equals. */

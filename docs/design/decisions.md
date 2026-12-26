@@ -763,6 +763,23 @@ license (`@mdi/js` is close but stale, with icons of unstated licenses), so Hydr
 > the rest in `-more`, and core keeps copies of its few icons ("we just duplicate the icons we use
 > in core") instead of depending on either package.
 
+## 2026-12-26: the manual's icon page (`manual/src/icons/`)
+
+The page searches both icon packages. Only the manual, which is private, depends on them.
+
+> "when the user has not searched for anything, we should start by showing just the top 1000 icons"
+>
+> **D1. Should search understand synonyms?** "Yes, that would make the UX dramatically better."
+>
+> **D2. Plain `<svg>` elements, or a Hydral UI?** "I'm not seeing why a Hydral UI for this shouldn't be
+> fast, so let's start with that."
+
+- The published icons have no synonyms (Google's search tags) or terminal quality (the stars of
+  `terminal.json`), so `loycnet/hydral-icons` writes both to `iconInfo.json` here, which is committed. That
+  needs no release of the icon packages, and keeps the data out of them.
+- Search ranks a whole word of an icon's tags as high as one of its name, and then goes by popularity.
+  When name words ranked higher, "gear" found dozens of icons such as `MailGear` before `Settings`.
+
 ## 2026-12-22: the reference manual (`manual/`)
 
 The manual is generated from the doc comments, so that no documentation is written twice:

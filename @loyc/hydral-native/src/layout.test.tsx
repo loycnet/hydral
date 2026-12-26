@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
 import { holdValue, type Holder } from '@loyc/hydral';
-import { c, e, initUi, m } from '@loyc/hydral/react';
+import { c, e, initUi, m, useHeldState } from '@loyc/hydral/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { createRef, Profiler, type ReactNode } from 'react';
+import { createRef, Profiler, useLayoutEffect, type ReactNode } from 'react';
 import type { AccessibilityActionEvent, ScrollViewInstance, ViewProps } from 'react-native';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
@@ -323,6 +323,36 @@ describe('T53 React Native layout widgets and Slider', () => {
         function Counted(p: { children: ReactNode }) {
             renders();
             return p.children;
+        }
+    });
+
+    test('Regression_2026_12_ScrollBack: rendering does not undo scrolling that happens before effects run', () => {
+        let now = 1000, position = 0;
+        const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+        render(<App/>);
+        const viewport = screen.getByTestId('viewport');
+        layOut(viewport, 400, 300);
+        layOutContent(screen.getByText('Content'), 400, 1000);
+        act(() => scrollTo(50));
+        clock.mockRestore();
+        expect([viewport.scrollTop, position]).toEqual([100, 100]);
+
+        function App() {
+            const scrollY = useHeldState(0);
+            position = scrollY.get();
+            useLayoutEffect(() => {
+                if (position === 50)
+                    scrollTo(100);
+            }, [position]);
+            return <c.Scroller scrollY={scrollY} nativeScrollView={{ testID: 'viewport' }}>
+                <m.Span>Content</m.Span>
+            </c.Scroller>;
+        }
+        function scrollTo(y: number) {
+            now += 1000; // since react-native-web skips events that come soon after another
+            const viewport = screen.getByTestId('viewport');
+            viewport.scrollTop = y;
+            viewport.dispatchEvent(new Event('scroll', { bubbles: true }));
         }
     });
 

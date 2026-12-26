@@ -2,7 +2,7 @@
 import { holdValue } from '@loyc/hydral';
 import { c, e, initUi, m } from '@loyc/hydral/react';
 import Visibility from '@loyc/hydral-icons/Visibility';
-import { createRef, useState } from 'react';
+import { createRef, useState, type ReactNode } from 'react';
 import { beforeAll, describe, expect, test } from 'vitest';
 
 import type { CellBuffer } from '../cells/buffer.js';
@@ -39,6 +39,124 @@ describe('Boxes inside text', () => {
         </c.Div>);
         // (The button's frame gets the blank row below)
         expect(t.screen()).toBe(`Press  Save  ${Visibility.terminalText} or ⓘ now\n      ▔▔▔▔▔▔`);
+        t.app.exit();
+    });
+
+    test('Bug_2026_12_26_AbsoluteInDiv: absolute boxes in a Div take no room in its text, and take clicks', async () => {
+        const log: string[] = [];
+        const button = (name: string, left: number, top: number) =>
+            <m.Button style={{ position: 'absolute', left, top }} onClick={() => log.push(name)}>{name}</m.Button>;
+        const t = await renderForTest(<c.Div style={{ position: 'relative', width: 200, height: 60 }}>
+            {button('A', 0, 0)}{button('B', 50, 0)}ab{button('C', 100, 20)}cd
+            <m.Span>e<Box style={{ position: 'absolute', right: 0, top: 40 }}><Text>R</Text></Box>f</m.Span>
+        </c.Div>, { columns: 30, rows: 6 });
+        const find = (text: string) => {
+            const y = t.lines().findIndex(line => line.includes(text));
+            return [t.lines()[y]?.indexOf(text), y] as const;
+        };
+        const [aX] = find('A');
+        expect([find('B'), find('C'), find('R')]).toEqual([[aX + 5, 0], [aX + 10, 1], [19, 2]]);
+        for (const name of ['B', 'C'])
+            await t.click(...find(name));
+        expect(log).toEqual(['B', 'C']);
+        t.app.exit();
+    });
+
+    test('an absolute box in text can start to flow, stop, move to another box with its text, and leave', async () => {
+        const box = (position?: 'absolute') => <Box style={{ position, left: position && 50 }}><Text>X</Text></Box>;
+        const page = (first: ReactNode, second?: ReactNode) => <Box><Box>{first}</Box><Box>{second}</Box></Box>;
+        const t = await renderForTest(page(<Text>a{box('absolute')}b</Text>));
+        expect(t.screen()).toBe('ab   X');
+        for (const [element, screen] of [
+            [page(<Text>a{box()}b</Text>), 'aXb'],
+            [page(<Text>a{box('absolute')}b</Text>), 'ab   X'],
+            [page(<Text>a<Text>{box('absolute')}</Text>b</Text>), 'ab   X'],
+            [page(<Text>a<Text/>b</Text>), 'ab'],
+            [page(undefined, <Text>c{box('absolute')}</Text>), 'c    X'],
+            [page([<Text key="1">1{box('absolute')}</Text>, <Text key="2">2</Text>]), '1    X\n2'],
+            [page([<Text key="2">2</Text>, <Text key="1">1{box('absolute')}</Text>]), '2    X\n1'],
+            [page(<Text key="2">2</Text>), '2'],
+        ] as const) {
+            t.app.render(element);
+            await t.settle();
+            expect(t.screen()).toBe(screen);
+        }
+        t.app.exit();
+    });
+
+    test('Bug_2026_12_26_AbsoluteHiddenText: hiding a paragraph hides its absolute boxes', async () => {
+        const paragraph = createRef<HostNode>(), absolute = createRef<HostNode>();
+        const show = (display?: 'none') => <Box><Text ref={paragraph} style={{ display }}>
+            ab<Box ref={absolute} tabIndex={0} style={{ position: 'absolute', left: 50 }}><Text>X</Text></Box>
+        </Text></Box>;
+        const t = await renderForTest(show());
+        const yoga = absolute.current!.yoga;
+        expect(t.screen()).toBe('ab   X');
+        for (const [display, hidden] of [[undefined, true], [undefined, false], ['none', false],
+                                         [undefined, false]] as const) {
+            paragraph.current!.hidden = hidden;
+            t.app.render(show(display));
+            await t.settle();
+            const isHidden = hidden || display === 'none';
+            expect(t.screen()).toBe(isHidden ? '' : 'ab   X');
+            expect(absolute.current!.yoga).toBe(yoga);
+            expect(!!yoga!.getParent()).toBe(!isHidden);
+            await t.press('Tab');
+            expect((t.app as TuiSession).focused).toBe(isHidden ? undefined : absolute.current);
+        }
+        t.app.exit();
+    });
+
+    test('Bug_2026_12_26_AbsoluteTextEffects: absolute boxes keep their paragraph effects and hit testing',
+         async () => {
+        let clicks = 0;
+        const show = (style: HostStyle = {}) => <Box style={{ width: 100, height: 60 }}>
+            <Text style={{ width: 20, ...style }}>ab<Box tabIndex={0} pointerTarget
+                style={{ position: 'absolute', left: 50 }} onClick={() => clicks++}><Text>X</Text></Box></Text>
+        </Box>;
+        const t = await renderForTest(show());
+        expect(t.screen()).toBe('ab   X');
+        await t.press('Tab', 'F8', 'Enter', 'F8');
+        expect(clicks).toBe(1);
+        for (const [style, screen, count] of [
+            [{ opacity: 0 }, '', 2], [{ pointerEvents: 'none' }, 'ab   X', 2], [{ overflow: 'hidden' }, 'ab', 2],
+        ] as const) {
+            t.app.render(show(style));
+            await t.settle();
+            expect(t.screen()).toBe(screen);
+            await t.click(5, 0);
+            expect(clicks).toBe(count);
+        }
+        t.app.exit();
+    });
+
+    test('absolute boxes keep Yoga ownership through span reorders, hiding and removal, also inside inline boxes',
+         async () => {
+        const owner = createRef<HostNode>(), outer = createRef<HostNode>(), inner = createRef<HostNode>();
+        const show = (names: string[], isHidden = false) => <Box ref={owner} style={{ width: 100 }}>
+            <Text>{names.map(name => <Text key={name} style={{ display: isHidden ? 'none' : undefined }}>
+                {name}{name === 'a' && <Box ref={outer}><Text>x<Box ref={inner}
+                    style={{ position: 'absolute', left: 10, top: 20 }}><Text>Y</Text></Box></Text></Box>}
+            </Text>)}</Text>
+        </Box>;
+        const t = await renderForTest(show(['a', 'b']));
+        const nodes = [outer.current!, inner.current!], yoga = nodes.map(node => node.yoga!);
+        expect(t.screen()).toBe('axb\n  Y');
+        for (const [names, isHidden, screen] of [
+            [['b', 'a'], false, 'bax\n   Y'], [['a', 'b'], true, ''], [['a', 'b'], false, 'axb\n  Y'],
+        ] as const) {
+            t.app.render(show([...names], isHidden));
+            await t.settle();
+            expect(t.screen()).toBe(screen);
+            expect(nodes.map(node => node.yoga)).toEqual(yoga);
+            expect(yoga[0].getParent()).toBeNull();
+            expect(yoga[1].getParent()).toEqual(yoga[0]);
+        }
+        t.app.render(show(['b']));
+        await t.settle();
+        expect(t.screen()).toBe('b');
+        expect(nodes.every(node => !node.yoga)).toBe(true);
+        expect(owner.current!.yogaChildren).toHaveLength(1);
         t.app.exit();
     });
 

@@ -26,6 +26,8 @@ const coreModules: ModuleLoaders = {
     'datatable-tree': () => import('datatable-tree'),
     // The homepage's panel
     './lair': () => import('../src/home/lair/LairPanel.js'),
+    // The icon page's search
+    './icons': () => import('../src/icons/IconBrowser.js'),
 };
 
 /** Turns what `import.meta.glob` returns, loaders by path, into loaders by module name. */

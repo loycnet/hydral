@@ -437,7 +437,10 @@ A border spans its box, so a heading's line is as wide as its container unless t
   Yoga root), as wide as its content but no wider than the line, and wraps as a word does. A box
   taller than a row makes its line taller, and the line's text is beside the box's last row. In a
   `c.Div`, the widgets that flow in text in HTML (`m.Span`, `m.Link`, `m.Icon`, `m.Image`,
-  `m.Button`, `m.InfoTip` and `m.Svg`) join the paragraph of the text around them.
+  `m.Button`, `m.InfoTip` and `m.Svg`) join the paragraph of the text around them. A box with
+  `position: 'absolute'` takes no room in the paragraph: the box around the paragraph owns its
+  Yoga node and positions it. Painting and hit testing still follow the paragraph, so its opacity,
+  clipping and pointer events apply to the absolute box too.
 - **Scrolling:** `c.Scroller`'s viewport is a `Box` with `overflow: 'hidden'` whose `scrollTop`
   and `scrollLeft` offset its content by whole rows and columns (so its `scrollX` and `scrollY`
   holders get multiples of 10px and 20px). The wheel scrolls 3 rows a notch (Shift scrolls

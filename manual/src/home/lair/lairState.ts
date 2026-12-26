@@ -1,5 +1,6 @@
 import type { SharedState } from '../../../heads/demoHost';
-import { hydraState, makeSharedState, type HydraState } from '../hydraState';
+import { makeSharedState } from '../../sharedState';
+import { hydraState, type HydraState } from '../hydraState';
 
 /** A part of the hydra that the lair panel monitors. */
 export type PartId = 'heart' | 'fire' | 'stomach' | 'hide' | `head${number}`;

@@ -6,7 +6,7 @@ import {
     arePlatformScrollBarsHidden, getAdornmentStyle, getScrollerAdornments, getScrollerStates, type HoldRepeatLogic,
     layOutAdornments, mergeRefs, storeScrollPosition, useRepeatWhileHeld, useScrollBar, useScrollBarCount,
 } from '@loyc/hydral/impl';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ScrollView, type ScrollViewInstance, View } from 'react-native';
 
 import { ScrollBarThickness } from '../css/defaults.js';
@@ -42,8 +42,9 @@ export const Scroller = reactive(function Scroller(p: ScrollerProps) {
     const { positions, insets } = layOutAdornments(
         adornments.map((adornment, i) => ({ at: adornment.at, ...sizes[i + 1] ?? NoSize })), p.gap ?? 4);
     const wanted = { x: p.scrollX?.get(), y: p.scrollY?.get() };
-    // Runs again once the content is measured, since a ScrollView cannot scroll before that
-    useEffect(() => {
+    // Runs again once the content is measured, since a ScrollView cannot scroll before that. In an
+    // ordinary effect, `wanted` could be older than `position`, and undo the user's scrolling.
+    useLayoutEffect(() => {
         for (const axis of ['x', 'y'] as const) {
             const range = Math.max(0, getLength(content, axis === 'x') - getLength(view, axis === 'x'));
             const target = wanted[axis] === undefined ? undefined : Math.min(wanted[axis], range);

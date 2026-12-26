@@ -6,7 +6,8 @@ import {
 import { CellHeight, CellWidth, type HostNode } from './nodes.js';
 import { getDirection, quantize } from './quantize.js';
 import {
-    collectTextPieces, getInlineBoxes, getLinesWidth, getTextLineOffset, layoutText, type InlineBox, type TextLine,
+    collectTextPieces, getBoxChildren, getInlineBoxes, getLinesWidth, getShownBoxes, getTextLineOffset, layoutText,
+    type InlineBox, type TextLine,
 } from './text.js';
 
 // Lays out a host tree with Yoga, in cells: `quantize` first turns the pixel lengths of edges into
@@ -44,9 +45,14 @@ export function layOut(root: HostNode, width: number | undefined, height: number
     return changed;
 }
 
-/** Detaches a node's Yoga node from its parent's, before the node moves or leaves. */
+/** Detaches a node's Yoga node from its parent's, before the node moves or leaves, and those of the
+ *  absolute boxes in a text, which belong to the box around the paragraph (see `getBoxChildren`). */
 export function unlinkYoga(node: HostNode): void {
-    const parent = node.parent;
+    if (node.type === 'text') {
+        for (const child of node.children)
+            unlinkYoga(child);
+    }
+    const parent = node.parent?.type === 'text' ? node.parent.getParagraph().parent : node.parent;
     if (parent?.yoga && node.yoga) {
         const index = parent.yogaChildren.indexOf(node.yoga);
         if (index >= 0) {
@@ -82,9 +88,9 @@ export function markTextDirty(node: HostNode): void {
     paragraph.yoga?.markDirty();
 }
 
-/** Gets a node's Yoga children: its boxes and outermost texts, but not layers. */
+/** Gets the nodes whose Yoga nodes are children of this node's. */
 function getYogaChildren(node: HostNode): HostNode[] {
-    return node.type === 'text' ? [] : node.children.filter(c => c.type !== 'raw' && !c.props.layer);
+    return node.type === 'text' ? [] : getBoxChildren(node);
 }
 
 function syncYoga(node: HostNode): void {
@@ -95,8 +101,9 @@ function syncYoga(node: HostNode): void {
     }
     applyStyle(node, node.yoga);
     if (node.type === 'text') {
-        for (const box of getInlineBoxes(node)) {
+        for (const box of getShownBoxes(node))
             quantize(box);
+        for (const box of getInlineBoxes(node)) {
             syncYoga(box);
             // Yoga does not tell the paragraph, since the box is not its Yoga node's child
             if (box.yoga!.isDirty())

@@ -1,10 +1,11 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { findComponentName } from '../exampleCode';
-import { headLabels, headNames, type HeadName } from '../heads';
+import { headNames, type HeadName } from '../heads';
 import { CodeEditor } from './CodeEditor';
 import { useEditorLook } from './EditorLookPicker';
 import { HeadDemo } from './HeadDemo';
+import { HeadTab, Tab, TabList } from './HeadTabs';
 import styles from './Playground.module.css';
 
 export interface PlaygroundProps {
@@ -39,8 +40,8 @@ export function Playground(p: PlaygroundProps): ReactNode {
         <div className={styles.header}>
             <TabList>
                 {headNames.map(name => (
-                    <Tab key={name} isSelected={head === name && !isEditing} panelId={panelId}
-                         onSelect={() => { setHead(name); setIsEditTab(false); }}>{headLabels[name]}</Tab>
+                    <HeadTab key={name} head={name} isSelected={head === name && !isEditing} panelId={panelId}
+                             onSelect={() => { setHead(name); setIsEditTab(false); }}/>
                 ))}
                 {layout === 'tabs' && !isCodeBelow &&
                     <Tab isSelected={isEditing} panelId={panelId} onSelect={() => setIsEditTab(true)}>Edit code</Tab>}
@@ -87,28 +88,4 @@ export function Playground(p: PlaygroundProps): ReactNode {
     function setCode(edited: string) {
         setEdits(old => ({ ...old, [initialCode]: edited }));
     }
-}
-
-/** A row of `Tab`s. The arrow keys, Home and End move the focus between them, and Enter or Space
- *  selects one, since selecting a head loads it. */
-function TabList({ children }: { children: ReactNode }): ReactNode {
-    return <div className={styles.tabs} role="tablist" onKeyDown={moveFocus}>{children}</div>;
-
-    function moveFocus(event: KeyboardEvent<HTMLElement>) {
-        const tabs = [...event.currentTarget.children] as HTMLElement[];
-        const index = tabs.indexOf(event.target as HTMLElement);
-        const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: -1 }[event.key];
-        if (next !== undefined) {
-            event.preventDefault();
-            tabs.at(next % tabs.length)!.focus();
-        }
-    }
-}
-
-function Tab(p: { isSelected: boolean; panelId: string; onSelect(): void; children: ReactNode }): ReactNode {
-    return (
-        <button type="button" role="tab" aria-selected={p.isSelected} aria-controls={p.panelId}
-                tabIndex={p.isSelected ? 0 : -1} onClick={p.onSelect}
-                className={`${styles.tab} ${p.isSelected ? styles.selected : ''}`}>{p.children}</button>
-    );
 }

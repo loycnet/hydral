@@ -147,7 +147,7 @@ import { m } from '@loyc/hydral/react';
 
 `@loyc/hydral-icons` holds the 1,000 most popular Material Icons and Material Symbols (one module
 per icon so bundlers such as Metro only include icons you import); `@loyc/hydral-icons-more` holds
-the remaining 3,233 icons with the same naming convention.
+the remaining 3,233 icons with the same naming convention. [Search both packages](../icons.mdx) by name or meaning.
 
 ## Further reading
 

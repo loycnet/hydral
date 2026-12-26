@@ -8,7 +8,8 @@ import type { HostNode, HostStyle } from './nodes.js';
 // together as one paragraph. Newlines break lines; otherwise lines wrap between words, and a word
 // longer than a line breaks between characters. Spaces are kept as written. A <Box> in a text is an
 // item of the paragraph that does not break, as `inline-block` is in CSS: it is laid out by itself
-// and wraps as a word does, and the text beside it is in the same row as its last row.
+// and wraps as a word does, and the text beside it is in the same row as its last row. One with
+// `position: 'absolute'` takes no room in the paragraph; the box around the paragraph lays it out.
 
 /** How a run of text looks. */
 export interface TextRunStyle {
@@ -69,9 +70,10 @@ export function collectTextPieces(paragraph: HostNode, measureBox: (box: HostNod
             if (child.type === 'raw') {
                 if (child.text)
                     pieces.push({ text: child.text, node, style });
-            } else if (isInlineBox(child))
-                pieces.push({ text: '', node, style, box: measureBox(child) });
-            else if (child.type === 'text' && child.style.display !== 'none')
+            } else if (isShownBox(child)) {
+                if (!isAbsolute(child))
+                    pieces.push({ text: '', node, style, box: measureBox(child) });
+            } else if (child.type === 'text' && child.style.display !== 'none')
                 collect(child, getRunStyle(child, style));
         }
     }
@@ -79,13 +81,30 @@ export function collectTextPieces(paragraph: HostNode, measureBox: (box: HostNod
 
 /** Gets the boxes that flow in a paragraph, also those in its spans. */
 export function getInlineBoxes(text: HostNode): HostNode[] {
-    return text.children.flatMap(child => isInlineBox(child) ? [child]
-        : child.type === 'text' && !child.hidden && child.style.display !== 'none' ? getInlineBoxes(child) : []);
+    return getShownBoxes(text).filter(box => !isAbsolute(box));
 }
 
-/** Whether a child of a text is a box that takes room in it (a layer does not). */
-function isInlineBox(child: HostNode): boolean {
+/** Gets the nodes that a box lays out: its children, except layers, and the absolute boxes in its
+ *  paragraphs. Painting follows the text hierarchy so paragraph effects still apply. */
+export function getBoxChildren(box: HostNode): HostNode[] {
+    return box.children.filter(child => child.type !== 'raw' && !child.props.layer).flatMap(child =>
+        child.type === 'text' ? [child, ...getShownBoxes(child).filter(isAbsolute)] : [child]);
+}
+
+/** Gets the boxes in a text and in its spans, except layers and hidden ones. */
+export function getShownBoxes(text: HostNode): HostNode[] {
+    if (text.hidden || text.style.display === 'none')
+        return [];
+    return text.children.flatMap(child => isShownBox(child) ? [child]
+        : child.type === 'text' ? getShownBoxes(child) : []);
+}
+
+function isShownBox(child: HostNode): boolean {
     return child.type === 'box' && !child.props.layer && !child.hidden && child.style.display !== 'none';
+}
+
+function isAbsolute(box: HostNode): boolean {
+    return box.style.position === 'absolute';
 }
 
 const textProperties = ['color', 'fontWeight', 'fontStyle', 'textDecorationLine', 'textDecorationColor', 'textAlign',

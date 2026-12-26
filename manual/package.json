@@ -4,7 +4,7 @@
   "private": true,
   "description": "The reference manual of the @loyc/hydral* packages: a Docusaurus site with live examples from their doc comments",
   "scripts": {
-    "generate": "tsx scripts/buildHeads.mts && tsx scripts/generatePages.mts",
+    "generate": "tsx scripts/buildHeads.mts && tsx scripts/writeIconData.mts && tsx scripts/generatePages.mts",
     "start": "npm run generate && tsx scripts/docusaurus.mts start",
     "build:site": "npm run generate && docusaurus build",
     "serve": "docusaurus serve",
@@ -29,6 +29,7 @@
     "@loyc/hydral-html-3d": "^0.7.0",
     "@loyc/hydral-html-mui": "^0.7.0",
     "@loyc/hydral-icons": "^0.6.1",
+    "@loyc/hydral-icons-more": "^0.6.1",
     "@loyc/hydral-native": "^0.7.0",
     "@loyc/hydral-tui": "^0.7.0",
     "@mdx-js/react": "^3.1.1",

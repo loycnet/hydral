@@ -22,7 +22,7 @@ title: Packages
 | `@loyc/hydral-icons` | The 1,000 most popular Material Icons / Material Symbols as per-icon path modules (`IconData`) for `m.Icon`. |
 | `@loyc/hydral-icons-more` | The remaining 3,233 Material Icons / Material Symbols in the same per-icon format. |
 
-The icon packages are in a repository of their own, [loycnet/hydral-icons](https://github.com/loycnet/hydral-icons).
+Browse and search the icons on the page [Icons](icons.mdx). Their packages are in a repository of their own, [loycnet/hydral-icons](https://github.com/loycnet/hydral-icons).
 
 ## Migrating from `holders` 5.0.1
 

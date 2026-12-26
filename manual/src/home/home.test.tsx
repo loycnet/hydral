@@ -3,8 +3,9 @@ import { expect, test, vi } from 'vitest';
 
 import type { MountDemo } from '../../heads/demoHost';
 import { headNames } from '../heads';
+import { makeSharedState } from '../sharedState';
 import { formCode } from './formCode';
-import { hydraState, makeSharedState } from './hydraState';
+import { hydraState } from './hydraState';
 import { historyLength, lairState, measureAgain, panelState } from './lair/lairState';
 import { placeWindows } from './placeWindows';
 
