@@ -1,4 +1,5 @@
 import type { nully } from '../all-purpose/types.js';
+import type { Unit } from '../all-purpose/units.js';
 import { runInAction } from './reactivity.js';
 
 // Function properties let strictFunctionTypes check setter inputs. A minimal receiver
@@ -343,6 +344,16 @@ export function holdProps<M, Props extends keyof M, This = M>
  *  Absent `then`, symbol and `Object.prototype` properties keep normal JavaScript behavior. */
 export function holdTree<M extends object, This = M>(model: M, options?: HoldTreeOptions<This>): HeldTree<M> {
   return new Proxy<object>(new TreeNode((options ?? {}) as HoldTreeOptions, model), treeHandler) as HeldTree<M>;
+}
+
+/** Wraps a holder of a number in a base unit, to get and set the number in `unit`.
+ *  Null and undefined pass through unchanged. */
+export function holdWithUnit<T extends number | null | undefined>(
+    holder: Holder<number | T>, unit: Unit,
+): Holder<number | T> {
+    return mapHolder(holder,
+        base => base == null ? base : unit.toDisplay(base, true),
+        display => display == null ? display : unit.toBase(display));
 }
 
 type TreeObject = Record<string | symbol, unknown>;

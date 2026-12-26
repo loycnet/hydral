@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { formatNumber, parseNumericInput } from './numbers.js';
+import { parseNumericInput } from './parseNumericInput.js';
 
 describe('T15 parseNumericInput', () => {
     test.each<[string, string, number | undefined]>([
@@ -42,13 +42,5 @@ describe('T15 parseNumericInput without formatToParts, as on Hermes', () => {
     test('Regression_2026_12_3: reads separators when the locale formats non-Latin digits', () => {
         Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', { value: undefined, configurable: true });
         expect(parseNumericInput('1\u066c234\u066b5', 'ar-EG')).toBe(1234.5);
-    });
-});
-
-describe('formatNumber', () => {
-    test('rounds to decimals and groups digits on request', () => {
-        expect(formatNumber(12345.678, { decimals: 1, grouping: true, locale: 'en-US' })).toBe('12,345.7');
-        expect(formatNumber(12345.678, { decimals: 1.6, locale: 'de-DE' })).toBe('12345,68');
-        expect(formatNumber(12345, { decimals: -2, locale: 'en-US' })).toBe('12300');
     });
 });

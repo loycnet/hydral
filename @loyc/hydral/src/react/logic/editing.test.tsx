@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 import { logEdits } from '../../../../../test-kit/editLog.js';
 import { holdProps, holdTree, holdValue, type Holder } from '../../holders/holders.js';
-import { Unit } from '../../parsing/units.js';
+import { Unit } from '../../all-purpose/units.js';
 import { Message, type ValidationIssues } from '../../all-purpose/validation.js';
 import { IssueScope, IssuesContext, LabelPlacementContext, ReadOnlyContext, TooltipModeContext } from '../framework/contexts.js';
 import type { NumberEditorProps, StringEditorProps } from '../contracts/contracts.js';

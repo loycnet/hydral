@@ -2,9 +2,10 @@ export * from './all-purpose/colors.js';
 export * from './parsing/dates.js';
 export * from './all-purpose/geometry.js';
 export * from './holders/holders.js';
-export * from './parsing/numbers.js';
+export * from './all-purpose/numbers.js';
+export * from './parsing/parseNumericInput.js';
 export * from './holders/reactivity.js';
-export * from './parsing/units.js';
+export * from './all-purpose/units.js';
 export * from './all-purpose/validation.js';
 
 // Translation (see docs/design/translation.md). 1: `t` and translators, for any translation system

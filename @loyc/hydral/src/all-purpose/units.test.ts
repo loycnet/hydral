@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { holdValue } from '../holders/holders.js';
-import { holdWithUnit, Unit } from './units.js';
+import { Unit } from './units.js';
 
 const bbl = new Unit('bbl', 6.28981, { decimals: 1 });
 const day = new Unit('d', 1 / 86400);
@@ -34,25 +33,5 @@ describe('Unit', () => {
         expect(() => day.over(fahrenheit)).toThrow(/offset/);
         expect(() => fahrenheit.times(day)).toThrow(/offset/);
         expect(() => day.times(fahrenheit)).toThrow(/offset/);
-    });
-
-    test('holdWithUnit preserves null and undefined in both directions', () => {
-        const base = holdValue<number | null | undefined>(null);
-        const shown = holdWithUnit(base, fahrenheit);
-        expect(shown.get()).toBeNull();
-        shown.set(undefined);
-        expect([base.get(), shown.get()]).toEqual([undefined, undefined]);
-        shown.set(32);
-        expect(base.get()).toBe(0);
-        shown.set(null);
-        expect(base.get()).toBeNull();
-    });
-
-    test('holdWithUnit gets and sets in the unit', () => {
-        const base = holdValue(100);
-        const shown = holdWithUnit(base, fahrenheit);
-        expect(shown.get()).toBe(212);
-        shown.set(32);
-        expect(base.get()).toBe(0);
     });
 });

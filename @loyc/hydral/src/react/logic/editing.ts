@@ -1,9 +1,10 @@
 import { useContext, useId, useRef, useState, type ReactNode } from 'react';
 
-import { formatNumber, parseNumericInput } from '../../parsing/numbers.js';
+import { formatNumber } from '../../all-purpose/numbers.js';
+import { parseNumericInput } from '../../parsing/parseNumericInput.js';
 import { runInAction } from '../../holders/reactivity.js';
 import { t } from '../../language/translation.js';
-import { Unit } from '../../parsing/units.js';
+import { Unit } from '../../all-purpose/units.js';
 import { getThrownMessage, Message } from '../../all-purpose/validation.js';
 import { LabelPlacementContext, ReadOnlyContext, TooltipModeContext, useFieldMessage } from '../framework/contexts.js';
 import type {

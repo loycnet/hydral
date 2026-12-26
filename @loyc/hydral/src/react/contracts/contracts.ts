@@ -4,7 +4,7 @@ import type { ColorChannel } from '../../all-purpose/colors.js';
 import type { StyleProperties } from '../../css/types.js';
 import type { PointOrRect } from '../../all-purpose/geometry.js';
 import type { Codec, Holder, ReadOnlyHolder } from '../../holders/holders.js';
-import type { Unit } from '../../parsing/units.js';
+import type { Unit } from '../../all-purpose/units.js';
 import type { Message } from '../../all-purpose/validation.js';
 import type { ButtonColor } from './buttonColors.js';
 import type { ElementEventProps } from '../all-purpose/events.js';

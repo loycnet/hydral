@@ -1,7 +1,8 @@
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
+import { Unit } from '../all-purpose/units.js';
 import {
-    hold, holdProp, holdProps, holdTree, holdValue, mapHolder, type Holder, type ReadOnlyHolder,
+    hold, holdProp, holdProps, holdTree, holdValue, holdWithUnit, mapHolder, type Holder, type ReadOnlyHolder,
 } from './holders.js';
 import { dummyReactivityAdapter, setReactivityAdapter } from './reactivity.js';
 
@@ -258,5 +259,29 @@ describe('holders', () => {
         });
         held.nested.count.set(2);
         expect([model.nested.count, context.calls, held.nested.count.$name]).toEqual([4, 1, 'site.nested.count']);
+    });
+});
+
+describe('holdWithUnit', () => {
+    const fahrenheit = new Unit('°F', 1.8, { offset: 32 });
+
+    test('holdWithUnit preserves null and undefined in both directions', () => {
+        const base = holdValue<number | null | undefined>(null);
+        const shown = holdWithUnit(base, fahrenheit);
+        expect(shown.get()).toBeNull();
+        shown.set(undefined);
+        expect([base.get(), shown.get()]).toEqual([undefined, undefined]);
+        shown.set(32);
+        expect(base.get()).toBe(0);
+        shown.set(null);
+        expect(base.get()).toBeNull();
+    });
+
+    test('holdWithUnit gets and sets in the unit', () => {
+        const base = holdValue(100);
+        const shown = holdWithUnit(base, fahrenheit);
+        expect(shown.get()).toBe(212);
+        shown.set(32);
+        expect(base.get()).toBe(0);
     });
 });

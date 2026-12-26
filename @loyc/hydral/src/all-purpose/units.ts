@@ -1,4 +1,3 @@
-import type { Holder } from '../holders/holders.js';
 import { formatNumber, roundToDecimals } from './numbers.js';
 
 export interface UnitOptions {
@@ -77,21 +76,6 @@ export class Unit {
         return new Unit(suffix, this.factor * other.factor,
                         { prefix: this.prefix, decimals: decimals ?? adjustDecimals(this.decimals, other.factor) });
     }
-}
-
-/** Wraps a holder of a number in a base unit, to get and set the number in `unit`.
- *  Null and undefined pass through unchanged. */
-export function holdWithUnit<T extends number | null | undefined>(
-    holder: Holder<number | T>, unit: Unit,
-): Holder<number | T> {
-    return {
-        $name: holder.$name,
-        get() {
-            const base = holder.get();
-            return base == null ? base : unit.toDisplay(base, true);
-        },
-        set: display => holder.set(display == null ? display : unit.toBase(display)),
-    };
 }
 
 function assertZeroOffset(op: string, a: Unit, b: Unit): void {
