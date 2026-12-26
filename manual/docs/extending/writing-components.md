@@ -1,4 +1,4 @@
-# Writing Components for Libraries
+# Writing Components in Libraries
 
 This page is for authors of npm packages that contain components made of Hydral widgets. (For components that stay in
 your own app, only the first section matters.) The examples come from an imaginary library called `acme-gauges`.

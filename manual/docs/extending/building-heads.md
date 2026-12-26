@@ -4,7 +4,7 @@ A **head** is a set of widgets that fills the registries `e`, `c`, `m` and `s` f
 page is for people who write one. You probably don't need a head of your own:
 
 - To replace a few widgets in an app, see [Customizing widgets](../guides/customizing-widgets.md).
-- To offer new widgets that work in every head, see [Writing components for libraries](writing-components.md).
+- To offer new widgets that work in every head, see [Writing components in libraries](writing-components.md).
 
 ## Choose a starting point
 

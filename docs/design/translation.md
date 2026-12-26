@@ -208,7 +208,7 @@ map added wins, and keys are looked up before untranslated text, across all the 
 gets the translations of every library without mentioning them, even of libraries that its libraries
 use. Bundlers include what is imported, so an app can opt out only by importing something else:
 
-- A library with many phrases offers `my-library/without-translations`; see "Writing components for
+- A library with many phrases offers `my-library/without-translations`; see "Writing components in
   libraries" in the manual.
 - Whole heads add `widgetTranslations` in `setUp`. `htmlHeadWithoutTranslations` and
   `htmlLazyHeadWithoutTranslations` do not. They are in modules of their own because bundlers keep

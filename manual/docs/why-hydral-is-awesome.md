@@ -4,72 +4,72 @@ title: Why Hydral is Awesome
 
 # Why Hydral is Awesome
 
-What sets Hydral apart from other React UI libraries, followed by a closer look at testing screens
-as text and subtle UI details that other libraries often get wrong.
+- **Write Once Run Anywhere.** Making a terminal app? You get a graphical front end for free! 
+  Writing a mobile app? You get a web app for free! Writing a desktop or web app? You get a 
+  terminal version for free! Want a cooler-looking UI for demos? Try the 3D head and its "okay
+  I guess" built-in procedural background textures!
+- **One-liners all over the place:** Thanks to `Holder<T>`, you never have to write `onChange` 
+  properties, and Hydral widgets offer all the key features to make your JSX short:
 
-## At a glance
+    ~~~tsx
+        <e.RadioGroup label="Shape" value={item.shape} list={['Ball', 'Cube', 'Cone', 'Pyramid']}/>
+        <e.Slider label="Price" value={item.price} tooltip="In US Dollars" min={0} max={999} unit="$"/>
+    ~~~
 
-- **One component, five heads.** Render the same high-level widgets as plain HTML
-  (`@loyc/hydral-html`), Material UI 9 (`@loyc/hydral-html-mui`), React Native 0.82+
-  (`@loyc/hydral-native`), a text terminal over SSH (`@loyc/hydral-tui`), or HTML with a 3D
-  backdrop (`@loyc/hydral-html-3d`, experimental) — and even swap heads at runtime while keeping
-  your model state.
-- **Tests read the screen as text.** Render shared components in memory with `renderForTest`,
-  inspect the laid-out screen as a string, and send keys, pastes, and clicks without a browser or
-  screenshots. [See below](#test-a-screen-as-text).
-- **A form and its head in under 10 KiB** minified and gzipped, without React — measured by a
-  test. Pick individual widgets, use [partial heads](minimizing-bundle-size.mdx#partial-heads) that include
-  interaction-time dependencies automatically, or load heavier widgets later with
-  [`htmlLazyHead`](minimizing-bundle-size.mdx#loading-the-larger-widgets-later). [Minimizing bundle size](minimizing-bundle-size.mdx).
-- **One prop binds a field (`Holder<T>`).** Pass `value={h.address.city}` instead of wiring
-  `value` and `onChange` pairs through every layer. `holdTree(model)` creates lazy cached proxies
-  (cheap enough to call on every render) whose `$name` is the dotted path; passing a getter-only
-  `HolderGet<T>` makes any editor read-only automatically. [Holders](guides/holders.md).
-- **Type-based editor aliases (`e.Boolean`, `e.Number`, `e.Choice`, ...).** Components can request
-  an editor by value type, and the app chooses the widget in `initUi` — even conditionally on
-  props (such as `e.Slider` when `min` and `max` are given, `e.NumberBox` otherwise).
-  [Aliases](/components/generic).
+  See [Holders](guides/holders.md).
+- **Shared validation across heads.** You can inform a widget of warnings and errors indirectly
+  through separate validation code using `IssuesContext`, or directly by throwing exceptions 
+  from your string parser or `Holder` setter. See [validating a nested form](guides/holders.md#validating-a-nested-form).
+- **Small UIs can be small.** The defaults won't give you tiny apps, but if you need small
+  you can get it, e.g. 10 KiB min/gzipped, not including React/Preact, for a small form (see 
+  [Minimizing bundle size](minimizing-bundle-size.mdx)).
+- **Tests can see the screen as text.** Render UIs as plain text and your AI agents will thank
+  you for all the token savings! Use `renderForTest`, inspect the laid-out screen as a string, 
+  and send keys, pastes, and clicks without a browser or screenshots. [See below](#test-a-screen-as-text).
+- **Type-based editor aliases (`e.Boolean`, `e.Number`, `e.Choice`, ...):** Don't even worry
+  about picking widgets. It should be straightforward to generate UIs from whatever type 
+  information you have lying around, and you can choose conditionally on props (such as 
+  `e.Slider` when `min` and `max` are given, `e.NumberBox` otherwise). See [Aliases](/components/generic).
+- **Render HTML/CSS and ordinary React components in terminals (including SSH) and React Native.**
+  Redirecting `react/jsx-runtime` to `@loyc/hydral/jsx` in Metro, Node.js, or a terminal Vite 
+  build lets components that use basic HTML tags and basic CSS (e.g. `datatable-tree`) run
+  without changing their source code, while web builds still render real HTML. Hooks are provided 
+  so your agents can figure out how to support more HTML and CSS as needed. 
+  See [Third-party components](third-party-components.mdx).
+  - For terminal output, `@loyc/hydral-tui` quantizes pixel style sheets into 10×20 px cells via 
+    Yoga, renders translucency and group `opacity`, supports mouse, hover, drag-to-select, OSC 52
+    clipboard (with a Copy Aid fallback for terminals like VTE and PuTTY), keyboard Pointer Mode 
+    (`F8`) for non-focusable click targets, and concurrent SSH sessions sharing a head and 
+    language — plus `npx @loyc/hydral-tui` will tell you fun facts about your terminal.
+- **Date, time, and color pickers work in every head.** `e.DateBox`, `e.TimeBox`, `e.DateTimeBox`,
+  and `e.ColorSelect` are composed from registry widgets, so one implementation serves HTML, MUI,
+  React Native, and terminals — and bundles only when imported.
+- **Bring your own reactive state management, or not.** Works with plain React state
+  (`useHeldState`), a zero-dependency `simpleReactivityAdapter`, MobX (`@loyc/hydral/mobx`), or
+  Legend-State; see [Reactivity](guides/validation-units-reactivity.md#reactivity).
+- **Material icons.** I had the two-tone Material Icons set combined with newer one-tone Material 
+  Symbols that lack two-tone versions, then had two libraries created for the top 1000 icons 
+  ([@loyc/hydral-icons](https://www.npmjs.com/package/@loyc/hydral-icons)) and for the other 76%
+  ([@loyc/hydral-icons-more](https://www.npmjs.com/package/@loyc/hydral-icons-more)). Each icon 
+  stores up to two characters to represent the icon in a terminal, and an emoji if applicable.
+- **Portable events.** Every widget accepts DOM-style pointer, capture, keyboard, and context-menu
+  handlers where the platform produces them.
+- **Hit-testable SVG.** `<m.Svg>` adds inline `linearGradient()`/`radialGradient()`, styleable 
+  `part`s, and viewBox `hitTest()`/`getScreenCTM()` in HTML, MUI, 3D, and React Native (with 
+  `fallback` in terminals). See [Events, SVG, and icons](guides/events-and-svg.md).
+- **Thoughtful support for third-party libraries.** I doubt it's perfect, but we gave some 
+  thought to how components and translations would compose with the main library; see 
+  [Writing Components in Libraries](/extending/writing-components). By "we" I mean me, Opus 5.5/5.6,
+  GPT Sol and Neon. You can [make new heads](/extending/building-heads) too.
 - **Built-in `Unit` conversion and locale-aware numbers.** Store base units (`m³`, Kelvin) in your
   model while displaying and parsing user-facing units (`L`, `°C`, `L/h`) with `Unit`,
   `unit.over()`, `unit.times()`, `displayRange`, and strict locale parsing.
   [Units](guides/validation-units-reactivity.md#units-and-numbers).
-- **Shared validation across heads.** Editors show their own `parse` or `holder.set()` error
-  first, otherwise the most severe `Message` from `messages` or `IssuesContext` (matched by
-  `Holder.$name` and `<IssueScope prefix="...">`), preferring `shortMessage`. See
-  [validating a nested form](guides/holders.md#validating-a-nested-form).
-- **Date, time, and color pickers work in every head.** `e.DateBox`, `e.TimeBox`, `e.DateTimeBox`,
-  and `e.ColorSelect` are composed from registry widgets, so one implementation serves HTML, MUI,
-  React Native, and terminals — and bundles only when imported.
-- **Run simple third-party HTML components on mobile and in terminals.** Redirecting
-  `react/jsx-runtime` to `@loyc/hydral/jsx` in Metro, Node.js, or a terminal Vite build lets
-  components that use basic HTML tags (such as `datatable-tree`) run without changing their source,
-  while web builds render real HTML. [Third-party components](third-party-components.mdx).
-- **Bring your own reactivity — and use core without React.** Works with plain React state
-  (`useHeldState`), a zero-dependency `simpleReactivityAdapter`, MobX (`@loyc/hydral/mobx`), or
-  Legend-State. `@loyc/hydral` and `@loyc/hydral/css` load [without React](getting-started.md#what-needs-react),
-  and the HTML and 3D heads run on React 18+ and Preact 10 & 11.
-  [Reactivity](guides/validation-units-reactivity.md#reactivity).
-- **One TypeScript-checked style language, no `StyleEngine` on the web.** Write themes and nested
-  inline styles (`&:hover`, widget/part selectors, `--h-*` variables, `color-mix()`, `0xTTRRGGBB`
-  color numbers) once. `@loyc/hydral-html` ships pre-compiled CSS in `@layer hydral-head` (apps
-  using plain CSS can drop the ~2 KiB style compiler); native and terminal heads run `StyleEngine`.
-  [Styling](guides/styling.md).
-- **Opt-out translations across heads and widget libraries.** Whole heads translate Hydral's
-  phrases into eight languages besides English automatically (~2.5 KiB), and third-party Hydral
-  libraries register theirs via `addDefaultTranslations` — while apps can override any phrase
-  (such as via i18next) or opt out with `htmlHeadWithoutTranslations`.
-  [Translation](guides/translation.md).
-- **Portable events, hit-testable SVG, and per-icon Material paths.** Every widget accepts
-  DOM-style pointer, capture, keyboard, and context-menu handlers where the platform produces them.
-  `<m.Svg>` adds inline `linearGradient()`/`radialGradient()`, styleable `part`s, and viewBox
-  `hitTest()`/`getScreenCTM()` in HTML, MUI, 3D, and React Native (with `fallback` in terminals).
-  `@loyc/hydral-icons` splits 1,000 popular Material icons (+ 3,233 in `-more`) into per-icon
-  path modules with terminal character fallbacks. [Events, SVG, and icons](guides/events-and-svg.md).
-- **Interactive terminal UI over SSH.** `@loyc/hydral-tui` quantizes pixel style sheets into
-  10×20 px cells via Yoga, renders translucency and group `opacity`, supports mouse, hover,
-  drag-to-select, OSC 52 clipboard (with a Copy Aid fallback for terminals like VTE and PuTTY),
-  keyboard Pointer Mode (`F8`) for non-focusable click targets, and concurrent SSH sessions
-  sharing a head and language — plus `npx @loyc/hydral-tui` to inspect any terminal.
+- **Some parts are React-independent.** For example, `Holder<T>` and `Unit` don't depend on
+  React. What, you may ask, is the point of pointing this out? It's that I was writing code 
+  1991, sonny, I've tried to be thoughtful about how I structure this, so it ain't just slop
+  although there is a lot of slop in it and I will have missed some things due to time constraints.
+  I'm writing this on Christmas Day after shooing my kids away so I hope you like.
 
 For platform constraints (mainly React Native's lack of a DOM), see [Pitfalls](pitfalls.md).
 

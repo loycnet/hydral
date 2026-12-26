@@ -33,7 +33,7 @@ return (
   in the [playground](/playground). The pages under "Building apps" cover one topic each. You can also use
   [React components that were not made for Hydral](third-party-components.mdx), in every head.
 - **To publish components made of Hydral widgets**, read
-  [Writing components for libraries](extending/writing-components.md).
+  [Writing components in libraries](extending/writing-components.md).
 - **To support another platform or design system**, read [Building heads](extending/building-heads.md).
 
 ## The registries

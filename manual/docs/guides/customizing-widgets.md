@@ -51,5 +51,5 @@ To change every Switch in the app, including those that `e.Boolean` renders, rep
 ## Adding a widget to the registries
 
 You rarely need to: import your own components and render them as in any React app. Register a widget only if
-other packages should find it, or be able to replace it. [Writing components for
+other packages should find it, or be able to replace it. [Writing components in
 libraries](../extending/writing-components.md#export-your-widgets-and-register-those-that-others-could-replace) explains how.
