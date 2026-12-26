@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { HydraScene } from './HydraScene';
 import { hydraState } from './hydraState';
+import { LoadQueue } from './loadQueue';
 
 const scenes = vi.hoisted(() => ({ losses: [] as (() => void)[] }));
 vi.mock('@docusaurus/theme-common', () => ({ useColorMode: () => ({ colorMode: 'dark' }) }));
@@ -44,9 +45,10 @@ function Page() {
     const section = useRef<HTMLElement>(null), first = useRef<HTMLDivElement>(null),
         second = useRef<HTMLDivElement>(null);
     const [contents] = useState(() => [first, second] as const);
+    const [queue] = useState(() => new LoadQueue(['hydra']));
     return (
         <section ref={section}>
-            <HydraScene section={section} contents={contents}/>
+            <HydraScene section={section} contents={contents} queue={queue}/>
             <div ref={first}/>
             <div ref={second}/>
         </section>

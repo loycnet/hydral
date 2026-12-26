@@ -5,8 +5,11 @@ import { HeadDemo } from '../components/HeadDemo';
 import { headLabels, type HeadName } from '../heads';
 import styles from './HeadShow.module.css';
 import { lairState, measureAgain, panelState } from './lair/lairState';
+import type { LoadQueue } from './loadQueue';
 
-const order: HeadName[] = ['html', '3d', 'terminal', 'mui', 'native'];
+/** The heads in the order in which the panel shows them. */
+export const panelHeads: HeadName[] = ['html', '3d', 'terminal', 'mui', 'native'];
+const order = panelHeads;
 /** How each head of `order` replaces another: classes of HeadShow.module.css, after the wipes of old
  *  films. The readme's picture shows the 3D head halfway over the terminal head, which needs a straight wipe. */
 const wipes = ['sweep', 'diagonal', 'diagonal', 'iris', 'doors'] as const;
@@ -14,8 +17,8 @@ const secondsPerHead = 5, secondsAfterEdit = 10, preloadSeconds = 2.5, wipeMilli
     chosenWipeMilliseconds = wipeMilliseconds / 3;
 
 /** The lair panel, in one head after another. All show the same state in the same places, so that
- *  only the look changes. It waits while the reader uses it. */
-export function HeadShow(): ReactNode {
+ *  only the look changes. It waits while the reader uses it, and until the page has loaded. */
+export function HeadShow({ queue }: { queue: LoadQueue }): ReactNode {
     const slot = useRef<HTMLDivElement>(null), picker = useRef<HTMLDivElement>(null);
     const [size, setSize] = useState<{ width: number; height: number }>();
     const [current, setCurrent] = useState(0);
@@ -24,9 +27,12 @@ export function HeadShow(): ReactNode {
     const [isPaused, setIsPaused] = useState(false);
     const [isReducedMotion, setIsReducedMotion] = useState(false);
     const [errors, setErrors] = useState<(string | undefined)[]>([]);
-    const [reportErrors] = useState(() => order.map((_, index) => (message: string | undefined) =>
+    const [reportErrors] = useState(() => order.map((_, index) => (message: string | undefined) => {
+        if (message !== undefined)
+            queue.finish('panel');
         setErrors(errors => errors[index] === message ? errors :
-            order.map((_, i) => i === index ? message : errors[i]))));
+            order.map((_, i) => i === index ? message : errors[i]));
+    }));
     /** A reader who chose a head should not have to wait for it. */
     const wipeTime = next?.isChosen ? chosenWipeMilliseconds : wipeMilliseconds;
     const readyHeads = useRef(new Set<number>());
@@ -84,14 +90,14 @@ export function HeadShow(): ReactNode {
         if (isVisible && !next?.isWiping && (!isPaused || next?.isChosen)) {
             const timer = setInterval(() => {
                 const remaining = isPaused ? Infinity : dueTime.current - performance.now();
-                if (!next && remaining < preloadSeconds * 1000)
+                if (!next && remaining < preloadSeconds * 1000 && queue.isIdle())
                     setNext({ index: (current + 1) % order.length });
                 else if (next && readyHeads.current.has(next.index) && (next.isChosen || remaining <= 0))
                     setNext({ ...next, isWiping: true });
             }, 100);
             return () => clearInterval(timer);
         }
-    }, [isVisible, isPaused, current, next]);
+    }, [isVisible, isPaused, current, next, queue]);
     useEffect(() => {
         if (next?.isWiping) {
             const timer = setTimeout(() => {
@@ -137,7 +143,13 @@ export function HeadShow(): ReactNode {
                              inert={index !== current || undefined}>
                             <HeadDemo head={order[index]} code={getPanelCode(order[index])} name="Lair" size={size}
                                       shared={shared} onError={reportErrors[index]}
-                                      onShown={() => readyHeads.current.add(index)}/>
+                                      // The first head has a turn; one that the reader chose does not wait
+                                      beforeLoad={index === 0 ? () => queue.waitForTurn('panel') : undefined}
+                                      onOutOfView={() => queue.skip('panel')}
+                                      onShown={() => {
+                                          readyHeads.current.add(index);
+                                          queue.finish('panel');
+                                      }}/>
                         </div>
                     ))}
                 </div>

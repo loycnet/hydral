@@ -13,9 +13,10 @@ import { Band } from '../home/Band';
 import { formCode, sharedCode } from '../home/formCode';
 import { FormStack } from '../home/FormStack';
 import { headInfo } from '../home/heads';
-import { HeadShow } from '../home/HeadShow';
+import { HeadShow, panelHeads } from '../home/HeadShow';
 import styles from '../home/home.module.css';
 import { HydraScene } from '../home/HydraScene';
+import { LoadQueue } from '../home/loadQueue';
 import { chooseSeason, chooseSeasonScript, saveSeason, useSeason } from '../home/season';
 
 /** The homepage, which shows the same components in every head. The heads share their state with
@@ -43,9 +44,10 @@ export default function HomePage(): ReactNode {
 function Lair(): ReactNode {
     const section = useRef<HTMLElement>(null), first = useRef<HTMLDivElement>(null), second = useRef<HTMLDivElement>(null);
     const [contents] = useState(() => [first, second] as const);
+    const [queue] = useState(() => new LoadQueue(['panel', 'hydra', ...panelHeads]));
     return (
         <section ref={section} className={styles.lair}>
-            <HydraScene section={section} contents={contents}/>
+            <HydraScene section={section} contents={contents} queue={queue}/>
             <div className={styles.pages}>
                 <div className={styles.page}>
                     <div ref={first} className={styles.content}>
@@ -57,7 +59,7 @@ function Lair(): ReactNode {
                                 <Link className={styles.secondary} to="/playground">Playground</Link>
                             </div>
                         </header>
-                        <HeadShow/>
+                        <HeadShow queue={queue}/>
                     </div>
                 </div>
                 <div className={styles.page}>
@@ -66,7 +68,7 @@ function Lair(): ReactNode {
                             <h2>Five heads, one brain</h2>
                             <p>All sharing the same state. And try cutting off a head.</p>
                         </header>
-                        <FormStack/>
+                        <FormStack queue={queue}/>
                     </div>
                 </div>
             </div>

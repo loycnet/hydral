@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { HeadDemoProps } from '../components/HeadDemo';
 import { HeadShow } from './HeadShow';
 import { lairState } from './lair/lairState';
+import { LoadQueue } from './loadQueue';
 
 const harness = vi.hoisted(() => ({
     heads: new Map<string, HeadDemoProps>(),
@@ -153,8 +154,23 @@ test('Regression_2026_12_8: edits in portaled widgets also postpone replacement'
     expect(view.queryByLabelText('html editor')).toBeNull();
 });
 
-function showPanel() {
-    const view = render(<HeadShow/>);
+test('the next head does not load until the rest of the page has', () => {
+    const queue = new LoadQueue(['panel', 'hydra']);
+    const view = showPanel(queue);
+    act(() => harness.heads.get('html')?.onShown?.());
+    advance(6_000);
+    expect(harness.heads.has('3d')).toBe(false);
+    // The reader need not wait
+    fireEvent.click(view.getByText('Terminal'));
+    expect(harness.heads.get('terminal')).toBeTruthy();
+    fireEvent.click(view.getByText('HTML'));
+    queue.finish('hydra');
+    advance(12_000);
+    expect(harness.heads.has('3d')).toBe(true);
+});
+
+function showPanel(queue = new LoadQueue([])) {
+    const view = render(<HeadShow queue={queue}/>);
     act(() => {
         harness.resize?.([{ contentRect: { width: 800, height: 600 } }]);
         harness.intersect?.([{ isIntersecting: true }]);

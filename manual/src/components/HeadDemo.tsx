@@ -25,6 +25,10 @@ export interface HeadDemoProps extends EditorLook {
     onError(message: string | undefined): void;
     /** Called when the code has rendered. */
     onShown?(): void;
+    /** Called when the demo is in or near the window; the head's bundle loads after what it returns. */
+    beforeLoad?(): Promise<void>;
+    /** Called if the demo is not near the window at first, so that it does not load yet. */
+    onOutOfView?(): void;
 }
 
 /** The result of the code in one head, whose bundle loads when the demo scrolls into view. */
@@ -34,6 +38,8 @@ export function HeadDemo(p: HeadDemoProps): ReactNode {
     const [mounted, setMounted] = useState<MountedDemo>();
     const isPageDark = useColorMode().colorMode === 'dark', isDark = p.isDark ?? isPageDark;
     const baseUrl = useBaseUrl('/'), shared = useRef(p.shared);
+    const latest = useRef(p);
+    latest.current = p;
 
     useEffect(() => {
         let demo: MountedDemo | undefined, isUnmounted = false;
@@ -41,13 +47,17 @@ export function HeadDemo(p: HeadDemoProps): ReactNode {
             if (entries.some(entry => entry.isIntersecting)) {
                 observer.disconnect();
                 try {
-                    const mountDemo = await loadHead(head, baseUrl);
-                    if (!isUnmounted)
-                        setMounted(demo = mountDemo(element.current!, report, shared.current));
+                    await latest.current.beforeLoad?.();
+                    if (!isUnmounted) {
+                        const mountDemo = await loadHead(head, baseUrl);
+                        if (!isUnmounted)
+                            setMounted(demo = mountDemo(element.current!, report, shared.current));
+                    }
                 } catch (e) {
                     report(`Could not load the ${headLabels[head]} head: ${e}`);
                 }
-            }
+            } else
+                latest.current.onOutOfView?.();
         }, { rootMargin: '300px' });
         observer.observe(element.current!);
         return () => {
@@ -64,8 +74,7 @@ export function HeadDemo(p: HeadDemoProps): ReactNode {
         }
     }, [head, baseUrl, onError]);
 
-    const shownCode = useRef(code), latestOnShown = useRef(p.onShown);
-    latestOnShown.current = p.onShown;
+    const shownCode = useRef(code);
     useEffect(() => {
         if (mounted) {
             // Wait for a pause in typing
@@ -74,7 +83,7 @@ export function HeadDemo(p: HeadDemoProps): ReactNode {
                 shownCode.current = code;
                 void mounted.show(code, name, { isDark, labelPlacement, tooltipMode, readOnly, size }, () => {
                     if (!isObsolete)
-                        latestOnShown.current?.();
+                        latest.current.onShown?.();
                 });
             }, code === shownCode.current ? 0 : 300);
             return () => {

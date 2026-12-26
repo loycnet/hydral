@@ -5,6 +5,7 @@ import type { HydraFraming, HydraScene as Scene } from '../hydra3d';
 import { HydraDrawing } from './HydraDrawing';
 import styles from './HydraScene.module.css';
 import { hydraState } from './hydraState';
+import type { LoadQueue } from './loadQueue';
 import { useSeason } from './season';
 
 export interface HydraSceneProps {
@@ -12,6 +13,7 @@ export interface HydraSceneProps {
     section: RefObject<HTMLElement | null>;
     /** What covers the hydra on each page: a child of the page. */
     contents: readonly [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>];
+    queue: LoadQueue;
 }
 
 /** How often to start the scene again after the browser took its graphics away. */
@@ -19,7 +21,7 @@ const maxLosses = 3;
 
 /** The hydra behind the homepage's first two pages, which stays in the window while they scroll: a
  *  3D scene, or a flat drawing if the browser cannot render that. */
-export function HydraScene({ section, contents }: HydraSceneProps): ReactNode {
+export function HydraScene({ section, contents, queue }: HydraSceneProps): ReactNode {
     const container = useRef<HTMLDivElement>(null);
     const [scene, setScene] = useState<Scene>(), [isFlat, setIsFlat] = useState(false);
     const [losses, setLosses] = useState(0);
@@ -49,6 +51,9 @@ export function HydraScene({ section, contents }: HydraSceneProps): ReactNode {
             }
         };
         void (async () => {
+            await queue.waitForTurn('hydra');
+            if (isUnmounted)
+                return;
             try {
                 const { mountHydraScene } = await import('../hydra3d');
                 if (!isUnmounted) {
@@ -63,13 +68,15 @@ export function HydraScene({ section, contents }: HydraSceneProps): ReactNode {
             } catch (error) {
                 console.warn('The 3D hydra cannot be shown:', error);
                 showDrawing();
+            } finally {
+                queue.finish('hydra');
             }
         })();
         return () => {
             isUnmounted = true;
             mounted?.dispose();
         };
-    }, [contents, losses]);
+    }, [contents, losses, queue]);
     useEffect(() => scene?.update({ heads, mood, fire, season: season ?? 'regular', isDark }),
               [scene, heads, mood, fire, season, isDark]);
     useEffect(() => {

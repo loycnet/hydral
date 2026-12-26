@@ -1,5 +1,5 @@
 ---
-title: Why Hydral is Awesome
+title: Why Hydral (is Awesome)
 ---
 
 # Why Hydral is Awesome
