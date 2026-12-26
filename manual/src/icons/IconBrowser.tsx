@@ -14,6 +14,9 @@ const minCellWidth = 100, cellHeight = 80;
 /** How many rows to render above and below the visible ones. */
 const extraRows = 3;
 
+/** 1pt smaller than text of the usual 12pt (16px). Not in pt, which StyleEngine lacks. */
+const terminalInfoStyle = { fontSize: `${11 / 12}em` };
+
 const noIcons: readonly IconEntry[] = [];
 
 /** Shows the icons of the packages @loyc/hydral-icons and @loyc/hydral-icons-more: a search box, the
@@ -71,16 +74,17 @@ const IconDetails = reactive(function IconDetails({ entry, packageName }: { entr
                 <c.FlexRow gap={20} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
                     {[20, 40, 60].map(size => <m.Icon key={size} icon={icon} size={size}/>)}
                     <c.FlexCol gap={0}>
-                        <m.Span>Terminal text: {icon.terminalText}</m.Span>
+                        <m.Span style={terminalInfoStyle}>Terminal text: {icon.terminalText}</m.Span>
                         <c.FlexRow gap={5} style={{ alignItems: 'center' }}>
-                            <m.Span>Terminal quality: {quality}</m.Span>
+                            <m.Span style={terminalInfoStyle}>Terminal quality: {quality}</m.Span>
                             <m.InfoTip>
                                 How well the terminal text depicts the icon. 4: it is the usual symbol, or looks the
                                 same. 3: its meaning is clear. 2: it hints at the meaning. 1: it is only initials or a
                                 vague resemblance, so show a label too.
                             </m.InfoTip>
                         </c.FlexRow>
-                        {icon.terminalEmoji && <m.Span>Terminal emoji: {icon.terminalEmoji}</m.Span>}
+                        {icon.terminalEmoji &&
+                            <m.Span style={terminalInfoStyle}>Terminal emoji: {icon.terminalEmoji}</m.Span>}
                     </c.FlexCol>
                 </c.FlexRow>
                 <c.FlexRow gap={10} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
