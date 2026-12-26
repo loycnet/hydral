@@ -1,10 +1,9 @@
-import type { StyleProperties } from '@loyc/hydral/css';
 import {
-    type ElementKeyEvent, type ExpanderProps, type FlexProps, type GroupBoxProps, reactive, type SeparatorProps,
+    type ElementKeyEvent, type ExpanderProps, type GroupBoxProps, reactive, type SeparatorProps,
     useHeldStateIfNotHolder,
 } from '@loyc/hydral/react';
-import { getNodeText, pickAccessibilityProps } from '@loyc/hydral/impl';
-import { useMemo, useRef } from 'react';
+import { getNodeText, pickAccessibilityProps, useGapStyle } from '@loyc/hydral/impl';
+import { useRef } from 'react';
 
 import { Box, Text } from '../../host/components.js';
 import type { HostNode } from '../../host/nodes.js';
@@ -66,12 +65,3 @@ export const Separator = reactive(function Separator(p: SeparatorProps) {
     const root = useWidgetStyle('Separator', p);
     return <Box role="separator" {...pickAccessibilityProps(p)} id={p.id} style={root.style} {...pickEvents(p)}/>;
 });
-
-/** Adds `gap` to a widget's own style, for the root or, as a nested rule, for the part that
- *  `selector` names. The result stays the same object while `style` and `gap` do, so that the
- *  root keeps its cached style. */
-function useGapStyle(p: Pick<FlexProps, 'style' | 'gap'>, selector?: '& > content'): StyleProperties | undefined {
-    return useMemo(() => p.gap === undefined ? p.style
-        : selector ? { ...p.style, [selector]: { ...p.style?.[selector], gap: p.gap } } : { ...p.style, gap: p.gap },
-    [p.style, p.gap, selector]);
-}

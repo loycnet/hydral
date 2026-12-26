@@ -1,5 +1,5 @@
 import { type BooleanEditorProps, type CheckBoxProps, m, reactive, type SwitchProps } from '@loyc/hydral/react';
-import { type FieldLogic, useEditorAction, useField } from '@loyc/hydral/impl';
+import { type FieldLogic, useBoolEditor } from '@loyc/hydral/impl';
 import type { ReactNode } from 'react';
 
 import { checkCss, switchCss } from '../css/defaultCss.js';
@@ -30,12 +30,6 @@ export const Switch = reactive(function Switch(p: SwitchProps) {
             <span className={partClass('thumb')}/>
         </button>);
 });
-
-function useBoolEditor(p: BooleanEditorProps) {
-    const editing = useEditorAction(p);
-    const field = useField(p, editing.error);
-    return { editing, field, checked: !!p.value.get() };
-}
 
 function renderBoolField(type: string, p: BooleanEditorProps, field: FieldLogic, checked: boolean, control: ReactNode) {
     const isLabelAfter = p.labelAfter && p.label !== undefined && field.labelPlacement !== 'none';

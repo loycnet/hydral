@@ -1,4 +1,4 @@
-import { t, Unit, type Holder } from '@loyc/hydral';
+import { clamp, type Holder, t, Unit } from '@loyc/hydral';
 import { m, type NumberBoxProps, reactive, type SliderProps, type StepperButtonsProps } from '@loyc/hydral/react';
 import {
     getClearing, getFieldFrameProps, getSliderValue, getStepsForKey, StepperDrawing, useDragging, useField,
@@ -46,7 +46,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const field = useField(p, editing.error);
     const min = editing.min ?? 0, max = editing.max ?? 100;
     const value = editing.getShownValue() ?? min;
-    const fraction = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
+    const fraction = max > min ? clamp((value - min) / (max - min), 0, 1) : 0;
     const [sizes, onLayoutOf] = useLayoutSizes();
     const width = sizes[0]?.width ?? 0;
     // The thumb's distance in pixels from the start of the input, which dragging changes

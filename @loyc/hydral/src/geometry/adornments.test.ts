@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { layOutAdornments, type AdornmentPlacement, type AdornmentPosition } from './adornments.js';
+import { getAdornmentStyle, layOutAdornments, type AdornmentPlacement, type AdornmentPosition } from './adornments.js';
 
 describe('T41 layOutAdornments', () => {
     test('adornments in the same place stack along their edge with a gap', () => {
@@ -30,6 +30,14 @@ describe('T41 layOutAdornments', () => {
         // Listing the vertical scroll bar first gives it the corner
         const swapped = layOutAdornments([box('right-bottom', 12, 100), box('bottom-right', 100, 12)], 4);
         expect(swapped.positions).toEqual([at('right', 0, 'bottom', 0), at('right', 16, 'bottom', 0)]);
+    });
+
+    test('getAdornmentStyle keeps an adornment clear of scroll bars and inside the viewport', () => {
+        const view = { width: 200, height: 100 }, bars = { width: 10, height: 20 };
+        expect(getAdornmentStyle('bottom-right', at('right', 16, 'bottom', 0), view, bars))
+            .toEqual({ flexDirection: 'row', maxWidth: 184, maxHeight: 100, right: 26, bottom: 20 });
+        expect(getAdornmentStyle('left-center', at('left', 0, 'center', -15), view))
+            .toEqual({ flexDirection: 'column', maxWidth: 200, maxHeight: 100, left: 0, top: 35 });
     });
 
     function box(place: AdornmentPlacement, width: number, height: number) {

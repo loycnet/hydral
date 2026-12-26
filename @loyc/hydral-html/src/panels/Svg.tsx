@@ -2,8 +2,9 @@ import { reactiveWithRef, type SvgProps, type SvgShapeProps } from '@loyc/hydral
 import { makeWebSvgDrawing, type SvgImplementations, useSvgPaint } from '@loyc/hydral/impl';
 import { createElement, useImperativeHandle, useRef, type JSXElementConstructor } from 'react';
 
+import { addPointerFields } from '../basics/pointerFields.js';
 import { svgCss } from '../css/defaultCss.js';
-import { addPointerFields, installCss, partClass, useWidgetStyle } from '../css/styling.js';
+import { installCss, partClass, useWidgetStyle } from '../css/styling.js';
 
 /** Only the surface needs widget styling. Shapes are ordinary SVG elements, even in large drawings;
  *  a shape that names a part gets the part's class (`h-<part>`) and `data-state`, so that the

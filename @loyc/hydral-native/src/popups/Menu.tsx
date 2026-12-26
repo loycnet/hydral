@@ -2,11 +2,13 @@ import {
     c, type ContextMenuProps, type ElementMouseEvent, m, type MenuButtonProps, type MenuCommand, type MenuProps,
     type PopupAnchor, reactive, useHeldState,
 } from '@loyc/hydral/react';
-import { getMenuKeyAction, type MenuKeyAction, mergeRefs, runMenuCommand } from '@loyc/hydral/impl';
+import {
+    getMenuKeyAction, getStates, type MenuKeyAction, mergeRefs, runMenuCommand, useFocused,
+} from '@loyc/hydral/impl';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { I18nManager, Pressable, ScrollView, type HostInstance, type KeyDownEvent } from 'react-native';
 
-import { getStates, useFocused, usePressed } from '../panels/Button.js';
+import { usePressed } from '../hooks/usePressed.js';
 import { getStyleExtending, PartText, PartView, usePart, useWidgetStyle } from '../css/styling.js';
 import { claimTap, mergeProps, useWidgetEvents } from '../hooks/events.js';
 

@@ -1,3 +1,5 @@
+import { clamp } from '@loyc/hydral';
+
 import { isVisibleColor, toColor } from '../ansi/colors.js';
 import { CellHeight, CellWidth, type HostNode } from './nodes.js';
 
@@ -209,7 +211,7 @@ function flush(run: Run, axis: Axis): number {
             edge.node.cells[edge.key] = (edge.node.cells[edge.key] ?? 0) + edge.cells;
     }
     run.edges = [];
-    return Math.max(-unit / 2, Math.min(unit / 2, total - rounded * unit));
+    return clamp(total - rounded * unit, -unit / 2, unit / 2);
 }
 
 /** Finds margins and gaps between consecutive `isSharer` edges, with no intervening `isBlocker`

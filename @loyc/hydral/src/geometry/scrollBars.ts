@@ -1,3 +1,5 @@
+import { clamp } from '../all-purpose/numbers.js';
+
 /** The scroll position, the content's size and the visible size along one axis, in pixels. */
 export interface ScrollAxis {
     position: number;
@@ -10,7 +12,7 @@ export interface ScrollAxis {
  *  The head caps the track at the room left along its edge after the arrows, shrinking the thumb
  *  in proportion. When there is nothing to scroll, the track is as long as the base thumb size. */
 export function computeScrollBarLength(axis: ScrollAxis): number {
-    const thumb = Math.min(40, Math.max(16, 0.05 * axis.viewSize));
+    const thumb = clamp(0.05 * axis.viewSize, 16, 40);
     return axis.contentSize > axis.viewSize && axis.viewSize > 0 ? thumb * axis.contentSize / axis.viewSize : thumb;
 }
 
@@ -35,7 +37,7 @@ export function computeScrollThumb(trackLength: number, axis: ScrollAxis, minLen
     } else {
         const length = Math.min(trackLength, Math.max(minLength, trackLength * axis.viewSize / axis.contentSize));
         const travel = trackLength - length;
-        const position = Math.max(0, Math.min(range, axis.position));
+        const position = clamp(axis.position, 0, range);
         return { start: travel * position / range, length, perPixel: travel > 0 ? range / travel : 0 };
     }
 }

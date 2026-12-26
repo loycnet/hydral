@@ -10,6 +10,7 @@ import { getListOptionId } from '../logic/lists.js';
 import { reactive } from '../all-purpose/reactivity.js';
 import { c, m, setRegistryDefaults } from '../framework/registry.js';
 import { getNodeText } from '../all-purpose/text.js';
+import { clamp } from '../../all-purpose/numbers.js';
 
 // `import '@loyc/hydral/react/presetColors'` makes `e.PresetColors` a grid of buttons made of other
 // widgets (a "plain" widget), unless a head provides one.
@@ -90,7 +91,7 @@ export const PlainPresetColors = reactive(function PlainPresetColors<T extends H
         const from = cursor.index >= 0 ? cursor.index : choice.selectedIndex, last = p.list.length - 1;
         const step = steps[e.key];
         const target = e.key === 'Home' ? 0 : e.key === 'End' ? last
-            : step && (from < 0 ? 0 : Math.max(0, Math.min(last, from + step)));
+            : step && (from < 0 ? 0 : clamp(from + step, 0, last));
         if (target !== undefined && field.editable && !e.altKey && !e.ctrlKey && !e.metaKey) {
             e.preventDefault();
             setCursor({ index: target, autoFocus: true });

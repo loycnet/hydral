@@ -1,4 +1,5 @@
 import type { EdgeRect, PopupAnchor, Size } from '../all-purpose/geometry.js';
+import { clamp } from '../all-purpose/numbers.js';
 
 // Head-neutral geometry of popups: where a popup goes next to its anchor, in window coordinates.
 // Adapted from agentic-react-chat (src/widgets/place-popover.ts).
@@ -44,9 +45,9 @@ export function placePopup(anchor: EdgeRect, size: Size, window: Size, options: 
         : leftSide >= margin ? leftSide
         : undefined;
     if (options.beside && sideLeft !== undefined) {
-        return { left: sideLeft, top: Math.max(margin, Math.min(anchor.top, window.height - height - margin)) };
+        return { left: sideLeft, top: clamp(anchor.top, margin, window.height - height - margin) };
     } else {
-        const left = Math.max(margin, Math.min(anchor.left, window.width - width - margin));
+        const left = clamp(anchor.left, margin, window.width - width - margin);
         const below = anchor.bottom + GAP;
         const fitsBelow = below + height + margin <= window.height;
         if (options.beside) {

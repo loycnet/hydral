@@ -3,12 +3,12 @@ import {
     c, m, reactive, type TabItem, type TabPanelsProps, type TabsProps, type TabStripProps,
 } from '@loyc/hydral/react';
 import {
-    closeTab, getFlowAxis, getNodeText, getTabId, getTabKeyAction, splitAccessibilityProps,
+    closeTab, getFlowAxis, getNodeText, getStates, getTabId, getTabKeyAction, splitAccessibilityProps, useFocused,
 } from '@loyc/hydral/impl';
 import { useId, useRef, type ReactNode } from 'react';
 import { I18nManager, Pressable, ScrollView, Text, View, type HostInstance, type KeyDownEvent } from 'react-native';
 
-import { getStates, useFocused, usePressed } from './Button.js';
+import { usePressed } from '../hooks/usePressed.js';
 import { PartText, PartView, usePart, useWidgetStyle } from '../css/styling.js';
 import { claimTap, mergeProps, toNativeAccessibilityProps, useWidgetEvents } from '../hooks/events.js';
 

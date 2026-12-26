@@ -1,3 +1,4 @@
+import { clamp } from '@loyc/hydral';
 import * as THREE from 'three';
 
 /** Procedural surface textures built into `@loyc/hydral-html-3d` with zero external asset fetches. */
@@ -441,7 +442,7 @@ function generateProceduralChannels(kind: Exclude<BumpTextureKind, 'none'>, size
 function fillCavityAlbedo(heights: Float32Array, albedo: Uint8Array, minShade: number, maxShade: number): void {
     const span = maxShade - minShade;
     for (let i = 0; i < heights.length; i++) {
-        const shade = Math.round((minShade + Math.max(0, Math.min(1, heights[i])) * span) * 255);
+        const shade = Math.round((minShade + clamp(heights[i], 0, 1) * span) * 255);
         const p = i * 4;
         albedo[p] = shade;
         albedo[p + 1] = shade;
@@ -498,12 +499,12 @@ function fillWood(heights: Float32Array, albedo: Uint8Array, size: number, seed:
             const poreDip = pore < 0.17 ? (0.17 - pore) * 2.4 : 0;
             const boardTone = (sampleTileableNoise(u * 1, v * 3, 1, 3, seed + 307) - 0.5) * 0.18;
 
-            const tone = Math.max(0, Math.min(1, ringCurve * 0.68 + fiber * 0.32 - poreDip * 0.3 + boardTone));
+            const tone = clamp(ringCurve * 0.68 + fiber * 0.32 - poreDip * 0.3 + boardTone, 0, 1);
             const idx = y * size + x;
             // Drive normal relief mostly from fine fibers and pores with gentle ring relief so
             // grazing light reveals wood grain rather than corrugated slats.
-            heights[idx] = Math.max(0, Math.min(
-                1, 0.5 + (fiber - 0.5) * 0.42 + (ringCurve - 0.5) * 0.12 - poreDip * 0.6));
+            heights[idx] = clamp(
+                0.5 + (fiber - 0.5) * 0.42 + (ringCurve - 0.5) * 0.12 - poreDip * 0.6, 0, 1);
 
             let r = lateRgb[0] + (earlyRgb[0] - lateRgb[0]) * tone;
             let g = lateRgb[1] + (earlyRgb[1] - lateRgb[1]) * tone;
@@ -547,7 +548,7 @@ function fillMarble(heights: Float32Array, albedo: Uint8Array, size: number, see
 
             const idx = y * size + x;
             // Subtle glossy polish with fine mineral seams along veins
-            heights[idx] = Math.max(0, Math.min(1, 0.55 + (fbm - 0.5) * 0.22 - vein * 0.38 + micro));
+            heights[idx] = clamp(0.55 + (fbm - 0.5) * 0.22 - vein * 0.38 + micro, 0, 1);
 
             const rCloud = baseRgb[0] + (cloudRgb[0] - baseRgb[0]) * fbm;
             const gCloud = baseRgb[1] + (cloudRgb[1] - baseRgb[1]) * fbm;

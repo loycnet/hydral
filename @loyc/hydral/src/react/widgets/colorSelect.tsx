@@ -14,6 +14,7 @@ import { getListOptionId } from '../logic/lists.js';
 import { DefaultPresetColumns } from './presetColors.js';
 import { reactive } from '../all-purpose/reactivity.js';
 import { c, e, setRegistryDefaults } from '../framework/registry.js';
+import { clamp } from '../../all-purpose/numbers.js';
 
 // `import '@loyc/hydral/react/colorSelect'` makes `e.ColorSelect` a text box made of other widgets
 // (a "plain" widget), unless a head provides one, and registers `e.ColorChoice` and its parts.
@@ -148,10 +149,10 @@ function findPresetTarget(presets: readonly (readonly PresetColor[])[], value: u
         let row = 0, column = index;
         while (column >= rows[row].length)
             column -= rows[row++].length;
-        const toRow = rows[Math.max(0, Math.min(rows.length - 1, row + (key === 'ArrowUp' ? -1 : 1)))];
+        const toRow = rows[clamp(row + (key === 'ArrowUp' ? -1 : 1), 0, rows.length - 1)];
         target = toRow[Math.min(column, toRow.length - 1)];
     } else if (step !== undefined) {
-        target = all[Math.max(0, Math.min(last, index + step))];
+        target = all[clamp(index + step, 0, last)];
     }
     return target;
 }

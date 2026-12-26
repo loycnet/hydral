@@ -1,7 +1,7 @@
 import { box } from '@loyc/hydral';
 
-import type { TerminalInput } from '../ansi/input.js';
-import { getKeyName, TuiSession } from '../host/session.js';
+import { getKeyName, type TerminalInput } from '../ansi/input.js';
+import { TuiSession } from '../host/session.js';
 
 /** A key, mouse report or paste that the terminal sent, or a sequence that the head ignores. */
 export interface InputEntry {

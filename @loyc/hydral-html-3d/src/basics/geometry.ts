@@ -1,4 +1,5 @@
 import type { PaneIndex } from '@loyc/hydral/impl';
+import { clamp } from '@loyc/hydral';
 import * as THREE from 'three';
 
 /** Default maximum tilt angle (65 degrees in radians) for a covered SplitPane pane. */
@@ -408,8 +409,4 @@ function setNormalizedPlane(plane: THREE.Plane, nx: number, ny: number, nz: numb
 function smoothstep01(t: number): number {
     const c = clamp(t, 0, 1);
     return c * c * (3 - 2 * c);
-}
-
-function clamp(value: number, min: number, max: number): number {
-    return Math.max(min, Math.min(max, value));
 }

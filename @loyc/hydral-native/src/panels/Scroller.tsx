@@ -1,18 +1,16 @@
 import { t } from '@loyc/hydral';
 import {
-    type AdornmentPlacement, m, reactive, type ScrollBarProps, ScrollerContext, type ScrollerContextValue,
-    type ScrollerProps,
+    m, reactive, type ScrollBarProps, ScrollerContext, type ScrollerContextValue, type ScrollerProps,
 } from '@loyc/hydral/react';
 import {
-    type AdornmentPosition, arePlatformScrollBarsHidden, getScrollerAdornments, getScrollerStates,
-    type HoldRepeatLogic, isOnTopOrBottom, layOutAdornments, mergeRefs, storeScrollPosition, useRepeatWhileHeld,
-    useScrollBar, useScrollBarCount,
+    arePlatformScrollBarsHidden, getAdornmentStyle, getScrollerAdornments, getScrollerStates, type HoldRepeatLogic,
+    layOutAdornments, mergeRefs, storeScrollPosition, useRepeatWhileHeld, useScrollBar, useScrollBarCount,
 } from '@loyc/hydral/impl';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
+import { ScrollView, type ScrollViewInstance, View } from 'react-native';
 
 import { ScrollBarThickness } from '../css/defaults.js';
-import { getLength, NoSize, useLayoutSizes, type Size } from '../basics/measuring.js';
+import { getLength, NoSize, useLayoutSizes } from '../basics/measuring.js';
 import { useWidgetStyle } from '../css/styling.js';
 import { useWidgetEvents } from '../hooks/events.js';
 import { getStepActions } from '../hooks/touch.js';
@@ -105,7 +103,7 @@ export const Scroller = reactive(function Scroller(p: ScrollerProps) {
                     </ScrollView>
                 </ScrollView>
                 {adornments.map((item, i) =>
-                    <View key={item.key ?? i} style={[adornment.view, getAdornmentPlace(item.at, positions[i], view)]}
+                    <View key={item.key ?? i} style={[adornment.view, getAdornmentStyle(item.at, positions[i], view)]}
                           onLayout={onLayoutOf(i + 1)}>
                         {adornment.provideToView(item.content)}
                     </View>)}
@@ -199,20 +197,4 @@ function renderScrollBar(type: string, axisName: 'x' | 'y', p: ScrollBarProps) {
             </View>
         );
     }
-}
-
-/** The inline style that puts an adornment where `layOutAdornments` said, in a viewport of the
- *  given size. Its content runs along its edge, and shrinks to the room left there (a scroll bar
- *  has `flexShrink: 1`). */
-function getAdornmentPlace(at: AdornmentPlacement, position: AdornmentPosition, view: Size): ViewStyle {
-    const { fromX, x, fromY, y } = position;
-    return {
-        flexDirection: isOnTopOrBottom(at) ? 'row' : 'column',
-        maxWidth: view.width ? Math.max(0, view.width - (fromX === 'center' ? 0 : x)) : undefined,
-        maxHeight: view.height ? Math.max(0, view.height - (fromY === 'center' ? 0 : y)) : undefined,
-        left: fromX === 'left' ? x : fromX === 'center' ? view.width / 2 + x : undefined,
-        right: fromX === 'right' ? x : undefined,
-        top: fromY === 'top' ? y : fromY === 'center' ? view.height / 2 + y : undefined,
-        bottom: fromY === 'bottom' ? y : undefined,
-    };
 }

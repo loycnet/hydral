@@ -1,4 +1,5 @@
 import type { PaneIndex } from '@loyc/hydral/impl';
+import { clamp } from '@loyc/hydral';
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
@@ -591,7 +592,7 @@ export class StageEngine {
             if (this.disposed || !this.stageElement) {
                 return;
             }
-            const dt = Math.min(0.05, Math.max(0, (now - this.lastTime) / 1000));
+            const dt = clamp((now - this.lastTime) / 1000, 0, 0.05);
             this.lastTime = now;
             this.syncFrame(dt, false);
             this.rafId = requestAnimationFrame(tick);
@@ -1276,7 +1277,7 @@ function computeRecessedMargin(stageW: number, stageH: number, zOffset: number,
 }
 
 function computeEdgePoint(spec: EdgeLightSpec, rect: LayoutRect, inset: number): { x: number; y: number } {
-    const t = Math.max(0.05, Math.min(0.95, spec.position));
+    const t = clamp(spec.position, 0.05, 0.95);
     switch (spec.edge) {
         case 'top': return { x: rect.x + rect.width * t, y: rect.y + inset };
         case 'bottom': return { x: rect.x + rect.width * t, y: rect.y + rect.height - inset };

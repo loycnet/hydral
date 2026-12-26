@@ -1,9 +1,9 @@
 import { t } from '@loyc/hydral';
 import { type ComboBoxProps, e, reactive, useHeldState } from '@loyc/hydral/react';
-import { stringifyValue, useComboBoxList, useField, useTextEditing } from '@loyc/hydral/impl';
+import { getStates, stringifyValue, useComboBoxList, useField, useTextEditing } from '@loyc/hydral/impl';
 import { Pressable, Text, type PressableProps } from 'react-native';
 
-import { getStates, usePressed } from '../panels/Button.js';
+import { usePressed } from '../hooks/usePressed.js';
 import { usePart } from '../css/styling.js';
 import { claimTap } from '../hooks/events.js';
 import { renderTextField } from './TextBox.js';

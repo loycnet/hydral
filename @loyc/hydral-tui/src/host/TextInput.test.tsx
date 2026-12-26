@@ -71,3 +71,12 @@ test('Bug_2026_12_22c: a multi-line text input shows its first rows until it get
     expect(t.screen()).toBe('2\n3');
     t.app.exit();
 });
+
+test('Regression_2026_12_WordPrefix: Ctrl+Left includes a word\'s prepended format character', async () => {
+    const changes: string[] = [];
+    const t = await renderForTest(<TextInput value={'\u0600123 abc'} autoFocus
+                                            onChangeText={text => changes.push(text)}/>);
+    await t.press('Home', 'Ctrl+ArrowRight', 'Ctrl+ArrowLeft', 'Delete');
+    expect(changes).toEqual(['23 abc']);
+    t.app.exit();
+});

@@ -335,3 +335,12 @@ const kittyKeys: Record<number, [string, string]> = {
     9: ['Tab', 'Tab'], 13: ['Enter', 'Enter'], 27: ['Escape', 'Escape'], 127: ['Backspace', 'Backspace'],
     57363: ['ContextMenu', 'ContextMenu'], 57414: ['Enter', 'NumpadEnter'],
 };
+
+/** Names a key as key bindings do: 'Ctrl+Shift+F1', 'Alt+H', 'Tab'. Letters are upper case. */
+export function getKeyName(input: Pick<KeyInput, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>): string {
+    const key = input.key.length === 1 ? input.key.toUpperCase() : input.key;
+    const isLetter = /^[A-Z]$/.test(key);
+    return (input.ctrlKey ? 'Ctrl+' : '') + (input.altKey ? 'Alt+' : '') + (input.metaKey ? 'Meta+' : '')
+        + (input.shiftKey && (input.key.length > 1 || (isLetter && (input.ctrlKey || input.altKey))) ? 'Shift+' : '')
+        + (key === ' ' ? 'Space' : key);
+}

@@ -1,12 +1,11 @@
 import { m, reactive, type TextAreaProps, type TextBoxProps } from '@loyc/hydral/react';
 import {
-    type FieldLogic, getFieldFrameProps, type PasswordRevealLogic, type TextEditLogic, type UntypedEditorProps,
-    useField, usePasswordReveal, useTextEditing,
+    type FieldLogic, getFieldFrameProps, getStates, type PasswordRevealLogic, type TextEditLogic,
+    type UntypedEditorProps, useField, usePasswordReveal, useTextEditing,
 } from '@loyc/hydral/impl';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TextInput, type TextInputInstance, type TextInputProps } from 'react-native';
 
-import { getStates } from '../panels/Button.js';
 import { PartText, usePart } from '../css/styling.js';
 
 /** A one-line text box for a holder of any type; non-strings need `parse` (and maybe `stringify`).

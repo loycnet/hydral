@@ -1,17 +1,18 @@
 import { type FieldEditorFrameProps, type LabelPlacement, m, reactive } from '@loyc/hydral/react';
-import { type FieldLogic, isValueByLabel, type UntypedEditorProps } from '@loyc/hydral/impl';
+import { isValueByLabel } from '@loyc/hydral/impl';
 import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 import FormLabel from '@mui/material/FormLabel';
-import InputAdornment from '@mui/material/InputAdornment';
 import InputLabel from '@mui/material/InputLabel';
 import type { SxProps, Theme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 
+import { getLabelPlacement } from '../basics/getLabelPlacement.js';
 import { useInputVariant } from '../css/useInputVariant.js';
 import { useMuiStyle } from '../css/styling.js';
+import { isLabelShrunk } from '../hooks/inputProps.js';
 
 /** Editors whose control uses `Input`, which draws the frame (and, in the outlined variant,
  *  the notch that a label on the border floats in) and holds the adornments. */
@@ -64,46 +65,6 @@ export const FieldEditorFrame = reactive(function FieldEditorFrame(p: FieldEdito
         </FormControl>
     );
 });
-
-/** Gets where an editor's label goes: `labelPlacement` from its props or `LabelPlacementContext`, or
- *  else this head's default, `border`. */
-export function getLabelPlacement(p: { labelPlacement?: LabelPlacement }): LabelPlacement {
-    return p.labelPlacement ?? 'border';
-}
-
-/** Gets props for the `Input` of a text editor (see `Field`) of the given type: the class
- *  `h-frame` (which drop-down lists hang from), its label (for the notch in its outline, when the
- *  label is on the border), its adornments (`atStart`; then `end` and `atEnd`) and states. The
- *  editor adds the attributes of its control (`getControlAttributes`) to its `inputProps`. */
-export function getInputProps(type: string, p: UntypedEditorProps, field: FieldLogic, end?: ReactNode) {
-    const hasNotch = getLabelPlacement(field) === 'border' && p.label !== undefined;
-    return {
-        className: 'h-frame',
-        // The notch is as wide as the label's text, which CSS draws (invisibly), so that the text is
-        // not on the page twice, e.g. for searches
-        label: hasNotch ? <span className="h-notch" data-label={field.labelText ?? ''}/> : undefined,
-        notched: hasNotch && isLabelShrunk(type, p) ? true : undefined,
-        startAdornment: renderInputAdornment('start', p.atStart),
-        endAdornment: end || p.atEnd !== undefined ? <>{end}{renderInputAdornment('end', p.atEnd)}</> : undefined,
-        readOnly: field.readOnly,
-        disabled: field.disabled,
-        error: field.states.includes('invalid'),
-        autoFocus: p.autoFocus,
-    };
-}
-
-/** Renders an adornment, such as a unit, inside an `Input`; text is shown in the secondary
- *  text color. */
-export function renderInputAdornment(position: 'start' | 'end', content: ReactNode) {
-    return content !== undefined && content !== false && content !== null
-        && <InputAdornment position={position} className="h-adornment">{content}</InputAdornment>;
-}
-
-/** Whether a label on the border always floats in the outline, rather than inside the empty box: a
- *  Select's, whose box shows its value or nothing, and a label beside a start adornment. */
-function isLabelShrunk(type: string, p: { atStart?: ReactNode }): boolean {
-    return type === 'Select' || p.atStart !== undefined;
-}
 
 function renderAdornment(content: ReactNode) {
     return content !== undefined && <Box component="span" className="h-adornment" sx={adornmentSx}>{content}</Box>;

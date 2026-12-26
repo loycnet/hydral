@@ -1,5 +1,5 @@
-import { type BooleanEditorProps, type CheckBoxProps, m, reactive, type SwitchProps } from '@loyc/hydral/react';
-import { type FieldLogic, getFieldFrameProps, useEditorAction, useField } from '@loyc/hydral/impl';
+import { type CheckBoxProps, m, reactive, type SwitchProps } from '@loyc/hydral/react';
+import { type FieldLogic, getFieldFrameProps, useBoolEditor } from '@loyc/hydral/impl';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 
@@ -22,12 +22,6 @@ export const Switch = reactive(function Switch(p: SwitchProps) {
     const toggle = () => editing.set(!checked);
     return renderBoolField('Switch', p, field, checked, 'switch', toggle, <Track/>);
 });
-
-function useBoolEditor(p: BooleanEditorProps) {
-    const editing = useEditorAction(p);
-    const field = useField(p, editing.error);
-    return { editing, field, checked: !!p.value.get() };
-}
 
 // The whole Pressable toggles the value, including the label when it is after the box
 function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, field: FieldLogic, checked: boolean,

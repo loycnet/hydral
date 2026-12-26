@@ -4,7 +4,7 @@ import {
 } from '@loyc/hydral/react';
 import {
     type ChoiceRow, type FieldLogic, getChoice, getFieldFrameProps, getMultiChoice, getMultiChoiceRows, getRovingIndex,
-    type UntypedEditorProps, type UntypedHolder, useEditorAction, useField,
+    type UntypedEditorProps, type UntypedHolder, useBoolEditor, useEditorAction, useField,
 } from '@loyc/hydral/impl';
 import { useRef, type ReactNode } from 'react';
 
@@ -28,9 +28,7 @@ export const Switch = reactive(function Switch(p: SwitchProps) {
 // Called unconditionally by CheckBox and Switch, so it may use hooks
 function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, role: 'checkbox' | 'switch',
                          getMark: (checked: boolean) => string, before = '', after = '') {
-    const editing = useEditorAction(p);
-    const field = useField(p, editing.error);
-    const checked = !!p.value.get();
+    const { editing, field, checked } = useBoolEditor(p);
     const toggle = () => editing.set(!checked);
     const isLabelAfter = p.labelAfter && p.label !== undefined && field.labelPlacement !== 'none';
     return (

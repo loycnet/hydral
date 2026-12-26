@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Holder } from '../../holders/holders.js';
 import type { ControlAria } from '../contracts/contracts.js';
 import type { ElementEvent, FocusHandlers, KeyPress } from '../all-purpose/events.js';
+import { clamp } from '../../all-purpose/numbers.js';
 
 // What editors whose popup opens under them have in common (a Select, a ComboBox, and the date,
 // time and color editors): the focus stays in the field, which passes the keys that move the
@@ -144,7 +145,7 @@ export const PopupPageSize = 8;
 export function getPopupListTarget(key: string, cursor: number, count: number): number | undefined {
     const step = listSteps[key];
     return step === undefined ? undefined : !count ? -1
-        : cursor < 0 ? (step > 0 ? 0 : count - 1) : Math.max(0, Math.min(count - 1, cursor + step));
+        : cursor < 0 ? (step > 0 ? 0 : count - 1) : clamp(cursor + step, 0, count - 1);
 }
 
 const listSteps: Partial<Record<string, number>> = {

@@ -1,35 +1,19 @@
-import type { PointOrRect, Size } from '@loyc/hydral';
-import { useState } from 'react';
+import type { Size } from '@loyc/hydral';
+import { useSizes } from '@loyc/hydral/impl';
 
 import type { HostStyle } from '../../host/nodes.js';
 
 export type { Size } from '@loyc/hydral';
+export { getLength, NoSize } from '@loyc/hydral/impl';
 
 // Measuring host nodes after layout, as the React Native head does with `onLayout`.
-
-/** The size used until a node reports its own. */
-export const NoSize: Size = { width: 0, height: 0 };
 
 /** Remembers the sizes of host nodes that report them through `onLayout`. Give the node numbered
  *  `i` the prop `onLayout={onLayoutOf(i)}`; then `sizes[i]` is its size, or undefined until it is
  *  laid out. The widget renders again when a size changes, but not when a node only moves. */
 export function useLayoutSizes() {
-    const [sizes, setSizes] = useState<ReadonlyArray<Size | undefined>>([]);
-    const onLayoutOf = (i: number) => ({ width, height }: Required<PointOrRect>) => {
-        setSizes(old => {
-            if (old[i]?.width === width && old[i]?.height === height)
-                return old;
-            const next = [...old];
-            next[i] = { width, height };
-            return next;
-        });
-    };
-    return [sizes, onLayoutOf] as const;
-}
-
-/** The length of a size along an axis: its width if `horizontal`, else its height. */
-export function getLength(size: Size | undefined, horizontal: boolean): number {
-    return !size ? 0 : horizontal ? size.width : size.height;
+    const [sizes, setSize] = useSizes();
+    return [sizes, (i: number) => (size: Size) => setSize(i, size)] as const;
 }
 
 /** Gets a computed style with a width and a height of its widget's own where the style leaves them

@@ -24,3 +24,4 @@ export * from './panels/Scroller.js';
 export * from './panels/SplitPane.js';
 export * from './panels/Svg.js';
 export { claimTap, makeClickEvent, setW3CPointerEvents, useWidgetEvents } from './hooks/events.js';
+export * from './hooks/usePressed.js';

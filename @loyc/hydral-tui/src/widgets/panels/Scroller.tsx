@@ -1,12 +1,12 @@
 import { t } from '@loyc/hydral';
 import type { Insets } from '@loyc/hydral';
 import {
-    type AdornmentPlacement, type ElementKeyEvent, type ElementPointerEvent, type ElementWheelEvent, m, reactive,
-    type ScrollBarProps, ScrollerContext, type ScrollerContextValue, type ScrollerProps,
+    type ElementKeyEvent, type ElementPointerEvent, type ElementWheelEvent, m, reactive, type ScrollBarProps,
+    ScrollerContext, type ScrollerContextValue, type ScrollerProps,
 } from '@loyc/hydral/react';
 import {
-    type AdornmentPosition, computeScrollThumb, getRevealDelta, getScrollerAdornments, getScrollerStates,
-    type HoldRepeatLogic, isOnTopOrBottom, layOutAdornments, mergeProps, pickAccessibilityProps, storeScrollPosition,
+    computeScrollThumb, getAdornmentStyle, getRevealDelta, getScrollerAdornments, getScrollerStates,
+    type HoldRepeatLogic, layOutAdornments, mergeProps, pickAccessibilityProps, storeScrollPosition,
     useRepeatWhileHeld, useScrollBar,
 } from '@loyc/hydral/impl';
 import { useId, useRef, useState } from 'react';
@@ -84,7 +84,7 @@ export const Scroller = reactive(function Scroller(p: ScrollerProps) {
                 {bars.x && <m.HScrollBar className="platform"/>}
                 {adornments.map((item, i) =>
                     <Box key={item.key ?? i} onLayout={onLayoutOf(i + 2)}
-                         style={{ ...adornment.style, ...getAdornmentPlace(item.at, positions[i], view, barSize) }}>
+                         style={{ ...adornment.style, ...getAdornmentStyle(item.at, positions[i], view, barSize) }}>
                         {adornment.provideToBox(item.content)}
                     </Box>)}
             </Box>
@@ -298,20 +298,4 @@ function getThumbCells(start: number, length: number, horizontal: boolean) {
     function getBlock(blocks: string, eighths: number, swapped: boolean) {
         return { glyph: blocks[eighths], swapped };
     }
-}
-
-/** The style that puts an adornment where `layOutAdornments` said, in a viewport of the given
- *  size, clear of the platform's scroll bars (`bars`). Its content runs along its edge, and shrinks
- *  to the room left there (a scroll bar has `flexShrink: 1`). */
-function getAdornmentPlace(at: AdornmentPlacement, position: AdornmentPosition, view: Size, bars: Size): HostStyle {
-    const { fromX, x, fromY, y } = position;
-    return {
-        flexDirection: isOnTopOrBottom(at) ? 'row' : 'column',
-        maxWidth: view.width ? Math.max(0, view.width - (fromX === 'center' ? 0 : x)) : undefined,
-        maxHeight: view.height ? Math.max(0, view.height - (fromY === 'center' ? 0 : y)) : undefined,
-        left: fromX === 'left' ? x : fromX === 'center' ? view.width / 2 + x : undefined,
-        right: fromX === 'right' ? x + bars.width : undefined,
-        top: fromY === 'top' ? y : fromY === 'center' ? view.height / 2 + y : undefined,
-        bottom: fromY === 'bottom' ? y + bars.height : undefined,
-    };
 }

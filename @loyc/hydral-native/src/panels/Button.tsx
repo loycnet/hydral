@@ -1,12 +1,13 @@
 import {
     type ButtonProps, type DivProps, type FlexProps, type HeadingProps, type HtmlProps, reactive, type SpanProps,
 } from '@loyc/hydral/react';
-import { addHeadingClass, getButtonStyle } from '@loyc/hydral/impl';
-import { useMemo, useState, type Ref } from 'react';
+import { addHeadingClass, getButtonStyle, getStates } from '@loyc/hydral/impl';
+import { type Ref, useMemo } from 'react';
 import { Pressable, Text, View, type HostInstance } from 'react-native';
 
 import { useWidgetStyle } from '../css/styling.js';
 import { claimTap, isTouchInProgress, makeClickEvent, mergeProps, useWidgetEvents } from '../hooks/events.js';
+import { usePressed } from '../hooks/usePressed.js';
 
 /** A push button, colored by its `color` set (see `getButtonStyle`), with the states `pressed`,
  *  `primary` and `disabled`. Bare text among its children goes in a <Text> with the button's text
@@ -66,17 +67,6 @@ export function Html(p: HtmlProps) {
     return p.fallback;
 }
 
-/** Tracks whether a Pressable is pressed, for the `pressed` state. */
-export function usePressed() {
-    const [pressed, setPressed] = useState(false);
-    return [pressed, { onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) }] as const;
-}
-
-/** Lists the names of the states that are true, e.g. `['pressed']` for `{ pressed: true }`. */
-export function getStates(states: Record<string, boolean | undefined>): string[] {
-    return Object.keys(states).filter(name => states[name]);
-}
-
 // Called unconditionally by Span and Heading, so it may use hooks
 function renderText(type: string, p: SpanProps) {
     const root = useWidgetStyle(type, p);
@@ -96,10 +86,4 @@ function renderFlex(type: string, p: FlexProps) {
             {root.provideToView(p.children)}
         </View>
     );
-}
-
-/** Tracks whether a Pressable has the focus (from a hardware keyboard), for the `focus` state. */
-export function useFocused() {
-    const [focused, setFocused] = useState(false);
-    return [focused, { onFocus: () => setFocused(true), onBlur: () => setFocused(false) }] as const;
 }

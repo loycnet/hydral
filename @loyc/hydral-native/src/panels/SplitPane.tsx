@@ -1,6 +1,6 @@
 import { m, reactive, type SplitPaneProps } from '@loyc/hydral/react';
 import {
-    getClassNames, getPaneLayout, getSeparatorPosition, getSplitPaneSides, type PaneIndex, useSplitPane,
+    getClassNames, getPaneLayout, getSeparatorPosition, getSplitPaneSides, joinClasses, type PaneIndex, useSplitPane,
 } from '@loyc/hydral/impl';
 import { View } from 'react-native';
 
@@ -69,7 +69,3 @@ export const SplitPane = reactive(function SplitPane(p: SplitPaneProps) {
         );
     }
 });
-
-function joinClasses(...names: Array<string | undefined>): string {
-    return names.filter(Boolean).join(' ');
-}

@@ -8,7 +8,7 @@ import ListItemButton from '@mui/material/ListItemButton';
 import Paper from '@mui/material/Paper';
 import type { MouseEvent } from 'react';
 
-import { getInputProps } from '../panels/FieldEditorFrame.js';
+import { getInputProps } from '../hooks/inputProps.js';
 import { Input } from './Input.js';
 import { ArrowDropDownIcon } from '../css/icons.js';
 

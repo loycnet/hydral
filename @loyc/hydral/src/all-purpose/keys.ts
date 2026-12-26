@@ -1,3 +1,5 @@
+import { clamp } from './numbers.js';
+
 /** Which way items flow for arrow-key navigation: down, left to right, or right to left. */
 export type FlowAxis = 'vertical' | 'ltr' | 'rtl';
 
@@ -50,7 +52,7 @@ export function getListKeyTarget(key: string, cursor: number, count: number, pag
         else if (step && cursor < first)
             target = step > 0 ? first : count - 1;
         else if (step)
-            target = Math.max(first, Math.min(count - 1, cursor + step));
+            target = clamp(cursor + step, first, count - 1);
     }
     return target === cursor ? undefined : target;
 }

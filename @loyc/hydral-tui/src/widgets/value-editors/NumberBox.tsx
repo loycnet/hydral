@@ -1,4 +1,4 @@
-import { t } from '@loyc/hydral';
+import { clamp, t } from '@loyc/hydral';
 import {
     type ElementKeyEvent, type ElementPointerEvent, m, type NumberBoxProps, reactive, type SliderProps,
     type StepperButtonsProps,
@@ -96,7 +96,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const input = useRef<HostNode>(null);
     const min = editing.min ?? 0, max = editing.max ?? 100;
     const value = editing.getShownValue() ?? min;
-    const fraction = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
+    const fraction = max > min ? clamp((value - min) / (max - min), 0, 1) : 0;
     const [width, setWidth] = useState(0);
     const thumbAt = editing.isBlank ? undefined : Math.round(fraction * Math.max(0, width - 1));
     const moveTo = (e: ElementPointerEvent) => {

@@ -7,8 +7,9 @@ import {
     type ElementKeyEvent,
 } from '@loyc/hydral/react';
 
+import { getKeyName } from '../ansi/input.js';
 import { loadLayoutEngine } from '../host/layout.js';
-import { getKeyName, startSession, type TuiOptions } from '../host/session.js';
+import { startSession, type TuiOptions } from '../host/session.js';
 import { tuiHead } from '../widgets/head.js';
 import { describeInput, escapeBytes, getInputName, InspectedSession } from './InspectedSession.js';
 import { formatReport, getTerminalFacts } from './report.js';

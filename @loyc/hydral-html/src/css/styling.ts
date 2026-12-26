@@ -1,13 +1,14 @@
 import { formatIfColor } from '@loyc/hydral';
 import type { StyleProperties } from '@loyc/hydral/css';
 import type { ElementAccessibilityProps, ElementEventProps, ElementProps } from '@loyc/hydral/react';
-import { getClassNames, pickAccessibilityProps, pickElementEvents } from '@loyc/hydral/impl';
-import type { CSSProperties, MouseEventHandler } from 'react';
+import { getClassNames, joinClasses, pickAccessibilityProps, pickElementEvents } from '@loyc/hydral/impl';
+import type { CSSProperties } from 'react';
 
 import { focusAddedControlsInPreactOnce } from '../basics/autoFocus.js';
 import { handleLongPressesOnce } from '../basics/longPress.js';
+import { addPointerFields, type ContextMenuHandlers, type ContextMenuName } from '../basics/pointerFields.js';
 
-export { mergeProps } from '@loyc/hydral/impl';
+export { joinClasses, mergeProps } from '@loyc/hydral/impl';
 
 // How the HTML head styles its widgets. Its style sheet (defaults.ts) is compiled to CSS in advance
 // (css.ts), in chunks that go in <style> elements when a widget that needs them renders. A widget's
@@ -112,45 +113,6 @@ export function useWidgetStyle(types: string | readonly string[], p: ElementProp
 /** Converts flat properties for React, which would take a color's number for pixels. */
 function toInlineStyle(style: StyleProperties): CSSProperties {
     return Object.fromEntries(Object.entries(style).map(([name, value]) => [name, formatIfColor(name, value)]));
-}
-
-type ContextMenuName = 'onContextMenu' | 'onContextMenuCapture';
-type ContextMenuHandlers = { [K in ContextMenuName]?: MouseEventHandler };
-
-/** Gives a widget's or shape's context menu handlers the pointer fields React's mouse event
- *  lacks: `pointerId`, `isPrimary` and `pointerType` ('touch' for a long press; see longPress.ts). */
-export function addPointerFields<T extends Pick<ElementEventProps, ContextMenuName>>(events: T)
-    : Omit<T, ContextMenuName> & ContextMenuHandlers {
-    const { onContextMenu, onContextMenuCapture, ...rest } = events;
-    return {
-        ...rest,
-        ...onContextMenu && { onContextMenu: wrap(onContextMenu) },
-        ...onContextMenuCapture && { onContextMenuCapture: wrap(onContextMenuCapture) },
-    };
-
-    function wrap(handler: NonNullable<ElementEventProps['onContextMenu']>): MouseEventHandler {
-        return e => {
-            const native: Partial<PointerEvent> = e.nativeEvent;
-            handler(defineFields(e, {
-                pointerId: native.pointerId ?? 1, pointerType: native.pointerType || 'mouse',
-                isPrimary: native.isPrimary ?? true,
-            }));
-        };
-    }
-}
-
-/** Sets fields of an event. In Preact, it is the browser's own, whose fields cannot be assigned. */
-function defineFields<E extends object, F extends object>(event: E, fields: F): E & F {
-    for (const [name, value] of Object.entries(fields)) {
-        if (Reflect.get(event, name) !== value)
-            Object.defineProperty(event, name, { value, configurable: true, enumerable: true });
-    }
-    return event as E & F;
-}
-
-/** Joins class names, skipping empty ones. */
-export function joinClasses(...names: Array<string | false | null | undefined>): string {
-    return names.filter(Boolean).join(' ');
 }
 
 /** The class of a part, such as `h-label` for the part `label`. */

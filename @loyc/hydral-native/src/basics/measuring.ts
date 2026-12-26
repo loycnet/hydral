@@ -1,31 +1,12 @@
-import type { Size } from '@loyc/hydral';
-import { useState } from 'react';
+import { useSizes } from '@loyc/hydral/impl';
 import type { LayoutChangeEvent } from 'react-native';
 
-export type { Size } from '@loyc/hydral';
-
-/** The dimensions used until a view reports its size. */
-export const NoSize: Size = { width: 0, height: 0 };
+export { getLength, NoSize } from '@loyc/hydral/impl';
 
 /** Remembers the sizes of views that report them through `onLayout`. Give the view numbered `i`
  *  the prop `onLayout={onLayoutOf(i)}`; then `sizes[i]` is its size, or undefined until it is
  *  laid out. The widget renders again when a size changes. */
 export function useLayoutSizes() {
-    const [sizes, setSizes] = useState<ReadonlyArray<Size | undefined>>([]);
-    const onLayoutOf = (i: number) => (e: LayoutChangeEvent) => {
-        const { width, height } = e.nativeEvent.layout;
-        setSizes(old => {
-            if (old[i]?.width === width && old[i]?.height === height)
-                return old;
-            const next = [...old];
-            next[i] = { width, height };
-            return next;
-        });
-    };
-    return [sizes, onLayoutOf] as const;
-}
-
-/** The length of a size along an axis: its width if `horizontal`, else its height. */
-export function getLength(size: Size | undefined, horizontal: boolean): number {
-    return !size ? 0 : horizontal ? size.width : size.height;
+    const [sizes, setSize] = useSizes();
+    return [sizes, (i: number) => (e: LayoutChangeEvent) => setSize(i, e.nativeEvent.layout)] as const;
 }

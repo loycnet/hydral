@@ -1,6 +1,8 @@
+import { clamp } from '@loyc/hydral';
+
 import { DefaultColor } from '../ansi/colors.js';
 import { Attr, type CellBuffer } from '../cells/buffer.js';
-import { getTextWidth, splitGraphemes } from '../cells/width.js';
+import { wrapText } from '../cells/wrapping.js';
 
 // The copy aid (docs/design/tui-head.md, S6.5): where the terminal ignores OSC 52, text that the
 // app copies is shown on the whole screen, with the mouse not reported, so that the user can select
@@ -47,27 +49,6 @@ export class CopyAid {
     }
 
     private scrollBy(lines: number): void {
-        this.top = Math.max(0, Math.min(this.lineCount - this.pageSize, this.top + lines));
+        this.top = clamp(this.top + lines, 0, this.lineCount - this.pageSize);
     }
-}
-
-/** Splits text into lines no wider than `width` cells, at a space where a line has one (which a
- *  line ending there leaves out), else between graphemes. */
-function wrapText(text: string, width: number): string[] {
-    const lines: string[] = [];
-    for (const paragraph of text.replace(/\t/g, '    ').split(/\r?\n/)) {
-        let line = '';
-        for (const grapheme of splitGraphemes(paragraph)) {
-            if (getTextWidth(line + grapheme) > width) {
-                const end = grapheme === ' ' ? line.length : line.lastIndexOf(' ') + 1 || line.length;
-                lines.push(line.slice(0, end));
-                line = line.slice(end);
-                if (grapheme === ' ')
-                    continue;
-            }
-            line += grapheme;
-        }
-        lines.push(line);
-    }
-    return lines;
 }

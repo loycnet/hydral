@@ -2,6 +2,8 @@ export * from './panels/Button.js';
 export * from './value-editors/Choices.js';
 export * from './css/colors.js';
 export type * from './basics/extras.js';
+export * from './basics/getLabelPlacement.js';
+export { getInputProps, renderInputAdornment } from './hooks/inputProps.js';
 export * from './panels/FieldEditorFrame.js';
 export * from './panels/GroupBox.js';
 export * from './head.js';

@@ -1,7 +1,7 @@
 import { useContext, useId, useRef, useState, type ReactNode } from 'react';
 
 import { getStepsForKey } from '../../all-purpose/keys.js';
-import { formatNumber } from '../../all-purpose/numbers.js';
+import { clamp, formatNumber } from '../../all-purpose/numbers.js';
 import { parseNumericInput } from '../../parsing/parseNumericInput.js';
 import { runInAction } from '../../holders/reactivity.js';
 import { t } from '../../language/translation.js';
@@ -9,8 +9,8 @@ import { Unit } from '../../all-purpose/units.js';
 import { getThrownMessage, Message } from '../../all-purpose/validation.js';
 import { LabelPlacementContext, ReadOnlyContext, TooltipModeContext, useFieldMessage } from '../framework/contexts.js';
 import type {
-    ChoiceEditorProps, EditorProps, FieldEditorFrameProps, LabelPlacement, NumberEditorProps, ParsedTextEntryProps,
-    StringEditorProps, TooltipMode, UntypedEditorProps,
+    BooleanEditorProps, ChoiceEditorProps, EditorProps, FieldEditorFrameProps, LabelPlacement, NumberEditorProps,
+    ParsedTextEntryProps, StringEditorProps, TooltipMode, UntypedEditorProps,
 } from '../contracts/contracts.js';
 import { pickElementEvents } from '../all-purpose/events.js';
 import { getClassNames, pickAccessibilityProps } from '../framework/styling.js';
@@ -112,6 +112,13 @@ export function useEditorAction<T, TSet extends T = T>(p: EditorProps<T, TSet>):
         },
     };
     return editing;
+}
+
+/** Gets a boolean editor's action, field and checked state, for widgets such as CheckBox. */
+export function useBoolEditor(p: BooleanEditorProps) {
+    const editing = useEditorAction(p);
+    const field = useField(p, editing.error);
+    return { editing, field, checked: !!p.value.get() };
 }
 
 /** Stores a value that the user gave an editor, calling `p.preview(value, true, p)` first. */
@@ -453,7 +460,7 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
 /** Gets the value at `fraction` (0 to 1) of a slider's track, from `min` to `max`: a whole number
  *  of `step`s from `min`, but no more than `max`. */
 export function getSliderValue(fraction: number, min: number, max: number, step: number): number {
-    const range = max - min, exact = Math.max(0, Math.min(1, fraction)) * range;
+    const range = max - min, exact = clamp(fraction, 0, 1) * range;
     // Decimal steps such as 0.1 must divide an exact endpoint without floating-point noise
     const lastStep = step > 0 ? Math.floor(Number((range / step).toPrecision(12))) : 0;
     const offset = step > 0 ? Math.min(lastStep, Math.round(exact / step)) * step : exact;

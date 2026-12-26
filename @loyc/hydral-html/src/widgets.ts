@@ -4,9 +4,10 @@ export * from './basics/clipboard.js';
 export type * from './basics/extras.js';
 export * from './basics/measuring.js';
 export * from './basics/placePopover.js';
+export { addPointerFields } from './basics/pointerFields.js';
 export * from './css/defaultCss.js';
 export {
-    addPointerFields, installCss, joinClasses, mergeProps, partClass, useWidgetStyle, type HeadCss, type RootProps,
+    installCss, joinClasses, mergeProps, partClass, useWidgetStyle, type HeadCss, type RootProps,
 } from './css/styling.js';
 export { htmlStyles, installTheme } from './css/themes.js';
 export * from './hooks/editorAttributes.js';

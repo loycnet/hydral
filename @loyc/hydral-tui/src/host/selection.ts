@@ -1,4 +1,7 @@
+import { clamp } from '@loyc/hydral';
+
 import { Attr, type CellBuffer } from '../cells/buffer.js';
+import { findWordEdge } from '../cells/words.js';
 import { getPath, hasHandler } from './dispatch.js';
 import type { HostNode } from './nodes.js';
 
@@ -56,7 +59,7 @@ export class ScreenSelection {
     private getSpans(buffer: CellBuffer): RowSpan[] {
         const { width, height } = buffer;
         const [[ax, ay], [hx, hy]] = [this.anchor, this.head].map(([x, y]) =>
-            [Math.max(0, Math.min(width - 1, x)), Math.max(0, Math.min(height - 1, y))]);
+            [clamp(x, 0, width - 1), clamp(y, 0, height - 1)]);
         const spans: RowSpan[] = [];
         if (this.isRectangle) {
             for (let y = Math.min(ay, hy); y <= Math.max(ay, hy); y++)
@@ -91,18 +94,3 @@ export function canSelectFrom(target: HostNode): boolean {
 }
 
 const pressEvents = ['PointerDown', 'PointerUp', 'Click'];
-
-/** Finds the first (`direction` -1) or last (1) cell of the word at a cell in its row: a run of
- *  letters, digits and '_', of spaces, or of one other character repeated. */
-function findWordEdge(buffer: CellBuffer, x: number, y: number, direction: 1 | -1): number {
-    const kind = getCharacterKind(buffer, x, y);
-    while (buffer.get(x + direction, y) && getCharacterKind(buffer, x + direction, y) === kind)
-        x += direction;
-    return x;
-}
-
-function getCharacterKind(buffer: CellBuffer, x: number, y: number): string {
-    // The second half of a wide character belongs to the first
-    const ch = buffer.get(x, y)!.ch || buffer.get(x - 1, y)?.ch || ' ';
-    return /^[\p{L}\p{N}_]/u.test(ch) ? 'word' : ch.trim() ? ch : ' ';
-}

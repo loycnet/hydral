@@ -6,6 +6,7 @@ import {
 import type { Holder } from '../../holders/holders.js';
 import type { ScrollBarProps, ScrollerAdornment, ScrollerProps } from '../contracts/layoutContracts.js';
 import { m } from '../framework/registry.js';
+import { clamp } from '../../all-purpose/numbers.js';
 
 // Head-neutral behavior of a Scroller and its scroll bars. Their geometry is in geometry/.
 
@@ -106,7 +107,7 @@ export function useScrollBar(axisName: 'x' | 'y', p: ScrollBarProps): ScrollBarL
     const value: Holder<number> = {
         get: () => position,
         set(proposed: number) {
-            const next = Math.max(0, Math.min(range, proposed));
+            const next = clamp(proposed, 0, range);
             if (p.value)
                 p.value.set(next);
             else

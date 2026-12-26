@@ -3,6 +3,8 @@ import { mergeRefs } from '@loyc/hydral/impl';
 import { useRef, useState, type Ref } from 'react';
 
 import { getGraphemeWidth, splitGraphemes } from '../cells/width.js';
+import { findWordEnd, findWordStart } from '../cells/words.js';
+import { findIndexInRow, findRowAndColumn, sliceByCells, splitIntoRows } from '../cells/wrapping.js';
 import { Box, Text } from './components.js';
 import type { HostEvent } from './dispatch.js';
 import { CellHeight, CellWidth, type HostNode, type HostProps, type HostStyle } from './nodes.js';
@@ -66,7 +68,7 @@ export function TextInput(p: TextInputProps) {
     const caret = isTyped ? selection.caret : graphemes.length, anchor = isTyped ? selection.anchor : graphemes.length;
     const select = (to: number, from = to) => setSelection({ caret: to, anchor: from, text: p.value });
     const [start, end] = caret < anchor ? [caret, anchor] : [anchor, caret];
-    const rows = getRows(shown, p.multiline ? Math.max(1, size.width) : Infinity);
+    const rows = splitIntoRows(shown, p.multiline ? Math.max(1, size.width) : Infinity);
     const caretAt = findRowAndColumn(rows, shown, caret);
     const s = scroll.current;
     if (isFocused) {
@@ -258,84 +260,4 @@ export function TextInput(p: TextInputProps) {
         const row = Math.min(rows.length - 1, Math.max(0, Math.floor(e.clientY / CellHeight) - box.y + s.y));
         return findIndexInRow(rows[row], shown, column);
     }
-}
-
-/** The graphemes from `start` to `end` that a field shows on one row. */
-interface Row {
-    start: number;
-    end: number;
-}
-
-/** Splits text into rows: at newlines, and (if `width` is finite) where a row would be wider. */
-function getRows(graphemes: readonly string[], width: number): Row[] {
-    const rows: Row[] = [];
-    let start = 0, used = 0;
-    for (let i = 0; i < graphemes.length; i++) {
-        if (graphemes[i] === '\n') {
-            rows.push({ start, end: i });
-            start = i + 1;
-            used = 0;
-            continue;
-        }
-        const w = getGraphemeWidth(graphemes[i]);
-        if (used + w > width && i > start) {
-            rows.push({ start, end: i });
-            start = i;
-            used = 0;
-        }
-        used += w;
-    }
-    rows.push({ start, end: graphemes.length });
-    return rows;
-}
-
-function findRowAndColumn(rows: readonly Row[], graphemes: readonly string[], index: number) {
-    let row = rows.findIndex(r => index >= r.start && index <= r.end && (index < r.end || r === rows[rows.length - 1]
-        || graphemes[r.end] === '\n'));
-    if (row < 0)
-        row = rows.length - 1;
-    let column = 0;
-    for (let i = rows[row].start; i < index; i++)
-        column += getGraphemeWidth(graphemes[i]);
-    return { row, column };
-}
-
-/** Finds the grapheme index in a row nearest a column. */
-function findIndexInRow(row: Row, graphemes: readonly string[], column: number): number {
-    let used = 0;
-    for (let i = row.start; i < row.end; i++) {
-        const w = getGraphemeWidth(graphemes[i]);
-        if (used + w / 2 > column)
-            return i;
-        used += w;
-    }
-    return row.end;
-}
-
-/** Gets the graphemes of a row that start at or after `scrollX` cells. */
-function sliceByCells(graphemes: readonly string[], start: number, end: number, scrollX: number) {
-    let used = 0, first = start;
-    while (first < end && used < scrollX)
-        used += getGraphemeWidth(graphemes[first++]);
-    return { start: first, end };
-}
-
-const wordCharacter = /[\p{L}\p{N}_]/u;
-
-function findWordStart(graphemes: readonly string[], index: number): number {
-    let i = index;
-    while (i > 0 && !wordCharacter.test(graphemes[i - 1]))
-        i--;
-    while (i > 0 && wordCharacter.test(graphemes[i - 1]))
-        i--;
-    return i;
-}
-
-function findWordEnd(graphemes: readonly string[], index: number): number {
-    let i = index;
-    while (i < graphemes.length && !wordCharacter.test(graphemes[i]))
-        i++;
-    while (i < graphemes.length && wordCharacter.test(graphemes[i]))
-        i++;
-    return i;
 }

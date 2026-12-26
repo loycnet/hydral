@@ -4,7 +4,7 @@ import {
 } from '@loyc/hydral/react';
 import {
     areOptionsEqual, type FieldLogic, getChoice, getMultiChoice, getOptionKey, getSelectRowKey, getSelectRows,
-    isSearchable, useEditorAction, useField,
+    isSearchable, useBoolEditor, useEditorAction, useField,
 } from '@loyc/hydral/impl';
 import {
     getControlAttributes, getFieldFrameProps, getGroupAttributes, getSelectRowLabel, getSelectRowText,
@@ -26,7 +26,8 @@ import {
     forwardRef, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 
-import { getLabelPlacement, getInputProps } from '../panels/FieldEditorFrame.js';
+import { getLabelPlacement } from '../basics/getLabelPlacement.js';
+import { getInputProps } from '../hooks/inputProps.js';
 import { Input } from './Input.js';
 import { ArrowDropDownIcon } from '../css/icons.js';
 
@@ -264,12 +265,6 @@ const Picker = styled('div')({
 });
 
 const arrowSx = { color: 'action.active', mr: -0.75, pointerEvents: 'none' };
-
-function useBoolEditor(p: BooleanEditorProps) {
-    const editing = useEditorAction(p);
-    const field = useField(p, editing.error);
-    return { editing, field, checked: !!p.value.get() };
-}
 
 function renderBoolField(type: string, p: BooleanEditorProps, field: FieldLogic, checked: boolean,
                          control: ReactElement) {

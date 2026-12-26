@@ -11,7 +11,7 @@ import MuiSlider from '@mui/material/Slider';
 import { mergeSlotProps } from '@mui/material/utils';
 import { useRef, type KeyboardEvent } from 'react';
 
-import { getInputProps, renderInputAdornment } from '../panels/FieldEditorFrame.js';
+import { getInputProps, renderInputAdornment } from '../hooks/inputProps.js';
 import { Input } from './Input.js';
 
 /** A one-line text box for a holder of any type; non-strings need `parse` (and maybe `stringify`):

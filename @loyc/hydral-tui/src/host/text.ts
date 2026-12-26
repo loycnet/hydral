@@ -1,6 +1,7 @@
 import { isVisibleColor, toColor } from '../ansi/colors.js';
 import { Attr } from '../cells/buffer.js';
-import { getTextWidth, splitGraphemes } from '../cells/width.js';
+import { getTextWidth } from '../cells/width.js';
+import { splitAtWidth } from '../cells/wrapping.js';
 import type { HostNode, HostStyle } from './nodes.js';
 
 // Text in the host tree: an outermost <Text> holds strings and nested <Text>s (spans), which flow
@@ -241,19 +242,4 @@ function truncate(line: TextLine, maxWidth: number): TextLine {
         }
     }
     return { ...line, parts, width };
-}
-
-/** Splits text after as many graphemes as fit in `width` cells. Wrapping takes at least one
- *  grapheme to make progress; truncation can leave the head empty. */
-function splitAtWidth(text: string, width: number, takeAtLeastOne = true): [string, string] {
-    const graphemes = splitGraphemes(text);
-    let used = 0, count = 0;
-    for (const grapheme of graphemes) {
-        const w = getTextWidth(grapheme);
-        if (used + w > width && (!takeAtLeastOne || count > 0))
-            break;
-        used += w;
-        count++;
-    }
-    return [graphemes.slice(0, count).join(''), graphemes.slice(count).join('')];
 }

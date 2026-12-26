@@ -12,6 +12,7 @@ import { reactive } from '../all-purpose/reactivity.js';
 import { m, s, setRegistryDefaults } from '../framework/registry.js';
 import { radialGradient } from '../logic/svgGradients.js';
 import type { DrawingHandle } from '../contracts/svg.js';
+import { clamp } from '../../all-purpose/numbers.js';
 
 // `import '@loyc/hydral/react/colorWheel'` makes `e.ColorWheel` a disc drawn with `m.Svg` (a "plain"
 // widget), unless a head provides one.
@@ -78,7 +79,7 @@ export const PlainColorWheel = reactive(function PlainColorWheel<T extends HeldC
         const [hueSteps, saturationSteps] = wheelKeySteps[key] ?? [0, 0];
         return hueSteps || saturationSteps ? {
             ...color, h: (color.h + hueSteps * 5 + 360) % 360,
-            s: Math.max(0, Math.min(1, color.s + saturationSteps * 0.05)),
+            s: clamp(color.s + saturationSteps * 0.05, 0, 1),
         } : undefined;
     }
 });

@@ -1,11 +1,11 @@
 import { type Editors, type ListBoxProps, m, reactive } from '@loyc/hydral/react';
-import { getFieldFrameProps, mergeRefs, useField, useListEditing, useRowPlan } from '@loyc/hydral/impl';
+import { getFieldFrameProps, getStates, mergeRefs, useField, useListEditing, useRowPlan } from '@loyc/hydral/impl';
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
 import {
     Pressable, ScrollView, Text, type LayoutChangeEvent, type ScrollViewInstance, type ScrollViewProps,
 } from 'react-native';
 
-import { getStates, usePressed } from '../panels/Button.js';
+import { usePressed } from '../hooks/usePressed.js';
 import { PartText, PartView, usePart } from '../css/styling.js';
 import { claimTap } from '../hooks/events.js';
 

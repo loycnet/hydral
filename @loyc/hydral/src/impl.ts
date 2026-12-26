@@ -4,17 +4,21 @@
 
 export type * from './all-purpose/types.js';
 export * from './all-purpose/keys.js';
+export * from './all-purpose/states.js';
 export { getButtonColorProperties, getButtonStyle, getRaisedStyle } from './css/buttonColors.js';
+export { joinClasses } from './css/classNames.js';
 export { getStyleExtending } from './css/extending.js';
 export { blockTagSheet, headingSheet, iconSheet, SpanTags, spanTagSheet } from './css/sharedSheets.js';
 export {
-    isOnTopOrBottom, layOutAdornments, type AdornmentBox, type AdornmentLayout, type AdornmentPosition,
+    getAdornmentStyle, isOnTopOrBottom, layOutAdornments, type AdornmentBox, type AdornmentLayout,
+    type AdornmentPosition, type AdornmentStyle,
 } from './geometry/adornments.js';
 export { getViewBoxMatrix } from './geometry/matrices.js';
 export { computeOverlapSplit, type OverlapSplit, type PaneIndex } from './geometry/overlapSplit.js';
 export * from './geometry/placing.js';
 export * from './geometry/rows.js';
 export * from './geometry/rowTree.js';
+export * from './geometry/sizes.js';
 export { computeScrollBarLength, computeScrollThumb, getRevealDelta, type ScrollThumb } from './geometry/scrollBars.js';
 export { isSameColor } from './holders/codecs.js';
 export type { ControlAria, UntypedEditorProps, UntypedHolder } from './react/contracts/contracts.js';
@@ -48,7 +52,10 @@ export * from './react/all-purpose/text.js';
 export * from './react/logic/grid.js';
 export * from './react/logic/gridLayout.js';
 export * from './react/all-purpose/refs.js';
+export * from './react/all-purpose/useFocused.js';
+export * from './react/all-purpose/useSizes.js';
 export {
     addHeadingClass, getClassNames, getSpanTag, pickAccessibilityProps, splitAccessibilityProps,
+    useGapStyle,
 } from './react/framework/styling.js';
 export * from './react/framework/engineStyling.js';

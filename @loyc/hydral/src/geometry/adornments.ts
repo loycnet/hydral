@@ -1,4 +1,4 @@
-import type { Insets } from '../all-purpose/geometry.js';
+import type { Insets, Size } from '../all-purpose/geometry.js';
 
 /** Where an adornment goes. The first word names the edge of a Scroller's visible area that it
  *  hugs; the second names the end of that edge where its stack starts, or `center` for a stack
@@ -76,6 +76,35 @@ export function layOutAdornments(boxes: readonly AdornmentBox[], gap: number): A
         const box = boxes[i];
         return isOnTopOrBottom(box.at) ? box.width : box.height;
     }
+}
+
+/** The style that puts an adornment in its place, from `getAdornmentStyle`. It is valid as a style
+ *  of React Native and of the terminal head. */
+export interface AdornmentStyle {
+    flexDirection: 'row' | 'column';
+    maxWidth?: number;
+    maxHeight?: number;
+    left?: number;
+    right?: number;
+    top?: number;
+    bottom?: number;
+}
+
+/** Gets the style that puts an adornment where `layOutAdornments` said, in a viewport of the given
+ *  size, clear of the platform's scroll bars, whose thickness is `bars`. Its content runs along its
+ *  edge, and shrinks to the room left there (a scroll bar has `flexShrink: 1`). */
+export function getAdornmentStyle(at: AdornmentPlacement, position: AdornmentPosition, view: Size,
+                                  bars: Size = { width: 0, height: 0 }): AdornmentStyle {
+    const { fromX, x, fromY, y } = position;
+    return {
+        flexDirection: isOnTopOrBottom(at) ? 'row' : 'column',
+        maxWidth: view.width ? Math.max(0, view.width - (fromX === 'center' ? 0 : x)) : undefined,
+        maxHeight: view.height ? Math.max(0, view.height - (fromY === 'center' ? 0 : y)) : undefined,
+        left: fromX === 'left' ? x : fromX === 'center' ? view.width / 2 + x : undefined,
+        right: fromX === 'right' ? x + bars.width : undefined,
+        top: fromY === 'top' ? y : fromY === 'center' ? view.height / 2 + y : undefined,
+        bottom: fromY === 'bottom' ? y + bars.height : undefined,
+    };
 }
 
 type Edge = keyof Insets;

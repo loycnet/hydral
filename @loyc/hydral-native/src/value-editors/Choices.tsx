@@ -3,13 +3,13 @@ import {
     type SegmentedControlProps, type ToggleButtonsProps,
 } from '@loyc/hydral/react';
 import {
-    type ChoiceRow, type FieldLogic, getChoice, getFieldFrameProps, getMultiChoice, getMultiChoiceRows,
+    type ChoiceRow, type FieldLogic, getChoice, getFieldFrameProps, getMultiChoice, getMultiChoiceRows, getStates,
     type UntypedEditorProps, type UntypedHolder, useEditorAction, useField,
 } from '@loyc/hydral/impl';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { getStates, usePressed } from '../panels/Button.js';
+import { usePressed } from '../hooks/usePressed.js';
 import { Box } from './CheckBox.js';
 import { getPositionStates, PartText, usePart } from '../css/styling.js';
 import { claimTap } from '../hooks/events.js';

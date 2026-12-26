@@ -5,6 +5,7 @@ import {
 import {
     getFieldFrameProps, mergeProps, mergeRefs, useField, useListEditing, useRowPlan,
 } from '@loyc/hydral/impl';
+import { clamp } from '@loyc/hydral';
 import { useLayoutEffect, useRef, useState } from 'react';
 
 import { CellHeight, type HostNode } from '../../host/nodes.js';
@@ -63,7 +64,7 @@ export const ListBox: Editors['ListBox'] = reactive(function ListBox<T>(p: ListB
                                  e.preventDefault(); // keeps the focus where it is
                          },
                          onWheel(e: ElementWheelEvent) {
-                             const next = Math.max(0, Math.min(maxTop, top + e.deltaY));
+                             const next = clamp(top + e.deltaY, 0, maxTop);
                              if (next !== top) {
                                  e.stopPropagation();
                                  setView({ ...view, top: next });

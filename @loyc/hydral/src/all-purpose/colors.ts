@@ -1,3 +1,5 @@
+import { clamp } from './numbers.js';
+
 // Colors as numbers 0xTTRRGGBB, whose top byte is transparency (0 is opaque, 255 invisible), so that
 // 0xFF0000 is opaque red. Numbers are unsigned (`>>> 0`). The style engine computes such colors, and
 // the color editors hold them, or CSS color codes such as "#ff8000". The editors' wheel and bars
@@ -109,7 +111,7 @@ export function getColorChannel(color: Hsla, channel: ColorChannel): number {
 
 /** Gets a color with one channel replaced by a fraction of its range, clamped to 0 to 1. */
 export function replaceColorChannel(color: Hsla, channel: ColorChannel, fraction: number): Hsla {
-    const clamped = Math.max(0, Math.min(1, fraction));
+    const clamped = clamp(fraction, 0, 1);
     return { ...color, [channelKeys[channel]]: channel === 'hue' ? clamped * 360 : clamped };
 }
 

@@ -1,5 +1,8 @@
+import { useMemo } from 'react';
+
 import { isSpanTag, type SpanTag } from '../../css/sharedSheets.js';
-import type { ElementAccessibilityProps, ElementProps, HeadingProps } from '../contracts/contracts.js';
+import type { StyleProperties } from '../../css/types.js';
+import type { ElementAccessibilityProps, ElementProps, FlexProps, HeadingProps } from '../contracts/contracts.js';
 
 /** Gets an element's classes: its `className` and its `class`, joined. */
 export function getClassNames(p: Pick<ElementProps, 'className' | 'class'>): string | undefined {
@@ -39,4 +42,14 @@ export function getSpanTag(p: Pick<ElementProps, 'className' | 'class'>): SpanTa
 export function addHeadingClass<P extends HeadingProps>(p: P)
     : Omit<P, 'className' | 'class'> & Pick<HeadingProps, 'className' | 'class'> {
     return { ...p, className: getClassNames({ className: 'h' + p.level, class: getClassNames(p) }), class: undefined };
+}
+
+/** Adds `gap` to a widget's own style, for the root or, as a nested rule, for the part that
+ *  `selector` names. The result stays the same object while `style` and `gap` do, so that the
+ *  root keeps its cached style. */
+export function useGapStyle(p: Pick<FlexProps, 'style' | 'gap'>, selector?: '& > content')
+    : StyleProperties | undefined {
+    return useMemo(() => p.gap === undefined ? p.style
+        : selector ? { ...p.style, [selector]: { ...p.style?.[selector], gap: p.gap } } : { ...p.style, gap: p.gap },
+    [p.style, p.gap, selector]);
 }

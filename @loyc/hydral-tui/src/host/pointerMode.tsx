@@ -1,4 +1,4 @@
-import type { Direction } from '@loyc/hydral';
+import { clamp, type Direction } from '@loyc/hydral';
 import type { ElementKeyEvent, ModifierKeys } from '@loyc/hydral/react';
 import { getRevealDelta } from '@loyc/hydral/impl';
 import type { ReactNode } from 'react';
@@ -442,8 +442,8 @@ export class PointerMode implements PointerControl {
     }
 
     private clampToScreen(): void {
-        this.x = Math.max(0, Math.min(this.host.columns * CellWidth - 1, this.x));
-        this.y = Math.max(0, Math.min(this.host.rows * CellHeight - 1, this.y));
+        this.x = clamp(this.x, 0, this.host.columns * CellWidth - 1);
+        this.y = clamp(this.y, 0, this.host.rows * CellHeight - 1);
     }
 
     /** Moves the pointer to the nearest stop that way, after scrolling it into view if it is out of

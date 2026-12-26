@@ -1,10 +1,10 @@
-import { isLightColor } from '@loyc/hydral';
+import { clamp, isLightColor } from '@loyc/hydral';
 import type { ModifierKeys, TextClipboard } from '@loyc/hydral/react';
 import { LongPressMs } from '@loyc/hydral/impl';
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 
 import { DefaultColor, toColor, type ColorDepth } from '../ansi/colors.js';
-import { InputParser, type KeyInput, type MouseInput, type TerminalInput } from '../ansi/input.js';
+import { getKeyName, InputParser, type KeyInput, type MouseInput, type TerminalInput } from '../ansi/input.js';
 import {
     alternateScreenOff, alternateScreenOn, backgroundQuery, clipboardQuery, cursorHide, cursorPositionQuery, cursorShow,
     deviceAttributesQuery, eraseBelow, kittyPop, kittyPush, kittyQuery, mouseOff, mouseOn, moveTo, pasteOff, pasteOn,
@@ -611,7 +611,7 @@ export class TuiSession implements NodeOwner, TuiApp {
             return;
         const inline = !!this.options.inline;
         const contentHeight = Math.max(this.root.height, ...this.layers.map(l => l.y + l.height));
-        const height = inline && !this.copyAid ? Math.max(1, Math.min(this.rows, contentHeight)) : this.rows;
+        const height = inline && !this.copyAid ? clamp(contentHeight, 1, this.rows) : this.rows;
         const buffer = new CellBuffer(this.columns, height);
         if (this.copyAid) {
             this.copyAid.paint(buffer);
@@ -1257,15 +1257,6 @@ function findCommonAncestor(a: HostNode, b: HostNode): HostNode {
             return node;
     }
     return a;
-}
-
-/** Names a key as key bindings do: 'Ctrl+Shift+F1', 'Alt+H', 'Tab'. Letters are upper case. */
-export function getKeyName(input: Pick<KeyInput, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>): string {
-    const key = input.key.length === 1 ? input.key.toUpperCase() : input.key;
-    const isLetter = /^[A-Z]$/.test(key);
-    return (input.ctrlKey ? 'Ctrl+' : '') + (input.altKey ? 'Alt+' : '') + (input.metaKey ? 'Meta+' : '')
-        + (input.shiftKey && (input.key.length > 1 || (isLetter && (input.ctrlKey || input.altKey))) ? 'Shift+' : '')
-        + (key === ' ' ? 'Space' : key);
 }
 
 type EmulatedHover = 'click' | 'press' | 'keyboard' | 'pointer';

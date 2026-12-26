@@ -9,7 +9,7 @@ import { useTuiSession, type TuiContextValue } from '../../host/session.js';
 import { pickTextStyle } from '../../host/text.js';
 import { getDefaultSheet } from './defaults.js';
 
-export { getPositionStates, getStyleExtending } from '@loyc/hydral/impl';
+export { getPositionStates, getStates, getStyleExtending, useFocused } from '@loyc/hydral/impl';
 
 // How the terminal head styles its widgets: `StyleEngine` from @loyc/hydral/css computes each
 // node's style from the head's style sheet (dark or light, by the terminal's background) and the
@@ -101,11 +101,6 @@ export function PartBox({ part, states, ...p }: HostProps & { part: string; stat
     </Box>;
 }
 
-/** Lists the names of the states that are true, e.g. `['pressed']` for `{ pressed: true }`. */
-export function getStates(states: Record<string, boolean | undefined>): string[] {
-    return Object.keys(states).filter(name => states[name]);
-}
-
 /** Tracks whether the mouse hovers a node (its `hover` state), from its pointer events. */
 export function useHovered() {
     const [hovered, setHovered] = useState(false);
@@ -144,12 +139,6 @@ export function pickEvents(p: Pick<ElementProps, 'pointerTarget'>, except?: read
 }
 
 const pointerHandlerName = /^on(Click|ContextMenu|Pointer(Down|Up|Move|Over|Out|Enter|Leave))(Capture)?$/;
-
-/** Tracks whether a node or one of its descendants has the focus (its `focus` state). */
-export function useFocused() {
-    const [focused, setFocused] = useState(false);
-    return [focused, { onFocus: () => setFocused(true), onBlur: () => setFocused(false) }] as const;
-}
 
 /** Identifies elements that `provideToBox` can include in a block's paragraph: those that flow in
  *  text in HTML. */

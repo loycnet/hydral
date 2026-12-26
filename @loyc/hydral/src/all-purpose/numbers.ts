@@ -5,7 +5,7 @@ export function formatNumber(n: number, options: { decimals?: number; grouping?:
     const rounded = decimals === undefined ? n : roundToDecimals(n, decimals);
     return new Intl.NumberFormat(options.locale, {
         useGrouping: options.grouping ?? false,
-        maximumFractionDigits: decimals === undefined ? 20 : Math.min(20, Math.max(0, decimals)),
+        maximumFractionDigits: decimals === undefined ? 20 : clamp(decimals, 0, 20),
     }).format(rounded);
 }
 
@@ -13,4 +13,9 @@ export function formatNumber(n: number, options: { decimals?: number; grouping?:
 export function roundToDecimals(n: number, decimals: number): number {
     const scale = 10 ** Math.round(decimals);
     return Math.round(n * scale) / scale;
+}
+
+/** Limits a number to [`min`, `max`]. As in CSS, `min` wins if it is more than `max`. */
+export function clamp(n: number, min: number, max: number): number {
+    return Math.max(min, Math.min(max, n));
 }

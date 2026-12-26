@@ -1,5 +1,6 @@
 import { convertHslaToColor, mixColors, packColor, parseColorCode } from '../all-purpose/colors.js';
 import type { Length } from './types.js';
+import { clamp } from '../all-purpose/numbers.js';
 
 /** Sizes that relative lengths refer to, in pixels. */
 export interface LengthContext {
@@ -260,8 +261,4 @@ function parseHsl(texts: string[], a: number): number | undefined {
     const [h, s, l] = texts.map((text, i) => parseNumber(text.replace(i ? /%$/ : /deg$/, '')) ?? NaN);
     return isNaN(h + s + l) ? undefined
         : convertHslaToColor({ h, s: clamp(s / 100, 0, 1), l: clamp(l / 100, 0, 1), a });
-}
-
-function clamp(n: number, min: number, max: number): number {
-    return Math.min(max, Math.max(min, n));
 }
