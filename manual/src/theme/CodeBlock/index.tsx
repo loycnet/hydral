@@ -2,7 +2,7 @@ import CodeBlock from '@theme-original/CodeBlock';
 import type { Props } from '@theme/CodeBlock';
 import type { ReactNode } from 'react';
 
-import { LabelPlacementPicker } from '../../components/LabelPlacementPicker';
+import { EditorLookPicker } from '../../components/EditorLookPicker';
 import { Playground } from '../../components/Playground';
 import { PropsTable } from '../../components/PropsTable';
 import { expandExample } from '../../exampleCode';
@@ -12,8 +12,8 @@ import { expandExample } from '../../exampleCode';
  *  show the code at first, and `file`, which only scripts/includeExamples.ts uses. */
 export default function DemoOrCodeBlock(p: Props): ReactNode {
     // scripts/generatePages.mts writes these two
-    if (p.metastring === 'label-placement')
-        return <LabelPlacementPicker/>;
+    if (p.metastring === 'editor-look')
+        return <EditorLookPicker/>;
     if (typeof p.children === 'string' && p.metastring === 'props-table')
         return <PropsTable {...JSON.parse(p.children)}/>;
     if (typeof p.children !== 'string' || !/^demo\b/.test(p.metastring ?? ''))

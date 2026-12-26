@@ -106,6 +106,18 @@ test.each(['left', 'top', 'border'] as const)('puts the labels of an example at 
     expect(element.querySelector('.h-TextBox')!.getAttribute('data-state')).toContain(`label-${labelPlacement}`);
 });
 
+test('shows the tooltips of an example as InfoTips unless its look says otherwise', async () => {
+    vi.resetModules();
+    const { mountDemo } = await heads['../heads/html.tsx']();
+    const code = expandExample('<e.TextBox label="Name" value={{ get: () => "Tank 7" }} tooltip="As on the map"/>');
+    const { element, demo } = await show(mountDemo, code, () => {});
+    const findInfoTip = () => element.querySelector('.h-InfoTip');
+    await vi.waitFor(() => expect(findInfoTip()).toBeTruthy());
+    await act(() => demo.show(code, findComponentName(code)!, { isDark: false, tooltipMode: 'title' }));
+    expect(findInfoTip()).toBeNull();
+    expect(element.querySelector('.h-TextBox')!.getAttribute('title')).toBe('As on the map');
+});
+
 test('an example that stays while its new code does not compile still changes its look', async () => {
     vi.resetModules();
     const { mountDemo } = await heads['../heads/html.tsx']();

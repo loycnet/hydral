@@ -3,20 +3,18 @@ import 'datatable-tree/datatable.css';
 
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import { useColorMode } from '@docusaurus/theme-common';
-import type { LabelPlacement } from '@loyc/hydral/react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
-import type { Demo as MountedDemo, DemoLook, SharedState } from '../../heads/demoHost';
+import type { Demo as MountedDemo, DemoLook, EditorLook, SharedState } from '../../heads/demoHost';
 import { headLabels, loadHead, type HeadName } from '../heads';
 
-export interface HeadDemoProps {
+export interface HeadDemoProps extends EditorLook {
     head: HeadName;
     /** A module, and the name of its component to show. */
     code: string;
     name: string;
     /** The least height of the result, in pixels. */
     height?: number;
-    labelPlacement?: LabelPlacement;
     /** See `DemoLook`. Not for changing often. */
     size?: DemoLook['size'];
     /** Whether to use dark colors (by default, if the page does). */
@@ -31,7 +29,7 @@ export interface HeadDemoProps {
 
 /** The result of the code in one head, whose bundle loads when the demo scrolls into view. */
 export function HeadDemo(p: HeadDemoProps): ReactNode {
-    const { head, code, name, height, labelPlacement, size, onError } = p;
+    const { head, code, name, height, labelPlacement, tooltipMode, size, onError } = p;
     const element = useRef<HTMLDivElement>(null);
     const [mounted, setMounted] = useState<MountedDemo>();
     const isPageDark = useColorMode().colorMode === 'dark', isDark = p.isDark ?? isPageDark;
@@ -74,7 +72,7 @@ export function HeadDemo(p: HeadDemoProps): ReactNode {
             let isObsolete = false;
             const timer = setTimeout(() => {
                 shownCode.current = code;
-                void mounted.show(code, name, { isDark, labelPlacement, size }, () => {
+                void mounted.show(code, name, { isDark, labelPlacement, tooltipMode, size }, () => {
                     if (!isObsolete)
                         latestOnShown.current?.();
                 });
@@ -84,7 +82,7 @@ export function HeadDemo(p: HeadDemoProps): ReactNode {
                 clearTimeout(timer);
             };
         }
-    }, [mounted, code, name, isDark, labelPlacement, size]);
+    }, [mounted, code, name, isDark, labelPlacement, tooltipMode, size]);
 
     return <div ref={element} className={p.className}
                 style={{ minHeight: height, '--demo-height': height && `${height}px` } as CSSProperties}/>;

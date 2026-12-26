@@ -809,6 +809,8 @@ The manual is generated from the doc comments, so that no documentation is writt
 - **Label placement.** "the editors page should offer a way to change the label placement prop
   ('left'|'top'|'border'), can we have one picker for the whole Editors page?" The picker sets the
   `LabelPlacementContext` of every example; "Default" leaves the choice to each head.
+- **Tooltips.** "we should also have a checkbox controlling whether tooltips are shown as InfoTips
+  (enabled by default)". It is in the same picker (`EditorLookPicker`), and sets `TooltipModeContext`.
 - **Errors** in the code show at the bottom of the example, so that it does not jump while one types.
 - **Themes.** Each head exported its own `installTheme`, so code that installs a theme worked in one
   head only. "how about if `installTheme` were a pluggable function on `m`?" So `m.installTheme` is the

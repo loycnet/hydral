@@ -1,6 +1,7 @@
 import { box, runInAction, type Holder } from '@loyc/hydral';
 import {
-    initUi, LabelPlacementContext, MessageBoxProvider, simpleReactivityAdapter, type Head, type LabelPlacement,
+    initUi, LabelPlacementContext, MessageBoxProvider, simpleReactivityAdapter, TooltipModeContext, type Head,
+    type LabelPlacement, type TooltipMode,
 } from '@loyc/hydral/react';
 import { Component, useEffect, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -31,11 +32,17 @@ export interface Demo {
     unmount(): void;
 }
 
-/** How an example looks. A change of it keeps the example's state. */
-export interface DemoLook {
-    isDark: boolean;
+/** What the manual's EditorLookPicker chooses for the editors in examples. */
+export interface EditorLook {
     /** Where editors put their labels; undefined means the head's default. */
     labelPlacement?: LabelPlacement;
+    /** How widgets show their tooltips (by default, as InfoTips). */
+    tooltipMode?: TooltipMode;
+}
+
+/** How an example looks. A change of it keeps the example's state. */
+export interface DemoLook extends EditorLook {
+    isDark: boolean;
     /** The size in pixels of an example that fills the area it is given, such as an app's page, without
      *  the frame or padding that a head may put around examples. */
     size?: { width: number; height: number };
@@ -78,7 +85,9 @@ export function setUpHead(head: Head, wrap: (example: ReactNode, look: DemoLook)
                         <ErrorBoundary key={shown.key} onError={onError}>
                             <ReportShown onShown={onShown}>
                                 <LabelPlacementContext.Provider value={look.labelPlacement}>
-                                    <MessageBoxProvider><shown.Example/></MessageBoxProvider>
+                                    <TooltipModeContext.Provider value={look.tooltipMode ?? 'infotip'}>
+                                        <MessageBoxProvider><shown.Example/></MessageBoxProvider>
+                                    </TooltipModeContext.Provider>
                                 </LabelPlacementContext.Provider>
                             </ReportShown>
                         </ErrorBoundary>, look));

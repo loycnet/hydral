@@ -3,8 +3,8 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { findComponentName } from '../exampleCode';
 import { headLabels, headNames, type HeadName } from '../heads';
 import { CodeEditor } from './CodeEditor';
+import { useEditorLook } from './EditorLookPicker';
 import { HeadDemo } from './HeadDemo';
-import { useLabelPlacement } from './LabelPlacementPicker';
 import styles from './Playground.module.css';
 
 export interface PlaygroundProps {
@@ -32,7 +32,7 @@ export function Playground(p: PlaygroundProps): ReactNode {
     const isCodeBelow = layout === 'tabs' && codeBelow;
     const isEditing = layout === 'tabs' && !isCodeBelow && isEditTab;
     const [error, setError] = useState<string>();
-    const panelId = useId(), labelPlacement = useLabelPlacement();
+    const panelId = useId(), editorLook = useEditorLook();
     const header = (
         <div className={styles.header}>
             <TabList>
@@ -60,7 +60,7 @@ export function Playground(p: PlaygroundProps): ReactNode {
                     {layout === 'split' && header}
                     <div {...layout === 'split' && { id: panelId, role: 'tabpanel' }}>
                         <HeadDemo key={head} head={head} code={code} name={findComponentName(initialCode) ?? ''}
-                                  height={height} labelPlacement={labelPlacement} className={styles.demo}
+                                  height={height} {...editorLook} className={styles.demo}
                                   onError={setError}/>
                     </div>
                 </div>
