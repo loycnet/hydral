@@ -1,7 +1,7 @@
 import { box, runInAction, type Holder } from '@loyc/hydral';
 import {
-    initUi, LabelPlacementContext, MessageBoxProvider, simpleReactivityAdapter, TooltipModeContext, type Head,
-    type LabelPlacement, type TooltipMode,
+    initUi, LabelPlacementContext, MessageBoxProvider, ReadOnlyContext, simpleReactivityAdapter, TooltipModeContext,
+    type Head, type LabelPlacement, type TooltipMode,
 } from '@loyc/hydral/react';
 import { Component, useEffect, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -38,6 +38,8 @@ export interface EditorLook {
     labelPlacement?: LabelPlacement;
     /** How widgets show their tooltips (by default, as InfoTips). */
     tooltipMode?: TooltipMode;
+    /** Whether editors are read-only (by default, they are not). */
+    readOnly?: boolean;
 }
 
 /** How an example looks. A change of it keeps the example's state. */
@@ -86,7 +88,9 @@ export function setUpHead(head: Head, wrap: (example: ReactNode, look: DemoLook)
                             <ReportShown onShown={onShown}>
                                 <LabelPlacementContext.Provider value={look.labelPlacement}>
                                     <TooltipModeContext.Provider value={look.tooltipMode ?? 'infotip'}>
-                                        <MessageBoxProvider><shown.Example/></MessageBoxProvider>
+                                        <ReadOnlyContext.Provider value={!!look.readOnly}>
+                                            <MessageBoxProvider><shown.Example/></MessageBoxProvider>
+                                        </ReadOnlyContext.Provider>
                                     </TooltipModeContext.Provider>
                                 </LabelPlacementContext.Provider>
                             </ReportShown>

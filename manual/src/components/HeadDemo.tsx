@@ -29,7 +29,7 @@ export interface HeadDemoProps extends EditorLook {
 
 /** The result of the code in one head, whose bundle loads when the demo scrolls into view. */
 export function HeadDemo(p: HeadDemoProps): ReactNode {
-    const { head, code, name, height, labelPlacement, tooltipMode, size, onError } = p;
+    const { head, code, name, height, labelPlacement, tooltipMode, readOnly, size, onError } = p;
     const element = useRef<HTMLDivElement>(null);
     const [mounted, setMounted] = useState<MountedDemo>();
     const isPageDark = useColorMode().colorMode === 'dark', isDark = p.isDark ?? isPageDark;
@@ -72,7 +72,7 @@ export function HeadDemo(p: HeadDemoProps): ReactNode {
             let isObsolete = false;
             const timer = setTimeout(() => {
                 shownCode.current = code;
-                void mounted.show(code, name, { isDark, labelPlacement, tooltipMode, size }, () => {
+                void mounted.show(code, name, { isDark, labelPlacement, tooltipMode, readOnly, size }, () => {
                     if (!isObsolete)
                         latestOnShown.current?.();
                 });
@@ -82,7 +82,7 @@ export function HeadDemo(p: HeadDemoProps): ReactNode {
                 clearTimeout(timer);
             };
         }
-    }, [mounted, code, name, isDark, labelPlacement, tooltipMode, size]);
+    }, [mounted, code, name, isDark, labelPlacement, tooltipMode, readOnly, size]);
 
     return <div ref={element} className={p.className}
                 style={{ minHeight: height, '--demo-height': height && `${height}px` } as CSSProperties}/>;

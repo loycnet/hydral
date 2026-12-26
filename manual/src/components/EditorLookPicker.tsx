@@ -12,8 +12,9 @@ const defaultLook: EditorLook = {};
 let current = defaultLook;
 const listeners = new Set<() => void>();
 
-/** Chooses where the editors in all the page's examples put their labels, and how they show their
- *  tooltips. It stays in view while the reader scrolls, and has no effect on other pages. */
+/** Chooses where the editors in all the page's examples put their labels, how they show their
+ *  tooltips, and whether they are read-only. It stays in view while the reader
+ *  scrolls, and has no effect on other pages. */
 export function EditorLookPicker(): ReactNode {
     const look = useEditorLook();
     useEffect(() => () => setEditorLook(defaultLook), []);
@@ -36,6 +37,11 @@ export function EditorLookPicker(): ReactNode {
                            ...look, tooltipMode: event.target.checked ? undefined : 'title',
                        })}/>
                 Show tooltips as InfoTips
+            </label>
+            <label>
+                <input type="checkbox" checked={!!look.readOnly}
+                       onChange={event => setEditorLook({ ...look, readOnly: event.target.checked })}/>
+                Read-only
             </label>
         </div>
     );

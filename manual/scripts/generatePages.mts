@@ -51,7 +51,7 @@ function writeComponents() {
             write(widget.name, getWidgetPage(widget));
         write('index', [`# ${title}`, about, ...getEditorLookPicker(registry), ...members.flatMap(widget => [
             `## [${widget.name}](${widget.name}.md)`, linkTypes(widget.description),
-            ...widget.examples.slice(0, 1).map(toDemo),
+            ...toDemos(registry, widget.examples.slice(0, 1)),
         ])].join('\n\n') + '\n');
         return {
             type: 'category', label: title, link: { type: 'doc', id: `components/${folder}/index` },
@@ -74,14 +74,14 @@ function getGenericEditorsPage(): string {
         + '(see [Editors](editors/index.md)).',
         ...getEditorLookPicker('e'),
         ...aliases.flatMap(({ registry, name, description, examples }) =>
-            [`## ${registry}.${name}`, linkEditors(linkTypes(description)), ...examples.map(toDemo)]),
+            [`## ${registry}.${name}`, linkEditors(linkTypes(description)), ...toDemos(registry, examples)]),
     ].join('\n\n') + '\n';
 }
 
 function getWidgetPage({ registry, name, description, examples, props }: WidgetInfo): string {
     return [
         `---\ntitle: ${name}\n---`, `# ${registry}.${name}`, linkTypes(description),
-        ...getEditorLookPicker(registry), ...examples.map(toDemo),
+        ...getEditorLookPicker(registry), ...toDemos(registry, examples),
         '## Props',
         // The theme's CodeBlock shows it as a table
         '```json props-table\n' + JSON.stringify(props) + '\n```',
@@ -94,8 +94,11 @@ function getEditorLookPicker(registry: string): string[] {
     return registry === 'e' ? ['```text editor-look\n```'] : [];
 }
 
-function toDemo(code: string): string {
-    return '```tsx demo\n' + code + '```';
+/** Gets live examples. Those of editors are narrower than the page, since most editors are as wide as
+ *  their container, which would put their InfoTips far from their controls. */
+function toDemos(registry: string, examples: string[]): string[] {
+    const options = registry === 'e' ? ' max-width=600' : '';
+    return examples.map(code => '```tsx demo' + options + '\n' + code + '```');
 }
 
 /** Links names of types in backquotes, such as `GridProps`, to their pages. */

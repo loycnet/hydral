@@ -811,6 +811,10 @@ The manual is generated from the doc comments, so that no documentation is writt
   `LabelPlacementContext` of every example; "Default" leaves the choice to each head.
 - **Tooltips.** "we should also have a checkbox controlling whether tooltips are shown as InfoTips
   (enabled by default)". It is in the same picker (`EditorLookPicker`), and sets `TooltipModeContext`.
+  Its "Read-only" checkbox sets `ReadOnlyContext`.
+- **Width of editors.** "The default maximum width of almost all the widgets is too high in the
+  Editors (e) Page and sub pages [...] Let's put demo widgets in a 600px-wide container instead; Do not
+  reduce the width of the outer container with the tabs though."
 - **Errors** in the code show at the bottom of the example, so that it does not jump while one types.
 - **Themes.** Each head exported its own `installTheme`, so code that installs a theme worked in one
   head only. "how about if `installTheme` were a pluggable function on `m`?" So `m.installTheme` is the
