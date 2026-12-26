@@ -1,5 +1,6 @@
 import { c, reactive, type MenuProps, type MenuCommand } from '@loyc/hydral/react';
-import { mergeProps, stopContextMenu, useMenuItems, type MenuListProps } from '@loyc/hydral-html';
+import { type MenuListProps, stopContextMenu } from '@loyc/hydral/impl';
+import { mergeProps, useMenuItems } from '@loyc/hydral-html';
 import Divider from '@mui/material/Divider';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';

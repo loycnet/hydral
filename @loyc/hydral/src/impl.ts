@@ -32,6 +32,7 @@ export * from './react/logic/editing.js';
 export * from './react/logic/lists.js';
 export * from './react/logic/fieldPopups.js';
 export * from './react/logic/navigation.js';
+export * from './react/logic/menus.js';
 export * from './react/logic/dragging.js';
 export * from './react/all-purpose/repeating.js';
 export { StepperDrawing, StepperShapes } from './react/widgets/stepper.js';

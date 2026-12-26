@@ -1,17 +1,17 @@
 import {
-    c, type ContextMenuProps, type ElementEvent, type ElementKeyEvent, type ElementPointerEvent, m, type Measurable,
-    type MenuButtonProps, type MenuCommand, type MenuProps, type PopupAnchor, reactive, useHeldState,
+    c, type ContextMenuProps, type ElementPointerEvent, m, type Measurable, type MenuButtonProps, type MenuCommand,
+    type MenuProps, type PopupAnchor, reactive, useHeldState,
 } from '@loyc/hydral/react';
 import {
-    getMenuKeyAction, type MenuKeyAction, mergeProps, mergeRefs, pickAccessibilityProps, runMenuCommand,
+    type MenuListProps, mergeProps, mergeRefs, pickAccessibilityProps, stopContextMenu, useMenu,
 } from '@loyc/hydral/impl';
-import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useRef } from 'react';
 
 import { Box } from '../../host/components.js';
 import type { HostEvent } from '../../host/dispatch.js';
 import { CellHeight, type HostNode } from '../../host/nodes.js';
 import {
-    getStates, getStyleExtending, PartBox, PartText, pickEvents, useFocused, usePart, useWidgetStyle,
+    getStyleExtending, PartBox, PartText, pickEvents, useFocused, usePart, useWidgetStyle,
 } from '../css/styling.js';
 
 /** A popup menu: inside its `c.Popup` is a Box with the type `Menu` and the role `menu`, whose
@@ -82,16 +82,6 @@ export const ContextMenu = reactive(function ContextMenu(p: ContextMenuProps) {
     );
 });
 
-/** Props of the items of an open menu (see `useMenuItems`). */
-interface MenuListProps extends MenuProps {
-    /** Closes the top menu, and so its submenus. */
-    closeAll(): void;
-    isSubmenu: boolean;
-    /** Focuses the first item on opening; hover opens submenus with this false, keeping the focus
-     *  on the parent's item. */
-    autoFocus: boolean;
-}
-
 function MenuPopup(p: MenuListProps) {
     return (
         <c.Popup open={p.open} anchor={p.anchor} beside={p.beside}>
@@ -103,14 +93,21 @@ function MenuPopup(p: MenuListProps) {
 /** The items of an open menu, and the submenu of one of them. */
 const MenuList = reactive(function MenuList(p: MenuListProps) {
     const root = useWidgetStyle('Menu', p);
-    const menu = useMenuItems(p);
+    const menu = useMenu<HostNode>(p, { getSubmenuAnchor });
     return (
         <Box id={p.id} role="menu" style={root.style} onContextMenu={stopContextMenu}>
             {root.provideToBox(p.items.map((item, i) => item === '-'
                 ? <PartBox key={i} part="separator" role="separator"/>
                 : <Fragment key={i}>
                     <MenuRow item={item} hasChecks={menu.hasChecks} hasIcons={menu.hasIcons}
-                             states={menu.getItemStates(i)} {...menu.getItemProps(i)}/>
+                             states={menu.getItemState(i).states} nodeRef={node => menu.setElement(i, node)}
+                             tabIndex={-1} {...menu.getItemAria(i)}
+                             // Escape closes the last overlay, even with focus in a hovered
+                             // submenu's parent
+                             onKeyDown={e => e.key !== 'Escape' && menu.onKey(e, i)}
+                             onFocus={() => menu.onFocus(i)}
+                             onPointerEnter={e => e.pointerType === 'mouse' && menu.onHover(i)}
+                             onClick={() => menu.onClick(i)}/>
                     {menu.getSubmenuProps(i) && <MenuPopup {...menu.getSubmenuProps(i)!}/>}
                 </Fragment>))}
         </Box>
@@ -136,124 +133,13 @@ function MenuRow({ item, hasChecks, hasIcons, states, nodeRef, ...p }: Parameter
     );
 }
 
-/** The behavior of an open menu's items, as the HTML head's `useMenuItems`: focusing the first
- *  item on opening, the keys of `getMenuKeyAction` (except Escape, which closes the overlay opened
- *  last), focusing items on hover, and opening submenus. Give each command's row
- *  `getItemProps(i)`, and render a submenu after it with `getSubmenuProps(i)` if that is
- *  defined. */
-function useMenuItems(p: MenuListProps) {
-    const itemNodes = useRef<Array<HostNode | null>>([]);
-    const [submenu, setSubmenu] = useState<{ index: number; autoFocus: boolean }>();
-    const submenuOpen = {
-        get: () => submenu !== undefined,
-        set(isOpen: boolean) {
-            if (!isOpen)
-                setSubmenu(undefined);
-        },
-    };
-    useLayoutEffect(() => {
-        if (p.autoFocus)
-            perform(getMenuKeyAction(p.items, -1, 'Home', p.isSubmenu));
-    }, [p.autoFocus]);
-    return {
-        /** Whether any item is a check item, so that every item should leave room for a check. */
-        hasChecks: p.items.some(item => item !== '-' && item.checked),
-        hasIcons: p.items.some(item => item !== '-' && item.icon !== undefined),
-        /** The states of command number `i`: `disabled`, `checked` and `expanded` (its submenu is
-         *  open). */
-        getItemStates(i: number) {
-            const item = p.items[i] as MenuCommand;
-            return getStates({ disabled: item.disabled, checked: item.checked?.get(), expanded: submenu?.index === i });
-        },
-        /** The props and handlers of the row of command number `i`. */
-        getItemProps(i: number) {
-            const item = p.items[i] as MenuCommand;
-            return {
-                nodeRef: (node: HostNode | null) => {
-                    itemNodes.current[i] = node;
-                },
-                tabIndex: -1,
-                role: item.checked ? 'menuitemcheckbox' : 'menuitem',
-                'aria-disabled': item.disabled || undefined,
-                'aria-checked': item.checked ? !!item.checked.get() : undefined,
-                'aria-haspopup': item.submenu ? 'menu' as const : undefined,
-                'aria-expanded': item.submenu ? submenu?.index === i : undefined,
-                onKeyDown: (e: ElementKeyEvent) => onKeyDown(e, i),
-                // Closes the submenu of another item
-                onFocus: () => submenu && submenu.index !== i && setSubmenu(undefined),
-                onPointerEnter: (e: ElementPointerEvent) => e.pointerType === 'mouse' && focusItem(i, true),
-                onClick: () => item.submenu ? focusItem(i, true) : runItem(i),
-            };
-        },
-        /** The props of the submenu of command number `i`, if it is open. */
-        getSubmenuProps(i: number): MenuListProps | undefined {
-            const item = p.items[i];
-            return submenu?.index === i && item !== '-' && item.submenu
-                ? { items: item.submenu, open: submenuOpen, anchor: getSubmenuAnchor(itemNodes.current[i]),
-                    beside: true, closeAll: p.closeAll, isSubmenu: true, autoFocus: submenu.autoFocus }
-                : undefined;
-        },
-    };
-
-    function onKeyDown(e: ElementKeyEvent, index: number) {
-        // The session closes the overlay opened last with Escape, even when the focus is on the
-        // item of a submenu opened by hovering
-        const hasModifier = e.ctrlKey || e.altKey || e.metaKey;
-        const action = hasModifier || e.key === 'Escape' ? undefined
-            : getMenuKeyAction(p.items, index, e.key, p.isSubmenu);
-        if (action) {
-            if (action !== 'closeAll')
-                e.preventDefault(); // Tab still moves the focus
-            perform(action);
-        }
-    }
-
-    function perform(action: MenuKeyAction | undefined) {
-        if (action === 'close')
-            p.open.set(false);
-        else if (action === 'closeAll')
-            p.closeAll();
-        else if (action && 'focus' in action)
-            focusItem(action.focus);
-        else if (action && 'open' in action)
-            setSubmenu({ index: action.open, autoFocus: true });
-        else if (action)
-            runItem(action.run);
-    }
-
-    /** Focuses an item and closes the submenu of any other item; if the mouse is on the item, also
-     *  opens its submenu, without focusing it. */
-    function focusItem(index: number, isHovered = false) {
-        const item = p.items[index];
-        itemNodes.current[index]?.focus();
-        if (submenu?.index !== index) {
-            const canOpen = isHovered && item !== '-' && item.submenu && !item.disabled;
-            setSubmenu(canOpen ? { index, autoFocus: false } : undefined);
-        }
-    }
-
-    function runItem(index: number) {
-        const item = p.items[index];
-        if (item !== '-' && !item.disabled) {
-            p.closeAll();
-            runMenuCommand(item);
-        }
-    }
-}
-
 /** Gets the anchor of the submenu of an item: the item, one row higher, so that the submenu's first
  *  item (under its top border) is beside the item. */
-function getSubmenuAnchor(item: HostNode | null): Measurable | undefined {
-    return item ? {
+function getSubmenuAnchor(item: HostNode): Measurable {
+    return {
         getBoundingClientRect() {
             const area = item.getBoundingClientRect();
             return { ...area, y: area.y - CellHeight };
         },
-    } : undefined;
-}
-
-/** Stops a context menu asked for inside a menu from reaching a ContextMenu around it. */
-function stopContextMenu(e: ElementEvent) {
-    e.preventDefault();
-    e.stopPropagation();
+    };
 }

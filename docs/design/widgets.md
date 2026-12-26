@@ -1082,7 +1082,8 @@ These are plain widgets (see "Registries"). T is `string`, `number`, null or und
 - **Menu** shows `items`: commands (`{ label, icon, shortcut, checked, disabled, submenu, run }`)
   and `'-'` for separators. Choosing a command closes every menu, toggles `checked` if that
   holder has `set`, and calls `run`. The keys follow the WAI-ARIA menu pattern; see
-  `getMenuKeyAction` in `navigation.ts`. A `MenuButton` opens a menu under itself; a
+  `getMenuKeyAction` in `navigation.ts`. The heads share the rest of a menu's behavior, such as
+  submenus, through `useMenu` in `menus.ts`. A `MenuButton` opens a menu under itself; a
   `ContextMenu` around other widgets opens one at the pointer. To open a menu at a point from
   code, render `<m.Menu open={...} anchor={{ x, y }} items={...}/>`.
 - **Modal** has a `title`, content and `buttons` (`ModalButton`: a button's props plus `label`).

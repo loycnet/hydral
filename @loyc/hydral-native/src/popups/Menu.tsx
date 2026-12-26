@@ -2,10 +2,8 @@ import {
     c, type ContextMenuProps, type ElementMouseEvent, m, type MenuButtonProps, type MenuCommand, type MenuProps,
     type PopupAnchor, reactive, useHeldState,
 } from '@loyc/hydral/react';
-import {
-    getMenuKeyAction, getStates, type MenuKeyAction, mergeRefs, runMenuCommand, useFocused,
-} from '@loyc/hydral/impl';
-import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import { getStates, type MenuListProps, mergeRefs, useFocused, useMenu } from '@loyc/hydral/impl';
+import { Fragment, useRef } from 'react';
 import { I18nManager, Pressable, ScrollView, type HostInstance, type KeyDownEvent } from 'react-native';
 
 import { usePressed } from '../hooks/usePressed.js';
@@ -73,14 +71,6 @@ export const ContextMenu = reactive(function ContextMenu(p: ContextMenuProps) {
     );
 });
 
-interface MenuListProps extends MenuProps {
-    /** Closes the top menu, and so its submenus. */
-    closeAll(): void;
-    isSubmenu: boolean;
-    /** Focuses the first item on opening (which does nothing on a touch screen). */
-    autoFocus: boolean;
-}
-
 function MenuPopup(p: MenuListProps) {
     return (
         <c.Popup open={p.open} anchor={p.anchor} beside={p.beside}>
@@ -93,90 +83,32 @@ function MenuPopup(p: MenuListProps) {
 const MenuList = reactive(function MenuList(p: MenuListProps) {
     const root = useWidgetStyle('Menu', p);
     const events = useWidgetEvents(p);
-    const itemElements = useRef<Array<HostInstance | null>>([]);
-    const [submenu, setSubmenu] = useState<{ index: number; autoFocus: boolean }>();
-    const submenuOpen = {
-        get: () => submenu !== undefined,
-        set(isOpen: boolean) {
-            if (!isOpen)
-                setSubmenu(undefined);
-        },
-    };
-    const hasChecks = p.items.some(item => item !== '-' && item.checked);
-    const hasIcons = p.items.some(item => item !== '-' && item.icon !== undefined);
-    useLayoutEffect(() => {
-        if (p.autoFocus)
-            perform(getMenuKeyAction(p.items, -1, 'Home', p.isSubmenu));
-    }, [p.autoFocus]);
+    const menu = useMenu<HostInstance>(p);
     return (
         <ScrollView {...events} nativeID={p.id} role="menu" style={root.view} keyboardShouldPersistTaps="handled">
             {root.provideToView(p.items.map((item, i) => item === '-'
                 ? <PartView key={i} part="separator" role="separator"/>
                 : <Fragment key={i}>
-                    <MenuRow elementRef={element => { itemElements.current[i] = element; }} item={item}
-                             isExpanded={submenu?.index === i} hasChecks={hasChecks} hasIcons={hasIcons}
-                             onPress={() => onPress(item, i)}
-                             onKeyDown={e => onKeyDown(e, i)}/>
-                    {submenu?.index === i && item.submenu &&
-                        <MenuPopup items={item.submenu} open={submenuOpen}
-                                   anchor={itemElements.current[i] ?? undefined}
-                                   beside closeAll={p.closeAll} isSubmenu autoFocus={submenu.autoFocus}/>}
+                    <MenuRow elementRef={element => menu.setElement(i, element)} item={item}
+                             states={menu.getItemState(i).states} hasChecks={menu.hasChecks} hasIcons={menu.hasIcons}
+                             onPress={() => menu.onTap(i)} onKeyDown={e => onKeyDown(e, i)}/>
+                    {menu.getSubmenuProps(i) && <MenuPopup {...menu.getSubmenuProps(i)!}/>}
                 </Fragment>))}
         </ScrollView>
     );
 
-    /** Runs a command, or opens or closes the submenu of an item that has one. */
-    function onPress(item: MenuCommand, index: number) {
-        if (item.submenu && submenu?.index === index)
-            setSubmenu(undefined);
-        else
-            perform(item.submenu ? { open: index } : { run: index });
-    }
-
     function onKeyDown(e: KeyDownEvent, index: number) {
         const { key, ctrlKey, altKey, metaKey } = e.nativeEvent;
-        const action = ctrlKey || altKey || metaKey ? undefined
-            : getMenuKeyAction(p.items, index, key, p.isSubmenu, { isRtl: I18nManager.isRTL });
-        if (action) {
-            if (action !== 'closeAll')
-                e.preventDefault(); // Tab still moves the focus
-            perform(action);
-        }
-    }
-
-    function perform(action: MenuKeyAction | undefined) {
-        if (action === 'close')
-            p.open.set(false);
-        else if (action === 'closeAll')
-            p.closeAll();
-        else if (action && 'focus' in action)
-            focusItem(action.focus);
-        else if (action && 'open' in action)
-            setSubmenu({ index: action.open, autoFocus: true });
-        else if (action)
-            runItem(action.run);
-    }
-
-    /** Focuses an item and closes the submenu of any other item. */
-    function focusItem(index: number) {
-        itemElements.current[index]?.focus();
-        if (submenu?.index !== index)
-            setSubmenu(undefined);
-    }
-
-    function runItem(index: number) {
-        const item = p.items[index];
-        if (item !== '-' && !item.disabled) {
-            p.closeAll();
-            runMenuCommand(item);
-        }
+        menu.onKey({ key, ctrlKey, altKey, metaKey, preventDefault: () => e.preventDefault() }, index,
+                   I18nManager.isRTL);
     }
 });
 
 interface MenuRowProps {
     elementRef(element: HostInstance | null): void;
     item: MenuCommand;
-    isExpanded: boolean;
+    /** `disabled`, `checked` and `expanded` (its submenu is open). */
+    states: string[];
     hasChecks: boolean;
     hasIcons: boolean;
     onPress(): void;
@@ -189,14 +121,12 @@ const MenuRow = reactive(function MenuRow({ item, ...p }: MenuRowProps) {
     const [pressed, pressEvents] = usePressed();
     const [focused, focusEvents] = useFocused();
     const checked = item.checked?.get();
-    const row = usePart('item', getStates({
-        disabled: item.disabled, checked, expanded: p.isExpanded, pressed, focus: focused,
-    }));
+    const row = usePart('item', [...p.states, ...getStates({ pressed, focus: focused })]);
     return (
         <Pressable ref={p.elementRef} {...pressEvents} {...focusEvents} role="menuitem" style={row.view}
                    disabled={item.disabled} aria-disabled={item.disabled}
                    aria-checked={item.checked ? !!checked : undefined}
-                   aria-expanded={item.submenu ? p.isExpanded : undefined}
+                   aria-expanded={item.submenu ? p.states.includes('expanded') : undefined}
                    onPress={claimTap(p.onPress)} onKeyDown={p.onKeyDown}>
             {row.provideToText(<>
                 {p.hasChecks && <PartText part="check" aria-hidden>{checked ? '✓' : ''}</PartText>}

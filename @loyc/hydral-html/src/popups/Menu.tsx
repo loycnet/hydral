@@ -2,12 +2,12 @@ import {
     c, type ContextMenuProps, m, type MenuButtonProps, type MenuCommand, type MenuProps, type PopupAnchor, reactive,
     useHeldState,
 } from '@loyc/hydral/react';
-import { mergeRefs } from '@loyc/hydral/impl';
+import { type MenuListProps, mergeRefs, stopContextMenu } from '@loyc/hydral/impl';
 import { Fragment, useRef, type MouseEvent } from 'react';
 
 import { menuCss } from '../css/defaultCss.js';
 import { installCss, joinClasses, mergeProps, partClass, useWidgetStyle } from '../css/styling.js';
-import { type MenuListProps, stopContextMenu, useMenuItems } from '../hooks/useMenuItems.js';
+import { useMenuItems } from '../hooks/useMenuItems.js';
 
 /** A popup menu. Inside its `c.Popup` is an element with the class `h-Menu` and the role
  *  `menu`, whose parts are `separator` and `item` (with the states `disabled`, `checked` and
