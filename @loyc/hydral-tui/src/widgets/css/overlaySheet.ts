@@ -12,7 +12,7 @@ export function makeOverlaySheet(c: Record<keyof Palette, string>, looks: Shared
         Modal: {
             width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center',
             '& dialog': {
-                backgroundColor: c.popup, color: c.text, border: `1px solid ${c.line}`, minWidth: 300,
+                backgroundColor: c.popup, color: c.text, border: `2px solid ${c.line}`, minWidth: 300,
                 maxWidth: '100%', maxHeight: '100%',
             },
             '& title': {
@@ -35,16 +35,16 @@ export function makeOverlaySheet(c: Record<keyof Palette, string>, looks: Shared
             '& text': { flexGrow: 1 },
             '& shortcut': { paddingLeft: 10, color: c.muted },
             '& item:focus shortcut, & item:expanded shortcut': { color: c.accentText },
-            '& separator': { height: 1, margin: '0 -10px', backgroundColor: c.line },
+            '& separator': { height: 2, margin: '0 -10px', backgroundColor: c.line },
         },
         'MenuButton arrow': { paddingLeft: 10 },
 
         // Tabs in a row over the strip's line: `Name │ Other`
         Tabs: { flex: '1 1 auto', '&:vertical': { flexDirection: 'row' } },
         TabStrip: {
-            flexDirection: 'row', borderBottom: `1px solid ${c.line}`, color: c.muted,
+            flexDirection: 'row', borderBottom: `2px solid ${c.line}`, color: c.muted,
             '&:vertical, &:vertical > tabs': { flexDirection: 'column' },
-            '&:vertical': { borderBottom: 'none', borderRight: `1px solid ${c.line}` },
+            '&:vertical': { borderBottom: 'none', borderRight: `2px solid ${c.line}` },
             '& > tabs': { flexDirection: 'row' },
             '& > adornment': { flexDirection: 'row', columnGap: 10, padding: '0 10px' },
             '& > adornment:end': { flex: '1 0 auto', justifyContent: 'flex-end' },
@@ -59,13 +59,13 @@ export function makeOverlaySheet(c: Record<keyof Palette, string>, looks: Shared
         TabPanels: { flex: '1 1 auto', color: c.text, '& panel': { flex: '1 1 auto', padding: '0 10px' } },
 
         // Buttons in a row, joined by lines: ` Save │ Open `. Between two buttons, 10px of padding,
-        // 5px of margin, a 1px line and 10px of padding round to three columns. The line before a
+        // 5px of margin, a 2px line and 10px of padding round to three columns. The line before a
         // focused button takes the color of its frame, whose right side takes the next line's cell
         // (S4.2): `│ Open ▏`
         ButtonBar: {
             flexDirection: 'row', alignSelf: 'flex-start',
             '&:vertical': { flexDirection: 'column' },
-            '& > Button': { marginLeft: 5, borderLeft: `1px solid ${c.line}` },
+            '& > Button': { marginLeft: 5, borderLeft: `2px solid ${c.line}` },
             '& > Button:focus': { borderLeftColor: looks.buttonFocusRing },
             '& > Button:first-child, &:vertical > Button': { marginLeft: 0, borderLeft: 'none' },
             '&:vertical > Button': { alignSelf: 'stretch' },

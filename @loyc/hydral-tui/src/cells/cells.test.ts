@@ -3,7 +3,6 @@ import { Terminal } from '@xterm/headless';
 import { describe, expect, test } from 'vitest';
 
 import { DefaultColor } from '../ansi/colors.js';
-import { getBoxGlyph, packArms, Weight } from './boxDrawing.js';
 import { Attr, CellBuffer } from './buffer.js';
 import { diffFrames } from './diff.js';
 import { getTextWidth } from './width.js';
@@ -40,26 +39,9 @@ describe('T63 cells', () => {
         }
     });
 
-    test('a wide character takes the color of a translucent box that covers its first cell', () => {
-        const getChange = (column: number) => {
-            const [before, after] = [0, 1].map(() => {
-                const buffer = new CellBuffer(2, 1);
-                buffer.writeText(0, 0, '日', { fg: 0xffffff, bg: 0, attrs: 0 }, all);
-                return buffer;
-            });
-            after.cover(column, 0, 0x80ff0000, 0);
-            expect(after.toLines()).toEqual(['日']);
-            return diffFrames(before, after, 'truecolor');
-        };
-        expect(getChange(0)).toMatch(/48;2;1\d\d;0;0m日/);
-        expect(getChange(1)).toBe('');
-    });
-
-    test('Regression_2026_12_4: drawing clips to the buffer when the clip is larger', () => {
+    test('Regression_2026_12_4: writing text clips to the buffer when the clip is larger', () => {
         const buffer = new CellBuffer(2, 1);
         buffer.writeText(0, 0, 'abcd', { fg: DefaultColor, attrs: 0 }, all);
-        buffer.drawBlock(2, 0, 'x', DefaultColor, all);
-        buffer.drawArms(0, 1, packArms(0, 0, 1, 1), DefaultColor, all);
         expect(buffer.toLines()).toEqual(['ab']);
     });
 
@@ -112,23 +94,6 @@ describe('T63 cells', () => {
         expect(getTextWidth('🙂')).toBe(2);
         expect(getTextWidth('─│●')).toBe(3);
         expect(getTextWidth('1\ufe0f\u20e3')).toBe(2);
-    });
-
-    test('box-drawing arms merge into junctions, falling back to lighter weights where Unicode has none', () => {
-        expect(getBoxGlyph(packArms(1, 1, 0, 1))).toBe('├');
-        expect(getBoxGlyph(packArms(2, 2, 1, 1))).toBe('╂');
-        expect(getBoxGlyph(packArms(3, 3, 0, 3))).toBe('╠');
-        expect(getBoxGlyph(packArms(0, 1, 0, 1), true)).toBe('╭');
-        expect(getBoxGlyph(packArms(0, 0, 1, 1), false, 'dashed')).toBe('╌');
-        // Heavy with double does not exist: double becomes light
-        expect(getBoxGlyph(packArms(Weight.Heavy, Weight.Heavy, Weight.Double, 0))).toBe('┨');
-    });
-
-    test('drawing a line over another joins them', () => {
-        const buffer = new CellBuffer(3, 1);
-        buffer.drawArms(1, 0, packArms(0, 1, 0, 1), 0xffffff, all);
-        buffer.drawArms(1, 0, packArms(1, 0, 1, 0), 0xffffff, all);
-        expect(buffer.toLines()).toEqual([' ┼']);
     });
 
     test('the differ writes only what changed, and xterm.js shows the same screen as the buffer', async () => {

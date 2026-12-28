@@ -21,10 +21,9 @@ import { CellHeight, CellWidth, type HostNode } from './nodes.js';
 // - Negative margins round on their own, so that a box can move up over a label by a whole row.
 // - In a block (`display: block`), the margins between two children collapse first, as in CSS.
 //
-// An outline joins its box's run too, but gets no cells: its pixels (width and offset) only add to
-// what its side brings to the run (`HostNode.edgePixels`), by which the painter decides who owns a
-// cell that two edges want (S4.2). Two paddings that would be drawn as half blocks, with only
-// margins between them, share a cell when the run is too short for both, each taking half of it.
+// An outline takes no cells and does not count in a run. Two paddings that would be drawn as half
+// blocks, with only margins between them, share a cell when the run is too short for both, each
+// taking half of it.
 
 interface Axis {
     /** 'Top' or 'Left' */
@@ -39,7 +38,7 @@ interface Axis {
     isStacking(node: HostNode): boolean;
 }
 
-type EdgeKind = 'border' | 'solid' | 'fill' | 'plain' | 'negative' | 'outline';
+type EdgeKind = 'border' | 'solid' | 'fill' | 'plain' | 'negative';
 
 interface Edge {
     node: HostNode;
@@ -78,7 +77,6 @@ export function quantize(root: HostNode): void {
 
 function clearCells(node: HostNode): void {
     node.cells = {};
-    node.edgePixels = {};
     for (const child of node.children) {
         if (child.type !== 'raw' && !child.props.layer)
             clearCells(child);
@@ -149,8 +147,7 @@ function walkChildren(node: HostNode, axis: Axis, run: Run): Run {
 /** Collapses the bottom margin of the block that ends the run with the top margin of the `next`
  *  block, as CSS does: the bottom margin shrinks so that the two add up to the larger. */
 function collapseMargins(run: Run, next: HostNode): void {
-    const ends = run.edges.filter(e => e.kind !== 'outline');
-    const last = ends[ends.length - 1], top = next.style.marginTop;
+    const last = run.edges[run.edges.length - 1], top = next.style.marginTop;
     if (last?.key === 'marginBottom' && last.px > 0 && typeof top === 'number' && top > 0)
         last.px = Math.max(0, last.px - top);
 }
@@ -160,8 +157,7 @@ function flush(run: Run, axis: Axis): number {
     const { edges } = run, unit = axis.unit;
     let total = run.carry, negativeCells = 0;
     for (const edge of edges) {
-        if (edge.kind !== 'outline')
-            total += edge.px;
+        total += edge.px;
         if (edge.kind === 'negative') {
             edge.cells = Math.round(edge.px / unit);
             negativeCells += edge.cells;
@@ -191,7 +187,7 @@ function flush(run: Run, axis: Axis): number {
     // share one
     const wanted = fills.reduce((sum, e) => sum + getWantedCells(e, unit), 0);
     const isHalf = (e: Edge) => e.kind === 'fill' && e.px < unit * 0.75;
-    const halfMargins = findShareableMargins(edges, isHalf, e => !isMargin(e) && e.kind !== 'outline',
+    const halfMargins = findShareableMargins(edges, isHalf, e => !isMargin(e),
                                              (before, after) => before.side === axis.end && after.side === axis.start);
     for (const margin of halfMargins) {
         if (available >= wanted)
@@ -204,12 +200,8 @@ function flush(run: Run, axis: Axis): number {
         available -= edge.cells;
     }
     giveInProportion(edges.filter(e => e.kind === 'plain' && e.cells === 0 && e.px > 0), available);
-    for (const edge of edges) {
-        if (edge.side)
-            edge.node.edgePixels[edge.side] = (edge.node.edgePixels[edge.side] ?? 0) + edge.px;
-        if (edge.kind !== 'outline')
-            edge.node.cells[edge.key] = (edge.node.cells[edge.key] ?? 0) + edge.cells;
-    }
+    for (const edge of edges)
+        edge.node.cells[edge.key] = (edge.node.cells[edge.key] ?? 0) + edge.cells;
     run.edges = [];
     return clamp(total - rounded * unit, -unit / 2, unit / 2);
 }
@@ -261,13 +253,11 @@ function giveInProportion(edges: Edge[], cells: number): void {
     }
 }
 
-/** Gets a node's outline, margin, border and padding at its start (outside in) or end (inside out). */
+/** Gets a node's margin, border and padding at its start (outside in) or end (inside out). */
 function getEdges(node: HostNode, axis: Axis, isStart: boolean): Edge[] {
     const side = isStart ? axis.start : axis.end, s = node.style;
     const edges: Edge[] = [];
     const add = (key: string, px: number, kind: EdgeKind) => edges.push({ node, key, px, kind, cells: 0, side });
-    if (s.outlineStyle && s.outlineStyle !== 'none' && typeof s.outlineWidth === 'number' && s.outlineWidth > 0)
-        add('outline', s.outlineWidth + toPixels(s.outlineOffset), 'outline');
     const margin = s['margin' + side];
     if (typeof margin === 'number' && margin !== 0)
         add('margin' + side, margin, margin < 0 ? 'negative' : 'plain');

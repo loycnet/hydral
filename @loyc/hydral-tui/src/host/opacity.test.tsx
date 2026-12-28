@@ -59,7 +59,7 @@ describe('T100 translucent backgrounds', () => {
         expect(lines).toEqual(['日x 語']);
     });
 
-    test('lines behind show through, but lines in the box do not join them', async () => {
+    test('lines behind show through, and lines in the box join them', async () => {
         const { lines } = await show(<>
             <Box style={{ ...at(0, 0, 7, 3), ...border }}/>
             <Box style={{ ...at(1, 1, 3, 3), ...border }}/>
@@ -67,7 +67,7 @@ describe('T100 translucent backgrounds', () => {
                 <Box style={{ ...at(2, 1, 3, 2), ...border }}/>
             </Box>
         </>);
-        expect(lines).toEqual(['┌─────┐', '│┌┌─┐ │', '└┼└─┘─┘', ' └─┘']);
+        expect(lines).toEqual(['┌─────┐', '│┌┬┬┐ │', '└┼┴┼┴─┘', ' └─┘']);
     });
 
     test('text behind does not keep a ring in the box from being drawn', async () => {
@@ -146,7 +146,7 @@ describe('T101 opacity', () => {
         const { lines, get } = await show(<>
             <Text style={{ color: '#fff' }}>abcdef</Text>
             <Box layer="popup" style={{ ...at(1, 0, 3, 3), backgroundColor: '#f00', opacity: 0.5 }}>
-                <Box style={{ ...at(1, 1, 1, 1), outlineWidth: 1, outlineStyle: 'tight', outlineColor: '#00f' }}/>
+                <Box style={{ ...at(1, 1, 1, 1), outlineWidth: 2.5, outlineStyle: 'tight', outlineColor: '#00f' }}/>
             </Box>
         </>);
         expect(lines).toEqual(['ab▁def', ' ▕ ▏', '  ▔']);

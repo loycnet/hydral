@@ -59,7 +59,7 @@ export const Expander = reactive(function Expander(p: ExpanderProps) {
     );
 });
 
-/** A line across a column, or down a row, between widgets: a box 1px thick (`flex: '0 0 1px'`) with
+/** A line across a column, or down a row, between widgets: a box 2px thick (`flex: '0 0 2px'`) with
  *  a background, which gets a row (or column) of its own and is drawn as ─ (or │). */
 export const Separator = reactive(function Separator(p: SeparatorProps) {
     const root = useWidgetStyle('Separator', p);

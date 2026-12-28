@@ -10,8 +10,8 @@ export function makeLayoutSheet(c: Record<keyof Palette, string>, looks: SharedL
         // background color. These rules do not name the SplitPane, which may omit its container.
         'Draggable.separator': {
             flex: '0 0 auto', alignSelf: 'stretch', zIndex: 3, backgroundColor: c.line,
-            '&:horizontal': { width: 1 },
-            '&:vertical': { height: 1 },
+            '&:horizontal': { width: 2 },
+            '&:vertical': { height: 2 },
             '&:focus, &:dragging': { backgroundColor: c.accent },
         },
         SplitPane: {
@@ -52,7 +52,7 @@ export function makeLayoutSheet(c: Record<keyof Palette, string>, looks: SharedL
 
         // The title sits over the top border, as a Field's label does with labels in the border
         GroupBox: {
-            flexDirection: 'column', gap: 8, border: `1px solid ${c.line}`, padding: '0 10px', color: c.text,
+            flexDirection: 'column', gap: 8, border: `2px solid ${c.line}`, padding: '0 10px', color: c.text,
             '& > title': { position: 'absolute', top: -20, left: 0, marginLeft: 10, color: c.muted },
         },
         Expander: {
@@ -63,6 +63,6 @@ export function makeLayoutSheet(c: Record<keyof Palette, string>, looks: SharedL
             '& > header:focus > title': { textDecorationLine: 'underline' },
             '& > content': { flexDirection: 'column', gap: 8, paddingLeft: 20 },
         },
-        Separator: { flex: '0 0 1px', alignSelf: 'stretch', backgroundColor: c.line },
+        Separator: { flex: '0 0 2px', alignSelf: 'stretch', backgroundColor: c.line },
     };
 }

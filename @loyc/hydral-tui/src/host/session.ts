@@ -11,13 +11,15 @@ import {
     resetStyle, secondaryDeviceAttributesQuery, setClipboard, syncEnd, syncStart, truecolorQuery,
 } from '../ansi/sequences.js';
 import { Attr, CellBuffer, isInside } from '../cells/buffer.js';
+import { DisplayList } from '../cells/displayList.js';
+import { plainBackend } from '../cells/plainBackend.js';
+import { collectTree, getPaintedChildren, sortByZIndex } from './collect.js';
 import { hookConsole, holdConsoleOutput, type ConsoleSink } from './console.js';
 import { CopyAid } from './copyAid.js';
 import { diffFrames } from '../cells/diff.js';
 import { dispatchEvent, getPath, hasHandler, makeEvent } from './dispatch.js';
 import { getPlacedLines, layOut, loadLayoutEngine } from './layout.js';
 import { CellHeight, CellWidth, HostNode, type HostStyle, type NodeOwner } from './nodes.js';
-import { getPaintedChildren, paintTree, sortByZIndex } from './paint.js';
 import { getCenter, PointerMode, type PointerHost, type PointerModeOptions } from './pointerMode.js';
 import { reconciler } from './reconciler.js';
 import { scheduleSoon } from './scheduling.js';
@@ -633,19 +635,21 @@ export class TuiSession implements NodeOwner, TuiApp {
         const inline = !!this.options.inline;
         const contentHeight = Math.max(this.root.height, ...this.layers.map(l => l.y + l.height));
         const height = inline && !this.copyAid ? clamp(contentHeight, 1, this.rows) : this.rows;
-        const buffer = new CellBuffer(this.columns, height);
         if (this.copyAid) {
+            const buffer = new CellBuffer(this.columns, height);
             this.copyAid.paint(buffer);
             this.showFrame(buffer, undefined);
             return;
         }
         const clip = { x: 0, y: 0, width: this.columns, height };
-        paintTree(this.root, buffer, clip, this.background);
+        const list = new DisplayList(this.columns, height);
+        collectTree(this.root, list, clip);
         for (const layer of this.layers) {
             if (layer.props.layer === 'modal')
-                buffer.dim(isLightColor(this.background) ? 0xffffff : 0x000000, 0.45);
-            paintTree(layer, buffer, clip, this.background);
+                list.add({ kind: 'backdrop', color: isLightColor(this.background) ? 0x8cffffff : 0x8c000000 }, clip);
+            collectTree(layer, list, clip);
         }
+        const buffer = plainBackend.draw(list, this.background);
         if (this.selection && !this.selection.isEmpty)
             this.selection.paint(buffer);
         this.pointerMode.paint(buffer);

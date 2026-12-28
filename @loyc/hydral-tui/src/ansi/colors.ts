@@ -1,4 +1,4 @@
-import { getOpacity, mixColors } from '@loyc/hydral';
+import { getOpacity } from '@loyc/hydral';
 import { parseColor, type ComputedValue } from '@loyc/hydral/css';
 
 // Colors in the terminal head: numbers 0xTTRRGGBB (see colors.ts in @loyc/hydral). Cells hold opaque
@@ -23,14 +23,6 @@ export function toColor(value: ComputedValue | undefined): number | undefined {
 /** Whether a style value is a color that is not entirely transparent. */
 export function isVisibleColor(value: ComputedValue | undefined): boolean {
     return getOpacity(toColor(value) ?? 0xff000000) > 0;
-}
-
-/** Mixes `color` over `below` by the color's opacity, giving an opaque color (or `DefaultColor` if
- *  `color` is undefined). `below` may be `DefaultColor`, whose value is `assumed` (the terminal's
- *  background, if known). */
-export function blendOver(color: number | undefined, below: number, assumed: number): number {
-    return color === undefined ? DefaultColor
-        : mixColors((below === DefaultColor ? assumed : below) & 0xffffff, color & 0xffffff, getOpacity(color));
 }
 
 /** Gets the SGR parameters that set the foreground (or, with `background`, the background) to a

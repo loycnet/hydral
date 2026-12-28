@@ -39,10 +39,10 @@ describe('T102 a popup over lines of the page', () => {
         ]);
     });
 
-    test('its border joins lines of a similar color only', async () => {
+    test('its border joins lines that stand out about as much as it does', async () => {
         const at1 = at(2, 1, 5, 3);
         expect((await show({ ...at1, ...border('#666e7c') }))[1]).toBe('│ ┌─┴─┐ │');
-        expect((await show({ ...at1, ...border('#4aa3ff') }))[1]).toBe('│ ┌───┐ │');
+        expect((await show({ ...at1, ...border('#fff') }))[1]).toBe('│ ┌───┐ │');
         // A dialog's backdrop darkens the page
         expect((await show({ ...at1, ...border(line) }, 'modal'))[1]).toBe('│ ┌───┐ │');
     });
@@ -52,16 +52,15 @@ describe('T102 a popup over lines of the page', () => {
         expect((await show({ ...at(2, 1, 5, 2), ...border(line) })).slice(1, 3)).toEqual(['│ ┌─┴─┐ │', '│ └x┬─┘ │']);
     });
 
-    test('at a corner, a line joins if either border has a similar color', async () => {
+    test('at a corner, a line joins borders of two colors', async () => {
         const popup = { ...at(0, 1, 5, 2), ...border(line), borderTopColor: '#f00' };
         expect((await show(popup)).slice(1, 3)).toEqual(['├───┤   │', '├x──┤   │']);
     });
 
-    test('a translucent border is compared in the color that it has on the popup', async () => {
-        const popup = { ...at(2, 1, 5, 3), ...border('#5d657380'), backgroundColor: '#fff' };
-        expect((await show(popup))[1]).toBe('│ ┌───┐ │');
+    test('a translucent border joins by the color that it has on the popup', async () => {
         // On white, this is #666666
-        expect((await show({ ...popup, ...border('#00000099') }))[1]).toBe('│ ┌─┴─┐ │');
+        const popup = { ...at(2, 1, 5, 3), ...border('#00000099'), backgroundColor: '#fff' };
+        expect((await show(popup))[1]).toBe('│ ┌─┴─┐ │');
     });
 
     test('lines do not show in an invisible border', async () => {

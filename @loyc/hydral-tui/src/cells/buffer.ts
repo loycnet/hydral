@@ -1,13 +1,10 @@
-import { getOpacity, isLightColor, mixColors } from '@loyc/hydral';
-
 import { DefaultColor } from '../ansi/colors.js';
-import { down, getBoxGlyph, left, mergeArms, right, up } from './boxDrawing.js';
 import { getGraphemeWidth, splitGraphemes } from './width.js';
 
-// A screen's worth of cells, which the painter draws into and the differ turns into escape
-// sequences. A wide character (two cells) is stored in its first cell; the second holds ''. A terminal
-// draws a character in one style, that of its first cell, so a translucent box that covers only the
-// second cell does not change how the character looks.
+// A screen's worth of cells, which a backend draws and the differ turns into escape sequences. A wide
+// character (two cells) is stored in its first cell; the second holds ''. A terminal draws a
+// character in one style, that of its first cell, so a translucent box that covers only the second
+// cell does not change how the character looks.
 
 /** Text attributes, as bits. */
 export enum Attr {
@@ -29,9 +26,6 @@ export interface Cell {
     attrs: number;
     /** The underline's color, or `DefaultColor` for the text's color. */
     underline: number;
-    /** The arms of a box-drawing character in this cell (see boxDrawing.ts), so that lines drawn
-     *  later can join it; 0 for anything else. */
-    arms: number;
     /** The URL of the hyperlink (OSC 8) that the cell is part of, or ''. */
     link: string;
 }
@@ -58,7 +52,7 @@ export class CellBuffer {
     constructor(readonly width: number, readonly height: number, background = DefaultColor) {
         this.cells = Array.from({ length: width * height },
                                 () => ({ ch: ' ', fg: DefaultColor, bg: background, attrs: 0, underline: DefaultColor,
-                                         arms: 0, link: '' }));
+                                         link: '' }));
     }
 
     get(x: number, y: number): Cell | undefined {
@@ -72,56 +66,12 @@ export class CellBuffer {
             cell.ch = ' ';
             cell.bg = bg;
             cell.attrs = 0;
-            cell.arms = 0;
             cell.link = '';
         });
     }
 
-    /** Paints a box's color over a cell. An opaque color blanks the cell, and what a cell shows is still
-     *  visible through a translucent one, but lines drawn later do not join its lines. `background` is
-     *  the color of the terminal's background. */
-    cover(x: number, y: number, color: number, background: number): void {
-        const cell = this.get(x, y), opacity = getOpacity(color);
-        if (cell && opacity < 1) {
-            tint(cell, color & 0xffffff, opacity, background);
-            cell.arms = 0;
-        } else {
-            const rect = { x, y, width: 1, height: 1 };
-            this.fill(rect, color, rect);
-        }
-    }
-
-    /** Fades what was painted since the cells were as in `before` (a copy, which this takes), as CSS's
-     *  `opacity` does: mixes each cell's colors with those from before. A character from before shows
-     *  through a cell that is blank now, unless `isText` says that text put the blank there. */
-    fade(before: Cell[], opacity: number, background: number, isText: (index: number) => boolean): void {
-        const painted = this.cells;
-        this.cells = before;
-        for (const [i, cell] of before.entries()) {
-            const top = painted[i];
-            if (top.ch === ' ' && cell.ch !== ' ' && !isText(i))
-                tint(cell, top.bg, opacity, background);
-            else {
-                if (top.ch !== cell.ch) {
-                    this.breakWideCharacter(i % this.width, Math.floor(i / this.width));
-                    // A new character is drawn on the background, not on the old character
-                    cell.fg = cell.underline = cell.bg === DefaultColor ? background : cell.bg;
-                }
-                mixCellColors(cell, top, opacity, background);
-                Object.assign(cell, { ch: top.ch, attrs: top.attrs, arms: top.arms, link: top.link });
-            }
-        }
-    }
-
-    /** Sets the background of a rectangle's cells, keeping what they show. */
-    setBackground(rect: Rect, bg: number, clip: Rect): void {
-        this.forEachCell(rect, clip, cell => cell.bg = bg);
-    }
-
-    /** Writes text from (x, y) on one row, cut at `clip`; returns the column after it. `onWrite`
-     *  learns each cell written (a wide character cut by `clip` is not). */
-    writeText(x: number, y: number, text: string, style: TextStyle, clip: Rect,
-              onWrite?: (x: number) => void): number {
+    /** Writes text from (x, y) on one row, cut at `clip`; returns the column after it. */
+    writeText(x: number, y: number, text: string, style: TextStyle, clip: Rect): number {
         clip = intersect(clip, { x: 0, y: 0, width: this.width, height: this.height });
         for (const grapheme of splitGraphemes(text)) {
             const width = getGraphemeWidth(grapheme);
@@ -130,82 +80,14 @@ export class CellBuffer {
             if (isInside(x, y, clip) && (width === 1 || isInside(x + 1, y, clip))) {
                 this.breakWideCharacter(x, y);
                 this.setText(this.cells[y * this.width + x], grapheme, style);
-                onWrite?.(x);
                 if (width === 2) {
                     this.breakWideCharacter(x + 1, y);
                     this.setText(this.cells[y * this.width + x + 1], '', style);
-                    onWrite?.(x + 1);
                 }
             }
             x += width;
         }
         return x;
-    }
-
-    /** Draws box-drawing arms in a cell, joining any already there. */
-    drawArms(x: number, y: number, arms: number, fg: number, clip: Rect, rounded = false,
-             dash?: 'dashed' | 'dotted'): void {
-        if (!isInside(x, y, clip) || !this.get(x, y))
-            return;
-        this.breakWideCharacter(x, y);
-        const cell = this.cells[y * this.width + x];
-        const joined = cell.arms ? mergeArms(cell.arms, arms) : arms;
-        // The two sides that meet at a rounded corner both draw it
-        const isRounded = rounded && (!cell.arms || (joined === cell.arms && '╭╮╯╰'.includes(cell.ch)));
-        cell.ch = getBoxGlyph(joined, isRounded, cell.arms ? undefined : dash);
-        cell.arms = joined;
-        cell.fg = fg;
-        cell.attrs = 0;
-        cell.link = '';
-    }
-
-    /** Removes the arms of a cell's line that lead to a cell for which `isHidden`. */
-    removeArms(x: number, y: number, isHidden: (x: number, y: number) => boolean): void {
-        const cell = this.cells[y * this.width + x], oldArms = cell.arms;
-        for (const [direction, dx, dy] of [[up, 0, -1], [down, 0, 1], [left, -1, 0], [right, 1, 0]]) {
-            if (isHidden(x + dx, y + dy))
-                cell.arms &= ~(3 << direction);
-        }
-        if (cell.arms !== oldArms)
-            cell.ch = getBoxGlyph(cell.arms);
-    }
-
-    /** Draws a character whose shape splits the cell between the foreground and the background,
-     *  such as a half block, keeping the cell's background. */
-    drawBlock(x: number, y: number, ch: string, fg: number, clip: Rect): void {
-        if (!isInside(x, y, clip) || !this.get(x, y))
-            return;
-        this.breakWideCharacter(x, y);
-        const cell = this.cells[y * this.width + x];
-        cell.ch = ch;
-        cell.fg = fg;
-        cell.attrs = 0;
-        cell.arms = 0;
-        cell.link = '';
-    }
-
-    /** Adds attributes (such as an underline in a color) to the cells of a rectangle. */
-    addAttributes(rect: Rect, attrs: number, clip: Rect, underline = DefaultColor): void {
-        this.forEachCell(rect, clip, cell => {
-            cell.attrs |= attrs;
-            if (attrs & Attr.Underline)
-                cell.underline = underline;
-        });
-    }
-
-    /** Darkens (or, on a light background, lightens) every cell toward `toward` by `amount`, as a
-     *  modal's backdrop does. Cells in the terminal's default colors become faint instead. */
-    dim(toward: number, amount: number): void {
-        for (const cell of this.cells) {
-            if (cell.fg === DefaultColor || cell.bg === DefaultColor)
-                cell.attrs |= Attr.Faint;
-            const target = { fg: getTarget(cell.fg), bg: getTarget(cell.bg), underline: getTarget(cell.underline) };
-            mixCellColors(cell, target, amount, toward);
-        }
-
-        function getTarget(color: number) {
-            return color === DefaultColor ? DefaultColor : toward;
-        }
     }
 
     /** Gets the rows as text, with trailing spaces removed (for tests and debugging). */
@@ -223,7 +105,6 @@ export class CellBuffer {
             cell.bg = style.bg;
         cell.attrs = style.attrs;
         cell.underline = style.underline ?? DefaultColor;
-        cell.arms = 0;
         cell.link = style.link ?? '';
     }
 
@@ -246,28 +127,6 @@ export class CellBuffer {
             for (let x = x0; x < x1; x++)
                 action(this.cells[y * this.width + x], x, y);
         }
-    }
-}
-
-/** Mixes all of a cell's colors toward one color by `amount`, as if behind a translucent box. */
-function tint(cell: Cell, color: number, amount: number, background: number): void {
-    const underline = cell.underline === DefaultColor ? DefaultColor : color;
-    mixCellColors(cell, { fg: color, bg: color, underline }, amount, background);
-}
-
-/** Mixes a cell's colors toward others by `amount`. The terminal's default background counts as
- *  `background`, and its default text color as white or black, whichever contrasts with that. */
-function mixCellColors(cell: Cell, toward: Pick<Cell, 'fg' | 'bg' | 'underline'>, amount: number,
-                       background: number): void {
-    const foreground = isLightColor(background) ? 0x000000 : 0xffffff;
-    cell.fg = mix(cell.fg, toward.fg, foreground);
-    cell.bg = mix(cell.bg, toward.bg, background);
-    cell.underline = toward.underline === DefaultColor ? DefaultColor
-        : mix(cell.underline, toward.underline, foreground);
-
-    function mix(a: number, b: number, assumed: number) {
-        return a === b ? a
-            : mixColors(a === DefaultColor ? assumed : a, b === DefaultColor ? assumed : b, amount);
     }
 }
 

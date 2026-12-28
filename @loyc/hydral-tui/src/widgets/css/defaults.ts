@@ -108,7 +108,7 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
         Heading: { color: c.bright },
         'Heading.h2, Heading.h3, Heading.h4, Heading.h5, Heading.h6': { margin: '28px 0 0' },
         'Heading.h1': { margin: '28px 0', borderTop: `3px double ${c.accent}`, borderBottom: `3px double ${c.accent}` },
-        'Heading.h2': { borderBottom: `3px solid ${c.accent}` },
+        'Heading.h2': { borderBottom: `5px solid ${c.accent}` },
         'Heading.h3': { borderBottom: `2px solid ${c.accent}` },
         'Heading.h5': { color: c.accent },
         'Heading.h6': { color: c.muted },
@@ -141,7 +141,7 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             '&:label-top': { marginBottom: 12 },
             // Labels in the border: the frame is a box whose top border holds the label, and the
             // borders of fields one after another join (the 8px gap lets them share a row)
-            '&:label-border frame': { border: `1px solid ${c.line}` },
+            '&:label-border frame': { border: `2px solid ${c.line}` },
             '&:label-border label': { position: 'absolute', top: -20, left: 0, marginLeft: 10, color: c.text },
             '&:label-border labelLine': { position: 'absolute', top: -20, left: 0, right: 0, margin: '0 10px' },
             '&:label-border labelLine > label': {
@@ -175,11 +175,11 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             backgroundColor: 'var(--h-btn-face)', color: 'var(--h-btn-text)', fontWeight: 'bold',
             padding: '0 10px', flexDirection: 'row', justifyContent: 'center', alignSelf: 'flex-start',
             // A thin frame (a tight outline) where there is room: in the face's color mixed halfway
-            // with what is behind, and when focused, mixed toward --h-bright instead, with a zIndex
-            // that wins it the cells it shares with neighbors' frames (S4.2)
-            outline: '1px tight color-mix(in srgb, var(--h-btn-face), transparent 50%)',
+            // with what is behind, and when focused, mixed toward --h-bright instead, so that it
+            // stands out more than the neighbors' frames where it shares cells with them (S4.2)
+            outline: '2.5px tight color-mix(in srgb, var(--h-btn-face), transparent 50%)',
             '&:hover': { backgroundColor: 'color-mix(in srgb, var(--h-btn-face), white 15%)' },
-            '&:focus': { ...underline, outlineColor: looks.buttonFocusRing, zIndex: 1 },
+            '&:focus': { ...underline, outlineColor: looks.buttonFocusRing },
             '&:pressed': { backgroundColor: 'var(--h-btn-dark)' },
             '&:disabled': { color: c.muted, fontWeight: 'normal' },
             // A button that does not take the focus is a part of something else that does, such as a
@@ -266,9 +266,9 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
         'PresetColors Button:focus': looks.getFocusedOver('var(--h-btn-face)'),
 
         InfoTip: { color: c.accent },
-        'InfoTip bubble': { backgroundColor: c.popup, color: text, border: `1px solid ${c.line}`, maxWidth: 400,
+        'InfoTip bubble': { backgroundColor: c.popup, color: text, border: `2px solid ${c.line}`, maxWidth: 400,
                            padding: '0 10px' },
-        Popup: { backgroundColor: c.popup, color: text, border: `1px solid ${c.line}` },
+        Popup: { backgroundColor: c.popup, color: text, border: `2px solid ${c.line}` },
         ...makeOverlaySheet(c, looks),
         ...makeLayoutSheet(c, looks),
     };

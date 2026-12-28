@@ -25,6 +25,8 @@ Most pitfalls arise when targeting `@loyc/hydral-native`, which has no browser D
   by itself.
 - **Don't change `flexBasis` after mount in React Native.** On Android, the element may keep its size
   (observed in RN 0.89). Animate or update `width` / `height` instead.
+- **Make borders 2px wide for `@loyc/hydral-tui`.** It draws a 1px border as the same characters, but in a fainter
+  color. Borders of 3px or more are heavy lines (`━`), with their full color from 5px.
 - **To support hardware keyboards on Android**, turn on React Native's experimental `enableKeyEvents` flag.
   Without it, `Menu`, `Tabs` and other widgets get no `onKeyDown` events, and `e.ComboBox` gets only the keys of
   the soft keyboard.

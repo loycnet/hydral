@@ -1,5 +1,6 @@
 import { isVisibleColor, toColor } from '../ansi/colors.js';
 import { Attr } from '../cells/buffer.js';
+import type { CharacterStyle } from '../cells/displayList.js';
 import { getTextWidth } from '../cells/width.js';
 import { splitAtWidth } from '../cells/wrapping.js';
 import type { HostNode, HostStyle } from './nodes.js';
@@ -12,15 +13,10 @@ import type { HostNode, HostStyle } from './nodes.js';
 // `position: 'absolute'` takes no room in the paragraph; the box around the paragraph lays it out.
 
 /** How a run of text looks. */
-export interface TextRunStyle {
-    color: number | undefined;
+export interface TextRunStyle extends CharacterStyle {
     background: number | undefined;
-    attrs: number;
-    underlineColor: number | undefined;
     /** The opacity of the spans that the text is in (the paragraph's own applies to its whole box). */
     opacity: number;
-    /** The URL of a hyperlink (see `HostProps.href`). */
-    link: string | undefined;
 }
 
 /** A string of a paragraph, or a box in it (whose `text` is ''), with its style and the text node

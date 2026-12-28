@@ -207,6 +207,6 @@ modules so their registries stay isolated.
   session draws on stdout/stderr, it captures console output (keeping head and tail calls by
   default) and prints it after restoring the terminal on exit, even if teardown throws.
 - **Terminal popup borders join only lines they visually touch.** In `@loyc/hydral-tui`, a popup's
-  border joins only page lines of similar color that meet its edge, avoiding stray `┼` arms inside
-  popups, and `scrollPadding` keeps surrounding rows visible when scrolling focused elements into
-  view.
+  border joins only page lines that meet its edge and stand out about as much as it does, avoiding
+  stray `┼` arms inside popups, and `scrollPadding` keeps surrounding rows visible when scrolling
+  focused elements into view.

@@ -109,12 +109,12 @@ the core's hooks exactly as the other heads do.
   parser for keys, mouse, paste and replies to queries); capability queries; color conversion from
   24-bit to 256 and 16 colors.
 - `cells/`: `CellBuffer` (a grid of cells: grapheme, width, foreground, background, attributes);
-  string width and grapheme splitting (`Intl.Segmenter` plus East Asian width); glyph tables
-  (box-drawing lines and their junctions, eighth blocks, half blocks); the frame differ that turns
-  two buffers into the escape sequences between them.
+  string width and grapheme splitting (`Intl.Segmenter` plus East Asian width); the stages of S4.7
+  after the first (`displayList.ts`, `combine.ts`, and `plainBackend.ts` with `characters.ts`, the
+  masks); the frame differ that turns two buffers into the escape sequences between them.
 - `host/`: the React reconciler (`react-reconciler` 0.34) and its host nodes, each with a Yoga
-  node; the px-to-cell quantizer (S4); layout; the painter (host tree to `CellBuffer`, with layers,
-  clipping and scroll offsets); the event dispatcher (capture and bubble); `TuiSession` (one
+  node; the px-to-cell quantizer (S4); layout; the collector (`collect.ts`: host tree to
+  `DisplayList`, with clipping and scroll offsets); the event dispatcher (capture and bubble); `TuiSession` (one
   terminal: focus, hit testing, the emulation in S6, overlays, painting); `renderForTest`. Host
   components: `Box` (a View; `layer="popup"` or `"modal"` makes it an overlay, painted after the
   page; `scrollTop`/`scrollLeft` offset its content), `Text` and `TextInput`.
@@ -182,7 +182,7 @@ The rules, which apply the same way across a row of widgets with 10px columns:
   10px gives no row, as the user said, and 10px to 29px gives one). A visible border always gets a
   row, since a border without one cannot be drawn as a line; if the run has too few rows for its
   borders, two borders with only margins (or gaps) between them share a row: the margin between
-  gets -1 rows, so that the two boxes overlap by one row, and the painter joins the borders (S4.3).
+  gets -1 rows, so that the two boxes overlap by one row, where their borders join (S4.3).
 - **Q2.** Give the rows to the edges that most need to be seen: borders first, then boxes without
   content that show a background (a 1px `m.Separator`), then padding that shows a background,
   then the rest (margins, gaps, plain padding) in proportion to their pixels.
@@ -197,9 +197,8 @@ The rules, which apply the same way across a row of widgets with 10px columns:
 - **Q6.** Widths, heights and flex bases given in pixels round to the nearest cell (`height: 100`
   is 5 rows); percentages, `flex` and `auto` are left to Yoga, which then works in whole cells.
 - **Q7.** A text line is always one row, whatever its `fontSize` or `lineHeight`.
-- **Q8.** An outline joins its box's side of the run but gets no cells, so it never changes a size
-  or a position: its pixels (its width plus its offset) only add to what that side brings to the
-  run (`HostNode.edgePixels`), which decides who owns a cell that two edges want (S4.2).
+- **Q8.** An outline gets no cells and does not count in a run, so it never changes a size or a
+  position.
 - **Q9.** Two facing paddings that would be drawn as half blocks (S4.2), with only margins or a gap
   between them, share one cell when the run has too few for both: the margin between gets -1 cells,
   as between two borders (Q1), and each half block takes its half of the cell, leaving nothing to
@@ -219,70 +218,52 @@ than a row.
 | Border, `solid` (thin, under 3px) | `─` `│` with corners `┌┐└┘` (`╭╮╰╯` if `borderRadius` > 0) |
 | Border, `solid` 3px or more | `━` `┃` (heavy) |
 | Border, `double` | `═` `║` |
-| Border, `dashed` / `dotted` | `╌` `╎` / `┈` `┊` |
+| Border, `dashed` / `dotted` | `╌` `╎` / braille: `⠤` `⢸` |
 | Border, `tight` (not CSS; CSS gets `solid`) | eighth blocks on the edge of each cell that faces the content, so that the line hugs it: `▁` above, `▔` below, `▕` left, `▏` right; the corners stay blank |
 | A box without content, 1 cell thick, with a border or background (a separator) | `─` or `│` |
 | Padding with a background, under 15px (rows) or 7.5px (columns), with no border on that side | `▄` above, `▀` below, `▐` left, `▌` right, in the box's background color: half a row of background |
 | Padding with a background, 15px or more | a whole row or column of background |
 | Margin, gap, padding without a background | blank |
 
-**Edges that get no row** are drawn inside the content's row where that is possible. Q1 gives every
-visible border a row, so for borders this is a fallback: a bottom border without a row becomes an
-underline of the box's last row (in the border's color, with SGR 58 where supported), and a top
-border an overline (SGR 53, where supported). Padding with a background that gets no row is still
-shown by the content row's background.
-
 **Two colors per cell.** A cell has one foreground and one background, so a box's margin, border
 and padding cannot each show their own color in one cell. The head copes in three ways: a border
-always has its own row or column, drawn as a line in the border's color over the background behind
-it (`background-clip: border-box` would put the box's own background there instead; the painter
-keeps the lines that are already drawn in a border's ring when it paints a background, so that
-joined borders survive); padding under 0.75 cell becomes a half block, whose two halves show the
-padding's color and what is behind; margins are transparent, as in CSS.
+always has its own row or column, drawn as a line in the border's color over the box's background
+(which starts at the line, but S4.7 gives the whole cell its color); padding under 0.75 cell becomes
+a half block, whose two halves show the padding's color and what is behind; margins are transparent,
+as in CSS.
+
+**Where a line lies in its cell** (`getLineInset` in `src/host/collect.ts`). A `tight` line lies on
+the edge that faces the content. Others lie near the middle of the cell, at the same place in every
+cell, so that those of neighbors meet: a line under 3px, or a double one, in the middle of the third
+pixel column or the fourth pixel row of S4.7, and a thicker one in the exact middle. A thin line in
+the exact middle would straddle two pixels, and so look twice as thick and half as strong.
+
+**Widths under 2px look fainter.** A pixel of S4.7 is 2.5px wide, so a 1px line covers 40% of it, and
+gets 50% of its color after `LightLineBoost`. A 2px line gets all of it. So the head's own sheet
+draws its lines 2px wide, its heavy ones 5px and its `tight` ones 2.5px.
 
 **Outlines** (`outline`, `outlineStyle`, `outlineColor`, `outlineWidth`, `outlineOffset`; the
 core's style engine knows them, so that sheets can use them in every head) take no room, as in CSS
-(Q8), and are drawn as borders are (the same code draws both rings, as in the table above): in the
-ring of cells just outside the box, or `outlineOffset` further out (rounded to whole cells; negative
-moves it in), after everything else in the tree or layer. `auto` draws as `solid`, and `dotted`
-lines are `┈` `┊`, as for borders.
+(Q8), and are drawn as borders are: in the ring of cells just outside the box, or `outlineOffset`
+further out (rounded to whole cells; negative moves it in), after everything else in the tree or
+layer. `auto` draws as `solid`.
 
-**Who owns a cell that two edges want.** An outline has no cells of its own, so its ring wants
-cells that are blank or that other edges drew in, such as the column between two buttons, which
-both buttons' frames want. The painter records what each edge drew in each cell (a claim), marks
-text as content, and decides:
+A side of an outline is drawn only if all of its cells have room, rather than in pieces, and a corner
+only if both of its sides are. A cell has room if
 
-1. Two edges that fit in one cell without overlapping share it: two box-drawing lines join (S4.3);
-   two half blocks facing each other (Q9) fill the cell in their two colors (`▌` in the left box's
-   color over the right box's color), and two eighth blocks of one color become one character
-   that has both: U+1FB80 `🮀` for the top and the bottom, U+1FB7C to U+1FB7F (`🭼🭽🭾🭿`) for a
-   side and the top or the bottom (Unicode has none for left and right). These are in Symbols for
-   Legacy Computing (Unicode 13), which Cascadia and many other terminal fonts have.
-2. Otherwise the stronger claim wins, compared in this order: the thicker drawing (below); then
-   the higher `zIndex` (the box's own, or its nearest ancestor's); then the side that brings more
-   pixels to the run (Q8), so that a button whose right padding is 1px wider than its neighbor's
-   left padding wins the cell between them with its right side; then the later in paint order, as
-   CSS stacking does.
-3. A ring never takes a cell of content (text, including its spaces), nor a cell drawn by the edges
-   of its own box's ancestors (a Modal's border around its buttons): on its side of the run those
-   lie outside it, and keep their cells when the run is too short for all, as borders do (Q2).
+- it shows the background that the box sits on, with at most lines and partial fills on it: not text
+  (including its spaces), nor another background;
+- it is not on a border of the box's ancestors (such as a Modal's around its buttons), nor clipped;
+- it has no border at all, if the outline is `tight` and translucent, as an unfocused Button's frame
+  is. A line and an eighth block cannot join, and the border matters more.
 
-| What an edge draws in a cell | Thickness, in eighths of a cell |
-|---|---|
-| Padding as a whole cell of background | 8 |
-| Padding as a half block | 4 |
-| A heavy or double line (border, outline, or a separator 3px or more thick) | 2 |
-| A light line (`solid`, `dashed`, `dotted`, a rounded corner, a thinner separator) | 1 |
-| An eighth block (`tight`) | 1 |
-
-So a frame never takes a neighbor's whole cell of padding, whatever its `zIndex`, but a focused
-Button's frame (`zIndex: 1`, S5) wins the column it shares with a neighbor's frame, even from a
-neighbor whose padding is wider: the `zIndex` comes before the pixels. A light line and an eighth
-block count as equally thick, so the `zIndex` also lets a focused frame take a neighbor's light line
-(ButtonBar, S7). Each side of a ring is drawn only if it can take all of its cells (sides are
-weighed strongest first, so a side that loses one cell is left out entirely, rather than drawn in
-pieces), and a corner only if both of its sides are. Two buttons one column apart, with nothing
-focused and then with Save focused (from `widgets/basics.test.tsx`):
+Where the outlines of neighbors want the same cells, such as the column between two buttons, both are
+drawn, and S4.7 shows the character nearest to the two: the outline that stands out more, normally
+that of the focused button, or else the right one. The top of one and the bottom of another both show
+(U+1FB80 `🮀`, in the average of their colors), as do a side and the top or the bottom (`🭼🭽🭾🭿`).
+These characters are in Symbols for Legacy Computing (Unicode 13), which Cascadia and many other
+terminal fonts have. Two buttons one column apart, with nothing focused and then with Save focused
+(from `widgets/basics.test.tsx`):
 
 ```
  ▁▁▁▁▁▁ ▁▁▁▁▁▁        ▁▁▁▁▁▁ ▁▁▁▁▁▁
@@ -290,19 +271,18 @@ focused and then with Save focused (from `widgets/basics.test.tsx`):
  ▔▔▔▔▔▔ ▔▔▔▔▔▔        ▔▔▔▔▔▔ ▔▔▔▔▔▔
 ```
 
-When two facing half blocks have the same color, the shared cell is all that color, as a whole
-block, and the two boxes look joined (`▐Save█Undo▌`). The head's buttons do not meet this, since
+Two half blocks facing each other in a cell (Q9) fill it with their two colors, or with one if the
+boxes have the same color, so that they look joined. The head's buttons do not meet this, since
 their 10px side padding is a whole column (and they have no vertical padding), but a sheet that
 gives same-colored boxes side padding under 7.5px should keep them at least 5px apart: then the run
 rounds to two cells, and the half blocks get one each.
 
 ### S4.3 Joining borders
 
-When two boxes' borders land on the same cells (Q2 lets two borders share a row), the painter
-joins them as `border-collapse` would in a table: each box-drawing character is four arms (up,
-down, left, right) with a weight (light, heavy, double), and drawing one over another merges the
-arms. `└` over `┌` makes `├`; a narrower box's `┐` over a wider box's `─` makes `┬`. A column of
-bordered text boxes with one row between them becomes one grid:
+When two boxes' borders land on the same cells (Q2 lets two borders share a row), they join as
+`border-collapse` would join them in a table, since the character nearest to both (S4.7) is the one
+with all of their lines: `└` over `┌` makes `├`; a narrower box's `┐` over a wider box's `─` makes
+`┬`. A column of bordered text boxes with one row between them becomes one grid:
 
 ```
          ┌────────────────────┐
@@ -312,13 +292,8 @@ Volume   │1,500              L│
          └────────────────────┘
 ```
 
-A popup or dialog can also land on lines of the page. There, its border joins them if they would look
-joined in a browser too:
-
-- An opaque popup hides the part of a line that leads into it, so a line that passes under a popup
-  gives `┴` in its top border, not `┼`.
-- The line and the border (either one, at a corner) must have similar colors (each channel within 32),
-  so the border does not join a focused field's frame, or lines that a dialog's backdrop darkened.
+A popup or dialog can also land on lines of the page. Its background hides the part of a line that
+leads into it, so a line that passes under a popup gives `┴` in its top border, not `┼`:
 
 ```
 ┌───────┐
@@ -328,14 +303,12 @@ joined in a browser too:
 └───────┘
 ```
 
-Boxes in the same layer join whatever their colors, since the quantizer makes them share cells: a
-focused field's frame stays part of the grid around it.
-
-The rule for popups does not cover two rare cases, where the border joins every line in its cells: a
-popup without a background, and one with `opacity`, whose colors are compared before it is faded.
-
-Lines are not the only edges that share a cell: facing half blocks and eighth blocks of one color
-do too, and where two edges cannot share, one of them owns the cell (S4.2).
+Lines join only if they stand out about as much from the background. The part of a line in a cell is
+small, so if it is less than about half as strong as the other line, the character without it is
+nearer. That is right for a popup's border over a fainter line of the page, and for lines that a
+dialog's backdrop darkened. But where a focused field's bright frame meets the gray frame of the next
+field, their shared corner can be `│` rather than `├`, which leaves a gap of half a cell in the gray
+line.
 
 ### S4.4 Examples
 
@@ -397,7 +370,7 @@ handle, so that a theme can restyle them like any border:
 Heading: { color: bright },
 'Heading.h2, Heading.h3, Heading.h4, Heading.h5, Heading.h6': { margin: '28px 0 0' },
 'Heading.h1': { margin: '28px 0', borderTop: `3px double ${accent}`, borderBottom: `3px double ${accent}` },
-'Heading.h2': { borderBottom: `3px solid ${accent}` }, // ━━━ heavy
+'Heading.h2': { borderBottom: `5px solid ${accent}` }, // ━━━ heavy
 'Heading.h3': { borderBottom: `2px solid ${accent}` }, // ─── light (heavy starts at 3px)
 'Heading.h5': { color: accent }, 'Heading.h6': { color: muted },
 ```
@@ -465,58 +438,80 @@ A border spans its box, so a heading's line is as wide as its container unless t
   `layer="modal"`, which is laid out on its own (at its `left` and `top`, from the core's
   `placePopup`) and painted after the page, by `zIndex` and then in mount order. Events bubble from
   a layer to its React parent, as through a portal. A modal layer's backdrop darkens the cells
-  below it by blending their colors toward the background, since the painter knows every cell's
-  colors (cells in the terminal's default colors get the faint attribute instead), and it keeps
+  below it by blending their colors toward the background, since it is an entry of the display list
+  over them (cells in the terminal's default colors get the faint attribute instead), and it keeps
   clicks and the Tab key inside. Escape closes the last overlay opened, a press outside a popup
   closes it, and closing an overlay gives the focus back to where it was.
 
-### S4.7 Drawing by cell: display list, pixels and characters (being built; D10)
+### S4.7 Drawing by cell: display list, pixels and characters (D10)
 
-This replaces the painter of S4.2 and S4.3, which draws each box straight into finished cells and so
-has to remember who owns each cell. Layout (S4.1) and the final `CellBuffer` stay as they are.
+A frame is drawn in three stages. No stage has rules about which box owns a cell: a cell shows the
+character that looks most like what was drawn there.
 
-1. **Collect.** A pass over the laid-out tree adds *entries* to the cells they touch, in paint order.
-   Coordinates are layout pixels (a cell is 10 by 20) relative to the screen, so an entry that covers
-   several cells is one object that each of them refers to. The kinds of entries:
-   - a filled rectangle, with corner radii;
-   - a border or outline: one entry with its rectangle, side widths, colors, styles and corner
-     radii (four rectangles could not have rounded corners);
-   - a character: its grapheme, position and a style object shared by its run. Spaces are left out,
-     unless their style shows on them (underline, strikethrough, link);
-   - a picture: an `m.Image` or `m.Svg`, drawn once at the resolution that the backend asks for;
-   - a group with an opacity and entries of its own, for CSS `opacity`.
-2. **Combine.** A helper that any backend can call turns a cell's entries, apart from characters,
-   into pixels: 4 wide and 8 tall by default. Lines are snapped to whole pixels, so that thin ones
-   keep their color. A pixel that nothing covers stays marked as the terminal's default background.
-3. **Draw.** A backend turns cells into output, and says what resolution it wants for pictures.
+1. **Collect** (`collectTree` in `src/host/collect.ts`). A pass over the laid-out tree adds *entries*
+   to the cells they touch, in paint order (`DisplayList`). Coordinates are layout pixels (a cell is
+   10 by 20) relative to the screen, so an entry that covers several cells is one object that each of
+   them refers to. An opaque fill drops the entries it hides. The kinds of entries:
+   - a filled rectangle;
+   - a border, outline or separator: one entry with its rectangle, corner radii, and each side's
+     width, color and style (four rectangles could not have rounded corners);
+   - a character: its grapheme, position and a style object shared by its run. Spaces are entries
+     too: without them, lines would show through between the words of a label (`├─Access─code─┤`);
+   - a group with an opacity and entries of its own, for CSS `opacity`;
+   - a modal's backdrop.
+2. **Combine** (`CellCombiner` in `src/cells/combine.ts`, which any backend can use). It turns a
+   cell's entries into pixels, as many as the backend asks for, with the character on top if there is
+   one. It does not snap lines to pixels: a pixel that a line or a fill covers in part gets a part of
+   its color. Dashes and dots depend on the pixel's position on the screen, so that neighboring cells
+   agree: a dashed line is on for three pixels and off for one, and a dotted one is on where x + y is
+   even. A pixel that nothing covers stays marked as the terminal's default background.
+3. **Draw** (`Backend` in `src/cells/displayList.ts`). A backend turns the list into output, and says
+   how many pixels it wants per cell.
 
-**The plain backend** makes `CellBuffer` cells:
+A terminal can show only one color behind a character. In a cell with a character or a line, that is
+the color of the last fill that reached the cell, even if it covers only a part of it, as a popup's
+background does in the cells of its border. So the combiner keeps lines apart from fills, and puts
+them on that color at the end.
 
-- A cell with a character shows it, on the most common color of the cell's pixels.
-- If all pixels are equal, the cell is blank, in that color.
-- Otherwise it picks the character whose *mask* (4 by 8 zeros and ones) looks most like the
-  pixels. It converts them to brightness by the standard perception formula, and scales the darkest
-  to 0 and the brightest to 1. If the pixels differ but their brightness does not, it uses (R+G+B)/3
-  instead. The error of a mask is the sum of |mask - brightness|, reduced by 0.25 (to no less than
-  0) at pixels beside one where the mask has the other value; each mask is also tried with its
-  colors swapped. The two colors of the cell are the averages of the pixels on each side of the
-  mask. A side that nothing covers must be the cell's background, since a foreground cannot be the
-  terminal's default background.
-- The characters are the box-drawing lines, which have several masks each, for the columns and
-  rows where a line can lie, and the blocks (halves, eighths, quadrants). Lines are candidates only
-  where a line was drawn, since they put specks on the edges of filled shapes. U+25A0 to U+25B6 are
-  left out, because fonts disagree on their sizes.
-- Dashes are too fine for the pixels, so the entry of a dashed or dotted border replaces `─` and
-  `│` with `╌`, `┈` and the like.
-- Most cells have two colors, so 32 bits hold their pattern, by which the choice is cached.
+**The plain backend** (`plainBackend`) asks for 4 by 8 pixels per cell, and makes `CellBuffer` cells:
+
+- A cell with a character shows it. If all pixels are equal, the cell is blank, in that color.
+- Otherwise it picks the character whose *mask* looks most like the pixels
+  (`src/cells/characters.ts`). A mask is one 32-bit number, with a 1 for each pixel that the
+  character paints. The pixels' brightness comes from the standard perception formula, scaled so that
+  the darkest is 0 and the brightest is 1. If the pixels differ but their brightness does not, it uses
+  (R+G+B)/3 instead. Where the cell's background shows, 0 is the background, and the others are how
+  much they differ from it, so that dark and light lines on it count alike.
+- The error of a mask is the sum of |mask - brightness|, reduced by 0.25 (to no less than 0) at the
+  *edges*, the pixels beside one where the mask has the other value. The error of a mask with its two
+  colors swapped is computed from the same sums. Colors are swapped only if that is nearer (not
+  equally near), and never where the background shows, since a line must not become the background.
+- `findNearestMask` finds the smallest error without a loop over pixels: a few shifts of a mask give
+  its edges, and tables give the sum of the errors for each of its four bytes. Most cells have two
+  colors, so 32 bits hold their pattern, by which the choice is cached. Without the cache, the search
+  took a fifth of the painting time.
+- One table has all characters, each drawn once: blocks (halves, eighths, quadrants) and box-drawing
+  lines. A line also gets versions a pixel to the right, a pixel down, and both, for the places where
+  lines can lie. The 255 braille patterns, for dotted lines and curves, are generated, each in the
+  same four places. Every mask is a candidate in every cell. The table leaves out U+25A0 to U+25B6,
+  because fonts disagree on their sizes.
+- The colors of the cell are the averages of the pixels on each side of the mask. A mask shows `│` a
+  quarter of a cell wide, but fonts draw it about a sixth wide, so the color of a light line moves
+  25% further away from the background (`LightLineBoost`).
 
 So a line in the middle of a cell is `─` and one at its edge is `▁`; lines that meet join; a popup
 hides what it covers, and its border joins a line that it crosses if they look alike. No rule says so.
 
-**`simpleKitty`** (later) draws cells without a picture as the plain backend does, and their background
-colors hide any image under them. A cell with a picture keeps its character but gets the default
-background, through which one image of the whole screen shows, sent zlib-compressed in strips of
-rows, for the strips that changed, at a z-index below -1,073,741,824.
+One pattern has no good character: two lines of the same color with one empty pixel between them, the
+left one on the cell's edge (a frame's right side beside a light border). The nearest mask is braille
+(`⣿`). `║` would be right, but its mask has its lines a pixel further to the right.
+
+**Not built yet:** pictures (an `m.Image` or `m.Svg` as an entry, drawn once at the resolution that
+the backend asks for), and **`simpleKitty`**, a backend that draws cells without a picture as the
+plain backend does, and their background colors hide any image under them. A cell with a picture
+keeps its character but gets the default background, through which one image of the whole screen
+shows, sent zlib-compressed in strips of rows, for the strips that changed, at a z-index below
+-1,073,741,824.
 
 ## S5. Colors and attributes
 
@@ -528,24 +523,20 @@ the terminal's background shows, and `transparent` everywhere means the terminal
 Colors are sent as 24-bit when the terminal supports it, otherwise as the nearest of the 256 or 16
 colors.
 
-Colors can be translucent, in two ways, both of which mix the colors of cells (`mixCellColors` in
-`src/cells/buffer.ts`):
+Colors can be translucent, in two ways (`CellCombiner` mixes them):
 
-- **A translucent `backgroundColor`** (`CellBuffer.cover`) keeps the characters behind the box, with
-  their attributes and links, and mixes their colors toward the box's by its opacity. A cell holds
-  one character, so text and lines in the box replace the ones behind them (as do the spaces between
-  its words, which keeps the words apart), without joining the lines behind it, and an outline in the
-  box covers what shows through. An opaque background blanks what is behind it.
-- **`opacity`** (`paintFaded` in `src/host/paint.ts`) copies the cells, paints the box and what is in
-  it as if it were opaque, including its outlines, and mixes each cell with its copy
-  (`CellBuffer.fade`). A character from behind shows through the cells that the box leaves blank. At 0,
-  nothing is painted. The alternative was to multiply an inherited opacity into each color as it is
-  painted. That would add a parameter to every place that uses a color, and it would give other
-  colors than CSS wherever a box in the group overlaps another, such as a text's background or a
-  field in a panel, since the back one would show through the front one. Copying the cells gives
-  CSS's colors, and shares its code with translucent backgrounds; together they take 0.4 KiB. The
-  copy is of the whole screen, since what is in a box can be outside it, so do not fade hundreds of
-  boxes one by one.
+- **A translucent `backgroundColor`** keeps the characters and lines behind the box, with their
+  attributes and links, and mixes their colors toward the box's by its opacity. A cell holds one
+  character, so text in the box replaces what is behind it (as do the spaces between its words, which
+  keeps the words apart), but lines in the box join the lines behind it. An opaque background hides
+  what is behind it.
+- **`opacity`** makes a group of the box and what is in it, including its outlines. The combiner draws
+  the group on a copy of the cell as if it were opaque, and mixes the cell with that. A character from
+  behind shows through the cells that the box leaves blank. At 0, nothing is drawn. The alternative
+  was to multiply an inherited opacity into each color. That would give other colors than CSS
+  wherever a box in the group overlaps another, such as a text's background or a field in a panel,
+  since the back one would show through the front one. A group collects into a list of the whole
+  screen, since what is in a box can be outside it, so do not fade hundreds of boxes one by one.
 
 Where a color must be mixed with one of the terminal's default colors, the default background counts
 as the color that the terminal reported (or the assumed one), and the default text color as white or
@@ -568,8 +559,8 @@ black, whichever contrasts with that. A modal's backdrop instead leaves default 
   room (S4.2). Unfocused, the frame is its face's color mixed halfway with what is behind it
   (`color-mix(in srgb, var(--h-btn-face), transparent 50%)`), dimmer than the face; focused, it is
   the face mixed 50% toward `--h-bright` (`SharedLooks.buttonFocusRing`), brighter than the face (on
-  a light background, darker), and the Button gets `zIndex: 1`, so that its frame wins the cells it
-  shares with its neighbors' frames. Its face keeps its color, and its text is underlined. Buttons
+  a light background, darker), so that it stands out more than its neighbors' frames where it shares
+  cells with them. Its face keeps its color, and its text is underlined. Buttons
   that do not take the focus (`focusable={false}`, the state `unfocusable`: a calendar's days and
   arrows) are parts of something else that frames them, and have no frame; nor do the swatches of
   a PresetColors, which are radio buttons side by side, and whose focus still shifts their color.
@@ -1078,8 +1069,8 @@ A first version drew outlines in braille on a box's own edge cells (`⡇Save⢸`
 
 So the painter draws outlines with the border's code, outside the box (S4.2); the `tight` style,
 in eighth blocks, is new; and a focused Button has a tight outline in its own color (S5). Braille
-for `dotted` did not fall out of the border's code (which draws `dotted` as `┈` `┊`), so it was
-left out. The first tight outline put each eighth block on the far side of its cell, leaving a gap;
+for `dotted` did not fall out of the border's code (which drew `dotted` as `┈` `┊` then), so it was
+left out (D10 added it). The first tight outline put each eighth block on the far side of its cell, leaving a gap;
 the user found it "backward", so tight lines hug what they surround, for outlines as for borders.
 
 **D7. Drop-downs in the terminal** (2026-12-21). Fields' popups follow docs/design/widgets.md,
@@ -1096,7 +1087,8 @@ changed before it moves the focus, as a browser runs React's updates before its 
 that Tab from a field closes the popup before the focus could move into it (a ColorSelect's
 ColorChoice has tab stops).
 
-**D8. Who owns a cell that two edges want, and a frame on every button** (2026-12-21). Until then
+**D8. Who owns a cell that two edges want, and a frame on every button** (2026-12-21; D10 replaced the
+rules for who owns a cell). Until then
 an outline took part in no run: the painter drew it afterwards into blank cells, and where two
 rings wanted one cell (two buttons one column apart: the left one's `▏`, the right one's `▕`), the
 first painted won. The user, earlier:
@@ -1158,7 +1150,7 @@ into both. Now neither does:
   unlike wrapping the fallback in `c.Html`. The string does not join the text beside it in a `c.Div`:
   each is a paragraph.
 
-**D10. A display list, resolved cell by cell** (2026-12-28, being built; S4.7). While discussing how
+**D10. A display list, resolved cell by cell** (2026-12-28; S4.7). While discussing how
 to draw images and shapes, the user proposed to replace the painter:
 
 > The rasterizer "draws" into "cells" which are just arrays of things to draw in the order to draw
@@ -1182,7 +1174,42 @@ brightness, and to treat nearly equal pixels as equal. The user rejected both:
 Changed from the user's proposal: a border is one entry rather than four rectangles, and a character
 is an object rather than one number, which had no room for attributes, links and graphemes of several
 code points. The rules of D8 for a cell that two edges want go away: where no character shows both, the
-scoring decides, which favors the one with more contrast, normally the focused button's frame.
+scoring decides, which favors the one with more contrast, normally the focused button's frame. On two
+buttons' frames that meet in one cell, the user said that it "should turn out OK? We'll see".
+
+While it was being built, the user decided:
+
+- **Every mask is a candidate in every cell.** The proposal was to try lines only where a line was
+  drawn, since they can put specks on the edges of filled shapes: "I don't think we need this."
+- **Lines are not snapped to whole pixels.** The proposal was to snap them, so that thin lines keep
+  their color. The user preferred some faintness, and `LightLineBoost`:
+
+  > I think some faintness is OK, but the bigger problem is that the mask sort of misrepresents the
+  > character's thickness, making │ seem like it's a quarter-cell wide when it's actually more like
+  > 1/5 or 1/6. [...] Maybe a postprocessing step could brighten up faint box-drawing chars by 25%
+
+- **Dotted lines are braille.** The proposal was to replace `─` with `┈` afterward, as dashes were
+  thought too fine for the pixels:
+
+  > we just need to ensure that the thing that draws dotted lines gives us on-off-on-off
+  > consistently, then support the braille characters from 2800-28FF as masks with four versions again
+
+- **A mask is one number**, and one search finds both a mask and its inverse:
+
+  > let's write the masks in binary with `0b...` with all 32 pixels in a single number so there's less
+  > than 1000 numbers in all. And note that if all the errors come out really high, we can invert
+  > them: if the error scores a perfect 32.00, that means it's a perfect match for reverse video.
+
+  It was proposed to drop the 0.25 allowance at edges for the sake of a fast search. The user kept it,
+  since it "doesn't require an extra mask array as it can be computed too with SWAR math".
+
+Decided without asking, because the first design did not work (revisit if wrong): the color behind
+lines and characters is that of the last fill that reached the cell, rather than the most common
+one, which gave a popup's border the page's background on some sides; spaces are entries; colors are
+never swapped where the background shows, since two frames that met became an inverted `┠`; a
+translucent `tight` outline leaves a border's cells alone; double lines are at least 7.5px wide, since
+the gap of a 3px one is thinner than a pixel; and fills have no corner radii, since no widget in a
+terminal needs them.
 
 Left out for now, to limit complexity: sixel (Windows Terminal's only image protocol, but it cannot
 draw under text, and needs palettes and tracking of covered images), kitty's Unicode placeholders,

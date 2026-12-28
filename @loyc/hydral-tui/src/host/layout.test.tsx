@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { describe, expect, test } from 'vitest';
 
+import { getChannels } from '../ansi/colors.js';
 import type { CellBuffer } from '../cells/buffer.js';
 import { Box, Text } from './components.js';
 import type { HostNode, HostStyle } from './nodes.js';
@@ -182,14 +183,11 @@ describe('T66 edges that want the same cell', () => {
         expect(await getRects(true)).toEqual(await getRects(false));
     });
 
-    test('of two equal rings one column apart, the later one gets the column; more pixels on a side, or a '
-         + 'higher zIndex, win it instead', async () => {
+    test('of two equal rings one column apart, the right one gets the column; one that stands out more wins it '
+         + 'instead', async () => {
         const screen = async (element: ReactNode) => (await renderForTest(element, { columns: 14, rows: 3 })).lines();
         expect(await screen(row(10, chip('ab'), chip('cd')))).toEqual([' ▁▁▁▁ ▁▁▁▁', '▕ ab ▕ cd ▏', ' ▔▔▔▔ ▔▔▔▔']);
-        // The left box's right side brings 11px of padding (and 1 of outline), the right box's left side 10
-        expect(await screen(row(10, chip('ab', { paddingRight: 11 }), chip('cd'))))
-            .toEqual([' ▁▁▁▁ ▁▁▁▁', '▕ ab ▏ cd ▏', ' ▔▔▔▔ ▔▔▔▔']);
-        expect(await screen(row(10, chip('ab', { zIndex: 1 }), chip('cd', { paddingLeft: 11 }))))
+        expect(await screen(row(10, chip('ab'), chip('cd', { outlineColor: '#888' }))))
             .toEqual([' ▁▁▁▁ ▁▁▁▁', '▕ ab ▏ cd ▏', ' ▔▔▔▔ ▔▔▔▔']);
     });
 
@@ -198,28 +196,30 @@ describe('T66 edges that want the same cell', () => {
         expect(t.lines()).toEqual([' ▁▁▁▁▁▁▁▁', '▕ ab  cd ▏', ' ▔▔▔▔▔▔▔▔']);
     });
 
-    test('a ring and a light border are equally thick: the zIndex, then the pixels, then paint order decide',
-         async () => {
+    test('of a ring and a light border in one cell, the one that stands out more shows', async () => {
         // (Borders on the left and right only, so that the text rows line up)
         const sides = Object.fromEntries(Object.entries(border(1)).filter(([key]) => /Left|Right/.test(key)));
         const bordered = <Box style={{ ...sides, marginLeft: 10 }}><Text>ij</Text></Box>;
         const screen = async (style: HostStyle) =>
             (await renderForTest(row(0, chip('gh', style), bordered), { columns: 14, rows: 3 })).lines()[1];
-        expect(await screen({})).toBe('▕ gh │ij│'); // both sides bring 11px; the border paints later
-        expect(await screen({ paddingRight: 11 })).toBe('▕ gh ▏ij│');
-        expect(await screen({ zIndex: 1 })).toBe('▕ gh ▏ij│');
+        expect(await screen({ outlineColor: '#444' })).toBe('▕ gh │ij│');
+        expect(await screen({ outlineWidth: 2.5 })).toBe('▕ gh ▏ij│');
     });
 
-    test('rings of one color that meet in a row between them share it (U+1FB80); of two colors, the later one '
-         + 'gets it', async () => {
+    test('rings that meet in a row between them share it (U+1FB80), in the average of their colors', async () => {
         const column = (color: string) =>
             <Box style={{ rowGap: 20, ...padding, alignItems: 'flex-start' }}>
                 {chip('ab')}{chip('cd', ring(color))}
             </Box>;
         const shared = await renderForTest(column('white'), { columns: 8, rows: 5 });
         expect(shared.lines()).toEqual([' ▁▁▁▁', '▕ ab ▏', ' \u{1FB80}\u{1FB80}\u{1FB80}\u{1FB80}', '▕ cd ▏', ' ▔▔▔▔']);
-        const different = await renderForTest(column('red'), { columns: 8, rows: 5 });
-        expect(different.lines()).toEqual([' ▁▁▁▁', '▕ ab ▏', ' ▁▁▁▁', '▕ cd ▏', ' ▔▔▔▔']);
+        let buffer: CellBuffer | undefined;
+        const different = await renderForTest(column('red'), {
+            columns: 8, rows: 5, background: '#000000', onFrame: frame => buffer = frame.buffer,
+        });
+        expect(different.lines()).toEqual(shared.lines());
+        const [above, between, below] = [0, 2, 4].map(y => getChannels(buffer!.get(2, y)!.fg));
+        expect(between).toEqual(above.map((channel, i) => expect.closeTo((channel + below[i]) / 2, -0.5)));
     });
 
     test('rings of one color share a cell where a character has both of their eighth blocks', async () => {
@@ -238,10 +238,9 @@ describe('T66 edges that want the same cell', () => {
         const t = await renderForTest(<Box style={{ flexDirection: 'row' }}>
             {half('ab', '#ff0000')}{half('cd', '#0000ff')}{half('ef', '#0000ff')}
         </Box>, { columns: 14, rows: 1, onFrame: frame => buffer = frame.buffer });
-        expect(t.lines()).toEqual(['▐ab▌cd▌ef▌']);
-        // Red on the left, blue on the right; between two blue boxes, blue on both sides
-        expect([3, 6].map(x => [buffer!.get(x, 0)!.fg, buffer!.get(x, 0)!.bg])).toEqual([[0xff0000, 0x0000ff],
-                                                                                          [0x0000ff, 0x0000ff]]);
+        // Red on the left, blue on the right; between two blue boxes, a blue cell
+        expect(t.lines()).toEqual(['▐ab▌cd ef▌']);
+        expect([buffer!.get(3, 0)!.fg, buffer!.get(3, 0)!.bg, buffer!.get(6, 0)!.bg]).toEqual([0xff0000, 0xff, 0xff]);
     });
 
     test('Regression_2026_12_16: a wide character cut off by a clip does not keep a ring off its cell', async () => {
@@ -306,8 +305,8 @@ describe('T66 edges that want the same cell', () => {
             <Box style={{ ...repaint, backgroundColor: '#00ff00' }}><Text>ef</Text></Box>
         </Box>, { columns: 8, rows: 1, onFrame: frame => buffer = frame.buffer });
         const cell = buffer!.get(2, 0)!;
-        expect([cell.ch, cell.fg, cell.bg]).toEqual(['▌', repaintLeft ? 0x00ff00 : 0xff0000,
-                                                        repaintLeft ? 0x0000ff : 0x00ff00]);
+        const [left, right] = cell.ch === '▌' ? [cell.fg, cell.bg] : [cell.bg, cell.fg];
+        expect([left, right]).toEqual(repaintLeft ? [0x00ff00, 0x0000ff] : [0xff0000, 0x00ff00]);
         t.app.exit();
     });
 });

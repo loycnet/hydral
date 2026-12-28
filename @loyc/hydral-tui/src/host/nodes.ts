@@ -6,16 +6,15 @@ import type {
 import type { ReactNode, Ref } from 'react';
 import type { Node as YogaNode } from 'yoga-layout/load';
 
+import { CellHeight, CellWidth } from '../cells/displayList.js';
 import type { TextLine } from './text.js';
+
+export { CellHeight, CellWidth };
 
 // The nodes of the terminal head's host tree: what React creates for <Box> and <Text>, as React DOM
 // creates DOM elements. Each box and outermost text has a Yoga node for layout; layout leaves each
 // node's position and size on the screen, in cells. Refs to them offer a little of the DOM's API
 // (`focus()`, `getBoundingClientRect()`, pointer capture), in layout pixels.
-
-/** One cell is this many layout pixels wide and tall, so that style sheets and event coordinates
- *  use the same pixels in every head. */
-export const CellWidth = 10, CellHeight = 20;
 
 /** A style for a host node: computed styles from the style engine (lengths in pixels, colors as
  *  numbers 0xTTRRGGBB), or hand-written values (also CSS colors as strings). */
@@ -98,10 +97,6 @@ export class HostNode implements Measurable, PointerCaptureTarget {
     /** Lengths in cells that the quantizer chose: `marginTop`, `borderTopWidth`, `paddingTop`,
      *  `gapTop` (space before the node from its container's gap)... */
     cells: Record<string, number> = {};
-    /** The pixels that each side ('Top', 'Right'...) brings to its run: its margin, border, padding
-     *  and outline (width and offset), set by the quantizer. Of two edges that want one cell, the
-     *  one whose side brings more pixels gets it, other things being equal (see paint.ts). */
-    edgePixels: Record<string, number> = {};
     /** The lines of an outermost text, as laid out for `lines.width` cells. */
     lines: { width: number; lines: TextLine[] } | undefined;
     hidden = false;

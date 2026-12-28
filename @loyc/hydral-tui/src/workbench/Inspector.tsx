@@ -122,7 +122,7 @@ const InputPage = reactive(function InputPage({ session }: { session: InspectedS
 });
 
 const catcherStyle = {
-    padding: '0 10px', border: '1px solid var(--h-line, #808894)',
+    padding: '0 10px', border: '2px solid var(--h-line, #808894)',
     '&:focus': { borderColor: 'var(--h-accent, #3b8ee0)' },
 };
 const hues = Array.from({ length: 60 }, (_, i) => convertHslaToColor({ h: i * 6, s: 1, l: 0.5, a: 1 }));
