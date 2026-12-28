@@ -2,12 +2,10 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import {
-    containsPoint, copyBlobToClipboard, copyToClipboard, delay, getClipboardText, isCtrlOrCmd, isEventOnElement,
-    isValidColor, setClipboard, withTimeout,
+    containsPoint, delay, isCtrlOrCmd, isEventOnElement, isValidColor, withTimeout,
 } from './os-services.js';
 
 afterEach(() => {
-    setClipboard(undefined);
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.resetModules();
@@ -33,17 +31,6 @@ describe('os-services', () => {
         await vi.advanceTimersByTimeAsync(200);
         expect(await results).toEqual([5, 5, 0, 0]);
         expect(vi.getTimerCount()).toBe(0);
-    });
-
-    test('the clipboard functions use the given clipboard, and without one do nothing', async () => {
-        copyToClipboard('lost');
-        const blob = new Blob(['x'], { type: 'image/png' });
-        expect([await getClipboardText(), await copyBlobToClipboard(blob)]).toEqual([undefined, false]);
-        const writeText = vi.fn(), writeBlob = vi.fn(async () => true);
-        setClipboard({ writeText, readText: async () => 'pasted', writeBlob });
-        copyToClipboard('copied');
-        expect([await getClipboardText(), await copyBlobToClipboard(blob)]).toEqual(['pasted', true]);
-        expect([writeText.mock.calls, writeBlob.mock.calls]).toEqual([[['copied']], [[blob]]]);
     });
 
     test.each([

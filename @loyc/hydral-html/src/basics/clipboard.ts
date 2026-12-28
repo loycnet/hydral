@@ -1,8 +1,8 @@
-import type { HeadClipboard } from '@loyc/hydral';
+import type { HeadClipboard } from '@loyc/hydral/react';
 
-/** The browser's clipboard (`navigator.clipboard`), the clipboard of the HTML heads. Browsers
- *  allow it only in secure contexts (HTTPS or localhost), and may ask the user before reading. */
-export const browserClipboard: HeadClipboard = {
+/** The browser's clipboard (`navigator.clipboard`), for `useClipboard()`. Browsers allow it only
+ *  in secure contexts (HTTPS or localhost), and may ask the user before reading. */
+const browserClipboard: HeadClipboard = {
     writeText(text) {
         navigator.clipboard?.writeText(text).catch(() => {});
     },
@@ -18,3 +18,8 @@ export const browserClipboard: HeadClipboard = {
         }
     },
 };
+
+/** Gets the browser's clipboard: the HTML heads' `useClipboard`. */
+export function useBrowserClipboard(): HeadClipboard {
+    return browserClipboard;
+}

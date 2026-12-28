@@ -1,4 +1,4 @@
-import { copyBlobToClipboard, holdValue } from '@loyc/hydral';
+import { holdValue } from '@loyc/hydral';
 import {
     c, e, type FieldEditorFrameProps, initUi, installTheme, isHtmlHead, m, useClipboard,
 } from '@loyc/hydral/react';
@@ -344,7 +344,7 @@ describe('T107 HTML head: useClipboard', () => {
             expect([written, await clipboard.readText()]).toEqual([['copied'], 'pasted']);
             refuses = true;
             expect(await clipboard.readText()).toBeUndefined();
-            expect(await copyBlobToClipboard(new Blob())).toBe(false);
+            expect(await clipboard.writeBlob!(new Blob())).toBe(false);
         } finally {
             vi.unstubAllGlobals();
         }

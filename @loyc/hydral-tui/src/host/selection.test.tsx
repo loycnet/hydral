@@ -1,6 +1,5 @@
 // @vitest-environment node
-import type { HeadClipboard } from '@loyc/hydral';
-import { initUi, useClipboard, type ModifierKeys } from '@loyc/hydral/react';
+import { initUi, useClipboard, type HeadClipboard, type ModifierKeys } from '@loyc/hydral/react';
 import { describe, expect, test } from 'vitest';
 
 import { Attr } from '../cells/buffer.js';

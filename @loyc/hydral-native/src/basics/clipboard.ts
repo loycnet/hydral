@@ -1,4 +1,4 @@
-import type { HeadClipboard } from '@loyc/hydral';
+import type { HeadClipboard } from '@loyc/hydral/react';
 
 /** A clipboard module of React Native, which has none of its own: `@react-native-clipboard/clipboard`
  *  (its default export) or `expo-clipboard` (`import * as Clipboard from 'expo-clipboard'`). */
@@ -13,14 +13,14 @@ export type ClipboardModule = (
 
 let clipboardModule: ClipboardModule | undefined;
 
-/** Gives the native head a clipboard module, which `useClipboard()`, `copyToClipboard()` and so on use from
- *  then on. Until then, writing does nothing and reading gets undefined. */
+/** Gives the native head a clipboard module, which `useClipboard()` uses from then on.
+ *  Until then, writing does nothing and reading gets undefined. */
 export function setClipboardModule(module: ClipboardModule): void {
     clipboardModule = module;
 }
 
 /** The clipboard of the module that the app gave. */
-export const nativeClipboard: HeadClipboard = {
+const nativeClipboard: HeadClipboard = {
     writeText(text) {
         const module = clipboardModule;
         if (module && 'setString' in module)
@@ -50,6 +50,11 @@ export const nativeClipboard: HeadClipboard = {
         return false;
     },
 };
+
+/** Gets the clipboard of the app's module: the native head's `useClipboard`. */
+export function useNativeClipboard(): HeadClipboard {
+    return nativeClipboard;
+}
 
 function getBase64(blob: Blob): Promise<string> {
     return new Promise((resolve, reject) => {

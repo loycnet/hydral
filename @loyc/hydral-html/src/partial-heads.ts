@@ -5,7 +5,7 @@ import { composeHeads, type Head } from '@loyc/hydral/react';
 import * as html from './widgets.js';
 
 // Keep each export independent so bundlers can discard unused partial heads.
-const browser = { rendersHtml: true, clipboard: html.browserClipboard } satisfies Head;
+const browser = { rendersHtml: true, useClipboard: html.useBrowserClipboard } satisfies Head;
 
 /** Use partial heads like this one in place of `htmlHead` to reduce bundle size.
  *  `initUi({ heads: [Popup] })` */

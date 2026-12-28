@@ -82,7 +82,9 @@ export const blocksSheet: StyleSheet = {
             transition: 'color .04s .08s',
         },
         '&.filled .blocks-slider-text': { color: accentText },
-        // Each line is at the right end, or if `filled`, the left. `alignItems` could not slide there.
+        // Each line is at the right end, or if `filled`, the left. Slider adds the class `filled` when
+        // the value passes 50%, and `transition` makes the browser slide the lines from one place to
+        // the other. It could not do that with `alignItems`.
         '& .blocks-slider-label, & value': {
             position: 'relative', left: '100%', transform: 'translateX(-100%)',
             transition: 'left .2s ease-in-out, transform .2s ease-in-out',

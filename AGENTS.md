@@ -26,7 +26,7 @@ tests may import anything). So lower-level code goes in folders that sort first.
 `basics/` (platform helpers and head-specific prop types), `css/` (styling and style sheets), `hooks/`
 (behavior, including hooks that other heads reuse), `panels/` (widgets that edit no value),
 `popups/` and `value-editors/`, with the head itself at the root. Core uses `all-purpose/`,
-`css/`, `geometry/`, `holders/`, `language/`, `parsing/`, `platform/` (`os-services.ts`: the clipboard, modifier keys, `delay`...), `react/` (`all-purpose/`, `contracts/`,
+`css/`, `geometry/`, `holders/`, `language/`, `parsing/`, `platform/` (`os-services.ts`: modifier keys, `delay`...), `react/` (`all-purpose/`, `contracts/`,
 `framework/`, `logic/`, `widgets/`) and `tsx/`. Code generators go in a package's `scripts/`
 folder, which is not published; the code they generate goes in the folder of its level, with a
 header that says how to regenerate it.

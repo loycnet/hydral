@@ -7,8 +7,8 @@ export * from './all-purpose/numbers.js';
 export * from './parsing/parseNumericInput.js';
 export * from './holders/reactivity.js';
 export {
-    containsPoint, copyBlobToClipboard, copyToClipboard, ctrlOrCmdName, delay, getClipboardText, isCtrlOrCmd,
-    isEventOnElement, isMacLike, isValidColor, withTimeout, type HeadClipboard, type ISimpleFile,
+    containsPoint, ctrlOrCmdName, delay, isCtrlOrCmd, isEventOnElement, isMacLike, isValidColor, withTimeout,
+    type ISimpleFile,
 } from './platform/os-services.js';
 export * from './all-purpose/units.js';
 export * from './all-purpose/validation.js';

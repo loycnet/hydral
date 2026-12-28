@@ -3,7 +3,7 @@ import { Icon, Stepper, type Head } from '@loyc/hydral/react';
 import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './panels/Button.js';
 import { ButtonBar } from './panels/ButtonBar.js';
 import { CheckBox, Switch } from './value-editors/CheckBox.js';
-import { browserClipboard } from './basics/clipboard.js';
+import { useBrowserClipboard } from './basics/clipboard.js';
 import { RadioGroup, SegmentedControl, Select } from './value-editors/Choices.js';
 import { ComboBox } from './value-editors/ComboBox.js';
 import { Draggable } from './panels/Draggable.js';
@@ -36,7 +36,7 @@ export const htmlStructureHead = {
     m: { Span, Heading, Svg, Icon, Image, MenuButton, ContextMenu, Draggable, HScrollBar, VScrollBar },
     rendersHtml: true,
     installTheme: htmlStyles.installTheme,
-    clipboard: browserClipboard,
+    useClipboard: useBrowserClipboard,
     setUp: htmlStyles.setUp,
 } satisfies Head;
 

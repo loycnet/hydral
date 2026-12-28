@@ -1214,6 +1214,7 @@ questions:
 - **`os-services.ts`.** "Browser services vary by platform though―how can we support them all?" What
   needs no platform (`delay`, `withTimeout`, `containsPoint`) is a plain function. What a global
   tells, if there is one, has a fallback (`isMacLike`, `isValidColor`). The clipboard comes from the
-  head, as `Head.clipboard`, since only the head knows the platform. A terminal process with several
-  sessions cannot know whose clipboard a plain function means, so there `copyToClipboard` does nothing,
-  and `useClipboard()` is the one to use.
+  head, through the hook `useClipboard()`, since only the head knows the platform. There were also
+  functions such as `copyToClipboard` at first, but in a terminal process with several sessions they
+  could not know whose clipboard was meant: "I guess you should remove the new global funcs then to
+  encourage the hook".

@@ -3,7 +3,7 @@ import { Icon, Stepper, type Head } from '@loyc/hydral/react';
 
 import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './panels/Button.js';
 import { CheckBox, Switch } from './value-editors/CheckBox.js';
-import { nativeClipboard } from './basics/clipboard.js';
+import { useNativeClipboard } from './basics/clipboard.js';
 import { FieldEditorFrame } from './panels/FieldEditorFrame.js';
 import { Grid, GridRow } from './panels/Grid.js';
 import { NumberBox, StepperButtons } from './value-editors/NumberBox.js';
@@ -44,6 +44,6 @@ export const nativeHead = {
          Draggable, HScrollBar, VScrollBar },
     rendersHtml: false,
     installTheme,
-    clipboard: nativeClipboard,
+    useClipboard: useNativeClipboard,
     setUp: () => addDefaultTranslations(widgetTranslations),
 } satisfies Head;

@@ -59,12 +59,10 @@ modules added with `setRegistryDefaults` when they were imported.
 - A package can add a widget by augmenting a registry interface with an *optional* entry and
   defining its props type. Another head offers a compatible widget by importing that props type
   (types only) and registering its own implementation. Neutral code checks that the entry exists.
-- **The clipboard:** a head provides a `HeadClipboard` (`writeText(text)`; `readText()`, which gets
-  undefined where it is refused; and `writeBlob(blob)` where the platform can) as `Head.clipboard`,
-  which `initUi` installs for `copyToClipboard()` and the like (`src/platform/os-services.ts`) and
-  for `useClipboard()`. A head can also provide a hook, `Head.useClipboard`, since one terminal-head
-  process serves many terminals: outside a component, that head can only copy if it has just one
-  terminal, or else it would have to guess whose clipboard is meant. The HTML heads use
+- **The clipboard:** `useClipboard()` gets a `HeadClipboard` (`writeText(text)`; `readText()`, which
+  gets undefined where it is refused; and `writeBlob(blob)` where the platform can) from the head,
+  whose `useClipboard` hook `initUi` installs: a hook, since one terminal-head process serves many
+  terminals. Code outside components has no functions for it. The HTML heads use
   `navigator.clipboard`; the terminal head OSC 52, or `onClipboard` in a host without a terminal,
   and reads by asking the terminal (OSC 52), which most terminals refuse by not answering; React
   Native has no clipboard of its own, so the app gives the native head a module once

@@ -227,8 +227,7 @@ whole head needs nearly all of them:
 | `s` | A component or tag for each SVG element, to use inside `m.Svg`. |
 | `rendersHtml` | `true` if you render to the DOM, otherwise `false`. It decides whether `c.Html` shows its children or its `fallback`. |
 | `installTheme(sheet)` | Add a theme that beats the default styles and earlier themes, and return a function that removes it. |
-| `clipboard` | A `HeadClipboard`, for `copyToClipboard()`, `useClipboard()` and so on. Web heads can use `browserClipboard` of `@loyc/hydral-html`. |
-| `useClipboard()` | A hook that returns the `HeadClipboard` of the component that calls it. Provide it only if one process can serve several users, as a terminal head can. |
+| `useClipboard()` | A hook that returns a `HeadClipboard`. Web heads can use `useBrowserClipboard` of `@loyc/hydral-html`. |
 | `setUp()` | Do what must happen when the app calls `initUi`, such as adding translations. Do it here rather than at the top level of a module, so that importing your package has no side effects. If it returns a function, `initUi` calls that when it installs other heads: use it to remove a theme that `setUp` installed. |
 
 Use the components `Stepper` and `Icon` of `@loyc/hydral/react` unless your platform needs its own: they are made of

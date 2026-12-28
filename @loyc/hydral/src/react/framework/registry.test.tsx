@@ -43,7 +43,7 @@ describe('T16 registry', () => {
         const clipboard = { writeText() {}, readText: async () => undefined };
         // Variables let TypeScript accept names that MiscComponents does not declare
         const oldWidgets = { Link: Old, Gauge: Old }, defaults: object = { Gauge: Default, Dial: Default };
-        initUi({ heads: { e: { TextBox: Old }, m: oldWidgets, rendersHtml: true, clipboard } });
+        initUi({ heads: { e: { TextBox: Old }, m: oldWidgets, rendersHtml: true, useClipboard: () => clipboard } });
         setRegistryDefaults({ m: defaults });
         expect([Reflect.get(m, 'Gauge'), Reflect.get(m, 'Dial')]).toEqual([Old, Default]);
         initUi({ language: getLanguage() });
@@ -51,13 +51,6 @@ describe('T16 registry', () => {
         initUi({ heads: { e: { TextBox: New } } });
         expect([e.TextBox, m.Link, isHtmlHead()]).toEqual([New, Link, false]);
         expect(useClipboard()).not.toBe(clipboard);
-        // The later head's clipboard wins, whichever way each head gives its own
-        const other = { ...clipboard };
-        initUi({ heads: [{ useClipboard: () => other }, { clipboard }] });
-        expect(useClipboard()).toBe(clipboard);
-        initUi({ heads: [{ clipboard }, { useClipboard: () => other }] });
-        expect(useClipboard()).toBe(other);
-        initUi({ heads: { e: { TextBox: New } } });
         expect([Reflect.get(m, 'Gauge'), Reflect.get(m, 'Dial')]).toEqual([Default, Default]);
     });
 

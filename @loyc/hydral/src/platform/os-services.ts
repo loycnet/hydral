@@ -1,9 +1,8 @@
 import type { EdgeRect } from '../all-purpose/geometry.js';
 import { parseColor } from '../css/values.js';
 
-// Services of the operating system or browser that work, or fail gracefully, on every platform.
-// Those that need no platform API are plain functions. The clipboard differs by platform, so the
-// head provides it (`Head.clipboard`), and the functions here call the installed head's.
+// Services of the operating system or browser that work on every platform without a head's help.
+// For the clipboard, which differs by platform, see `useClipboard` of `@loyc/hydral/react`.
 
 /** The browser globals used here, which other platforms lack. */
 const globals: {
@@ -24,52 +23,6 @@ export const ctrlOrCmdName = isMacLike ? '⌘' : 'Ctrl';
  *  either key, since the OS reserves different combinations on each platform. */
 export function isCtrlOrCmd(e: Readonly<{ ctrlKey?: boolean; metaKey?: boolean }>): boolean {
     return isMacLike ? !!e.metaKey : !!e.ctrlKey;
-}
-
-/** The clipboard of the user's machine, as a head reaches it (see `Head.clipboard`). */
-export interface HeadClipboard {
-    /** Puts text on the clipboard where the platform allows it. It does not report success, since a
-     *  terminal never says whether it took the text. */
-    writeText(text: string): void;
-    /** Gets the clipboard's text, or undefined where it cannot: where the platform, the terminal or
-     *  the user refuses, or (in a terminal) when no answer comes soon. */
-    readText(): Promise<string | undefined>;
-    /** Puts a blob, such as a PNG image, on the clipboard; returns whether it could. Heads that
-     *  never can leave it out. */
-    writeBlob?(blob: Blob): Promise<boolean>;
-}
-
-const noClipboard: HeadClipboard = { writeText() {}, readText: async () => undefined };
-let clipboard = noClipboard;
-
-/** Sets the clipboard that the functions below use; none, if undefined. `initUi` calls it. */
-export function setClipboard(newClipboard: HeadClipboard | undefined): void {
-    clipboard = newClipboard ?? noClipboard;
-}
-
-/** Gets the installed head's clipboard, or one that does nothing if it has none. */
-export function getClipboard(): HeadClipboard {
-    return clipboard;
-}
-
-/** Puts text on the clipboard of the user's machine, if the installed head can (see
- *  `HeadClipboard.writeText`). Browsers allow it only in response to a click or a key. In a
- *  process that serves several terminals, use `useClipboard()` instead, which knows whose
- *  clipboard to use. */
-export function copyToClipboard(text: string): void {
-    clipboard.writeText(text);
-}
-
-/** Puts a blob, such as a PNG image, on the clipboard; returns whether it could. Browsers accept
- *  few types besides `image/png`, and terminals none. */
-export async function copyBlobToClipboard(blob: Blob): Promise<boolean> {
-    return await clipboard.writeBlob?.(blob) ?? false;
-}
-
-/** Gets the clipboard's text, or undefined where it cannot (see `HeadClipboard.readText`). A
- *  browser may ask the user for permission, and most terminals refuse. */
-export function getClipboardText(): Promise<string | undefined> {
-    return clipboard.readText();
 }
 
 /** A blob with a name, such as a browser's `File`. */
