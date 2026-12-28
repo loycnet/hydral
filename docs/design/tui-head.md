@@ -470,6 +470,54 @@ A border spans its box, so a heading's line is as wide as its container unless t
   clicks and the Tab key inside. Escape closes the last overlay opened, a press outside a popup
   closes it, and closing an overlay gives the focus back to where it was.
 
+### S4.7 Drawing by cell: display list, pixels and characters (being built; D10)
+
+This replaces the painter of S4.2 and S4.3, which draws each box straight into finished cells and so
+has to remember who owns each cell. Layout (S4.1) and the final `CellBuffer` stay as they are.
+
+1. **Collect.** A pass over the laid-out tree adds *entries* to the cells they touch, in paint order.
+   Coordinates are layout pixels (a cell is 10 by 20) relative to the screen, so an entry that covers
+   several cells is one object that each of them refers to. The kinds of entries:
+   - a filled rectangle, with corner radii;
+   - a border or outline: one entry with its rectangle, side widths, colors, styles and corner
+     radii (four rectangles could not have rounded corners);
+   - a character: its grapheme, position and a style object shared by its run. Spaces are left out,
+     unless their style shows on them (underline, strikethrough, link);
+   - a picture: an `m.Image` or `m.Svg`, drawn once at the resolution that the backend asks for;
+   - a group with an opacity and entries of its own, for CSS `opacity`.
+2. **Combine.** A helper that any backend can call turns a cell's entries, apart from characters,
+   into pixels: 4 wide and 8 tall by default. Lines are snapped to whole pixels, so that thin ones
+   keep their color. A pixel that nothing covers stays marked as the terminal's default background.
+3. **Draw.** A backend turns cells into output, and says what resolution it wants for pictures.
+
+**The plain backend** makes `CellBuffer` cells:
+
+- A cell with a character shows it, on the most common color of the cell's pixels.
+- If all pixels are equal, the cell is blank, in that color.
+- Otherwise it picks the character whose *mask* (4 by 8 zeros and ones) looks most like the
+  pixels. It converts them to brightness by the standard perception formula, and scales the darkest
+  to 0 and the brightest to 1. If the pixels differ but their brightness does not, it uses (R+G+B)/3
+  instead. The error of a mask is the sum of |mask - brightness|, reduced by 0.25 (to no less than
+  0) at pixels beside one where the mask has the other value; each mask is also tried with its
+  colors swapped. The two colors of the cell are the averages of the pixels on each side of the
+  mask. A side that nothing covers must be the cell's background, since a foreground cannot be the
+  terminal's default background.
+- The characters are the box-drawing lines, which have several masks each, for the columns and
+  rows where a line can lie, and the blocks (halves, eighths, quadrants). Lines are candidates only
+  where a line was drawn, since they put specks on the edges of filled shapes. U+25A0 to U+25B6 are
+  left out, because fonts disagree on their sizes.
+- Dashes are too fine for the pixels, so the entry of a dashed or dotted border replaces `─` and
+  `│` with `╌`, `┈` and the like.
+- Most cells have two colors, so 32 bits hold their pattern, by which the choice is cached.
+
+So a line in the middle of a cell is `─` and one at its edge is `▁`; lines that meet join; a popup
+hides what it covers, and its border joins a line that it crosses if they look alike. No rule says so.
+
+**`simpleKitty`** (later) draws cells without a picture as the plain backend does, and their background
+colors hide any image under them. A cell with a picture keeps its character but gets the default
+background, through which one image of the whole screen shows, sent zlib-compressed in strips of
+rows, for the strips that changed, at a z-index below -1,073,741,824.
+
 ## S5. Colors and attributes
 
 The default style sheet is written in CSS colors through the same custom properties as the other
@@ -1109,3 +1157,33 @@ into both. Now neither does:
   text style of the box, as `provideToBox` gives a string that it sees. This covers every component,
   unlike wrapping the fallback in `c.Html`. The string does not join the text beside it in a `c.Div`:
   each is a paragraph.
+
+**D10. A display list, resolved cell by cell** (2026-12-28, being built; S4.7). While discussing how
+to draw images and shapes, the user proposed to replace the painter:
+
+> The rasterizer "draws" into "cells" which are just arrays of things to draw in the order to draw
+> them. [...] A helper function that the backend can call provides for combining these arrays to
+> produce plain RGB image cells. There are two backends, plain and simpleKitty. [...] I know it might
+> clash with the existing design, but I'd like to try this design because by so doing, it would be a
+> design I fully understand.
+
+> I'd just have the plain-text backend use the helper function, which yields 8x4 pixels. Then the
+> backend just needs to (i) check whether all pixels are the same (simple case) and (ii) when they are
+> not, use a scoring system to decide the best character to represent those 8x4 pixels.
+
+A prototype with 162 masks for 60 characters told every line character from the others, and drew the
+borders of popups right without rules for them. It was proposed to compare colors rather than
+brightness, and to treat nearly equal pixels as equal. The user rejected both:
+
+> the vanishing effect only occurs if the colors are perceived as equally bright, which is super rare. I
+> would handle that with some kind of special case code [...]. We only get two colors in total, so the
+> output of any detailed color analysis is unuseable. Likewise, I would drop adjustment number two.
+
+Changed from the user's proposal: a border is one entry rather than four rectangles, and a character
+is an object rather than one number, which had no room for attributes, links and graphemes of several
+code points. The rules of D8 for a cell that two edges want go away: where no character shows both, the
+scoring decides, which favors the one with more contrast, normally the focused button's frame.
+
+Left out for now, to limit complexity: sixel (Windows Terminal's only image protocol, but it cannot
+draw under text, and needs palettes and tracking of covered images), kitty's Unicode placeholders,
+and borders in the image.
