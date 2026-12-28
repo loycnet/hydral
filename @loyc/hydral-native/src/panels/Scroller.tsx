@@ -7,8 +7,9 @@ import {
     layOutAdornments, mergeRefs, storeScrollPosition, useRepeatWhileHeld, useScrollBar, useScrollBarCount,
 } from '@loyc/hydral/impl';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ScrollView, type ScrollViewInstance, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance } from 'react-native';
 
+import { View } from '../basics/animatable.js';
 import { ScrollBarThickness } from '../css/defaults.js';
 import { getLength, NoSize, useLayoutSizes } from '../basics/measuring.js';
 import { useWidgetStyle } from '../css/styling.js';

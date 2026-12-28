@@ -4,7 +4,7 @@ import { DefaultEventPriority, NoEventPriority } from 'react-reconciler/constant
 
 import { freeYoga, markTextDirty, unlinkYoga } from './layout.js';
 import { HostNode, type HostProps } from './nodes.js';
-import { pickTextStyle } from './text.js';
+import { markTextDirtyIfText, refreshStyle, styleIfBareText } from './styles.js';
 
 // The React renderer of the terminal head, in React's mutation mode: React creates, changes and
 // removes host nodes (`tui-box` and `tui-text` elements, made by `Box` and `Text`), and after each
@@ -59,11 +59,11 @@ export const reconciler = createReconciler<
     commitMount(node) {
         node.focus();
     },
-    commitUpdate(node, _type, _oldProps, newProps) {
+    commitUpdate(node, _type, oldProps, newProps) {
         node.props = newProps;
-        markTextDirtyIfText(node);
-        for (const child of node.children)
-            styleIfBareText(child);
+        if (newProps.style !== oldProps.style)
+            node.getOwner()?.onStyleChanged(node, oldProps.style ?? {});
+        refreshStyle(node);
     },
     commitTextUpdate(node, _oldText, newText) {
         const raw = node.isBareText ? node.children[0] : node;
@@ -160,19 +160,4 @@ function detach(child: HostNode): void {
             parent.children.splice(index, 1);
         child.parent = undefined;
     }
-}
-
-/** Gives bare text in a box the text style of the box, as `StyledPart.provideToBox` does. */
-function styleIfBareText(node: HostNode): void {
-    if (node.isBareText && node.parent) {
-        node.props = { style: pickTextStyle(node.parent.style) };
-        markTextDirty(node);
-    }
-}
-
-/** Marks the paragraph that a node is part of, if any, stale: a text's, or that of a box in text. */
-function markTextDirtyIfText(node: HostNode): void {
-    const text = node.type === 'box' ? node.parent : node;
-    if (text?.type === 'text' || text?.type === 'raw')
-        markTextDirty(text);
 }

@@ -2,8 +2,8 @@ import {
     type ExpanderProps, type GroupBoxProps, reactive, type SeparatorProps, useHeldStateIfNotHolder,
 } from '@loyc/hydral/react';
 import { getNodeText, getStates, useGapStyle } from '@loyc/hydral/impl';
-import { Pressable, Text, View } from 'react-native';
 
+import { Pressable, Text, View } from '../basics/animatable.js';
 import { usePressed } from '../hooks/usePressed.js';
 import { useWidgetStyle } from '../css/styling.js';
 import { claimTap, mergeProps, useWidgetEvents } from '../hooks/events.js';

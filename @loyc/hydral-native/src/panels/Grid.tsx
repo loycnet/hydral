@@ -3,8 +3,9 @@ import {
     getGridChildren, getPixels, GridContext, type GridContextValue, layOutGridCells, splitGridChildren, useGridLayout,
 } from '@loyc/hydral/impl';
 import { Fragment, useContext, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 
+import { View } from '../basics/animatable.js';
 import { mergeProps, useWidgetEvents } from '../hooks/events.js';
 import { useWidgetStyle, type StyledPart } from '../css/styling.js';
 

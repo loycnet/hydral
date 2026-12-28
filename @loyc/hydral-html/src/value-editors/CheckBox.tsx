@@ -18,8 +18,8 @@ export const CheckBox = reactive(function CheckBox(p: CheckBoxProps) {
                autoFocus={p.autoFocus} onChange={e => editing.set(e.target.checked)}/>);
 });
 
-/** An on/off switch: a `<button role="switch">` with the class `h-input`, containing a part
- *  named `thumb`. Its label goes where a CheckBox's goes. */
+/** An on/off switch: a `<button role="switch">` with the class `h-input`, containing the part
+ *  `thumb` after the part `space`, which fills the button while on. Its label goes where a CheckBox's goes. */
 export const Switch = reactive(function Switch(p: SwitchProps) {
     installCss(checkCss, switchCss);
     const { editing, field, checked } = useBoolEditor(p);
@@ -27,7 +27,7 @@ export const Switch = reactive(function Switch(p: SwitchProps) {
         <button type="button" role="switch" {...p.htmlButton} {...getControlAttributes(p, field)}
                 className={partClass('input')} aria-checked={checked} autoFocus={p.autoFocus}
                 disabled={!field.editable} onClick={() => editing.set(!checked)}>
-            <span className={partClass('thumb')}/>
+            <span className={partClass('space')}/><span className={partClass('thumb')}/>
         </button>);
 });
 

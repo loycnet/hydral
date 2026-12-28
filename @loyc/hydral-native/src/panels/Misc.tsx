@@ -2,10 +2,9 @@ import {
     type ElementMouseEvent, type ImageFit, type ImageProps, type LinkProps, type ProgressBarProps, reactive,
 } from '@loyc/hydral/react';
 import { getProgress, getStates } from '@loyc/hydral/impl';
-import {
-    Image as NativeImage, Linking, Text, View, type ImageResizeMode, type ImageStyle, type ViewStyle,
-} from 'react-native';
+import { Image as NativeImage, Linking, type ImageResizeMode, type ImageStyle, type ViewStyle } from 'react-native';
 
+import { Text, View } from '../basics/animatable.js';
 import { usePressed } from '../hooks/usePressed.js';
 import { claimTap, isTouchInProgress, makeClickEvent, mergeProps, useWidgetEvents } from '../hooks/events.js';
 import { useWidgetStyle } from '../css/styling.js';

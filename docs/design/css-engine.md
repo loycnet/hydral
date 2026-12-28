@@ -105,7 +105,7 @@ get values before `var()` substitution, and cannot add kinds of values, such as 
   them into React Native styles), and for TypeScript by augmenting the `StyleExtras` interface
   of `@loyc/hydral/css`.
 
-Not supported yet: `@media`, `@container`, `calc()`, transitions, sibling combinators, `:has()`,
+Not supported yet: `@media`, `@container`, `calc()`, `@keyframes`, sibling combinators, `:has()`,
 attribute selectors and `!important`. Shadows, transforms and filters pass through as text, with
 `var()` resolved, for heads to interpret.
 
@@ -114,6 +114,33 @@ substitutions. Store complete values, such as `'--size': '10px'` with `width: 'v
 than appending a unit with `width: 'var(--number)px'`. Malformed `var()` syntax may also become
 invalid after cascading instead of being rejected before cascading, so avoid relying on earlier
 declarations behind a malformed variable reference.
+
+## Transitions
+
+The style language has CSS's `transition`, so that style sheets animate widgets in every head and widgets
+have no animation code. Each head runs transitions where it applies styles to a node:
+
+- **Browser heads** leave it to the browser. `compileRule` (compile.ts) follows each rule that has a
+  `transition` by one that turns it off with `prefers-reduced-motion`.
+- **The other heads** share transitions.ts, whose functions are pure: `startTransitions` compares a node's old
+  and new styles, and `getTransitionValues` mixes their values at a given time. They cannot run in
+  `makeEngineStyler`, although every style passes through it, because widgets that look alike share one
+  `StyledPart`, and would then all move together.
+- **The terminal head** gives `HostNode.style` other values while a transition runs (`TransitionRunner` in
+  `src/host/transitions.ts`), and lays out and paints every 60 ms, without React.
+- **The React Native head** has its own `View`, `Text` and `Pressable` (`src/basics/animatable.tsx`). The native
+  driver of `Animated` runs the transitions of the properties that it supports. It gets samples of the values from
+  `getTransitionValues`, since `Animated` eases and mixes differently, and takes transforms only as arrays. For other
+  properties, the node renders again on each frame, which also works for CSS text such as shadows and for text, whose
+  color is part of its paragraph's layout. An element without a `transition` when it mounts renders React Native's own
+  component, so that most elements pay only for looking.
+  - Once the driver has changed `opacity` or `transform` of an element, React Native ignores what React renders for
+    them, until the element unmounts. So the driver makes all later changes of the two, even those without a
+    transition (`heldProperties`). Tests in jsdom cannot show this; it was found on the Android emulator, by changing
+    `opacity` alone, and then together with `width`.
+
+The Switch moves its thumb with a part `space` before it, whose `flexGrow` goes from 0 to 1. A `translateX` could run
+on React Native's native driver, but would be wrong in themes with other sizes, and in right-to-left text.
 
 ## Decisions (2026-12-16)
 
@@ -137,3 +164,16 @@ declarations behind a malformed variable reference.
 > dvw/h)"
 
 Hence `min()`, `max()` and `clamp()`, and the unit list above.
+
+## Decisions (2026-12-28)
+
+> "I assume we don't support animation in React Native, but like, I think we should. Can you think of a way to make
+> animations work across html-based heads and React Native and maybe even TUI without bloating up the codebase very
+> much?"
+>
+> P1: `transition` in the style language, with shared code to parse it and mix values. P2: browsers run it
+> themselves. P3: the terminal head repaints on a timer. P4: the React Native head wraps `View`, `Text` and
+> `Pressable`, and uses `Animated`. P5 (later): a hook that keeps closing widgets mounted while they fade out.
+> Animate only `Switch` and `CheckBox` at first; leave out `@keyframes`, springs and gestures.
+>
+> "I'd like you to do p1..p4 end to end"

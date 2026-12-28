@@ -81,6 +81,8 @@ export const longhands = {
     filter: { kind: 'raw', initial: 'none' },
     transform: { kind: 'raw', initial: 'none' },
     transformOrigin: { kind: 'raw', initial: '50% 50%' },
+    /** The properties whose changes are animated, and how fast (see transitions.ts). */
+    transition: { kind: 'raw', initial: 'none' },
     textOverflow: { kind: ['clip', 'ellipsis'], initial: 'clip' },
     textDecorationLine: { kind: 'raw', initial: 'none' },
     textDecorationStyle: { kind: ['solid', 'double', 'dotted', 'dashed', 'wavy'], initial: 'solid' },
@@ -189,6 +191,11 @@ export function areNumbersPixels(property: string): boolean {
 /** Tells whether a property's computed value is a color, as a number 0xTTRRGGBB. */
 export function isColorProperty(property: string): boolean {
     return isLonghandName(property) && longhands[property].kind === 'color';
+}
+
+/** Tells whether CSS rejects negative values of a property. */
+export function isNonNegativeProperty(property: string): boolean {
+    return isLonghandName(property) && 'nonNegative' in longhands[property];
 }
 
 /** Parses a longhand's value and applies its permitted numeric range. */

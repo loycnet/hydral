@@ -72,6 +72,8 @@ export interface NodeOwner {
     hasPointerCapture(node: HostNode, pointerId: number): boolean;
     /** Sends a click to a node and its ancestors, as `HTMLElement.click()` does. */
     click(node: HostNode): void;
+    /** Called when React changes a node's style, with the style it had. */
+    onStyleChanged(node: HostNode, oldStyle: HostStyle): void;
     /** Called after React changes the host tree, before layout effects run. */
     afterCommit(): void;
 }
@@ -105,6 +107,8 @@ export class HostNode implements Measurable, PointerCaptureTarget {
     hidden = false;
     /** Whether this inline box was excluded by its paragraph's ellipsis during layout. */
     isTextOverflowHidden = false;
+    /** The style to show instead of `props.style` while the node is in transition to that. */
+    transitionStyle: HostStyle | undefined;
     /** The area reported to `onLayout` last. */
     reportedArea: string | undefined;
 
@@ -113,7 +117,7 @@ export class HostNode implements Measurable, PointerCaptureTarget {
     constructor(readonly type: HostType, public props: HostProps, public text = '', readonly isBareText = false) {}
 
     get style(): HostStyle {
-        return this.props.style ?? emptyStyle;
+        return this.transitionStyle ?? this.props.style ?? emptyStyle;
     }
 
     /** Whether this text node is inside another text (a span of a paragraph). */

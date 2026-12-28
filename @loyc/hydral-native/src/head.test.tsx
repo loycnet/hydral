@@ -6,7 +6,7 @@ import {
 import { addDefaultStyles } from '@loyc/hydral/css';
 import { mobxReactivityAdapter } from '@loyc/hydral/mobx';
 import { c, type DrawingHandle, e, initUi, installTheme, isHtmlHead, m, s, useClipboard } from '@loyc/hydral/react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { observable, runInAction } from 'mobx';
 import { createRef, useState } from 'react';
 import { Dimensions, Linking, Platform } from 'react-native';
@@ -231,17 +231,18 @@ describe('T22 the React Native head', () => {
         expect([heated.get(), alarms.get()]).toEqual([true, false]);
     });
 
-    test('Regression_2026_12_SwitchTrack: the thumb moves to the end while on and returns while off', () => {
+    test('Regression_2026_12_SwitchTrack: the thumb moves to the end while on and returns while off', async () => {
         const alarms = holdValue(false);
         render(<e.Switch label="Alarms" value={alarms}/>);
-        const track = () => screen.getByRole('switch').firstElementChild!;
-        expect(getComputedStyle(track()).justifyContent).not.toBe('flex-end');
+        // The part `space` before the thumb grows to push it to the end
+        const [space, thumb] = screen.getByRole('switch').firstElementChild!.children;
+        const isAtEnd = () => getComputedStyle(space).flexGrow === '1';
+        expect(isAtEnd()).toBe(false);
         fireEvent.click(screen.getByRole('switch'));
-        expect(getComputedStyle(track()).justifyContent).toBe('flex-end');
-        expect(track().children).toHaveLength(1);
-        fireEvent.click(track().firstElementChild!);
+        await waitFor(() => expect(isAtEnd()).toBe(true));
+        fireEvent.click(thumb);
         expect(alarms.get()).toBe(false);
-        expect(getComputedStyle(track()).justifyContent).not.toBe('flex-end');
+        await waitFor(() => expect(isAtEnd()).toBe(false));
     });
 
     test('Select lists its options in a popup and stores the one pressed', () => {

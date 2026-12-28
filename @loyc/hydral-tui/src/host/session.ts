@@ -16,12 +16,13 @@ import { CopyAid } from './copyAid.js';
 import { diffFrames } from '../cells/diff.js';
 import { dispatchEvent, getPath, hasHandler, makeEvent } from './dispatch.js';
 import { getPlacedLines, layOut, loadLayoutEngine } from './layout.js';
-import { CellHeight, CellWidth, HostNode, type NodeOwner } from './nodes.js';
+import { CellHeight, CellWidth, HostNode, type HostStyle, type NodeOwner } from './nodes.js';
 import { getPaintedChildren, paintTree, sortByZIndex } from './paint.js';
 import { getCenter, PointerMode, type PointerHost, type PointerModeOptions } from './pointerMode.js';
 import { reconciler } from './reconciler.js';
 import { scheduleSoon } from './scheduling.js';
 import { canSelectFrom, ScreenSelection, type SelectionUnit } from './selection.js';
+import { TransitionRunner } from './transitions.js';
 
 // A session shows one React root through terminal streams or a host's onFrame callback. Each
 // session has its own size, capabilities, focus, hover, overlays and frames, so one process can
@@ -113,6 +114,9 @@ export interface TuiOptions {
      *  (WT_SESSION), iTerm2, VS Code, WezTerm and Ghostty (TERM_PROGRAM), and kitty
      *  (TERM=xterm-kitty). The default is false with `onFrame`. */
     emoji?: boolean;
+    /** Whether to animate changes of style as the CSS property `transition` says. The default is
+     *  true unless the terminal shows only 16 colors. Turn it off for users who prefer less motion. */
+    animate?: boolean;
     /** How long to wait for the rest of an escape sequence before taking Escape as the key (ms). */
     escapeTimeout?: number;
     /** How long to wait for the terminal's answers (ms): at startup, and to a clipboard read. */
@@ -260,6 +264,7 @@ export class TuiSession implements NodeOwner, TuiApp {
     private nextLayerOrder = 0;
     /** Cancels the frame that is scheduled, if any. */
     private cancelFrame: (() => void) | undefined;
+    private readonly transitions = new TransitionRunner(() => this.afterCommit());
     private removeExitListener: (() => void) | undefined;
     /** Gives the console back, while the session holds it (see `TuiOptions.console`). */
     private releaseConsole: (() => void) | undefined;
@@ -403,6 +408,7 @@ export class TuiSession implements NodeOwner, TuiApp {
             if (!this.isExited) {
                 try {
                     this.pointerMode.exit();
+                    this.transitions.stop();
                     this.isExited = true;
                     this.replies?.done();
                     reconciler.updateContainerSync(null, this.container, null, null);
@@ -538,6 +544,11 @@ export class TuiSession implements NodeOwner, TuiApp {
             if (entry.previousFocus && (!this.focused || node?.contains(this.focused) || !this.root.contains(this.focused)))
                 this.focus(entry.previousFocus);
         };
+    }
+
+    onStyleChanged(node: HostNode, oldStyle: HostStyle): void {
+        if (this.options.animate ?? this.depth !== 16)
+            this.transitions.onStyleChanged(node, oldStyle);
     }
 
     afterCommit(): void {

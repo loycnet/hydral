@@ -1,7 +1,7 @@
 import { type DraggableProps, reactive } from '@loyc/hydral/react';
 import { useDragging } from '@loyc/hydral/impl';
-import { View } from 'react-native';
 
+import { View } from '../basics/animatable.js';
 import { useWidgetStyle } from '../css/styling.js';
 import { mergeProps, useWidgetEvents } from '../hooks/events.js';
 import { getStepActions, useDragResponder } from '../hooks/touch.js';

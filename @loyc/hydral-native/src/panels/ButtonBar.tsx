@@ -1,6 +1,6 @@
 import { reactive, type ButtonBarProps } from '@loyc/hydral/react';
-import { View } from 'react-native';
 
+import { View } from '../basics/animatable.js';
 import { givePositionStates, useWidgetStyle } from '../css/styling.js';
 import { mergeProps, useWidgetEvents } from '../hooks/events.js';
 

@@ -4,7 +4,7 @@ import {
 } from '@loyc/hydral/impl';
 
 // The look of the HTML head: plain and compact, with labels on the left, thin borders, little
-// rounding and no animation. Colors come from CSS variables, so a theme can change them all:
+// rounding and little animation. Colors come from CSS variables, so a theme can change them all:
 // --h-text, --h-muted, --h-line, --h-field, --h-accent, --h-accent-text, --h-error, --h-warning,
 // --h-background (the color behind the widgets), --h-label-width (the width of the label column).
 // Buttons, steppers and scroll bar arrows take the colors of a button color set (see
@@ -198,8 +198,12 @@ export const defaultSheets = {
                 extends: [focusRing], width: 30, height: 16, padding: 2, border: 'none', borderRadius: 8,
                 backgroundColor: line, display: 'inline-flex', cursor: 'pointer',
             },
+            // This grows to push the thumb to the other end, whatever the sizes and the text direction
+            '& space': { flexGrow: 0 },
+            '& input, & space': { transition: 'background-color .15s, flex-grow .15s' },
             '& thumb': { width: 12, height: 12, borderRadius: 6, backgroundColor: field },
-            '&:checked input': { backgroundColor: accent, justifyContent: 'flex-end' },
+            '&:checked input': { backgroundColor: accent },
+            '&:checked space': { flexGrow: 1 },
         },
     },
     segmented: {

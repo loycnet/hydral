@@ -76,6 +76,41 @@ out of your bundle: see [Minimizing bundle size](../minimizing-bundle-size.mdx#l
   including those of libraries, whatever the specificity of their selectors. A widget's own `style` prop beats all
   themes.
 
+## Animating changes of style
+
+CSS's `transition` property works in every head. List the properties to animate, by their CSS names, with a duration
+and, if you like, an easing and a delay:
+
+```tsx demo
+const wide = useHeldState(false);
+return (
+  <c.FlexCol>
+    <e.Switch label="Wide" value={wide}/>
+    <c.Div style={{
+      height: 20, width: wide.get() ? 200 : 40, backgroundColor: wide.get() ? '#ff8000' : '#0080ff',
+      transition: 'width 300ms, background-color 300ms ease-out',
+    }}/>
+  </c.FlexCol>
+);
+```
+
+- **Give `transition` to the element from the start**, not only in a state such as `'&:hover'`. The React Native head
+  ignores it on an element that did not have it at first.
+- **Animate `opacity`, `transform`, `border-radius` and the colors of backgrounds and borders where you can.** In
+  React Native, these stay smooth while JavaScript is busy (except on text). Other properties render the element again
+  on each frame.
+- **In React Native, animate a `transform` only between lists of the same single-axis functions** (`translateX`,
+  `scale`, `rotate`...) in pixels, degrees or plain numbers. After such a transition, a `transform` with percentages or
+  `matrix()` has no effect on that element.
+- **Text color changes gradually only in the element with the `transition`** and the bare text in it. In the React
+  Native and terminal heads, widgets inside it take their new color at once.
+- **The terminal head draws about 16 frames per second**, and moves and resizes things by whole characters. With 16
+  colors, it does not animate. Turn animation off with the `animate` option of `renderTui`.
+- **Users who ask their system for less motion get none**, except from a flat `style` prop in browser heads; put the
+  `transition` in a theme there. A terminal cannot tell what its user prefers.
+- **Define keyframe animations in external CSS for browser heads.** Hydral style sheets do not accept `@keyframes`.
+  Closing widgets, such as `m.Modal`, disappear at once.
+
 ## Adding CSS properties
 
 The React Native and terminal heads ignore CSS that `StyleEngine` lacks, with a warning in the console. To teach them

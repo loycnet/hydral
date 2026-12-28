@@ -7,8 +7,8 @@ import {
     type UntypedEditorProps, type UntypedHolder, useEditorAction, useField,
 } from '@loyc/hydral/impl';
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
 
+import { Pressable, View } from '../basics/animatable.js';
 import { usePressed } from '../hooks/usePressed.js';
 import { Box } from './CheckBox.js';
 import { getPositionStates, PartText, usePart } from '../css/styling.js';

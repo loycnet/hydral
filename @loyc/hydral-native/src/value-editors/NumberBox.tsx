@@ -5,8 +5,9 @@ import {
     useDragging, useField, useNumberEditing,
 } from '@loyc/hydral/impl';
 import { useLayoutEffect, useRef } from 'react';
-import { View, type HostInstance, type KeyDownEvent, type ViewProps } from 'react-native';
+import { type HostInstance, type KeyDownEvent, type ViewProps } from 'react-native';
 
+import { View } from '../basics/animatable.js';
 import { useLayoutSizes } from '../basics/measuring.js';
 import { PartText, usePart, useWidgetStyle } from '../css/styling.js';
 import { mergeProps, useWidgetEvents } from '../hooks/events.js';

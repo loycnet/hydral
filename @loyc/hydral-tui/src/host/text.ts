@@ -108,7 +108,7 @@ function isAbsolute(box: HostNode): boolean {
 }
 
 const textProperties = ['color', 'fontWeight', 'fontStyle', 'textDecorationLine', 'textDecorationColor', 'textAlign',
-                        'whiteSpace', 'textOverflow'];
+                        'whiteSpace', 'textOverflow', 'transition'];
 
 /** Picks the text properties of a box's style, for bare text inside the box. */
 export function pickTextStyle(style: HostStyle): HostStyle {

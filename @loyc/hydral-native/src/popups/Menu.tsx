@@ -4,8 +4,9 @@ import {
 } from '@loyc/hydral/react';
 import { getStates, type MenuListProps, mergeRefs, useFocused, useMenu } from '@loyc/hydral/impl';
 import { Fragment, useRef } from 'react';
-import { I18nManager, Pressable, ScrollView, type HostInstance, type KeyDownEvent } from 'react-native';
+import { I18nManager, ScrollView, type HostInstance, type KeyDownEvent } from 'react-native';
 
+import { Pressable } from '../basics/animatable.js';
 import { usePressed } from '../hooks/usePressed.js';
 import { getStyleExtending, PartText, PartView, usePart, useWidgetStyle } from '../css/styling.js';
 import { claimTap, mergeProps, useWidgetEvents } from '../hooks/events.js';

@@ -255,7 +255,8 @@ other widgets.
 - **If you render HTML**, compile style sheets to CSS with `compileStyleSheets` from `@loyc/hydral/css`. If you spread
   `htmlStructureHead` or `htmlHead`, `installTheme` already does so.
 - **On other platforms**, compute each widget's style with `StyleEngine` from `@loyc/hydral/css`, and convert the
-  result to your platform's styles.
+  result to your platform's styles. To animate changes as the CSS property `transition` says, pass a node's old and
+  new styles to `startTransitions`, then draw the node with `getTransitionValues` until `getTransitionsEnd`.
 
 Give style sheets this order of priority, from lowest to highest: your head's default style sheet, those that libraries
 added (`getDefaultStyles()`), themes in the order in which they were installed, and each widget's `style` prop. Pass

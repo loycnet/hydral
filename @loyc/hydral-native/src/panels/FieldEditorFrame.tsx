@@ -1,8 +1,8 @@
 import { type FieldEditorFrameProps, m, reactive } from '@loyc/hydral/react';
 import { isValueByLabel } from '@loyc/hydral/impl';
 import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
 
+import { Text, View } from '../basics/animatable.js';
 import { getStyleExtending, useWidgetStyle } from '../css/styling.js';
 import { useWidgetEvents } from '../hooks/events.js';
 

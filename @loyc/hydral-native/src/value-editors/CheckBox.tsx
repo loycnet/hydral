@@ -1,8 +1,9 @@
 import { type CheckBoxProps, m, reactive, type SwitchProps } from '@loyc/hydral/react';
 import { type FieldLogic, getFieldFrameProps, useBoolEditor } from '@loyc/hydral/impl';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View, type PressableProps } from 'react-native';
+import { type PressableProps } from 'react-native';
 
+import { Pressable, Text, View } from '../basics/animatable.js';
 import { PartText, usePart } from '../css/styling.js';
 import { claimTap } from '../hooks/events.js';
 
@@ -15,8 +16,8 @@ export const CheckBox = reactive(function CheckBox(p: CheckBoxProps) {
     return renderBoolField('CheckBox', p, field, checked, 'checkbox', toggle, <Box checked={checked}/>);
 });
 
-/** An on/off switch: the part `track`, holding the part `thumb`, drawn like the HTML head's switch
- *  rather than by the platform. Its label goes where a CheckBox's goes. */
+/** An on/off switch: the part `track`, holding the part `thumb` after the part `space`, which fills
+ *  the track while on. It is drawn like the HTML head's switch rather than by the platform. Its label goes where a CheckBox's goes. */
 export const Switch = reactive(function Switch(p: SwitchProps) {
     const { editing, field, checked } = useBoolEditor(p);
     const toggle = () => editing.set(!checked);
@@ -42,7 +43,9 @@ function renderBoolField(type: string, p: CheckBoxProps | SwitchProps, field: Fi
 
 function CheckPart(p: Omit<PressableProps, 'children'> & { children: ReactNode }) {
     const check = usePart('check');
-    return <Pressable {...p} style={state => [check.view, typeof p.style === 'function' ? p.style(state) : p.style]}>
+    const { style } = p;
+    return <Pressable {...p} style={typeof style === 'function' ? state => [check.view, style(state)]
+                                                                 : [check.view, style]}>
         {check.provideToView(p.children)}
     </Pressable>;
 }
@@ -55,5 +58,10 @@ export function Box(p: { checked: boolean }) {
 
 function Track() {
     const track = usePart('track');
-    return <View style={track.view}><View style={track.part('thumb').view}/></View>;
+    return (
+        <View style={track.view}>
+            <View style={track.part('space').view}/>
+            <View style={track.part('thumb').view}/>
+        </View>
+    );
 }

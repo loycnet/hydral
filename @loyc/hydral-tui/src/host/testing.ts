@@ -31,14 +31,14 @@ export interface TestTerminal {
 }
 
 /** Renders `element` in an in-memory terminal of `columns` by `rows` cells. Unlike `renderTui`, it
- *  leaves the focus where `autoFocus` puts it, unless `focusFirst` is true, and icons show their
- *  text, unless `emoji` is true. */
+ *  leaves the focus where `autoFocus` puts it, unless `focusFirst` is true, icons show their text,
+ *  unless `emoji` is true, and styles change at once, unless `animate` is true. */
 export async function renderForTest(element: ReactNode, options: TuiOptions & { columns?: number; rows?: number } = {})
     : Promise<TestTerminal> {
     let output = '';
     const listeners = new Set<(data: string | Uint8Array) => void>();
     const app = await renderTui(element, {
-        columns: 60, rows: 20, query: false, colors: 'truecolor', focusFirst: false, emoji: false,
+        columns: 60, rows: 20, query: false, colors: 'truecolor', focusFirst: false, emoji: false, animate: false,
         ...options,
         input: { on: (_, listener) => listeners.add(listener), removeListener: (_, listener) => listeners.delete(listener) },
         output: { write: data => output += data },

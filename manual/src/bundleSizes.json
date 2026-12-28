@@ -5,37 +5,37 @@
     "SignUpForm": {
       "widgets": 9799,
       "partial": 15286,
-      "htmlHead": 43349,
+      "htmlHead": 43478,
       "htmlLazyHead": {
-        "first": 33008,
+        "first": 33155,
         "later": 13526
       }
     },
     "HydraForm": {
-      "widgets": 13027,
-      "partial": 18515,
-      "htmlHead": 43532,
+      "widgets": 13128,
+      "partial": 18602,
+      "htmlHead": 43660,
       "htmlLazyHead": {
-        "first": 33204,
-        "later": 13526
-      }
-    },
-    "TankPanel": {
-      "widgets": 26426,
-      "partial": 32070,
-      "htmlHead": 43987,
-      "htmlLazyHead": {
-        "first": 33650,
+        "first": 33348,
         "later": 13527
       }
     },
-    "TankTable": {
-      "widgets": 35426,
-      "partial": 37992,
-      "htmlHead": 50090,
+    "TankPanel": {
+      "widgets": 26565,
+      "partial": 32202,
+      "htmlHead": 44115,
       "htmlLazyHead": {
-        "first": 39820,
+        "first": 33794,
         "later": 13528
+      }
+    },
+    "TankTable": {
+      "widgets": 35513,
+      "partial": 38066,
+      "htmlHead": 50241,
+      "htmlLazyHead": {
+        "first": 39967,
+        "later": 13526
       }
     }
   }

@@ -14,4 +14,6 @@ export { addStyleProperties } from './addedProperties.js';
 export type { AddedPropertyInfo } from './addedProperties.js';
 export { addStyleRewrites } from './rewrites.js';
 export type { StyleRewrite } from './rewrites.js';
+export { getTransitionsEnd, getTransitionValues, parseTransition, startTransitions } from './transitions.js';
+export type { RunningTransition, TransitionTiming } from './transitions.js';
 export { getTriangleStyle } from './shapes.js';

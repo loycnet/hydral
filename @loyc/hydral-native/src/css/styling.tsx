@@ -1,16 +1,18 @@
 import { formatColorCode } from '@loyc/hydral';
 import {
-    addStyleProperties, getDefaultStyles, isColorProperty, parseColor, StyleEngine, watchStyleAdditions,
+    addStyleProperties, getDefaultStyles, isColorProperty, parseColor, parseTransition, StyleEngine,
+    watchStyleAdditions,
     type AddedPropertyInfo, type ComputedStyle, type StyleSheet,
 } from '@loyc/hydral/css';
 import { m } from '@loyc/hydral/react';
 import { makeEngineStyler, type StyledPartBase, wrapBareText } from '@loyc/hydral/impl';
 import { type ReactElement, type ReactNode } from 'react';
 import {
-    Dimensions, Platform, Text, useWindowDimensions, View, type TextProps, type TextStyle, type ViewProps,
-    type ViewStyle,
+    Dimensions, Platform, Text as NativeText, useWindowDimensions, type TextProps, type TextStyle,
+    type ViewProps, type ViewStyle,
 } from 'react-native';
 
+import { Text, View } from '../basics/animatable.js';
 import { defaultSheet } from './defaults.js';
 
 export { getPositionStates, getStyleExtending } from '@loyc/hydral/impl';
@@ -128,19 +130,24 @@ export const { useWidgetStyle, usePart, usePartIfNamed, givePositionStates } = s
 
 /** Identifies native text elements that `provideToView` can include in a block's paragraph. */
 function isInlineElement(element: ReactElement): boolean {
-    return element.type === m.Span || element.type === m.Link || element.type === Text;
+    return element.type === m.Span || element.type === m.Link || element.type === Text
+        || element.type === NativeText;
 }
 
-/** Turns the layout and box properties of a computed style into a React Native View style,
+/** Turns the layout and box properties of a computed style into a React Native View style (with the
+ *  CSS property `transition`, if any, for the components of basics/animatable.tsx),
  *  leaving out values that match React Native's defaults. A block (`display: 'block'`) ignores
  *  the flex container properties, as in CSS, so that it is a column whose children stretch, and so
  *  does a grid, which lays out its cells itself. */
 export function toViewStyle(c: ComputedStyle): ViewStyle {
     const style: Record<string, unknown> = {};
+    const transitions = parseTransition(c.transition);
     const ignored = c.display === 'block' || c.display === 'grid' ? flexContainerProperties : undefined;
     for (const name of viewProperties) {
         const value = c[name];
-        if (value !== undefined && !ignored?.has(name) && value !== initialStyle[name])
+        // A transition needs the initial values too, such as a background's transparent color
+        const isAnimated = typeof value === 'number' && (transitions.has(name) || transitions.has('all'));
+        if (value !== undefined && !ignored?.has(name) && (value !== initialStyle[name] || isAnimated))
             style[name] = typeof value === 'number' && isColorProperty(name) ? formatColorCode(value) : value;
     }
     // A border color matters only where there is a border
@@ -168,6 +175,8 @@ export function toViewStyle(c: ComputedStyle): ViewStyle {
         else if (typeof value === 'string')
             style[name] = replaceColorMixes(value);
     }
+    if (transitions.size)
+        style.transition = c.transition;
     return addNativeStyles(style as ViewStyle, c, 'toView');
 }
 
@@ -192,6 +201,8 @@ export function toTextStyle(c: ComputedStyle): TextStyle {
         style.textAlign = c.textAlign as TextStyle['textAlign'];
     if (c.textDecorationLine !== undefined && c.textDecorationLine !== 'none')
         style.textDecorationLine = c.textDecorationLine as TextStyle['textDecorationLine'];
+    if (parseTransition(c.transition).size)
+        Object.assign(style, { transition: c.transition });
     return addNativeStyles(style, c, 'toText');
 }
 

@@ -3,8 +3,9 @@ import {
 } from '@loyc/hydral/react';
 import { addHeadingClass, getButtonStyle, getStates } from '@loyc/hydral/impl';
 import { type Ref, useMemo } from 'react';
-import { Pressable, Text, View, type HostInstance } from 'react-native';
+import { type HostInstance } from 'react-native';
 
+import { Pressable, Text, View } from '../basics/animatable.js';
 import { useWidgetStyle } from '../css/styling.js';
 import { claimTap, isTouchInProgress, makeClickEvent, mergeProps, useWidgetEvents } from '../hooks/events.js';
 import { usePressed } from '../hooks/usePressed.js';

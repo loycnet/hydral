@@ -235,7 +235,10 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
             '& input:focus, & option:focus': looks.focused,
         },
         'CheckBox input, Switch input': { flexDirection: 'row', columnGap: 10 },
-        'Switch track': { backgroundColor: c.field, color: c.muted, width: 30, flexDirection: 'row' },
+        'Switch track': {
+            backgroundColor: c.field, color: c.muted, width: 30, flexDirection: 'row',
+            transition: 'background-color .2s, color .2s',
+        },
         'Switch:checked track': { backgroundColor: c.accent, color: c.accentText, justifyContent: 'flex-end' },
         'Switch input:focus track': { backgroundColor: c.fieldFocus },
         'Switch:checked input:focus track': looks.getFocusedOver(c.accent),

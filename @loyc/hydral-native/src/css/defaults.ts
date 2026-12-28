@@ -132,15 +132,19 @@ export const defaultSheet: StyleSheet = {
     Switch: {
         '& track': {
             flexDirection: 'row', width: 40, height: 22, padding: 2, borderRadius: 11, backgroundColor: line,
+            transition: 'background-color .15s',
         },
+        // This grows to push the thumb to the other end, whatever the sizes and the text direction
+        '& space': { flexGrow: 0, transition: 'flex-grow .15s' },
         '& thumb': { width: 18, height: 18, borderRadius: 9, backgroundColor: field },
-        '&:checked track': { backgroundColor: accent, justifyContent: 'flex-end' },
+        '&:checked track': { backgroundColor: accent },
+        '&:checked space': { flexGrow: 1 },
         '&:disabled track': { opacity: 0.5 },
     },
     CheckBox: {
         '& box': {
             width: 22, height: 22, border: `2px solid ${line}`, borderRadius: 4, alignItems: 'center',
-            justifyContent: 'center',
+            justifyContent: 'center', transition: 'background-color .15s, border-color .15s',
         },
         '&:checked box': { backgroundColor: accent, borderColor: accent },
         '& mark': { color: accentText, fontSize: 14, fontWeight: 700 },

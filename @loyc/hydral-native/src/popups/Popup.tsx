@@ -2,10 +2,9 @@ import { t } from '@loyc/hydral';
 import { c, type InfoTipProps, type PopupProps, reactive } from '@loyc/hydral/react';
 import { getEdgeRect, placePopup } from '@loyc/hydral/impl';
 import { useMemo, useRef, useState } from 'react';
-import {
-    Modal, Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance, type LayoutRectangle,
-} from 'react-native';
+import { Modal, StyleSheet, useWindowDimensions, type HostInstance, type LayoutRectangle } from 'react-native';
 
+import { Pressable, Text, View } from '../basics/animatable.js';
 import { useWidgetStyle } from '../css/styling.js';
 import { claimTap, mergeProps, useWidgetEvents } from '../hooks/events.js';
 

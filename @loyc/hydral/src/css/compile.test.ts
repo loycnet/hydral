@@ -63,6 +63,15 @@ describe('T19 compileNodeStyle', () => {
     });
 });
 
+describe('transitions', () => {
+    test('end for users who prefer reduced motion', () => {
+        const { css } = compileNodeStyle({ transition: 'opacity 1s', '&:hover': { transition: 'none' } }, 'x1');
+        expect(css).toBe('.x1 {\n  transition: opacity 1s;\n}\n'
+            + '@media (prefers-reduced-motion: reduce) {\n.x1 {\n  transition: none;\n}\n}\n'
+            + '.x1:hover {\n  transition: none;\n}\n');
+    });
+});
+
 describe('toCssDeclaration', () => {
     test('takes a number as pixels in the same properties as StyleEngine', () => {
         const context = { fontSize: 16, rootFontSize: 16, viewportWidth: 0, viewportHeight: 0 };

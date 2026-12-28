@@ -18,6 +18,8 @@ import type { StyleProperties, StyleSheet, StyleValue } from './types.js';
 // - `extends` becomes `:is()`: if `.primary` extends `.button`, `.button` in any selector becomes
 //   `:is(.button, .primary)`, which has the same specificity. In a node's own style, the names
 //   it extends are returned as classes for the head to add to the node.
+// - A rule with a `transition` is followed by one that turns it off for users who prefer reduced
+//   motion.
 
 export interface CssCompileOptions {
     /** Prefix of the classes that types and parts become; `'h-'` by default. */
@@ -105,8 +107,13 @@ export function toCssDeclaration(property: string, value: StyleValue): string {
 function compileRule(rule: FlatRule, compiler: SelectorCompiler, extend = (selector: string) => selector): string {
     const declarations = rule.declarations.map(([property, value]) => `  ${toCssDeclaration(property, value)};\n`);
     const selectors = declarations.length ? rule.selectors.map(text => compiler.compile(text)) : [];
-    return selectors.length && selectors.every(s => s !== undefined)
-        ? `${extend(selectors.join(',\n'))} {\n${declarations.join('')}}\n` : '';
+    if (!selectors.length || !selectors.every(s => s !== undefined))
+        return '';
+    const css = extend(selectors.join(',\n')) + ' {\n';
+    // Users who ask their system for less motion get no transitions, as in the other heads
+    const reduced = rule.declarations.some(([property, value]) => property === 'transition' && value !== 'none')
+        ? `@media (prefers-reduced-motion: reduce) {\n${css}  transition: none;\n}\n}\n` : '';
+    return `${css}${declarations.join('')}}\n${reduced}`;
 }
 
 /** Translates selectors of the style language into CSS selectors. */

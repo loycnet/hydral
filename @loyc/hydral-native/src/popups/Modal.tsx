@@ -1,8 +1,9 @@
 import { m, type ModalProps, reactive } from '@loyc/hydral/react';
 import { getNodeText } from '@loyc/hydral/impl';
 import { useState } from 'react';
-import { Modal as NativeModal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal as NativeModal, ScrollView, StyleSheet } from 'react-native';
 
+import { Pressable, Text, View } from '../basics/animatable.js';
 import { useWidgetStyle } from '../css/styling.js';
 import { claimTap, mergeProps, useWidgetEvents } from '../hooks/events.js';
 

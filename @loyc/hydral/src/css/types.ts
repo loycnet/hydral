@@ -10,7 +10,7 @@ export type StyleValue = string | number;
  *  this interface, and to `StyleEngine` with `addStyleProperties` or `addStyleRewrites`:
  *
  *      declare module '@loyc/hydral/css' {
- *          interface StyleExtras { transition?: string }
+ *          interface StyleExtras { userSelect?: string }
  *      }
  */
 export interface StyleExtras {}

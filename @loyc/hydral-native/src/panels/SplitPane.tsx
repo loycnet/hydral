@@ -2,8 +2,8 @@ import { m, reactive, type SplitPaneProps } from '@loyc/hydral/react';
 import {
     getClassNames, getPaneLayout, getSeparatorPosition, getSplitPaneSides, joinClasses, type PaneIndex, useSplitPane,
 } from '@loyc/hydral/impl';
-import { View } from 'react-native';
 
+import { View } from '../basics/animatable.js';
 import { getLength, useLayoutSizes } from '../basics/measuring.js';
 import { PartView, useWidgetStyle } from '../css/styling.js';
 import { useWidgetEvents } from '../hooks/events.js';

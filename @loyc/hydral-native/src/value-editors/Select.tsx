@@ -5,8 +5,9 @@ import {
     isSearchable, type SelectRow, useEditorAction, useField, useSelectSearch,
 } from '@loyc/hydral/impl';
 import { useRef, type ReactNode, type Ref } from 'react';
-import { Pressable, type HostInstance, type PressableProps } from 'react-native';
+import { type HostInstance, type PressableProps } from 'react-native';
 
+import { Pressable } from '../basics/animatable.js';
 import { useDropDown } from '../hooks/useDropDown.js';
 import { PartText, usePart } from '../css/styling.js';
 import { claimTap } from '../hooks/events.js';
