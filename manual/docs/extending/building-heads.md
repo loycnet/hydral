@@ -110,7 +110,7 @@ export function Slider<T extends number | undefined = number>(p: SliderProps<T>)
                  style={{ '--filled': `${fraction * 100}%` } as CSSProperties}>
                 {input /* covers the block, but is invisible */}
                 <div className="blocks-slider-text">
-                    {isLabelInside && <span aria-hidden>{p.label}</span>}
+                    {isLabelInside && <span className="blocks-slider-label" aria-hidden>{p.label}</span>}
                     {value}
                 </div>
             </div>
@@ -120,7 +120,9 @@ export function Slider<T extends number | undefined = number>(p: SliderProps<T>)
 ```
 
 `input` is still the HTML head's `<input type="range">`, so dragging, arrow keys, validation and screen readers work as
-before. Here it is invisible and covers the whole block. `fraction` says how much of the block to fill. See
+before. Here it is invisible and covers the whole block. `fraction` says how much of the block to fill. When it crosses
+50%, the text slides to the other side, because the style sheet gives the text a
+[`transition`](../guides/styling.md). See
 [Rearranging a widget](../guides/customizing-widgets.md#rearranging-a-widget-with-render) for the widgets that have
 `render` and the pieces that they provide.
 

@@ -77,9 +77,17 @@ export const blocksSheet: StyleSheet = {
         },
         '& .blocks-slider-text': {
             position: 'relative', flex: '1 1 auto', display: 'flex', flexDirection: 'column', justifyContent: 'center',
-            alignItems: 'flex-end', padding: '6px 12px', pointerEvents: 'none', fontWeight: 600,
+            alignItems: 'flex-start', padding: '6px 12px', pointerEvents: 'none', fontWeight: 600,
+            // The color changes halfway, when the text crosses the end of the fill
+            transition: 'color .04s .08s',
         },
-        '&.filled .blocks-slider-text': { alignItems: 'flex-start', color: accentText },
+        '&.filled .blocks-slider-text': { color: accentText },
+        // Each line is at the right end, or if `filled`, the left. `alignItems` could not slide there.
+        '& .blocks-slider-label, & value': {
+            position: 'relative', left: '100%', transform: 'translateX(-100%)',
+            transition: 'left .2s ease-in-out, transform .2s ease-in-out',
+        },
+        '&.filled .blocks-slider-label, &.filled value': { left: 0, transform: 'translateX(0)' },
         '& value': { minWidth: 0, padding: 0, color: 'inherit', fontSize: labelSize },
         '& value Button': { pointerEvents: 'auto' }, // the × that clears the value
     },

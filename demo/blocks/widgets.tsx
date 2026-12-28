@@ -4,9 +4,9 @@ import {
 } from '@loyc/hydral/react';
 import { useField, useTextEditing } from '@loyc/hydral/impl';
 import {
-    Button as HtmlButton, type ButtonPropsWithRef, CheckBox as HtmlCheckBox, FieldEditorFrame as HtmlFieldEditorFrame, getControlAttributes,
-    getFieldFrameProps, getTextEvents, installCss, joinClasses, partClass, renderUnit, Slider as HtmlSlider,
-    Switch as HtmlSwitch, TextBox as HtmlTextBox,
+    Button as HtmlButton, type ButtonPropsWithRef, CheckBox as HtmlCheckBox, FieldEditorFrame as HtmlFieldEditorFrame,
+    getControlAttributes, getFieldFrameProps, getTextEvents, installCss, joinClasses, partClass, renderUnit,
+    Slider as HtmlSlider, Switch as HtmlSwitch, TextBox as HtmlTextBox,
 } from '@loyc/hydral-html';
 import { type CSSProperties, useContext } from 'react';
 
@@ -51,7 +51,7 @@ export function Slider<T extends number | undefined = number>(p: SliderProps<T>)
                  style={{ '--filled': `${fraction * 100}%` } as CSSProperties}>
                 {input /* covers the block, but is invisible */}
                 <div className="blocks-slider-text">
-                    {isLabelInside && <span aria-hidden>{p.label}</span>}
+                    {isLabelInside && <span className="blocks-slider-label" aria-hidden>{p.label}</span>}
                     {value}
                 </div>
             </div>
