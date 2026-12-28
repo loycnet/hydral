@@ -18,7 +18,9 @@ const LightLineBoost = 0.25;
 
 /** The masks of the characters, except braille. Box-drawing lines can also lie a pixel to the right or
  *  below, or both, so those one pixel wide are drawn in the second column and the fourth row. The
- *  others, such as `┃` and `═`, are drawn where the collector puts them.
+ *  others, such as `┃` and `═`, are drawn where the collector puts them. Fonts often lack the
+ *  characters of Symbols for Legacy Computing (U+1FB00 and up), such as `▔` and `▁` in one, so they
+ *  are left out.
  *
  *  Of masks that match a cell equally well, the first wins. The right eighth comes before the left
  *  one, so that of two equal outlines that want the column between them, the right one gets it. */
@@ -47,11 +49,6 @@ const characterMasks: readonly (readonly [ch: string, mask: number])[] = [
     ['▜', 0b1111_1111_1111_1111_0011_0011_0011_0011],
     ['▙', 0b1100_1100_1100_1100_1111_1111_1111_1111],
     ['▟', 0b0011_0011_0011_0011_1111_1111_1111_1111],
-    ['\u{1FB80}', 0b1111_0000_0000_0000_0000_0000_0000_1111],
-    ['\u{1FB7C}', 0b1000_1000_1000_1000_1000_1000_1000_1111],
-    ['\u{1FB7D}', 0b1111_1000_1000_1000_1000_1000_1000_1000],
-    ['\u{1FB7E}', 0b1111_0001_0001_0001_0001_0001_0001_0001],
-    ['\u{1FB7F}', 0b0001_0001_0001_0001_0001_0001_0001_1111],
     ['─', 0b0000_0000_0000_1111_0000_0000_0000_0000],
     ['│', 0b0100_0100_0100_0100_0100_0100_0100_0100],
     ['┌', 0b0000_0000_0000_0111_0100_0100_0100_0100],

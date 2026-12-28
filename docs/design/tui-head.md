@@ -259,10 +259,11 @@ only if both of its sides are. A cell has room if
 
 Where the outlines of neighbors want the same cells, such as the column between two buttons, both are
 drawn, and S4.7 shows the character nearest to the two: the outline that stands out more, normally
-that of the focused button, or else the right one. The top of one and the bottom of another both show
-(U+1FB80 `🮀`, in the average of their colors), as do a side and the top or the bottom (`🭼🭽🭾🭿`).
-These characters are in Symbols for Legacy Computing (Unicode 13), which Cascadia and many other
-terminal fonts have. Two buttons one column apart, with nothing focused and then with Save focused
+that of the focused button, or else the right one. The row between two buttons works the same way,
+and where a side meets a top or bottom, the longer line shows. Symbols for Legacy Computing (Unicode
+13) has characters with both (U+1FB80 has the top and bottom eighths, and U+1FB7C to U+1FB7F have the
+corners), but the user saw empty rectangles for them in Git Bash and in the browser demo, whose fonts
+lack them, so the head does not use them. Two buttons one column apart, with nothing focused and then with Save focused
 (from `widgets/basics.test.tsx`):
 
 ```
@@ -1126,8 +1127,7 @@ place. Decided without asking (revisit if wrong): a light line counts as thick a
 a ring never takes its ancestors' edges (without that rule, the buttons of a Modal or a calendar
 took the cells of the popup's border, since their sides bring more pixels than a 1px border);
 buttons that do not take the focus, and a PresetColors' swatches, have no frame (a calendar of
-framed days was a grid of `▕ 6  ▕ 7`); eighth blocks of one color also share a cell at right
-angles (U+1FB7C to U+1FB7F), by the same rule as U+1FB80; a ButtonBar colors the line before its
+framed days was a grid of `▕ 6  ▕ 7`); a ButtonBar colors the line before its
 focused button like the frame. Spacing between buttons is the app's (the demo's rows of buttons
 have no blank rows between them, so their frames show only where rows above and below are blank);
 whether the head should add some is to be decided after looking at the demo.

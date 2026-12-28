@@ -21,6 +21,11 @@ describe('character picker', () => {
         expect(new Set(masks).size).toBe(masks.length);
     });
 
+    test('has only box-drawing lines, blocks and braille, since few fonts have U+1FB00 and up', () => {
+        // Box drawing, blocks (up to the quadrants) and braille
+        expect(maskCharacters.filter(ch => !/^[\u2500-\u259f\u2800-\u28ff]$/.test(ch))).toEqual([]);
+    });
+
     test('lines keep their character a pixel to the right and below, but blocks do not move', () => {
         const column = [2, 3].map(x => pickCharacter(paint(px => px === x - 1), Black, Black).ch);
         const row = [3, 4].map(y => pickCharacter(paint((_, py) => py === y), Black, Black).ch);

@@ -2,7 +2,6 @@
 import type { ReactNode } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import { getChannels } from '../ansi/colors.js';
 import type { CellBuffer } from '../cells/buffer.js';
 import { Box, Text } from './components.js';
 import type { HostNode, HostStyle } from './nodes.js';
@@ -206,29 +205,23 @@ describe('T66 edges that want the same cell', () => {
         expect(await screen({ outlineWidth: 2.5 })).toBe('▕ gh ▏ij│');
     });
 
-    test('rings that meet in a row between them share it (U+1FB80), in the average of their colors', async () => {
-        const column = (color: string) =>
-            <Box style={{ rowGap: 20, ...padding, alignItems: 'flex-start' }}>
-                {chip('ab')}{chip('cd', ring(color))}
-            </Box>;
-        const shared = await renderForTest(column('white'), { columns: 8, rows: 5 });
-        expect(shared.lines()).toEqual([' ▁▁▁▁', '▕ ab ▏', ' \u{1FB80}\u{1FB80}\u{1FB80}\u{1FB80}', '▕ cd ▏', ' ▔▔▔▔']);
-        let buffer: CellBuffer | undefined;
-        const different = await renderForTest(column('red'), {
-            columns: 8, rows: 5, background: '#000000', onFrame: frame => buffer = frame.buffer,
-        });
-        expect(different.lines()).toEqual(shared.lines());
-        const [above, between, below] = [0, 2, 4].map(y => getChannels(buffer!.get(2, y)!.fg));
-        expect(between).toEqual(above.map((channel, i) => expect.closeTo((channel + below[i]) / 2, -0.5)));
+    test('of two rings that meet in a row between them, the one that stands out more gets it', async () => {
+        const getRowBetween = async (upper: string, lower: string) =>
+            (await renderForTest(
+                <Box style={{ rowGap: 20, ...padding, alignItems: 'flex-start' }}>
+                    {chip('ab', ring(upper))}{chip('cd', ring(lower))}
+                </Box>, { columns: 8, rows: 5, background: '#000000' })).lines()[2];
+        expect(await getRowBetween('#ffffff', '#444444')).toBe(' ▔▔▔▔');
+        expect(await getRowBetween('#444444', '#ffffff')).toBe(' ▁▁▁▁');
+        expect(await getRowBetween('#ffffff', '#ffffff')).toBe(' ▔▔▔▔');
     });
 
-    test('rings of one color share a cell where a character has both of their eighth blocks', async () => {
+    test('where the side of a ring meets the top or bottom of another, the longer line shows', async () => {
         const t = await renderForTest(<Box>
             <Box style={{ ...at(1, 1), ...ring() }}><Text>ab</Text></Box>
             <Box style={{ ...at(3, 2), ...ring() }}><Text>cd</Text></Box>
         </Box>, { columns: 8, rows: 4 });
-        // ▏ and ▁ make U+1FB7C; ▔ and ▕ make U+1FB7E
-        expect(t.lines()).toEqual([' ▁▁', '▕ab\u{1FB7C}▁', ' ▔\u{1FB7E}cd▏', '   ▔▔']);
+        expect(t.lines()).toEqual([' ▁▁', '▕ab▏▁', ' ▔▕cd▏', '   ▔▔']);
     });
 
     test('two paddings that want half of one cell share it, leaving nothing to the gap between', async () => {
@@ -282,16 +275,6 @@ describe('T66 edges that want the same cell', () => {
             </Box>, { columns: 8, rows: 1, onFrame: frame => buffer = frame.buffer });
         expect(t.lines()).toEqual(['▐a']);
         expect(buffer!.get(0, 0)!.fg).toBe(0xff0000);
-        t.app.exit();
-    });
-
-    test('Regression_2026_12_15: a shared eighth-block cell keeps the two strongest compatible claims', async () => {
-        const t = await renderForTest(<Box>
-            <Box style={{ ...at(2, 2), ...ring(), zIndex: 3 }}><Text>a</Text></Box>
-            <Box style={{ ...at(1, 1), ...ring(), zIndex: 2 }}><Text>b</Text></Box>
-            <Box style={{ ...at(2, 0), ...ring(), zIndex: 1 }}><Text>c</Text></Box>
-        </Box>, { columns: 6, rows: 4 });
-        expect(Array.from(t.lines()[1])[2]).toBe('\u{1FB7C}');
         t.app.exit();
     });
 
