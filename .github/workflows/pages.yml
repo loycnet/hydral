@@ -4,7 +4,7 @@ name: Deploy site
 on:
   push:
     branches: [master]
-    paths: ['manual/**', '@loyc/**', 'scripts/**', 'package.json', 'package-lock.json', 'tsconfig.base.json',
+    paths: ['manual/**', 'demo/**', '@loyc/**', 'scripts/**', 'package.json', 'package-lock.json', 'tsconfig.base.json',
             '.github/workflows/pages.yml']
   workflow_dispatch:
 

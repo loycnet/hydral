@@ -20,7 +20,7 @@ export const stage3dMode: Mode = {
             metalness: stage.metalness, seed: stage.seed, scrollSync: stage.scrollsTexture,
         };
         return (
-            <Stage3d mode={web.isDark ? 'dark' : 'light'} scrollable style={{ height: '100vh' }}
+            <Stage3d mode={web.isDark ? 'dark' : 'light'} scrollable style={{ height: 'var(--demo-height, 100vh)' }}
                      bezel={stage.hasBezel} showLightFixtures={stage.showLamps} fallback={stage.isFlat || 'auto'}
                      fov={stage.fov} positionSkew={stage.positionSkew} parallaxStrength={stage.parallax}
                      lightIntensityScale={stage.lampIntensity} maxLeanAngle={stage.maxLeanDegrees * Math.PI / 180}

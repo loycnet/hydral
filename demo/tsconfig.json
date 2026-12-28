@@ -7,6 +7,6 @@
     "types": ["node"]
   },
   // tsx uses the `jsx` setting only for files that are included
-  "include": ["src", "web", "terminal", "../@loyc/hydral/src", "../@loyc/hydral-tui/src"],
+  "include": ["src", "blocks", "web", "terminal", "../@loyc/hydral/src", "../@loyc/hydral-tui/src"],
   "exclude": ["../@loyc/**/*.test.*"]
 }

@@ -46,8 +46,8 @@ export const FieldEditorFrame = reactive(function FieldEditorFrame(p: FieldEdito
     const frameView = (
         <View style={isFrameUnderLabel ? [frame.view, { marginTop: -labelHeight / 2 }] : frame.view}>
             {renderAdornment(p.atStart)}
-            {frame.provideToView(p.children)}
-            {!isValueAbove && valueView}
+            {frame.provideToView(p.render ? p.render({ input: p.children, value: valueView }) : p.children)}
+            {!isValueAbove && !p.render && valueView}
             {renderAdornment(p.atEnd)}
         </View>
     );

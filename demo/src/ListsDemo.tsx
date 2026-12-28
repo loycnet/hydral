@@ -1,3 +1,4 @@
+import { ctrlOrCmdName } from '@loyc/hydral';
 import { c, e, m, reactive } from '@loyc/hydral/react';
 
 import { demo, held } from './demoModel.js';
@@ -21,7 +22,7 @@ export const ListsDemo = reactive(function ListsDemo() {
             <c.FlexCol gap={10} style={{ maxWidth: 560 }}>
                 <e.ListBox label="Well (10,000)" value={lists.well} list={wells}/>
                 <e.ListBox label="Wells to compare" selection={lists.chosenWells} list={wells}
-                           tooltip="Shift+click chooses a range; Ctrl+click (⌘ on a Mac) adds or removes one"/>
+                           tooltip={`Shift+click chooses a range; ${ctrlOrCmdName}+click adds or removes one`}/>
                 <e.Select label="Pump type" value={lists.pump} list={pumps} noneLabel="(None)"
                           tooltip="More than 20 options, so it has a search box"/>
                 <e.ComboBox label="Nearest city" value={lists.city} list={cities} placeholder="Type or choose a city"/>

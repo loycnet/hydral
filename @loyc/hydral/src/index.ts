@@ -6,6 +6,10 @@ export * from './holders/holders.js';
 export * from './all-purpose/numbers.js';
 export * from './parsing/parseNumericInput.js';
 export * from './holders/reactivity.js';
+export {
+    containsPoint, copyBlobToClipboard, copyToClipboard, ctrlOrCmdName, delay, getClipboardText, isCtrlOrCmd,
+    isEventOnElement, isMacLike, isValidColor, withTimeout, type HeadClipboard, type ISimpleFile,
+} from './platform/os-services.js';
 export * from './all-purpose/units.js';
 export * from './all-purpose/validation.js';
 

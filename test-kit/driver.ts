@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 /** Lets the scenarios of `describeSharedBehavior` use and read a head's widgets on any platform. */
 export interface Driver {
     kind: 'html' | 'native' | 'tui';
+    /** True if the head puts the value of a Slider in a place of its own. */
+    readonly arrangesSlider?: boolean;
     /** For steps that need events or roles of the DOM; undefined in the terminal head. */
     readonly dom?: typeof import('@testing-library/react');
     /** The screen, for steps that need cells or the mouse; undefined except in the terminal head. */

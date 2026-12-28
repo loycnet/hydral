@@ -219,6 +219,13 @@ export function makeDefaultSheet(palette: Palette): StyleSheet {
         // The value after the stepper
         'Stepper frame': { columnGap: 10 },
 
+        // Separate buttons, wherever `render` puts them
+        'SegmentedControl:arranged frame, ToggleButtons:arranged frame': {
+            flexDirection: 'column', backgroundColor: 'transparent',
+        },
+        'SegmentedControl:arranged option, ToggleButtons:arranged option': {
+            backgroundColor: c.field, alignSelf: 'flex-start',
+        },
         // The focusable parts (`input`, `option`) of the choice editors take the focus look; a
         // switch's track and a chosen segment shift their own backgrounds
         'CheckBox, Switch, RadioGroup, SegmentedControl, ToggleButtons, CheckBoxGroup': {

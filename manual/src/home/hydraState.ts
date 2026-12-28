@@ -1,6 +1,6 @@
 import { makeSharedState } from '../sharedState';
 
-/** What the homepage's forms edit, in five heads at once, and its scene shows. (A type rather than
+/** What the homepage's forms edit, in every head at once, and its scene shows. (A type rather than
  *  an interface, so that it can be a `SharedState`'s record.) */
 export type HydraState = {
     name: string;

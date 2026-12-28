@@ -1,8 +1,8 @@
-import { clamp, type Holder, t, Unit } from '@loyc/hydral';
+import { type Holder, t, Unit } from '@loyc/hydral';
 import { m, type NumberBoxProps, reactive, type SliderProps, type StepperButtonsProps } from '@loyc/hydral/react';
 import {
-    getClearing, getFieldFrameProps, getSliderValue, getStepsForKey, StepperDrawing, useDragging, useField,
-    useNumberEditing,
+    getClearing, getFieldFrameProps, getSliderFraction, getSliderRender, getSliderValue, getStepsForKey, StepperDrawing,
+    useDragging, useField, useNumberEditing,
 } from '@loyc/hydral/impl';
 import { useLayoutEffect, useRef } from 'react';
 import { View, type HostInstance, type KeyDownEvent, type ViewProps } from 'react-native';
@@ -46,7 +46,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const field = useField(p, editing.error);
     const min = editing.min ?? 0, max = editing.max ?? 100;
     const value = editing.getShownValue() ?? min;
-    const fraction = max > min ? clamp((value - min) / (max - min), 0, 1) : 0;
+    const fraction = getSliderFraction(editing);
     const [sizes, onLayoutOf] = useLayoutSizes();
     const width = sizes[0]?.width ?? 0;
     // The thumb's distance in pixels from the start of the input, which dragging changes
@@ -69,7 +69,8 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     });
     return (
         <m.FieldEditorFrame {...getFieldFrameProps('Slider', p, field)}
-                 shownValue={<>{editing.valueText}{getClearing(p, editing, field).button}</>}>
+                 shownValue={<>{editing.valueText}{getClearing(p, editing, field).button}</>}
+                 render={getSliderRender(p, editing)}>
             <SliderInput {...responder} {...field.editable && getStepActions(steps => editing.stepBy(steps))}
                          nativeID={field.controlId} role="slider" aria-label={field.labelText}
                          aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}

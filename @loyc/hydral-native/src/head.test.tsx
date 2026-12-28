@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import {
-    dummyReactivityAdapter, holdValue, setReactivityAdapter, makeTranslator, setTranslators, Unit,
+    copyBlobToClipboard, dummyReactivityAdapter, holdValue, setReactivityAdapter, makeTranslator, setTranslators, Unit,
     widgetTranslations,
 } from '@loyc/hydral';
 import { addDefaultStyles } from '@loyc/hydral/css';
@@ -583,5 +583,11 @@ describe('T107 React Native head: useClipboard', () => {
         setClipboardModule({ setStringAsync: async value => text = value, getStringAsync: async () => text });
         clipboard.writeText('expo');
         expect(await clipboard.readText()).toBe('expo');
+
+        const png = new Blob(['PNG'], { type: 'image/png' }), setImage = vi.fn();
+        expect(await copyBlobToClipboard(png)).toBe(false);
+        setClipboardModule({ setString() {}, getString: async () => '', setImage });
+        expect([await copyBlobToClipboard(png), await copyBlobToClipboard(new Blob(['x']))]).toEqual([true, false]);
+        expect(setImage.mock.calls).toEqual([[btoa('PNG')]]);
     });
 });

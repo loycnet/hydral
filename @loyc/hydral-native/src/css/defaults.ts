@@ -186,6 +186,7 @@ export const defaultSheet: StyleSheet = {
     // ButtonBar's children since React Native does not track them.
     'RadioGroup, CheckBoxGroup': {
         '& options': { flex: '1 1 0', flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
+        '& options:arranged': { flexDirection: 'column', flexWrap: 'nowrap' },
         '& option': { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: TouchSize },
     },
     RadioGroup: {
@@ -213,6 +214,11 @@ export const defaultSheet: StyleSheet = {
         '& option:pressed': { backgroundColor: line },
         '& option:checked': { backgroundColor: accent, color: accentText },
         '&:disabled options': { opacity: 0.5 },
+        // Separate buttons, wherever `render` puts them
+        '& options:arranged': {
+            flex: '1 1 0', flexDirection: 'column', flexWrap: 'nowrap', border: 'none', overflow: 'visible',
+        },
+        '& options:arranged option': { border: `1px solid ${line}`, borderRadius: 6 },
     },
     ToggleButtons: { extends: ['SegmentedControl'] },
 

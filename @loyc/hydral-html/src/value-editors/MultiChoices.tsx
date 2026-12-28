@@ -9,6 +9,7 @@ import { getFieldFrameProps } from '../panels/FieldEditorFrame.js';
 import { isRtl } from '../basics/measuring.js';
 import { installCss, partClass } from '../css/styling.js';
 import { getGroupAttributes } from '../hooks/editorAttributes.js';
+import { isFromButton } from './Choices.js';
 
 /** Check boxes, one per option, each in a `<label>` with the class `h-option` and, if checked,
  *  the state `checked`. It looks like a RadioGroup. */
@@ -17,17 +18,19 @@ export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroup
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     const choice = getMultiChoice(p);
+    const options = p.list.map((option, i) =>
+        <label key={getOptionKey(p, i)} className={partClass('option')}
+               data-state={choice.isChosen(i) ? 'checked' : undefined}>
+            <input type="checkbox" className={partClass('input')} checked={choice.isChosen(i)}
+                   disabled={!field.editable} autoFocus={p.autoFocus && i === 0}
+                   onChange={() => editing.change(() => choice.toggle(i))}/>
+            <span className={partClass('text')}>{choice.getLabel(option)}</span>
+        </label>);
     return (
         <m.FieldEditorFrame {...getFieldFrameProps('CheckBoxGroup', p, field)}>
-            <div role="group" {...getGroupAttributes(p, field)} className={partClass('options')}>
-                {p.list.map((option, i) =>
-                    <label key={getOptionKey(p, i)} className={partClass('option')}
-                           data-state={choice.isChosen(i) ? 'checked' : undefined}>
-                        <input type="checkbox" className={partClass('input')} checked={choice.isChosen(i)}
-                               disabled={!field.editable} autoFocus={p.autoFocus && i === 0}
-                               onChange={() => editing.change(() => choice.toggle(i))}/>
-                        <span className={partClass('text')}>{choice.getLabel(option)}</span>
-                    </label>)}
+            <div role="group" {...getGroupAttributes(p, field)} className={partClass('options')}
+                 data-state={p.render && 'arranged'}>
+                {p.render ? p.render({ options, isChosen: choice.isChosen }) : options}
             </div>
         </m.FieldEditorFrame>
     );
@@ -44,25 +47,27 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
     const buttons = useRef<Array<HTMLButtonElement | null>>([]);
     const [focusedIndex, setFocusedIndex] = useState(0);
     const focusable = Math.min(focusedIndex, p.list.length - 1);
+    const options = p.list.map((option, i) =>
+        <button key={getOptionKey(p, i)} type="button" ref={b => { buttons.current[i] = b; }}
+                className={partClass('option')} aria-pressed={choice.isChosen(i)}
+                data-state={choice.isChosen(i) ? 'checked' : undefined}
+                tabIndex={i === focusable ? 0 : -1} disabled={!field.editable}
+                autoFocus={p.autoFocus && i === focusable} onFocus={() => setFocusedIndex(i)}
+                onClick={() => editing.change(() => choice.toggle(i))}>
+            {choice.getLabel(option)}
+        </button>);
     return (
         <m.FieldEditorFrame {...getFieldFrameProps('ToggleButtons', p, field)}>
-            <div role="group" {...getGroupAttributes(p, field)} className={partClass('options')} onKeyDown={onKeyDown}>
-                {p.list.map((option, i) =>
-                    <button key={getOptionKey(p, i)} type="button" ref={b => { buttons.current[i] = b; }}
-                            className={partClass('option')} aria-pressed={choice.isChosen(i)}
-                            data-state={choice.isChosen(i) ? 'checked' : undefined}
-                            tabIndex={i === focusable ? 0 : -1} disabled={!field.editable}
-                            autoFocus={p.autoFocus && i === focusable} onFocus={() => setFocusedIndex(i)}
-                            onClick={() => editing.change(() => choice.toggle(i))}>
-                        {choice.getLabel(option)}
-                    </button>)}
+            <div role="group" {...getGroupAttributes(p, field)} className={partClass('options')}
+                 data-state={p.render && 'arranged'} onKeyDown={onKeyDown}>
+                {p.render ? p.render({ options, isChosen: choice.isChosen }) : options}
             </div>
         </m.FieldEditorFrame>
     );
 
     function onKeyDown(e: KeyboardEvent) {
         const target = getWrappingRowIndex(e, focusable, p.list.length);
-        if (target !== undefined) {
+        if (target !== undefined && isFromButton(e, buttons.current)) {
             e.preventDefault();
             buttons.current[target]?.focus();
         }

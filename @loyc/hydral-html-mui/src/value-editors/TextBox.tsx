@@ -2,7 +2,9 @@ import { t } from '@loyc/hydral';
 import {
     m, type NumberBoxProps, reactive, type SliderProps, type TextAreaProps, type TextBoxProps,
 } from '@loyc/hydral/react';
-import { getClearing, useField, useNumberEditing, usePasswordReveal, useTextEditing } from '@loyc/hydral/impl';
+import {
+    getClearing, getSliderRender, useField, useNumberEditing, usePasswordReveal, useTextEditing,
+} from '@loyc/hydral/impl';
 import {
     getControlAttributes, getFieldFrameProps, getTextEvents, getTextInputAttributes, installCss, noRevealButtonCss,
 } from '@loyc/hydral-html';
@@ -88,7 +90,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const clearing = getClearing(p, editing, field);
     return (
         <m.FieldEditorFrame {...getFieldFrameProps('Slider', p, field)}
-                            shownValue={<>{editing.valueText}{clearing.button}</>}>
+                            shownValue={<>{editing.valueText}{clearing.button}</>} render={getSliderRender(p, editing)}>
             <MuiSlider size="small" value={editing.getShownValue() ?? min} min={min} max={max} step={editing.step}
                        disabled={!field.editable} sx={{ mx: 1 }} {...p.muiSlider}
                        onChange={(e, value) => {

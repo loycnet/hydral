@@ -18,6 +18,8 @@ export interface PlaygroundProps {
     layout?: 'tabs' | 'split';
     /** Whether "Code below" is checked at first (default false). */
     codeBelow?: boolean;
+    /** The head to show at first (default HTML). */
+    head?: HeadName;
     /** The least height of the result, in pixels. */
     height?: number;
     /** The greatest width of the result, in pixels, without its padding. */
@@ -29,7 +31,7 @@ export function Playground(p: PlaygroundProps): ReactNode {
     const { code: initialCode, layout = 'tabs', height, maxWidth } = p;
     const [edits, setEdits] = useState<Record<string, string>>({});
     const code = edits[initialCode] ?? initialCode;
-    const [head, setHead] = useState<HeadName>('html');
+    const [head, setHead] = useState<HeadName>(p.head ?? 'html');
     const [isEditTab, setIsEditTab] = useState(false);
     const [codeBelow, setCodeBelow] = useState(p.codeBelow ?? false);
     const isCodeBelow = layout === 'tabs' && codeBelow;

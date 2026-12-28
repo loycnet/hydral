@@ -46,6 +46,9 @@ const labelOnBorder = {
     },
 } as const;
 
+// A column as wide as the control, for what the `render` of a choice editor returns
+const arrangedOptions = { flex: '1 1 auto', display: 'flex', flexDirection: 'column', flexWrap: 'nowrap', minWidth: 0 } as const;
+
 /** The head's style sheet, in chunks. `npm run css` compiles each into a constant of css.ts, such as
  *  `buttonCss`, that the widgets which need it install (see `installCss`), so that an app bundles
  *  only the CSS of its widgets, and not this file; a test fails until css.ts is up to date. Where
@@ -184,7 +187,10 @@ export const defaultSheets = {
             '& check, & option': { display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' },
             '& input': { accentColor: accent, margin: 0 },
         },
-        RadioGroup: { '& options': { display: 'flex', flexWrap: 'wrap', columnGap: 16, rowGap: 4 } },
+        RadioGroup: {
+            '& options': { display: 'flex', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
+            '& options:arranged': arrangedOptions,
+        },
     },
     switch: {
         Switch: {
@@ -205,6 +211,9 @@ export const defaultSheets = {
             },
             '& option:not(:first-child)': { borderLeft: `1px solid ${line}` },
             '& option:checked': { backgroundColor: accent, color: accentText },
+            // Separate buttons, wherever `render` puts them
+            '& options:arranged': { ...arrangedOptions, border: 'none', overflow: 'visible' },
+            '& options:arranged option': { border: `1px solid ${line}`, borderRadius: 3 },
         },
     },
     slider: {

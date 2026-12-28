@@ -31,8 +31,7 @@ export const FieldEditorFrame = reactive(function FieldEditorFrame(p: FieldEdito
                 {placement === 'border' && label}
                 <div className={partClass('frame')}>
                     {p.atStart !== undefined && <span className="h-adornment h-start">{p.atStart}</span>}
-                    {p.children}
-                    {!isValueAbove && value}
+                    {p.render ? p.render({ input: p.children, value }) : <>{p.children}{!isValueAbove && value}</>}
                     {p.atEnd !== undefined && <span className="h-adornment h-end">{p.atEnd}</span>}
                 </div>
                 {p.tooltip !== undefined && !tooltipIsTitle && <m.InfoTip>{p.tooltip}</m.InfoTip>}

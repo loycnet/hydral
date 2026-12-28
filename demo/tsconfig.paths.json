@@ -10,6 +10,7 @@
       // The modules of plain widgets, such as @loyc/hydral/react/dateBox
       "@loyc/hydral/react/*": ["../@loyc/hydral/src/react/widgets/*.tsx"],
       "@loyc/hydral/mobx": ["../@loyc/hydral/src/mobx.ts"],
+      "@loyc/hydral-tui/browser": ["../@loyc/hydral-tui/src/web-host/index.ts"],
       // The heads
       "@loyc/*": ["../@loyc/*/src/index.ts"]
     }

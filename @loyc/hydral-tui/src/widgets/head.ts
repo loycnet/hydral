@@ -1,7 +1,7 @@
-import { addDefaultTranslations, colorTranslations, widgetTranslations } from '@loyc/hydral';
-import { Stepper, type Head, type TextClipboard } from '@loyc/hydral/react';
+import { addDefaultTranslations, colorTranslations, widgetTranslations, type HeadClipboard } from '@loyc/hydral';
+import { Stepper, type Head } from '@loyc/hydral/react';
 
-import { useTuiSession } from '../host/session.js';
+import { getOnlySession, useTuiSession } from '../host/session.js';
 
 import { Button, Div, FlexCol, FlexRow, Heading, Html, Icon, Span } from './panels/Button.js';
 import { CheckBox, CheckBoxGroup, RadioGroup, SegmentedControl, Switch, ToggleButtons } from './value-editors/CheckBox.js';
@@ -24,6 +24,15 @@ const basicWidgets = {
     m: { Button, FieldEditorFrame, InfoTip, Span, Heading, Icon, StepperButtons, ProgressBar, Image, Link },
 } satisfies Head;
 
+/** The clipboard of the terminal for code outside components (`copyToClipboard`). In a process that
+ *  serves several terminals, it cannot tell whose is meant, so it does nothing. */
+const onlyTerminalClipboard: HeadClipboard = {
+    writeText(text) {
+        getOnlySession()?.clipboard.writeText(text);
+    },
+    readText: async () => getOnlySession()?.clipboard.readText(),
+};
+
 /** The widgets of the terminal head, for `initUi({ heads: tuiHead })` from `@loyc/hydral/react`. */
 export const tuiHead = {
     e: { ...basicWidgets.e, ...overlayWidgets.e, ...layoutWidgets.e },
@@ -32,6 +41,7 @@ export const tuiHead = {
     s: layoutWidgets.s,
     rendersHtml: false,
     installTheme,
+    clipboard: onlyTerminalClipboard,
     useClipboard: useTerminalClipboard,
     setUp() {
         addDefaultTranslations(widgetTranslations);
@@ -40,6 +50,6 @@ export const tuiHead = {
 } satisfies Head;
 
 /** Gets the clipboard of the terminal that shows the calling component (OSC 52). */
-function useTerminalClipboard(): TextClipboard {
+function useTerminalClipboard(): HeadClipboard {
     return useTuiSession().session.clipboard;
 }

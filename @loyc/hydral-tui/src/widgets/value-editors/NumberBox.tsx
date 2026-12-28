@@ -1,11 +1,11 @@
-import { clamp, t } from '@loyc/hydral';
+import { t } from '@loyc/hydral';
 import {
     type ElementKeyEvent, type ElementPointerEvent, m, type NumberBoxProps, reactive, type SliderProps,
     type StepperButtonsProps,
 } from '@loyc/hydral/react';
 import {
-    getClearing, getFieldFrameProps, getSliderValue, getStepsForKey, mergeProps, useField, useNumberEditing,
-    useRepeatWhileHeld,
+    getClearing, getFieldFrameProps, getSliderFraction, getSliderRender, getSliderValue, getStepsForKey, mergeProps,
+    useField, useNumberEditing, useRepeatWhileHeld,
 } from '@loyc/hydral/impl';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
@@ -96,7 +96,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const input = useRef<HostNode>(null);
     const min = editing.min ?? 0, max = editing.max ?? 100;
     const value = editing.getShownValue() ?? min;
-    const fraction = max > min ? clamp((value - min) / (max - min), 0, 1) : 0;
+    const fraction = getSliderFraction(editing);
     const [width, setWidth] = useState(0);
     const thumbAt = editing.isBlank ? undefined : Math.round(fraction * Math.max(0, width - 1));
     const moveTo = (e: ElementPointerEvent) => {
@@ -109,7 +109,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const keySteps: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
     return (
         <m.FieldEditorFrame {...getFieldFrameProps('Slider', p, field)}
-                            shownValue={<>{editing.valueText}{clearing.button}</>}>
+                            shownValue={<>{editing.valueText}{clearing.button}</>} render={getSliderRender(p, editing)}>
             <SliderInput nodeRef={input} autoFocus={p.autoFocus} id={field.controlId}
                          aria-label={field.labelText} role="slider"
                          aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}

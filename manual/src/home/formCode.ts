@@ -1,6 +1,7 @@
 /** The module that the homepage shows, and runs in every head. Its './shared' has the holders of
  *  `hydraState`. */
-export const formCode = `import { c, e, m, reactive } from '@loyc/hydral/react';
+export const formCode = `import { delay } from '@loyc/hydral';
+import { c, e, m, reactive } from '@loyc/hydral/react';
 import { holders as hydra } from './shared';
 
 export const HydraForm = reactive(function HydraForm() {
@@ -21,7 +22,7 @@ async function cutOffHead() {
         addHeads(-1);
         // Two grow back
         for (let i = 0; i < 2; i++) {
-            await new Promise(resolve => setTimeout(resolve, 750));
+            await delay(750);
             addHeads(1);
         }
     }

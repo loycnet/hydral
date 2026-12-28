@@ -57,7 +57,8 @@ function FormWindow({ head, queue, onUse, style }: FormWindowProps): ReactNode {
         <article className={styles.window} data-head={head} style={style} onPointerDownCapture={onUse} onFocusCapture={onUse}>
             <h3 className={styles.title}>{target} <code>{packageName}</code></h3>
             <div className={styles.screen}>
-                <HeadDemo head={head} code={formCode} name="HydraForm" shared={hydraState} height={176}
+                <HeadDemo head={head} bundle={head === 'custom' ? 'customHome' : head} code={formCode} name="HydraForm"
+                          shared={hydraState} height={176}
                           labelPlacement="border" isDark={head === 'terminal' || undefined} onError={reportError}
                           beforeLoad={() => queue.waitForTurn(head)} onOutOfView={() => queue.skip(head)}
                           onShown={() => queue.finish(head)}/>

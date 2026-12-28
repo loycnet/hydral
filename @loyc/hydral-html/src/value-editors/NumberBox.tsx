@@ -1,7 +1,8 @@
 import { t } from '@loyc/hydral';
 import { m, type NumberBoxProps, reactive, type SliderProps, type StepperButtonsProps } from '@loyc/hydral/react';
 import {
-    type ClearingLogic, getClearing, getStepsForKey, type NumberEditLogic, StepperDrawing, useField, useNumberEditing,
+    type ClearingLogic, getClearing, getSliderRender, getStepsForKey, type NumberEditLogic, StepperDrawing, useField,
+    useNumberEditing,
 } from '@loyc/hydral/impl';
 import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react';
 
@@ -80,7 +81,7 @@ export const Slider = reactive(function Slider<T extends number | undefined = nu
     const drag = useRangeDrag(editing, min, !!p.preview, clearing);
     return (
         <m.FieldEditorFrame {...getFieldFrameProps('Slider', p, field)}
-                            shownValue={<>{editing.valueText}{clearing.button}</>}>
+                            shownValue={<>{editing.valueText}{clearing.button}</>} render={getSliderRender(p, editing)}>
             <input type="range" {...mergeProps(p.htmlInput, {}, drag)} {...getControlAttributes(p, field)}
                    className={partClass('input')} min={min} max={max} step={editing.step}
                    value={editing.getShownValue() ?? min} data-state={editing.isBlank ? 'blank' : undefined}

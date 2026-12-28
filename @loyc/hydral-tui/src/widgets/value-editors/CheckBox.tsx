@@ -1,6 +1,6 @@
 import {
-    type CheckBoxGroupProps, type CheckBoxProps, type ElementKeyEvent, m, type RadioGroupProps, reactive,
-    type SegmentedControlProps, type SwitchProps, type ToggleButtonsProps,
+    type ArrangedChoiceProps, type CheckBoxGroupProps, type CheckBoxProps, type ElementKeyEvent, m, type RadioGroupProps,
+    reactive, type SegmentedControlProps, type SwitchProps, type ToggleButtonsProps,
 } from '@loyc/hydral/react';
 import {
     type ChoiceRow, type FieldLogic, getChoice, getFieldFrameProps, getMultiChoice, getMultiChoiceRows, getRovingIndex,
@@ -91,7 +91,7 @@ interface OptionsInfo {
 }
 
 // Called unconditionally by the choice editors, so it may use hooks
-function renderOptions(type: string, p: UntypedEditorProps & { value: UntypedHolder },
+function renderOptions(type: string, p: UntypedEditorProps & ArrangedChoiceProps & { value: UntypedHolder },
                        role: 'radio' | 'checkbox' | 'button', axis: 'vertical' | 'ltr', info: OptionsInfo) {
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
@@ -102,7 +102,11 @@ function renderOptions(type: string, p: UntypedEditorProps & { value: UntypedHol
     const tabStop = Math.max(0, chosen);
     const onKeyDown = (e: ElementKeyEvent) => {
         const current = nodes.current.findIndex(node => node?.isFocused());
-        const next = getRovingIndex(e.key, current < 0 ? tabStop : current, info.rows.length, axis);
+        // Other widgets that `render` puts among the options, such as a TextBox, use their own keys
+        const getNext = (axis: 'vertical' | 'ltr') => current < 0 ? undefined
+            : getRovingIndex(e.key, current, info.rows.length, axis);
+        // In an arrangement by `render`, the options may be beside each other, below each other or both
+        const next = getNext(axis) ?? (p.render && (getNext('ltr') ?? getNext('vertical')));
         if (next !== undefined && next !== current) {
             e.preventDefault();
             nodes.current[next]?.focus();
@@ -110,18 +114,20 @@ function renderOptions(type: string, p: UntypedEditorProps & { value: UntypedHol
                 editing.change(info.rows[next].choose);
         }
     };
+    const options = info.rows.map((row, i) =>
+        <ChoiceOption key={row.key} part="option" role={role} checked={info.isChosen(i)} field={field}
+                id={i === tabStop ? field.controlId : undefined} nodeRef={node => nodes.current[i] = node}
+                tabIndex={isSingle && i !== tabStop ? -1 : 0} autoFocus={p.autoFocus && i === tabStop}
+                onChoose={() => editing.change(row.choose)}>
+            {info.mark && <MarkText before={info.mark[0]} after={info.mark[2]}>
+                {info.isChosen(i) ? info.mark[1] : ' '}
+            </MarkText>}
+            {row.label}
+        </ChoiceOption>);
     return (
-        <m.FieldEditorFrame {...getFieldFrameProps(type, p, field)} onKeyDown={onKeyDown}>
-            {info.rows.map((row, i) =>
-                <ChoiceOption key={row.key} part="option" role={role} checked={info.isChosen(i)} field={field}
-                        id={i === tabStop ? field.controlId : undefined} nodeRef={node => nodes.current[i] = node}
-                        tabIndex={isSingle && i !== tabStop ? -1 : 0} autoFocus={p.autoFocus && i === tabStop}
-                        onChoose={() => editing.change(row.choose)}>
-                    {info.mark && <MarkText before={info.mark[0]} after={info.mark[2]}>
-                        {info.isChosen(i) ? info.mark[1] : ' '}
-                    </MarkText>}
-                    {row.label}
-                </ChoiceOption>)}
+        <m.FieldEditorFrame {...getFieldFrameProps(type, p, field)} onKeyDown={onKeyDown}
+                            states={p.render ? [...field.states, 'arranged'] : field.states}>
+            {p.render ? p.render({ options, isChosen: info.isChosen }) : options}
         </m.FieldEditorFrame>
     );
 }

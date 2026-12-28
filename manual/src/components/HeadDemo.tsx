@@ -6,10 +6,12 @@ import { useColorMode } from '@docusaurus/theme-common';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import type { Demo as MountedDemo, DemoLook, EditorLook, SharedState } from '../../heads/demoHost';
-import { headLabels, loadHead, type HeadName } from '../heads';
+import { headLabels, loadHead, type HeadBundle, type HeadName } from '../heads';
 
 export interface HeadDemoProps extends EditorLook {
     head: HeadName;
+    /** The bundle that has the head, if it is not named after it. */
+    bundle?: HeadBundle;
     /** A module, and the name of its component to show. */
     code: string;
     name: string;
@@ -33,7 +35,7 @@ export interface HeadDemoProps extends EditorLook {
 
 /** The result of the code in one head, whose bundle loads when the demo scrolls into view. */
 export function HeadDemo(p: HeadDemoProps): ReactNode {
-    const { head, code, name, height, labelPlacement, tooltipMode, readOnly, size, onError } = p;
+    const { head, code, name, height, labelPlacement, tooltipMode, readOnly, size, onError } = p, bundle = p.bundle ?? head;
     const element = useRef<HTMLDivElement>(null);
     const [mounted, setMounted] = useState<MountedDemo>();
     const isPageDark = useColorMode().colorMode === 'dark', isDark = p.isDark ?? isPageDark;
@@ -49,7 +51,7 @@ export function HeadDemo(p: HeadDemoProps): ReactNode {
                 try {
                     await latest.current.beforeLoad?.();
                     if (!isUnmounted) {
-                        const mountDemo = await loadHead(head, baseUrl);
+                        const mountDemo = await loadHead(bundle, baseUrl);
                         if (!isUnmounted)
                             setMounted(demo = mountDemo(element.current!, report, shared.current));
                     }
@@ -72,7 +74,7 @@ export function HeadDemo(p: HeadDemoProps): ReactNode {
             if (!isUnmounted)
                 onError(message);
         }
-    }, [head, baseUrl, onError]);
+    }, [head, bundle, baseUrl, onError]);
 
     const shownCode = useRef(code);
     useEffect(() => {

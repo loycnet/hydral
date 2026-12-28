@@ -5,37 +5,34 @@ import { build } from 'vite';
 
 import { convertJsx } from '../../scripts/convertJsx.js';
 import { keepWidgetRegistrations } from '../../scripts/keepWidgetRegistrations.js';
-import { workspaceSourceAliases } from '../../scripts/workspaceSourceAliases.js';
-import { headNames } from '../src/heads.js';
+import { nativeOnWeb } from '../../scripts/nativeOnWeb.js';
+import { headBundles } from '../src/heads.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-await Promise.all(headNames.map(name => build({
+const entries = [
+    ...headBundles.map(name => ({ name, entry: `heads/${name}.tsx` })),
+    { name: 'demo', entry: '../demo/web/mount.ts' }, // for src/pages/demo.tsx
+];
+
+await Promise.all(entries.map(({ name, entry }) => build({
     root,
     configFile: false,
     // Its warnings are about the heads' libraries, such as MUI's 'use client' directives
     logLevel: 'error',
     base: './',
     publicDir: false,
-    define: { 'process.env.NODE_ENV': '"production"', __DEV__: 'false', global: 'globalThis' },
+    define: { 'process.env.NODE_ENV': '"production"', ...nativeOnWeb.define },
     plugins: [keepWidgetRegistrations(),
               name === 'native' || name === 'terminal' ? convertJsx('datatable-tree') : undefined],
-    resolve: {
-        // As in vitest.config.ts, react-native-web stands in for React Native
-        extensions: ['.web.js', '.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],
-        alias: [
-            ...workspaceSourceAliases,
-            { find: /^react-native$/, replacement: 'react-native-web' },
-            { find: /^react-native-svg$/, replacement: 'react-native-svg/lib/module/elements.web.js' },
-        ],
-    },
+    resolve: nativeOnWeb.resolve,
     build: {
         outDir: `generated/static/heads/${name}`,
         emptyOutDir: true,
         minify: true,
         chunkSizeWarningLimit: 3000,
-        lib: { entry: `heads/${name}.tsx`, formats: ['es'], fileName: () => 'index.js' },
+        lib: { entry, formats: ['es'], fileName: () => 'index.js' },
         rolldownOptions: { output: { chunkFileNames: '[name]-[hash].js' } },
     },
 })));
-console.log(`Built the heads: ${headNames.join(', ')}`);
+console.log(`Built the heads: ${entries.map(({ name }) => name).join(', ')}`);

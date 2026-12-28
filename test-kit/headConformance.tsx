@@ -46,7 +46,8 @@ export function describeHeadConformance(headName: string, head: Head): void {
             </>);
             expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Ann');
             for (const name of ['Name', 'Level']) {
-                const order = screen.getByText(name).compareDocumentPosition(screen.getByLabelText(name));
+                const order = screen.getByText(name, { selector: 'label' })
+                    .compareDocumentPosition(screen.getByLabelText(name));
                 expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
             }
         });

@@ -43,7 +43,7 @@ describe('T16 registry', () => {
         const clipboard = { writeText() {}, readText: async () => undefined };
         // Variables let TypeScript accept names that MiscComponents does not declare
         const oldWidgets = { Link: Old, Gauge: Old }, defaults: object = { Gauge: Default, Dial: Default };
-        initUi({ heads: { e: { TextBox: Old }, m: oldWidgets, rendersHtml: true, useClipboard: () => clipboard } });
+        initUi({ heads: { e: { TextBox: Old }, m: oldWidgets, rendersHtml: true, clipboard } });
         setRegistryDefaults({ m: defaults });
         expect([Reflect.get(m, 'Gauge'), Reflect.get(m, 'Dial')]).toEqual([Old, Default]);
         initUi({ language: getLanguage() });
@@ -51,7 +51,28 @@ describe('T16 registry', () => {
         initUi({ heads: { e: { TextBox: New } } });
         expect([e.TextBox, m.Link, isHtmlHead()]).toEqual([New, Link, false]);
         expect(useClipboard()).not.toBe(clipboard);
+        // The later head's clipboard wins, whichever way each head gives its own
+        const other = { ...clipboard };
+        initUi({ heads: [{ useClipboard: () => other }, { clipboard }] });
+        expect(useClipboard()).toBe(clipboard);
+        initUi({ heads: [{ clipboard }, { useClipboard: () => other }] });
+        expect(useClipboard()).toBe(other);
+        initUi({ heads: { e: { TextBox: New } } });
         expect([Reflect.get(m, 'Gauge'), Reflect.get(m, 'Dial')]).toEqual([Default, Default]);
+    });
+
+    test('initUi undoes what the setUp of a head did when it installs another', () => {
+        const calls: string[] = [];
+        const makeHead = (name: string) => ({ setUp() {
+            calls.push(name);
+            return () => void calls.push(`undo ${name}`);
+        } });
+        initUi({ heads: [makeHead('a'), {}, makeHead('b')] });
+        initUi({ language: getLanguage() });
+        expect(calls).toEqual(['a', 'b']);
+        initUi({ heads: {} });
+        initUi({ heads: {} });
+        expect(calls).toEqual(['a', 'b', 'undo b', 'undo a']);
     });
 
     test('a head entry that nothing replaces disappears with its head', () => {

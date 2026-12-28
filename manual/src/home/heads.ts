@@ -52,6 +52,28 @@ export const headInfo: Record<HeadName, HeadInfo> = {
                             `${webRoot}.render(<Stage3d><HydraForm/></Stage3d>);`),
         note: 'An experiment: HTML widgets over a lit Three.js backdrop.',
     },
+    custom: {
+        target: 'Custom',
+        package: 'hydral-html-3d + yours',
+        install: 'npm i @loyc/hydral @loyc/hydral-html-3d',
+        startup: `import { composeHeads, initUi, simpleReactivityAdapter } from '@loyc/hydral/react';
+import { html3dHead, Stage3d } from '@loyc/hydral-html-3d';
+import { createRoot } from 'react-dom/client';
+import { AxeButton, ColumnFrame, ColumnRow, sheet } from './columns';
+import { HydraForm } from './HydraForm';
+
+const columnsHead = composeHeads(html3dHead, {
+    c: { FlexCol: ColumnRow },
+    m: { Button: AxeButton, FieldEditorFrame: ColumnFrame },
+    setUp: () => html3dHead.installTheme(sheet),
+});
+
+initUi({ heads: columnsHead, reactivity: simpleReactivityAdapter });
+${webRoot}.render(
+    <Stage3d stageSurface={{ bumpKind: 'wood' }}><HydraForm/></Stage3d>
+);`,
+        note: 'Change only the widgets that you want to be different, and get the rest from another head.',
+    },
 };
 
 function getStartup(imports: string, packageName: string, rendererImport: string, render: string): string {

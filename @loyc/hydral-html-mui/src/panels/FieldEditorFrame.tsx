@@ -51,8 +51,7 @@ export const FieldEditorFrame = reactive(function FieldEditorFrame(p: FieldEdito
                 : isValueAbove ? <Box sx={labelLineSx}>{formLabel}{value}</Box> : formLabel)}
             <Box className="h-control" sx={controlSx}>
                 {!isTextEditor && renderAdornment(p.atStart)}
-                {p.children}
-                {!isValueAbove && value}
+                {p.render ? p.render({ input: p.children, value }) : <>{p.children}{!isValueAbove && value}</>}
                 {!isTextEditor && renderAdornment(p.atEnd)}
                 {p.tooltip !== undefined && !tooltipIsTitle && <m.InfoTip>{p.tooltip}</m.InfoTip>}
             </Box>

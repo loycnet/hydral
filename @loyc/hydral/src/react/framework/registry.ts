@@ -4,6 +4,7 @@ import type { StyleSheet } from '../../css/types.js';
 import { setLanguage, setTranslators, type Translator } from '../../language/translation.js';
 import { makeGenericEditors, type GenericEditors } from './genericEditors.js';
 import { setReactivityAdapter, type ReactivityAdapter } from '../../holders/reactivity.js';
+import { getClipboard, setClipboard, type HeadClipboard } from '../../platform/os-services.js';
 import type { AnyComponent } from '../all-purpose/reactivity.js';
 
 import type {
@@ -650,21 +651,14 @@ export interface Head {
     rendersHtml?: boolean;
     /** Adds a theme for `installTheme()`, returning a function that removes the theme. */
     installTheme?(sheet: StyleSheet): () => void;
-    /** Gets the clipboard for `useClipboard()`: a hook, since one terminal-head process serves many
-     *  terminals, each with its own clipboard. */
-    useClipboard?(): TextClipboard;
-    /** Prepares what the head's widgets need. `initUi` calls it. */
-    setUp?(): void;
-}
-
-/** The text of the clipboard of the user's machine, from `useClipboard()`. */
-export interface TextClipboard {
-    /** Puts text on the clipboard where the platform allows it. It does not report success, since a
-     *  terminal never says whether it took the text. */
-    writeText(text: string): void;
-    /** Gets the clipboard's text, or undefined where it cannot: where the platform, the terminal or
-     *  the user refuses, or (in a terminal) when no answer comes soon. */
-    readText(): Promise<string | undefined>;
+    /** The clipboard for `useClipboard()`, `copyToClipboard()` and so on. */
+    clipboard?: HeadClipboard;
+    /** Gets the clipboard for `useClipboard()`, in a head for which `clipboard` is not enough: one
+     *  terminal-head process can serve many terminals, each with its own clipboard. */
+    useClipboard?(): HeadClipboard;
+    /** Prepares what the head's widgets need, such as a theme. `initUi` calls it. If it returns a
+     *  function, `initUi` calls that when it replaces the head with another. */
+    setUp?(): void | (() => void);
 }
 
 /** The registry entries that throw until something fills them (declared before the registries,
@@ -703,10 +697,11 @@ let rendersHtml = false;
 /** The `installTheme` of the installed head. */
 let installHeadTheme: ((sheet: StyleSheet) => () => void) | undefined;
 /** The `useClipboard` of the installed head. */
-let useHeadClipboard = useNoClipboard;
+let useHeadClipboard = getClipboard;
+/** Undoes the `setUp` of the installed head. */
+let undoSetUp: ReturnType<NonNullable<Head['setUp']>>;
 /** Undoes `globallyReplaceElementCreation` while it is on. */
 let restoreElementCreation: (() => void) | undefined;
-const noClipboard: TextClipboard = { writeText() {}, readText: async () => undefined };
 
 /** What `initUi` sets up. Each option left out stays as it was. */
 export interface UiOptions {
@@ -766,8 +761,8 @@ export function composeHeads(...heads: Head[]): Head {
     const result: Head & Required<Pick<Head, 'e' | 'c' | 'm' | 's'>> = {
         e: {}, c: {}, m: {}, s: {},
         setUp() {
-            for (const head of heads)
-                head.setUp?.();
+            const undos = heads.map(head => head.setUp?.());
+            return () => undos.reverse().forEach(undo => undo?.());
         },
     };
     for (const head of heads) {
@@ -775,7 +770,10 @@ export function composeHeads(...heads: Head[]): Head {
             Object.assign(result[key], head[key]);
         result.rendersHtml = head.rendersHtml ?? result.rendersHtml;
         result.installTheme = head.installTheme ?? result.installTheme;
-        result.useClipboard = head.useClipboard ?? result.useClipboard;
+        if (head.clipboard || head.useClipboard) {
+            result.clipboard = head.clipboard;
+            result.useClipboard = head.useClipboard;
+        }
     }
     return result;
 }
@@ -808,8 +806,10 @@ export function initUi(options: UiOptions): void {
             replaceEntries(registries[key], head[key]!);
         rendersHtml = nextRendersHtml;
         installHeadTheme = head.installTheme;
-        useHeadClipboard = head.useClipboard ?? useNoClipboard;
-        head.setUp?.();
+        setClipboard(head.clipboard);
+        useHeadClipboard = head.useClipboard ?? getClipboard;
+        undoSetUp?.();
+        undoSetUp = head.setUp?.();
     }
     if (options.reactivity)
         setReactivityAdapter(options.reactivity);
@@ -834,10 +834,6 @@ export function setRegistryDefaults(defaults: Pick<Head, RegistryName>): void {
             }
         }
     }
-}
-
-function useNoClipboard(): TextClipboard {
-    return noClipboard;
 }
 
 function replaceEntries(registry: object, entries: object): void {
@@ -883,8 +879,9 @@ export function installTheme(sheet: StyleSheet): () => void {
 /** Gets the clipboard of the user's machine, as the head installed by `initUi` reaches it: the
  *  browser's in the HTML heads, the terminal's (OSC 52) in the terminal head, and in the React
  *  Native head, the clipboard module that the app gave it (see `setClipboardModule` there). Without
- *  a head that has one, writing does nothing and reading gets undefined. */
-export function useClipboard(): TextClipboard {
+ *  a head that has one, writing does nothing and reading gets undefined. Code outside components
+ *  can call `copyToClipboard`, `copyBlobToClipboard` and `getClipboardText` of `@loyc/hydral`. */
+export function useClipboard(): HeadClipboard {
     return useHeadClipboard();
 }
 

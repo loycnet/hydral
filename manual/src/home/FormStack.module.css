@@ -60,7 +60,8 @@
 }
 
 .window[data-head='terminal'] .screen,
-.window[data-head='3d'] .screen {
+.window[data-head='3d'] .screen,
+.window[data-head='custom'] .screen {
     overflow: hidden;
     padding: 0;
     border-radius: 0 0 7px 7px;

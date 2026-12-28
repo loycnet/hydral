@@ -10,7 +10,7 @@ import { getThrownMessage, Message } from '../../all-purpose/validation.js';
 import { LabelPlacementContext, ReadOnlyContext, TooltipModeContext, useFieldMessage } from '../framework/contexts.js';
 import type {
     BooleanEditorProps, ChoiceEditorProps, EditorProps, FieldEditorFrameProps, LabelPlacement, NumberEditorProps,
-    ParsedTextEntryProps, StringEditorProps, TooltipMode, UntypedEditorProps,
+    ParsedTextEntryProps, SliderProps, StringEditorProps, TooltipMode, UntypedEditorProps,
 } from '../contracts/contracts.js';
 import { pickElementEvents } from '../all-purpose/events.js';
 import { getClassNames, pickAccessibilityProps } from '../framework/styling.js';
@@ -73,9 +73,11 @@ export function getFieldFrameProps(type: string, p: UntypedEditorProps, field: F
 }
 
 /** Whether a FieldEditorFrame with this label placement shows its `shownValue` at the end of the
- *  label's line, where there is usually room, rather than after the control. */
+ *  label's line, where there is usually room, rather than after the control or where `p.render`
+ *  puts it. */
 export function isValueByLabel(p: FieldEditorFrameProps, placement: LabelPlacement): boolean {
-    return p.shownValue !== undefined && p.label !== undefined && (placement === 'top' || placement === 'border');
+    return p.shownValue !== undefined && p.label !== undefined && !p.render
+        && (placement === 'top' || placement === 'border');
 }
 
 /** What `useEditorAction` gives a non-text editor. */
@@ -455,6 +457,17 @@ export function useNumberEditing<T extends number | undefined>(p: NumberEditorPr
     function formatLimit(limit: number): string {
         return unit ? unit.format(limit, false, locale) : formatNumber(limit, { decimals, grouping: true, locale });
     }
+}
+
+/** Gets where the value of a Slider is on its track, from 0 to 1 (0 if it is blank). */
+export function getSliderFraction({ min = 0, max = 100, ...editing }: NumberEditLogic<number | undefined>): number {
+    return max > min ? clamp(((editing.getShownValue() ?? min) - min) / (max - min), 0, 1) : 0;
+}
+
+/** Gets the `render` of a Slider's frame, which adds what the frame does not know. */
+export function getSliderRender({ render }: Pick<SliderProps, 'render'>, editing: NumberEditLogic<number | undefined>)
+    : FieldEditorFrameProps['render'] {
+    return render && (pieces => render({ ...pieces, fraction: editing.isBlank ? undefined : getSliderFraction(editing) }));
 }
 
 /** Gets the value at `fraction` (0 to 1) of a slider's track, from `min` to `max`: a whole number

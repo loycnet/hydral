@@ -13,6 +13,16 @@ test('replaceIncludedCode replaces only the code of blocks that name a file', ()
     }
 });
 
-test('the pages show the current code of manual/examples (if not, run `npm run typecheck`)', () => {
+test('replaceIncludedCode can quote one export of a module, with its doc comment', () => {
+    const code = '/** Not this. */\nexport const a = {\n};\n\n/** Adds\n *  one. */\nexport function b(x) {\n    return x + 1;\n}\n\n'
+        + 'export function bc() {\n}\n\nexport const d = make({\n    e: 1,\n});\n';
+    const quote = (name: string) => replaceIncludedCode(`\`\`\`tsx from=x.ts#${name}\nold\n\`\`\`\n`, () => code).split('\n').slice(1, -2);
+    expect(quote('b')).toEqual(['/** Adds', ' *  one. */', 'export function b(x) {', '    return x + 1;', '}']);
+    expect(quote('bc')).toEqual(['export function bc() {', '}']);
+    expect(quote('d')).toEqual(['export const d = make({', '    e: 1,', '});']);
+    expect(() => quote('x')).toThrow('There is no exported function or constant x');
+});
+
+test('the pages show the current code of manual/examples and demo/blocks (if not, run `npm run typecheck`)', () => {
     expect(findOutdatedPages().map(({ path }) => path)).toEqual([]);
 });

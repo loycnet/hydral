@@ -53,6 +53,7 @@ export default {
             items: [
                 { type: 'docSidebar', sidebarId: 'manual', label: 'Manual' },
                 { to: '/playground', label: 'Playground' },
+                { to: '/demo', label: 'Demo' },
                 { href: 'https://github.com/loycnet/hydral', label: 'GitHub', position: 'right' },
             ],
         },

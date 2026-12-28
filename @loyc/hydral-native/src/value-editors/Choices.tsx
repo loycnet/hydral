@@ -1,5 +1,5 @@
 import {
-    type CheckBoxGroupProps, m, type MultiChoiceEditorProps, type RadioGroupProps, reactive,
+    type ArrangedChoiceProps, type CheckBoxGroupProps, m, type MultiChoiceEditorProps, type RadioGroupProps, reactive,
     type SegmentedControlProps, type ToggleButtonsProps,
 } from '@loyc/hydral/react';
 import {
@@ -16,7 +16,8 @@ import { claimTap } from '../hooks/events.js';
 
 // Editors that show all their options at once. Each option is a Pressable (part `option`, in the
 // part `options`) with the states `checked` and `pressed` and, since React Native cannot track
-// them, `first-child` and `last-child`.
+// them, `first-child` and `last-child`. If `render` arranges the options, the part `options` has the
+// state `arranged`.
 
 /** Radio buttons, one per option: each option holds a circle (part `radio`, which holds the part
  *  `dot` while checked) and its label (part `text`). */
@@ -49,34 +50,35 @@ function renderChoice<T>(type: string, p: RadioGroupProps<T>, renderMark?: Rende
     return renderChoices(type, p, 'radio', rows, i => i === selectedIndex, renderMark);
 }
 
-function renderMultiChoice<T>(type: string, p: MultiChoiceEditorProps<T>, role: OptionRole, renderMark?: RenderMark) {
+function renderMultiChoice<T>(type: string, p: MultiChoiceEditorProps<T> & ArrangedChoiceProps, role: OptionRole,
+                              renderMark?: RenderMark) {
     const choice = getMultiChoice(p);
     return renderChoices(type, p, role, getMultiChoiceRows(p, choice), choice.isChosen, renderMark);
 }
 
 // Called unconditionally by the choice editors, so it may use hooks. Without `renderMark`, the
 // options are buttons that show only their labels.
-function renderChoices(type: string, p: UntypedEditorProps & { value: UntypedHolder }, role: OptionRole,
-                       rows: readonly ChoiceRow[], isChosen: (index: number) => boolean, renderMark?: RenderMark) {
+function renderChoices(type: string, p: UntypedEditorProps & ArrangedChoiceProps & { value: UntypedHolder },
+                       role: OptionRole, rows: readonly ChoiceRow[], isChosen: (index: number) => boolean,
+                       renderMark?: RenderMark) {
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
+    const options = rows.map((row, i) =>
+        <Option key={row.key} role={role} checked={isChosen(i)} disabled={!field.editable}
+                states={getPositionStates(i, rows.length)} onPress={() => editing.change(row.choose)}>
+            {renderMark ? <>{renderMark(isChosen(i))}<PartText part="text">{row.label}</PartText></> : row.label}
+        </Option>);
     return (
         <m.FieldEditorFrame {...getFieldFrameProps(type, p, field)}>
-            <Options role={role === 'radio' ? 'radiogroup' : 'group'} field={field}>
-                {rows.map((row, i) =>
-                    <Option key={row.key} role={role} checked={isChosen(i)} disabled={!field.editable}
-                            states={getPositionStates(i, rows.length)}
-                            onPress={() => editing.change(row.choose)}>
-                        {renderMark ? <>{renderMark(isChosen(i))}<PartText part="text">{row.label}</PartText></>
-                            : row.label}
-                    </Option>)}
+            <Options role={role === 'radio' ? 'radiogroup' : 'group'} field={field} isArranged={!!p.render}>
+                {p.render ? p.render({ options, isChosen }) : options}
             </Options>
         </m.FieldEditorFrame>
     );
 }
 
-function Options(p: { role: 'radiogroup' | 'group'; field: FieldLogic; children: ReactNode }) {
-    const options = usePart('options');
+function Options(p: { role: 'radiogroup' | 'group'; field: FieldLogic; isArranged: boolean; children: ReactNode }) {
+    const options = usePart('options', getStates({ arranged: p.isArranged }));
     return (
         <View role={p.role} nativeID={p.field.controlId} aria-label={p.field.labelText} style={options.view}>
             {options.provideToView(p.children)}

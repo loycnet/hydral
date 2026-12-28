@@ -1,8 +1,8 @@
 import '@loyc/hydral/react/dateBox';
 
 import { getLanguage, holdProps, holdValue, Message, setLanguage, Unit } from '@loyc/hydral';
-import { c, e, IssuesContext, m, ReadOnlyContext, type Measurable } from '@loyc/hydral/react';
-import { createRef } from 'react';
+import { c, e, IssuesContext, m, ReadOnlyContext, type ChoicePieces, type Measurable } from '@loyc/hydral/react';
+import { createRef, type ReactNode } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 
 import type { Driver } from './driver.js';
@@ -160,7 +160,8 @@ export function describeEditors(d: Driver) {
                 expect(level.get()).toBe(5);
             });
 
-        test('a Slider shows its value on the line of a label above it, and otherwise after the control', async () => {
+        test.skipIf(d.arrangesSlider)(
+            'a Slider shows its value on the line of a label above it, and otherwise after the control', async () => {
             const level = holdValue<number | undefined>(5);
             for (const [labelPlacement, label, isAbove] of [
                 ['top', 'Level', true], ['border', 'Level', true], ['left', 'Level', false], ['none', undefined, false],
@@ -180,6 +181,69 @@ export function describeEditors(d: Driver) {
                 }
             }
         });
+
+        test("a Slider's `render` arranges its value and its control, whatever the label placement", async () => {
+            const level = holdValue(10);
+            for (const labelPlacement of ['left', 'top', 'border', 'none'] as const) {
+                await d.render(<e.Slider label="Level" labelPlacement={labelPlacement} value={level} unit="kg"
+                                         render={({ input, value }) => <>{value}{input}<m.Span>max</m.Span></>}/>);
+                if (dom) {
+                    const nodes = [dom.screen.getByText(/^10 kg/), dom.screen.getByRole('slider'),
+                                   dom.screen.getByText('max')];
+                    for (const [i, node] of nodes.slice(1).entries()) {
+                        const position = nodes[i].compareDocumentPosition(node);
+                        expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+                    }
+                } else
+                    expect(d.terminal!.screen()).toMatch(/10 kg *━+●─+ *max/);
+            }
+        });
+
+        test('the `render` of a Slider gets the fraction of its track that the value is at', async () => {
+            const level = holdValue<number | undefined>(25), fractions: (number | undefined)[] = [];
+            for (const value of [25, 200, undefined]) {
+                level.set(value);
+                await d.render(<e.Slider label="Level" value={level} min={20} max={40} blank={undefined}
+                                         render={({ input, fraction }) => (fractions.push(fraction), input)}/>);
+            }
+            expect([...new Set(fractions)]).toEqual([0.25, 1, undefined]);
+        });
+
+        test.each(['RadioGroup', 'SegmentedControl'] as const)(
+            'the `render` of a %s arranges its options among other widgets', async name => {
+                const Editor = e[name], plan = holdValue('Free'), code = holdValue('');
+                const show = () => d.render(
+                    <Editor label="Plan" value={plan} list={['Free', 'Pro', 'Team']} autoFocus render={pieces =>
+                        renderPlans(pieces, <e.TextBox label="Code" value={code}/>)}/>);
+                await show();
+                expect(d.text()).toContain('Chosen: 0');
+                if (d.terminal) {
+                    expect(d.terminal.screen()).toMatch(/Free .*Pro[^]*For companies:[^]*Team +Code/);
+                    await d.press('ArrowRight');
+                } else
+                    await activate('Pro', 'radio');
+                expect(plan.get()).toBe('Pro');
+                await show();
+                await activate('Team', 'radio');
+                expect(plan.get()).toBe('Team');
+                await show();
+                expect(d.text()).toContain('Chosen: 2');
+                await d.change('Code', 'x1');
+                await d.press('Home', 'ArrowLeft', 'ArrowUp');
+                expect([plan.get(), code.get()]).toEqual(['Team', 'x1']);
+            });
+
+        test.each(['CheckBoxGroup', 'ToggleButtons'] as const)(
+            'the `render` of %s arranges its options, any number of which are chosen', async name => {
+                const Editor = e[name], plans = holdValue(['Free']);
+                const show = () => d.render(<Editor label="Plans" value={plans} list={['Free', 'Pro', 'Team']}
+                                                    render={pieces => renderPlans(pieces)}/>);
+                await show();
+                await activate('Team', name === 'CheckBoxGroup' ? 'checkbox' : 'button');
+                expect(plans.get()).toEqual(['Free', 'Team']);
+                await show();
+                expect(d.text()).toContain('Chosen: 0,2');
+            });
 
         test('CheckBox and Switch toggle their holders', async () => {
             const heated = holdValue(false), alarms = holdValue(true);
@@ -409,6 +473,17 @@ export function describeEditors(d: Driver) {
     function isMasked(label: string) {
         return dom ? dom.screen.getByLabelText<HTMLInputElement>(label).type === 'password' : d.text().includes('•');
     }
+}
+
+function renderPlans({ options, isChosen }: ChoicePieces, extra?: ReactNode) {
+    return (
+        <c.FlexCol>
+            <c.Grid columns="1fr 1fr">{options.slice(0, 2)}</c.Grid>
+            <m.Span>For companies:</m.Span>
+            <c.FlexRow>{options[2]}{extra}</c.FlexRow>
+            <m.Span>{`Chosen: ${options.map((_, i) => i).filter(isChosen)}`}</m.Span>
+        </c.FlexCol>
+    );
 }
 
 function parseDigits(text: string) {

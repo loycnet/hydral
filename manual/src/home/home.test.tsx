@@ -2,7 +2,7 @@ import { act } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 
 import type { MountDemo } from '../../heads/demoHost';
-import { headNames } from '../heads';
+import { headBundles, headNames } from '../heads';
 import { makeSharedState } from '../sharedState';
 import { formCode } from './formCode';
 import { hydraState } from './hydraState';
@@ -12,7 +12,7 @@ import { placeWindows } from './placeWindows';
 const controlIds = new Set<string>();
 const heads = import.meta.glob<{ mountDemo: MountDemo }>('../../heads/*.tsx');
 
-test.each(headNames)("the homepage's form follows and changes the shared state in the %s head", async head => {
+test.each(headBundles)("the homepage's form follows and changes the shared state in the %s head", async head => {
     // Gives the head its own copy of @loyc/hydral, as its bundle has
     vi.resetModules();
     const { mountDemo } = await heads[`../../heads/${head}.tsx`]();
@@ -114,10 +114,10 @@ test('measurements stay between 0 and 1, and their number does not change', () =
 });
 
 test('form windows stay within their area, and overlap only where there is too little room', () => {
-    const sizes = Array.from({ length: 5 }, () => ({ width: 200, height: 200 }));
-    for (const [width, height, canFit] of [[1100, 220, true], [660, 440, true], [220, 1100, true], [420, 400, false]] as const) {
+    const sizes = Array.from({ length: 6 }, () => ({ width: 200, height: 200 }));
+    for (const [width, height, canFit] of [[1320, 220, true], [660, 440, true], [220, 1320, true], [420, 400, false]] as const) {
         const places = placeWindows({ width, height }, sizes);
-        expect(places).toHaveLength(5);
+        expect(places).toHaveLength(6);
         for (const { x, y } of places)
             expect(x >= 0 && y >= 0 && x + 200 <= width && y + 200 <= height).toBe(true);
         const isApart = places.every((a, i) => places.slice(0, i).every(b =>
@@ -126,25 +126,27 @@ test('form windows stay within their area, and overlap only where there is too l
     }
 });
 
-const formSizes = [240, 250, 235, 330, 210].map(height => ({ width: 330, height }));
+const formSizes = [240, 250, 235, 330, 210, 330].map(height => ({ width: 330, height }));
 
 test('where the windows cannot be apart in both directions, they spread out over the whole area', () => {
-    // As on a laptop: two columns, and a window in the middle that covers a little of each
-    expect(placeWindows({ width: 803, height: 705 }, formSizes).map(({ x }) => x)).toEqual([0, 473, 236.5, 0, 473]);
-    // Rows that are too tall together, whose high windows are not above each other
+    // As on a laptop: two columns, whose windows cover a little of the ones above them
+    expect(placeWindows({ width: 803, height: 705 }, formSizes)).toEqual([
+        { x: 0, y: 0 }, { x: 473, y: 0 }, { x: 0, y: 235 }, { x: 473, y: 187.5 }, { x: 0, y: 495 }, { x: 473, y: 375 },
+    ]);
+    // Rows that are too tall together
     const places = placeWindows({ width: 1200, height: 570 }, formSizes);
-    expect(places.map(({ x }) => x)).toEqual([0, 435, 870, 0, 870]);
+    expect(places.map(({ x }) => x)).toEqual([0, 435, 870, 0, 435, 870]);
 });
 
 test('a single column of windows is in the middle', () => {
-    expect(placeWindows({ width: 420, height: 1500 }, formSizes).map(({ x }) => x)).toEqual([45, 45, 45, 45, 45]);
+    expect(placeWindows({ width: 420, height: 1800 }, formSizes).map(({ x }) => x)).toEqual([45, 45, 45, 45, 45, 45]);
 });
 
 test('in a big area, the windows stay close together in even rows', () => {
     for (const area of [{ width: 1370, height: 1040 }, { width: 2100, height: 1900 }]) {
         expect(placeWindows(area, formSizes)).toEqual([
             { x: 0, y: 0 }, { x: 370, y: 0 }, { x: 740, y: 0 },
-            { x: 185, y: 290 }, { x: 555, y: 290 },
+            { x: 0, y: 290 }, { x: 370, y: 290 }, { x: 740, y: 290 },
         ]);
     }
 });

@@ -44,7 +44,7 @@ export default function HomePage(): ReactNode {
 function Lair(): ReactNode {
     const section = useRef<HTMLElement>(null), first = useRef<HTMLDivElement>(null), second = useRef<HTMLDivElement>(null);
     const [contents] = useState(() => [first, second] as const);
-    const [queue] = useState(() => new LoadQueue(['panel', 'hydra', ...panelHeads]));
+    const [queue] = useState(() => new LoadQueue(['panel', 'hydra', ...panelHeads, 'custom']));
     return (
         <section ref={section} className={styles.lair}>
             <HydraScene section={section} contents={contents} queue={queue}/>
@@ -65,8 +65,8 @@ function Lair(): ReactNode {
                 <div className={styles.page}>
                     <div ref={second} className={styles.content}>
                         <header className={styles.formsIntro}>
-                            <h2>Five heads, one brain</h2>
-                            <p>All sharing the same state. And try cutting off a head.</p>
+                            <h2>Six heads, one brain</h2>
+                            <p>All sharing the same state and code (see below). Chopping heads off is supported.</p>
                         </header>
                         <FormStack queue={queue}/>
                     </div>
@@ -142,7 +142,7 @@ const features: { title: string; body: ReactNode; code: string }[] = [
     {
         title: 'The hard widgets are included',
         body: <>Virtualized lists, searchable selects, combo boxes, date and color pickers, menus, dialogs and split
-            panes, in all five heads. SVG drawings too, except in the terminal, which shows text in their place.</>,
+            panes, in every head. SVG drawings too, except in the terminal, which shows text in their place.</>,
         code: `<e.Select label="Lair" value={hydra.lair} list={swamps}
           searchable/>`,
     },

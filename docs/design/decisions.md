@@ -1179,3 +1179,41 @@ questions:
   pattern for forwarded child props) and `TextBoxProps.isPassword` (noun-stem boolean props keep `is`).
   > "If there are other props that forward child props, I want to use the `in` prefix on those."
   > "a prop called password seems to me like it should contain a password."
+
+## 2026-12-28: `render`, custom heads, and services of the platform
+
+- **Why `render`.** Hydral is not headless: its widgets are complete and styled. On what a style sheet
+  cannot do: "How can we fix that? I'd prefer not to add a whole new head for headless HTML." A
+  function `htmlRender` of the HTML heads would have tied apps to them, so the prop is the same in
+  every head and gets pieces that are widgets of that head: "Your function will often contain HTML
+  tags, which would fail in React Native. Not necessarily: (1) we offer a JSX engine the user could
+  use (2) the user could use our components". It is "Hydral's primary answer to headless components,
+  as I'm inclined to do".
+- **What `render` gets.** The pieces are the finished elements, not props to spread on elements of
+  one's own, since such props would differ by platform. Besides the pieces, it gets only what the
+  arrangement can depend on: `fraction` in a Slider, for a fill, and `isChosen(index)` in the choice
+  editors, to highlight something beside an option. The value itself is not passed, since the app has its
+  holder. The options are one array, not a function per option, so that they keep their keys and roles.
+  Joined buttons (SegmentedControl, ToggleButtons) become separate ones, because the heads round
+  the corners of the first and the last, and with `render` nobody knows which those are.
+  `CheckBox`, `Switch` and the text boxes have no `render`, since they have a single piece.
+- **Two custom heads**, to show this off: "Show this off on the homepage and in the manual using a sixth
+  "Custom" panel." On the homepage, columns with vertical widgets and an axe for a button; in the
+  manual, "more _squareness_", in `demo/blocks/`, which the page "Building heads" tours. The homepage's
+  turns its controls with `writing-mode`, not `rotate` as first suggested, since a rotated element
+  keeps the room of the unrotated one. The homepage's other panel (`HeadShow`) keeps five heads, since
+  its layout needs widgets of the same size in every head.
+- **A form with two columns in one head only.** The shared code gives the form a class name, and the
+  custom head's theme for the demo makes that class a grid. So no head-neutral widget needed a prop
+  for it.
+- **Custom heads on a page with others.** Each head's bundle has its own core, but themes are CSS,
+  which applies to the page. The first version of the two heads restyled each other's widgets. So
+  their widgets have a class of their own, which every rule of their style sheets needs.
+- **`Head.setUp` can return a function** that `initUi` calls when other heads replace this one, for the
+  theme of a custom head, which would otherwise stay when the demo switches to the HTML head.
+- **`os-services.ts`.** "Browser services vary by platform though―how can we support them all?" What
+  needs no platform (`delay`, `withTimeout`, `containsPoint`) is a plain function. What a global
+  tells, if there is one, has a fallback (`isMacLike`, `isValidColor`). The clipboard comes from the
+  head, as `Head.clipboard`, since only the head knows the platform. A terminal process with several
+  sessions cannot know whose clipboard a plain function means, so there `copyToClipboard` does nothing,
+  and `useClipboard()` is the one to use.

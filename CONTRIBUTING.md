@@ -44,8 +44,10 @@ comment:
 ```
 
 The manual wraps it in a component and imports `c`, `e`, `m` and `useHeldState`; write the other
-imports in the example. Three options can follow `demo`: `code-below` shows the code at first,
-`height=300` gives the result a least height in pixels, and `max-width=480` a greatest width.
+imports in the example. These options can follow `demo`: `code-below` shows the code at first,
+`height=300` gives the result a least height in pixels, `max-width=480` a greatest width, and `head=custom`
+chooses the head to show first. A page can also quote an exported function or constant of a module, with its doc
+comment: ```` ```tsx from=../demo/blocks/head.ts#blocksHead ````. `npm run typecheck` copies the code into the block.
 `npm run typecheck` checks the examples, and `npm test` renders them in every head. After you change
 a package's source, including its doc comments, restart `npm run manual`.
 
@@ -61,13 +63,15 @@ component. To show it in a page of `manual/docs`, put an empty block there that 
 Every head shows the same demo page, `demo/src`, directly from the packages' TypeScript sources, so no
 `npm run build` is needed first.
 
-### Browser demo (HTML, MUI, and 3D)
+### Browser demo (all heads)
 
 ```sh
 npm run demo
 ```
 
-The buttons beside the title switch between the heads, which keeps the state of the page. You can also
+The buttons beside the title switch between the heads, which keeps the state of the page. React Native runs through
+react-native-web, the terminal head draws its cells in the page, and "Custom" is the head in `demo/blocks/`. The page
+`/demo` of the manual's site shows the same demo. You can also
 double-click `Run-demo.cmd` on Windows or run `./Run-demo.sh` on macOS or Linux. Open the URL that Vite prints (usually `http://localhost:5173`) in a browser.
 
 ### Terminal demo (TUI)

@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { initUi, useClipboard, type ModifierKeys, type TextClipboard } from '@loyc/hydral/react';
+import type { HeadClipboard } from '@loyc/hydral';
+import { initUi, useClipboard, type ModifierKeys } from '@loyc/hydral/react';
 import { describe, expect, test } from 'vitest';
 
 import { Attr } from '../cells/buffer.js';
@@ -220,7 +221,7 @@ describe('T105 the copy aid', () => {
 describe('T106 useClipboard in the terminal head', () => {
     test('writes through OSC 52, and reads the terminal\'s answer, or undefined when none comes', async () => {
         initUi({ heads: tuiHead });
-        let clipboard: TextClipboard | undefined;
+        let clipboard: HeadClipboard | undefined;
         function Probe() {
             clipboard = useClipboard();
             return null;

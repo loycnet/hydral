@@ -4,7 +4,7 @@ import { type AnyComponent, isSearchable } from '@loyc/hydral/impl';
 import { Button, Div, FlexCol, FlexRow, Heading, Html, Span } from './panels/Button.js';
 import { CheckBox, Switch } from './value-editors/CheckBox.js';
 import { NativeSelect, RadioGroup, SegmentedControl } from './value-editors/Choices.js';
-import { useBrowserClipboard } from './basics/clipboard.js';
+import { browserClipboard } from './basics/clipboard.js';
 import { FieldEditorFrame } from './panels/FieldEditorFrame.js';
 import type { htmlHeadWithoutTranslations } from './headWithoutTranslations.js';
 import { Link } from './panels/Misc.js';
@@ -43,7 +43,7 @@ export const htmlLazyHeadWithoutTranslations = {
     },
     rendersHtml: true,
     installTheme: htmlStyles.installTheme,
-    useClipboard: useBrowserClipboard,
+    clipboard: browserClipboard,
     setUp: htmlStyles.setUp,
 } satisfies Head;
 

@@ -1,6 +1,6 @@
 import { reactive } from '@loyc/hydral/react';
 import { HtmlHeadColors, htmlMuiHead } from '@loyc/hydral-html-mui';
-import CssBaseline from '@mui/material/CssBaseline';
+import ScopedCssBaseline from '@mui/material/ScopedCssBaseline';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 import type { Mode } from './modes.js';
@@ -13,9 +13,9 @@ export const muiMode: Mode = {
     Frame: reactive(function MuiFrame({ children }) {
         return (
             <ThemeProvider theme={web.isDark ? darkTheme : lightTheme}>
-                <CssBaseline/>
                 <HtmlHeadColors/>
-                {children}
+                {/* Not `CssBaseline`, since the site's demo page has more on it than the demo */}
+                <ScopedCssBaseline sx={{ minHeight: 'var(--demo-height, 100vh)' }}>{children}</ScopedCssBaseline>
             </ThemeProvider>
         );
     }),

@@ -64,8 +64,8 @@ export const FieldEditorFrame = reactive(function FieldEditorFrame(p: FieldEdito
                     <Box style={frame.style}>
                         {isOnBorder && labelNode}
                         {renderAdornment(p.atStart)}
-                        {frame.provideToBox(p.children)}
-                        {!isValueAbove && valueNode}
+                        {frame.provideToBox(p.render ? p.render({ input: p.children, value: valueNode }) : p.children)}
+                        {!isValueAbove && !p.render && valueNode}
                         {renderAdornment(p.atEnd)}
                         {isOnBorder && tip && frame.provideToBox(tip)}
                     </Box>

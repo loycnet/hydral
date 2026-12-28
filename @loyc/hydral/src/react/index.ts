@@ -4,7 +4,8 @@
 
 export * from './framework/contexts.js';
 export type {
-    BooleanEditorProps, ButtonBarProps, ButtonProps, CheckBoxGroupProps, CheckBoxProps, ChoiceEditorProps, CodecProps,
+    ArrangedChoiceProps, BooleanEditorProps, ButtonBarProps, ButtonProps, CheckBoxGroupProps, CheckBoxProps,
+    ChoiceEditorProps, ChoicePieces, CodecProps,
     ColorBarProps, ColorChoiceProps, ColorEditorProps, ColorSelectProps, ColorWheelProps, ComboBoxProps,
     ComponentExtras, ContextMenuProps, DateBoxProps, DateEditorProps, DateTimeBoxProps, DivProps, EditorProps,
     ElementAccessibilityProps, ElementProps, FieldEditorFrameProps, FlexProps, HeadingLevel, HeadingProps, HeldColor,
@@ -12,10 +13,11 @@ export type {
     LinkProps, ListBoxChoice, ListBoxProps, MenuButtonProps, MenuCommand, MenuItem, MenuProps, MessageBoxContent,
     MessageBoxFunc, MessageBoxProps, MessageBoxProviderProps, MessageBoxRef, MessageBoxTarget, ModalButton, ModalProps,
     MultiChoiceEditorProps, NoneOptionProps, NumberBoxProps, NumberEditorProps, NumberRange, ParsedTextEntryProps,
-    PopupProps, PresetColor, PresetColorsProps, ProgressBarProps, RadioGroupProps, SegmentedControlProps,
-    SelectionMode, SelectProps, SliderProps, SpanProps, StepperButtonsProps, StepperControl, StepperProps,
-    StringEditorProps, SwitchProps, TabItem, TabPanelsProps, TabsProps, TabStripProps, TextAreaProps, TextBoxProps,
-    TextEntryProps, TimeBoxProps, ToggleButtonsProps, TooltipMode,
+    PopupProps, PresetColor, PresetColorsProps, ProgressBarProps, RadioGroupProps,
+    SegmentedControlProps, SelectionMode, SelectProps, SliderPieces, SliderProps, SpanProps,
+    StepperButtonsProps, StepperControl, StepperProps, StringEditorProps, SwitchProps, TabItem, TabPanelsProps,
+    TabsProps, TabStripProps, TextAreaProps, TextBoxProps, TextEntryProps, TimeBoxProps, ToggleButtonsProps,
+    TooltipMode,
 } from './contracts/contracts.js';
 export type {
     ElementEvent, ElementEventProps, ElementFocusEvent, ElementKeyEvent, ElementMouseEvent, ElementPointerEvent,

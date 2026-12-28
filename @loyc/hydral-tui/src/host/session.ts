@@ -1,5 +1,5 @@
-import { clamp, isLightColor } from '@loyc/hydral';
-import type { ModifierKeys, TextClipboard } from '@loyc/hydral/react';
+import { clamp, isLightColor, type HeadClipboard } from '@loyc/hydral';
+import type { ModifierKeys } from '@loyc/hydral/react';
 import { LongPressMs } from '@loyc/hydral/impl';
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 
@@ -219,6 +219,14 @@ export async function startSession<S extends TuiSession>(session: S, element: Re
     }
 }
 
+/** The sessions that have started and not exited, for code that does not know its terminal. */
+const runningSessions = new Set<TuiSession>();
+
+/** Gets the running session if there is just one. */
+export function getOnlySession(): TuiSession | undefined {
+    return runningSessions.size === 1 ? [...runningSessions][0] : undefined;
+}
+
 const defaultKeys: KeyBindings = { hover: ['F1', 'Ctrl+H', 'Alt+H'], contextMenu: ['Shift+F10', 'ContextMenu'], mouse: ['F12'] };
 /** The pointer id of the mouse; events that no pointing device made have -1, as in the DOM. */
 const mouseId = 1;
@@ -300,7 +308,7 @@ export class TuiSession implements NodeOwner, TuiApp {
     /** Clipboard reads waiting for the terminal's answer. */
     private readonly clipboardReads = new Set<(text?: string) => void>();
     /** The terminal's clipboard, for `useClipboard()`. */
-    readonly clipboard: TextClipboard = { writeText: text => this.setClipboard(text), readText: () => this.readClipboard() };
+    readonly clipboard: HeadClipboard = { writeText: text => this.setClipboard(text), readText: () => this.readClipboard() };
 
     constructor(options: TuiOptions) {
         this.options = options;
@@ -370,6 +378,7 @@ export class TuiSession implements NodeOwner, TuiApp {
                          + pasteOn + (this.hasKitty ? kittyPush : ''));
         }
         this.isStarted = true;
+        runningSessions.add(this);
         this.info = this.makeInfo();
     }
 
@@ -400,6 +409,7 @@ export class TuiSession implements NodeOwner, TuiApp {
                     reconciler.flushSyncWork();
                 } finally {
                     this.isExited = true;
+                    runningSessions.delete(this);
                     this.finishExit();
                 }
             }

@@ -1,3 +1,4 @@
+import { isCtrlOrCmd } from '@loyc/hydral';
 import type { ListBoxProps } from '@loyc/hydral/react';
 import { getListOptionId, type ListClickModifiers, mergeRefs, useField, useListEditing } from '@loyc/hydral/impl';
 import { useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
@@ -98,7 +99,5 @@ export function useListBox<T>(p: ListBoxProps<T>, rowHeight: number) {
 /** Gets the modifier keys of a mouse or keyboard event, where `ctrl` means ⌘ on a Mac (whose
  *  Ctrl+click means a right click). */
 export function getKeyModifiers(e: KeyboardEvent | MouseEvent): ListClickModifiers {
-    return { shiftKey: e.shiftKey, ctrlKey: isMac ? e.metaKey : e.ctrlKey };
+    return { shiftKey: e.shiftKey, ctrlKey: isCtrlOrCmd(e) };
 }
-
-const isMac = typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.userAgent);

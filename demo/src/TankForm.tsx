@@ -10,12 +10,12 @@ import { isSameColor } from '@loyc/hydral/impl';
 
 import { celsius, cubicFeet, cubicMeters, demo, held, liters, revertTank } from './demoModel.js';
 
-/** A form that edits a tank with one editor of nearly every kind. */
+/** A form that edits a tank with one editor of nearly every kind. A theme can lay it out by its class. */
 export const TankForm = reactive(function TankForm() {
     const { tank: t, recentColors } = held;
     const showMsg = useMessageBox();
     return (
-        <c.FlexCol gap={10} style={{ maxWidth: 560 }}>
+        <c.FlexCol gap={10} className="tank-form" style={{ maxWidth: 560 }}>
             <e.TextBox label="Name" value={t.name} tooltip="Shown on the site map"/>
             <e.TextBox label="Access code" value={t.accessCode} isPassword/>
             <e.NumberBox label="Volume" value={t.volume} unit={t.units.get()} hideUnit min={0}

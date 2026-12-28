@@ -733,7 +733,8 @@ terminal does (`host/selection.ts`, one selection per `TuiSession`), not as a br
   forwarded by SSH) also counts. XTVERSION
   was left out, since DA2 tells these two apart and they would not answer it anyway. Behind tmux,
   which answers DA2 itself, the outer terminal stays unknown.
-- **`useClipboard()`** (the core's, P12): `writeText` calls `setClipboard`; `readText` asks the
+- **`useClipboard()`** (the core's, P12), and `copyToClipboard()` and `getClipboardText()` while the
+  process has just one session: `writeText` calls `setClipboard`; `readText` asks the
   terminal (`OSC 52 ; c ; ?`) and gets its answer, or undefined after `queryTimeout` (1 s by
   default) when none comes, as most terminals refuse reads by staying silent, or at once in a host
   without a terminal stream.
@@ -914,7 +915,8 @@ On Ctrl+C copying, and terminals that ignore OSC 52:
 
 So S6.5: P38 (the "Copied. Press Ctrl+C again to quit" notice), P39 (the copy aid) and P36 (the
 demo's introduction mentions Shift+drag). Decided without asking: each head supplies the clipboard
-as a `useClipboard` hook in its `Head` object, which `initUi` installs, beside the registries; the
+as a `useClipboard` hook in its `Head` object, which `initUi` installs, beside the registries (since
+2026-12-28, most heads have an object `clipboard` instead, but this one has both); the
 notice ends early at other input; any key ends the selection, as in Windows Terminal; copying ends
 it too.
 

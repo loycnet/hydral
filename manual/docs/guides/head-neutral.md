@@ -123,6 +123,23 @@ it breaks `react-native-web` (whose `View` renders `<div>`), it leaves unsupport
 and ESM named imports or bundlers that copy `createElement` before `initUi()` runs bypass the patch.
 See `UiOptions.globallyReplaceElementCreation` for the complete list of caveats.
 
+## The clipboard, modifier keys and other services
+
+These functions of `@loyc/hydral` work in every head. Use them instead of browser globals such as `navigator`:
+
+| Function | What it does |
+|---|---|
+| `copyToClipboard(text)`, `getClipboardText()`, `copyBlobToClipboard(blob)` | Use the clipboard of the installed head. Where a platform refuses, the first does nothing and the others tell you: terminals take no images, and most don't let programs read the clipboard. |
+| `isCtrlOrCmd(event)`, `ctrlOrCmdName` | Whether ⌘ (on a Mac) or Ctrl (elsewhere) is held, and what to call it. |
+| `isValidColor(text)` | Whether text is a CSS color. |
+| `delay(ms)`, `withTimeout(promise, ms, default)` | Wait, or limit how long you wait. |
+| `containsPoint(rect, x, y)`, `isEventOnElement(event, element)` | Whether a point or a pointer event is within a rectangle. |
+
+- React Native has no clipboard of its own, so give its head one when your app starts: call `setClipboardModule` of
+  `@loyc/hydral-native` with the module `@react-native-clipboard/clipboard` or `expo-clipboard`.
+- If one process serves several terminals, as over SSH, use the hook `useClipboard()` of `@loyc/hydral/react` instead,
+  which knows whose clipboard to use. `copyToClipboard` does nothing there.
+
 ## Escaping to HTML with `c.Html` and `isHtmlHead()`
 
 When a component genuinely needs a browser-only feature — such as CSS floats, `<iframe>`, a canvas,

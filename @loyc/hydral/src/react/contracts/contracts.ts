@@ -1,4 +1,4 @@
-import type { AriaAttributes, AriaRole, FunctionComponent, ReactNode, Ref } from 'react';
+import type { AriaAttributes, AriaRole, FunctionComponent, ReactElement, ReactNode, Ref } from 'react';
 
 import type { ColorChannel } from '../../all-purpose/colors.js';
 import type { Measurable, PopupAnchor } from '../../all-purpose/geometry.js';
@@ -385,7 +385,42 @@ export interface FieldEditorFrameProps extends ElementProps,
      *  label's line if the label is above the control (see `isValueByLabel`), or else after the
      *  control. */
     shownValue?: ReactNode;
+    /** Arranges the control (`children`) and the `shownValue` in the frame, in place of the usual
+     *  layout (see `SliderProps`). */
+    render?(pieces: Omit<SliderPieces, 'fraction'>): ReactNode;
     children: ReactNode;
+}
+
+/** The pieces of a Slider, for its `render` prop. */
+export interface SliderPieces {
+    /** The track and the thumb. It grows to fill a row. */
+    input: ReactNode;
+    /** The value as text, and the × that clears it, if any. */
+    value: ReactNode;
+    /** Where the value is between `min` (0) and `max` (1), or undefined if it is blank: for drawing a
+     *  slider of your own around or behind the `input`. */
+    fraction: number | undefined;
+}
+
+/** A prop of the editors that show all their options at once. */
+export interface ArrangedChoiceProps {
+    /** Arranges the options, maybe among other content, in a column as wide as the control. The
+     *  buttons of a SegmentedControl or ToggleButtons are then separate instead of joined. As in a
+     *  Slider's `render`, it must not call hooks, and widgets or `@loyc/hydral/jsx` make it work in
+     *  every head.
+     *  @example
+     *      <e.RadioGroup label="Plan" value={plan} list={plans}
+     *                    render={({ options }) => <c.Grid columns="1fr 1fr">{options}</c.Grid>}/> */
+    render?(pieces: ChoicePieces): ReactNode;
+}
+
+/** What `render` gets from an editor that shows all its options at once. */
+export interface ChoicePieces {
+    /** A radio button, check box or button with its label for each option in `list`, after one for
+     *  "(None)", if any. Each handles clicks and keys wherever you put it. */
+    options: readonly ReactElement[];
+    /** Whether an option, by its index in `options`, is chosen: for drawing something around it. */
+    isChosen(index: number): boolean;
 }
 
 export type TextBoxProps<T = string> = StringEditorProps<T> & ComponentExtras.TextBox & {
@@ -401,15 +436,25 @@ export type TextBoxProps<T = string> = StringEditorProps<T> & ComponentExtras.Te
 };
 export type TextAreaProps<T = string> = StringEditorProps<T> & ComponentExtras.TextArea;
 export type NumberBoxProps<T extends number | undefined = number> = NumberEditorProps<T> & ComponentExtras.NumberBox;
-export type SliderProps<T extends number | undefined = number> = NumberEditorProps<T> & ComponentExtras.Slider;
+export type SliderProps<T extends number | undefined = number> = NumberEditorProps<T> & ComponentExtras.Slider & {
+    /** Arranges the slider's pieces, maybe among other content, in a row that takes the place of the
+     *  control. The label and the message stay outside it. It must not call hooks. To work in every
+     *  head, use widgets such as `m.Span` in it, or tags with `@loyc/hydral/jsx`.
+     *  @example
+     *      <e.Slider label="Volume" value={volume}
+     *                render={({ input, value }) => <>{value}{input}<m.Icon icon={VolumeUp}/></>}/> */
+    render?(pieces: SliderPieces): ReactNode;
+};
 export type StepperProps<T extends number | undefined = number> = NumberEditorProps<T> & ComponentExtras.Stepper & {
     /** Hides the value text. If falsy, the value is shown after the buttons. */
     hideValue?: boolean;
 };
 export type CheckBoxProps = BooleanEditorProps & ComponentExtras.CheckBox;
 export type SwitchProps = BooleanEditorProps & ComponentExtras.Switch;
-export type RadioGroupProps<T> = ChoiceEditorProps<T> & NoneOptionProps<T> & ComponentExtras.RadioGroup;
-export type SegmentedControlProps<T> = ChoiceEditorProps<T> & NoneOptionProps<T> & ComponentExtras.SegmentedControl;
+export type RadioGroupProps<T> = ChoiceEditorProps<T> & NoneOptionProps<T> & ArrangedChoiceProps
+    & ComponentExtras.RadioGroup;
+export type SegmentedControlProps<T> = ChoiceEditorProps<T> & NoneOptionProps<T> & ArrangedChoiceProps
+    & ComponentExtras.SegmentedControl;
 export type SelectProps<T> = ChoiceEditorProps<T> & NoneOptionProps<T> & ComponentExtras.Select & {
     /** Shows a search box above the options, which lists the options that match the text typed
      *  in it, best first. By default, a Select is searchable if it has more than 20 options. */
@@ -697,8 +742,8 @@ type NoNoneOption = { noneLabel?: never; noneValue?: never };
 /** Props of a text box (see `StringEditorProps`) whose options are suggestions, listed under it
  *  while they match the text typed. `stringify` gives each option's text. */
 export type ComboBoxProps<T = string> = StringEditorProps<T> & ChoiceEditorProps<T> & ComponentExtras.ComboBox;
-export type ToggleButtonsProps<T> = MultiChoiceEditorProps<T> & ComponentExtras.ToggleButtons;
-export type CheckBoxGroupProps<T> = MultiChoiceEditorProps<T> & ComponentExtras.CheckBoxGroup;
+export type ToggleButtonsProps<T> = MultiChoiceEditorProps<T> & ArrangedChoiceProps & ComponentExtras.ToggleButtons;
+export type CheckBoxGroupProps<T> = MultiChoiceEditorProps<T> & ArrangedChoiceProps & ComponentExtras.CheckBoxGroup;
 
 // ---- Dates and times ----
 

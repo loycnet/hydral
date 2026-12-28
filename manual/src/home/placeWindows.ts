@@ -7,16 +7,16 @@ interface Place {
     y: number;
 }
 
-/** The numbers of windows in each row, for the ways to arrange five, the best-looking first. */
-const arrangements = [[3, 2], [2, 3], [5], [2, 1, 2], [2, 2, 1], [1, 1, 1, 1, 1]];
+/** The numbers of windows in each row, for the ways to arrange six, the best-looking first. */
+const arrangements = [[3, 3], [2, 2, 2], [6], [2, 1, 2, 1], [1, 1, 1, 1, 1, 1]];
 /** The most room between two windows, so that they stay together in a big area. */
 const maxGap = 40;
 
 /** Places the windows in the arrangement in which they cover each other the least, and if several
- *  are as good, in the best-looking one: three over two. */
+ *  are as good, in the best-looking one: three over three. */
 export function placeWindows(area: Size, sizes: readonly Size[]): Place[] {
     const width = Math.max(...sizes.map(size => size.width));
-    const layouts = sizes.length === 5 ? arrangements.map(arrange) : [];
+    const layouts = sizes.length === 6 ? arrangements.map(arrange) : [];
     return layouts.sort((a, b) => getOverlap(a) - getOverlap(b))[0] ?? [];
 
     /** Puts the windows in rows. If the rows fit in the area, they are close together, each centered

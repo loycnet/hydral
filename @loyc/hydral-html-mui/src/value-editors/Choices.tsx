@@ -1,5 +1,6 @@
 import {
-    type BooleanEditorProps, c, type CheckBoxGroupProps, type CheckBoxProps, m, type RadioGroupProps, reactive,
+    type ArrangedChoiceProps, type BooleanEditorProps, c, type CheckBoxGroupProps, type CheckBoxProps, type ChoicePieces,
+    m, type RadioGroupProps, reactive,
     type SegmentedControlProps, type SelectProps, type SwitchProps, type ToggleButtonsProps,
 } from '@loyc/hydral/react';
 import {
@@ -8,7 +9,7 @@ import {
 } from '@loyc/hydral/impl';
 import {
     getControlAttributes, getFieldFrameProps, getGroupAttributes, getSelectRowLabel, getSelectRowText,
-    getWrappingRowIndex, SelectList, useDropDownSelect,
+    getWrappingRowIndex, isFromButton, SelectList, useDropDownSelect,
 } from '@loyc/hydral-html';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -23,7 +24,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { mergeSlotProps } from '@mui/material/utils';
 import {
-    forwardRef, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode,
+    forwardRef, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 
 import { getLabelPlacement } from '../basics/getLabelPlacement.js';
@@ -65,20 +66,28 @@ export const RadioGroup = reactive(function RadioGroup<T>(p: RadioGroupProps<T>)
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     const choice = getChoice(p);
+    const options = choice.rows.map((row, i) =>
+        <FormControlLabel key={row.key} value={String(i)} className="h-option"
+                          label={row.label} disabled={!field.editable}
+                          control={<Radio size="small"
+                                          autoFocus={p.autoFocus && i === Math.max(0, choice.selectedIndex)}/>}/>);
     return (
         <m.FieldEditorFrame {...getFieldFrameProps('RadioGroup', p, field)}>
-            <MuiRadioGroup row {...getGroupAttributes(p, field)} name={field.controlId} className="h-options"
+            <MuiRadioGroup {...getGroupAttributes(p, field)} {...getLayout(p)} name={field.controlId} className="h-options"
                            value={choice.selectedIndex >= 0 ? String(choice.selectedIndex) : ''}
                            onChange={e => editing.change(choice.rows[Number(e.target.value)].choose)}>
-                {choice.rows.map((row, i) =>
-                    <FormControlLabel key={row.key} value={String(i)} className="h-option"
-                                      label={row.label} disabled={!field.editable}
-                                      control={<Radio size="small"
-                                                      autoFocus={p.autoFocus && i === Math.max(0, choice.selectedIndex)}/>}/>)}
+                {p.render ? p.render({ options, isChosen: i => i === choice.selectedIndex }) : options}
             </MuiRadioGroup>
         </m.FieldEditorFrame>
     );
 });
+
+/** Gets the props that lay out a MUI form group in a row, or as a column as wide as the control for
+ *  what `render` returns. */
+function getLayout(p: ArrangedChoiceProps) {
+    return p.render ? { sx: arrangedSx } : { row: true };
+}
+const arrangedSx = { flex: '1 1 auto', display: 'flex', flexDirection: 'column', flexWrap: 'nowrap', minWidth: 0 };
 
 /** A MUI `ToggleButtonGroup` of which one button is pressed, like radio buttons (each has the role
  *  `radio`). Arrow keys move the choice. */
@@ -89,19 +98,18 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
     const buttons = useRef<Array<HTMLButtonElement | null>>([]);
     // Only the chosen button (or the first) is in the tab order; arrow keys move between them
     const focusable = Math.max(0, choice.selectedIndex);
+    const isChosen = (i: number) => i === choice.selectedIndex;
+    const options = choice.rows.map((row, i) =>
+        <ToggleButton key={row.key} value={i} ref={b => { buttons.current[i] = b; }} className="h-option"
+                      size="small" disabled={!field.editable} role="radio" aria-pressed={undefined} aria-checked={isChosen(i)} selected={isChosen(i)}
+                      tabIndex={i === focusable ? 0 : -1} autoFocus={p.autoFocus && i === focusable}
+                      onClick={() => editing.change(row.choose)}>
+            {row.label}
+        </ToggleButton>);
     return (
         <m.FieldEditorFrame {...getFieldFrameProps('SegmentedControl', p, field)}>
-            <ToggleButtonGroup exclusive size="small" role="radiogroup" {...getGroupAttributes(p, field)}
-                               className="h-options" disabled={!field.editable} onKeyDown={onKeyDown}>
-                {choice.rows.map((row, i) =>
-                    <ToggleButton key={row.key} value={i} ref={b => { buttons.current[i] = b; }}
-                                  className="h-option" role="radio" aria-pressed={undefined}
-                                  aria-checked={i === choice.selectedIndex} selected={i === choice.selectedIndex}
-                                  tabIndex={i === focusable ? 0 : -1} autoFocus={p.autoFocus && i === focusable}
-                                  onClick={() => editing.change(row.choose)}>
-                        {row.label}
-                    </ToggleButton>)}
-            </ToggleButtonGroup>
+            <ButtonGroup exclusive role="radiogroup" {...getGroupAttributes(p, field)} onKeyDown={onKeyDown}
+                         render={p.render} options={options} isChosen={isChosen}/>
         </m.FieldEditorFrame>
     );
 
@@ -109,7 +117,7 @@ export const SegmentedControl = reactive(function SegmentedControl<T>(p: Segment
         const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1
             : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
         const count = choice.rows.length;
-        if (delta && field.editable && count) {
+        if (delta && field.editable && count && isFromButton(e, buttons.current)) {
             e.preventDefault();
             const next = (Math.max(0, choice.selectedIndex) + delta + count) % count;
             editing.change(choice.rows[next].choose);
@@ -124,15 +132,15 @@ export const CheckBoxGroup = reactive(function CheckBoxGroup<T>(p: CheckBoxGroup
     const editing = useEditorAction(p);
     const field = useField(p, editing.error);
     const choice = getMultiChoice(p);
+    const options = p.list.map((option, i) =>
+        <FormControlLabel key={getOptionKey(p, i)} className="h-option" label={choice.getLabel(option)}
+                          disabled={!field.editable}
+                          control={<Checkbox size="small" checked={choice.isChosen(i)} autoFocus={p.autoFocus && i === 0}
+                                             onChange={() => editing.change(() => choice.toggle(i))}/>}/>);
     return (
         <m.FieldEditorFrame {...getFieldFrameProps('CheckBoxGroup', p, field)}>
-            <FormGroup row role="group" {...getGroupAttributes(p, field)} className="h-options">
-                {p.list.map((option, i) =>
-                    <FormControlLabel key={getOptionKey(p, i)} className="h-option" label={choice.getLabel(option)}
-                                      disabled={!field.editable}
-                                      control={<Checkbox size="small" checked={choice.isChosen(i)}
-                                                         autoFocus={p.autoFocus && i === 0}
-                                                         onChange={() => editing.change(() => choice.toggle(i))}/>}/>)}
+            <FormGroup role="group" {...getGroupAttributes(p, field)} {...getLayout(p)} className="h-options">
+                {p.render ? p.render({ options, isChosen: choice.isChosen }) : options}
             </FormGroup>
         </m.FieldEditorFrame>
     );
@@ -148,30 +156,40 @@ export const ToggleButtons = reactive(function ToggleButtons<T>(p: ToggleButtons
     const buttons = useRef<Array<HTMLButtonElement | null>>([]);
     const [focusedIndex, setFocusedIndex] = useState(0);
     const focusable = Math.min(focusedIndex, p.list.length - 1);
+    const options = p.list.map((option, i) =>
+        <ToggleButton key={getOptionKey(p, i)} value={i} ref={b => { buttons.current[i] = b; }} className="h-option"
+                      size="small" disabled={!field.editable} selected={choice.isChosen(i)} tabIndex={i === focusable ? 0 : -1}
+                      autoFocus={p.autoFocus && i === focusable} onFocus={() => setFocusedIndex(i)}
+                      onClick={() => editing.change(() => choice.toggle(i))}>
+            {choice.getLabel(option)}
+        </ToggleButton>);
     return (
         <m.FieldEditorFrame {...getFieldFrameProps('ToggleButtons', p, field)}>
-            <ToggleButtonGroup size="small" {...getGroupAttributes(p, field)} className="h-options"
-                               disabled={!field.editable} onKeyDown={onKeyDown}>
-                {p.list.map((option, i) =>
-                    <ToggleButton key={getOptionKey(p, i)} value={i} ref={b => { buttons.current[i] = b; }}
-                                  className="h-option" selected={choice.isChosen(i)}
-                                  tabIndex={i === focusable ? 0 : -1} autoFocus={p.autoFocus && i === focusable}
-                                  onFocus={() => setFocusedIndex(i)}
-                                  onClick={() => editing.change(() => choice.toggle(i))}>
-                        {choice.getLabel(option)}
-                    </ToggleButton>)}
-            </ToggleButtonGroup>
+            <ButtonGroup {...getGroupAttributes(p, field)} onKeyDown={onKeyDown}
+                         render={p.render} options={options} isChosen={choice.isChosen}/>
         </m.FieldEditorFrame>
     );
 
     function onKeyDown(e: KeyboardEvent) {
         const target = getWrappingRowIndex(e, focusable, p.list.length);
-        if (target !== undefined) {
+        if (target !== undefined && isFromButton(e, buttons.current)) {
             e.preventDefault();
             buttons.current[target]?.focus();
         }
     }
 });
+
+/** The joined buttons of a SegmentedControl or ToggleButtons, in a `ToggleButtonGroup`, or what
+ *  `render` makes of them, in a plain group: a `ToggleButtonGroup` joins whatever its children are,
+ *  and handles the arrow keys of other widgets among them, such as a TextBox. */
+function ButtonGroup({ render, options, isChosen, exclusive, role = 'group', ...p }: ArrangedChoiceProps & ChoicePieces
+    & Omit<ComponentProps<'div'>, 'color' | 'onChange'> & { exclusive?: boolean }) {
+    return render
+        ? <FormGroup {...p} role={role} className="h-options" sx={arrangedSx}>{render({ options, isChosen })}</FormGroup>
+        : <ToggleButtonGroup {...p} role={role} exclusive={exclusive} size="small" className="h-options">
+            {options}
+        </ToggleButtonGroup>;
+}
 
 /** A drop-down list. A searchable Select (by default, one with more than 20 options) is a
  *  `DropDownSelect`; otherwise it is a `NativeSelect`, unless `htmlNative` says otherwise. */

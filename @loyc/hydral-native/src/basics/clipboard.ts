@@ -1,20 +1,26 @@
-import type { TextClipboard } from '@loyc/hydral/react';
+import type { HeadClipboard } from '@loyc/hydral';
 
 /** A clipboard module of React Native, which has none of its own: `@react-native-clipboard/clipboard`
  *  (its default export) or `expo-clipboard` (`import * as Clipboard from 'expo-clipboard'`). */
-export type ClipboardModule =
+export type ClipboardModule = (
     | { setString(text: string): void; getString(): Promise<string> }
-    | { setStringAsync(text: string): Promise<unknown>; getStringAsync(): Promise<string> };
+    | { setStringAsync(text: string): Promise<unknown>; getStringAsync(): Promise<string> }
+) & {
+    // Each takes a PNG or JPEG image in base 64
+    setImage?(image: string): void;
+    setImageAsync?(image: string): Promise<void>;
+};
 
 let clipboardModule: ClipboardModule | undefined;
 
-/** Gives the native head a clipboard module, which `useClipboard()` uses from then on. Until then,
- *  writing does nothing and reading gets undefined. */
+/** Gives the native head a clipboard module, which `useClipboard()`, `copyToClipboard()` and so on use from
+ *  then on. Until then, writing does nothing and reading gets undefined. */
 export function setClipboardModule(module: ClipboardModule): void {
     clipboardModule = module;
 }
 
-const nativeClipboard: TextClipboard = {
+/** The clipboard of the module that the app gave. */
+export const nativeClipboard: HeadClipboard = {
     writeText(text) {
         const module = clipboardModule;
         if (module && 'setString' in module)
@@ -27,9 +33,29 @@ const nativeClipboard: TextClipboard = {
         return (module && 'getString' in module ? module.getString() : module?.getStringAsync())
             ?.catch(() => undefined);
     },
+    async writeBlob(blob) {
+        const module = clipboardModule, canWrite = !!(module?.setImage ?? module?.setImageAsync);
+        try {
+            if (canWrite && /^image\/(png|jpeg)$/.test(blob.type)) {
+                const image = await getBase64(blob);
+                if (module?.setImage)
+                    module.setImage(image);
+                else
+                    await module?.setImageAsync?.(image);
+                return true;
+            }
+        } catch {
+            // The module refused the image
+        }
+        return false;
+    },
 };
 
-/** Gets the clipboard of the module that the app gave: the native head's `useClipboard`. */
-export function useNativeClipboard(): TextClipboard {
-    return nativeClipboard;
+function getBase64(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).replace(/^.*?,/, '')); // a data URL
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+    });
 }
