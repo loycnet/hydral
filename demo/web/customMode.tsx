@@ -11,7 +11,7 @@ export const customMode: Mode = {
         // has two columns where they fit
         setUp: () => installTheme({
             '.tank-form': {
-                display: 'grid', alignItems: 'start',
+                display: 'grid', alignItems: 'start', '--h-label-width': '6em',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))',
                 '& > FlexRow, & > ProgressBar, & > TextArea': { gridColumn: '1 / -1' },
             },

@@ -40,6 +40,10 @@ export const blocksSheet: StyleSheet = {
         // `fieldSizing` makes a <textarea> as tall as its text (or in older browsers, one line)
         '& input': { fieldSizing: 'content', resize: 'none' },
         '&:label-border > control > frame > input': { padding: 0, borderTop: 'none', borderBottom: 'none' },
+        // With the label elsewhere, the frame is the block
+        '&:not(:label-border) > control > frame': { minHeight: block.minHeight, borderRadius: block.borderRadius },
+        '&:not(:label-border) > control > frame > input': { paddingLeft: 10 },
+        '& adornment Field > control > frame': { minHeight: 0 },
         '&:read-only:label-border > control > label, &:disabled:label-border > control > label': { background: 'none' },
     },
     'TextArea.blocks input': { minHeight: '4.2em' },
@@ -66,7 +70,7 @@ export const blocksSheet: StyleSheet = {
     'Switch.blocks': {
         '& input': { flexShrink: 0, borderRadius: 2, outline: 'none' },
         '& thumb': { borderRadius: 1 },
-        '&:checked input': { backgroundColor: `color-mix(in srgb, ${accentText} 45%, transparent)` },
+        '&:checked check input': { backgroundColor: `color-mix(in srgb, ${accentText} 45%, transparent)` },
     },
     '.blocks-slider': {
         ...block, position: 'relative', display: 'flex', overflow: 'hidden', color: text,
