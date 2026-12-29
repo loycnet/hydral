@@ -132,6 +132,8 @@ export class CellCombiner {
         const coverages = areas.map(area => ({ columns: this.getColumns(area), rows: this.getRows(area) }));
         const lines = cell.lines ??= new Array<number>(this.pixelCount).fill(noLine);
         const isRounded = this.touchesRoundedCorner(rect, radii);
+        // Dashed lines have no gaps in the cell of a corner, or some corners would lack an arm
+        const isCorner = hasSide('columns') && hasSide('rows');
         for (let i = 0; i < this.pixelCount; i++) {
             const column = i % width, row = Math.floor(i / width);
             const x = this.x * CellWidth + column * pixelWidth, y = this.y * CellHeight + row * pixelHeight;
@@ -147,11 +149,19 @@ export class CellCombiner {
                     coverage = Math.min(coverage, this.getCornerCoverage(rect, radii, sides, x, y));
                 const opacity = coverage * getOpacity(color);
                 if (opacity > 0 && opacity >= getOpacity(lines[i]) - RoundingError
-                    && isDashOn(style, this.x * width + column, this.y * height + row, side % 2 === 0)) {
+                    && (isCorner && style === 'dashed'
+                        || isDashOn(style, this.x * width + column, this.y * height + row, side % 2 === 0))) {
                     lines[i] = mixColors(noLine, color & 0xffffff, opacity);
                     cell.character = undefined;
                 }
             }
+        }
+
+        /** Whether the cell has a part of a vertical side (in its columns) or a horizontal one (in
+         *  its rows). */
+        function hasSide(axis: 'columns' | 'rows'): boolean {
+            const [outer, inside] = [coverages[0], coverages[coverages.length - 1]];
+            return outer[axis].some((part, i) => part > inside[axis][i]);
         }
     }
 

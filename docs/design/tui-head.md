@@ -464,8 +464,9 @@ character that looks most like what was drawn there.
    cell's entries into pixels, as many as the backend asks for, with the character on top if there is
    one. It does not snap lines to pixels: a pixel that a line or a fill covers in part gets a part of
    its color. Dashes and dots depend on the pixel's position on the screen, so that neighboring cells
-   agree: a dashed line is on for three pixels and off for one, and a dotted one is on where x + y is
-   even. A pixel that nothing covers stays marked as the terminal's default background.
+   agree: a dashed line is on for three pixels and off for one (but whole in the cell of a corner,
+   where a gap could remove an arm), and a dotted one is on where x + y is even. A pixel that
+   nothing covers stays marked as the terminal's default background.
 3. **Draw** (`Backend` in `src/cells/displayList.ts`). A backend turns the list into output, and says
    how many pixels it wants per cell.
 

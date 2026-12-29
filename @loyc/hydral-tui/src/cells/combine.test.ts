@@ -63,6 +63,13 @@ describe('combining entries', () => {
         expect(drawBox(dotted)).toEqual(['⢠⠤⠤⢤', '⢸  ⢸', '⠸⠤⠤⠼']);
     });
 
+    test('Regression_2026_12_28: dashed boxes have whole corners, though a gap would fall on some', () => {
+        const getBox = (width: number) => drawBox([0, 1, 2, 3].map(() => ({ ...solid(width), style: 'dashed' })));
+        expect(getBox(2)).toEqual(['┌╌╌┐', '╎  ╎', '└╌╌┘']);
+        for (const width of [4, 5])
+            expect(getBox(width)).toEqual(['┏╍╍┓', '╏  ╏', '┗╍╍┛']);
+    });
+
     test('Regression_2026_12_28: a dimmed double line keeps the gap between its lines', () => {
         const line = border({ x: 0, y: 7.5, width: 10, height: 20 },
                             [{ style: 'double', width: 7.5, color: 0x4aa3ff }]);
