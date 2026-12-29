@@ -61,6 +61,9 @@ most like it, at 10 by 20 layout pixels per character. So:
 - Make drawings large, with thick lines. If a drawing is too small to be readable, give `<m.Svg>` a
   `fallback` such as `▁▃▅▇`, which terminals show instead. For icons, use `<m.Icon>`, which shows
   its `terminalText` or `terminalEmoji`.
+- Choose the size and `viewBox` of a small drawing so that its main edges fall on the borders of characters,
+  or halfway between them. For example, a door 4 units wide is sharp if a character is 4 units wide and the
+  door starts where a character does, but blurs into its neighbors if it covers parts of two characters.
 - `s.Text` and `s.TSpan` become ordinary characters, whatever their font size and rotation. They
   always show on top of the drawing's shapes, and clips do not cut them. `s.TextPath` shows nothing.
 - Clicks and other pointer events reach shapes, but only as precisely as a character's cell.

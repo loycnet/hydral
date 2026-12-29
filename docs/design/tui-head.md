@@ -1247,6 +1247,8 @@ As built:
 - The picture for hits has 5 by 10 pixels per cell, in which lines are at least 3 layout pixels wide.
   A click on a cell hits the shape at its center or else the nearest one in the cell with a pointer
   handler, as a thin line rarely crosses a center. `hitTestAll` and `contains` draw one pixel per shape.
+- A drawing may use every character that has a mask. The user compared this with blocks only, and with
+  blocks and braille, and chose it.
 - `s.TextPath` draws nothing, and text ignores its font size and rotation. Text shows on top of shapes
   that come after it, and clips do not cut it.
 - A clip or mask in `objectBoundingBox` units is wrong, since the dot enlarges the box.
