@@ -41,6 +41,56 @@ export const cursorPositionQuery = '\x1b[6n';
  *  reports repeats and releases. */
 export const kittyPush = '\x1b[>3u', kittyPop = '\x1b[<u';
 
+/** Asks whether the terminal shows images sent in the kitty graphics protocol, by offering it one of a
+ *  single pixel; terminals that do answer ESC _ G i=1;OK ESC \\ */
+export const imageQuery = '\x1b_Gi=1,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\';
+
+/** Asks for the size of a cell in pixels; the answer is CSI 6 ; height ; width t. */
+export const cellSizeQuery = '\x1b[16t';
+
+/** Where an image goes: `columns` by `rows` cells, from the cursor. */
+export interface ImagePlace {
+    id: number;
+    columns: number;
+    rows: number;
+}
+
+export interface SentImage extends ImagePlace {
+    /** The size in pixels. */
+    width: number;
+    height: number;
+    /** Whether the pixels are compressed with zlib. */
+    isCompressed: boolean;
+}
+
+/** Sends RGBA pixels as an image, replacing the one with the same id, and shows it. */
+export function sendImage(pixels: Uint8Array, image: SentImage): string {
+    const data = encodeBase64(pixels), size = 4096; // the longest that the protocol allows
+    let out = '';
+    for (let i = 0; i < data.length; i += size) {
+        const keys = i ? 'q=2' : `a=T,f=32${image.isCompressed ? ',o=z' : ''},s=${image.width},v=${image.height},`
+            + getPlaceKeys(image);
+        out += `\x1b_G${keys},m=${i + size < data.length ? 1 : 0};${data.slice(i, i + size)}\x1b\\`;
+    }
+    return out;
+}
+
+/** Shows an image that the terminal has. */
+export function placeImage(place: ImagePlace): string {
+    return `\x1b_Ga=p,${getPlaceKeys(place)}\x1b\\`;
+}
+
+/** Removes an image from the screen and from the terminal's memory. */
+export function deleteImage(id: number): string {
+    return `\x1b_Ga=d,d=I,q=2,i=${id}\x1b\\`;
+}
+
+/** Makes the terminal fit the image in its cells (kitty keeps the aspect ratio) and draw it behind the text (z=-1), leave the
+ *  cursor where it is (C=1), and not reply (q=2). It replaces the last placement with the same p. */
+function getPlaceKeys({ id, columns, rows }: ImagePlace): string {
+    return `q=2,i=${id},p=1,c=${columns},r=${rows},C=1,z=-1`;
+}
+
 /** Moves the cursor to a zero-based row and column. */
 export function moveTo(row: number, column: number): string {
     return `\x1b[${row + 1};${column + 1}H`;
@@ -54,8 +104,12 @@ export function setHyperlink(url: string): string {
 
 /** Sets the clipboard of the terminal's machine (OSC 52), where the terminal allows it. */
 export function setClipboard(text: string): string {
-    let bytes = '';
-    for (const byte of new TextEncoder().encode(text))
-        bytes += String.fromCharCode(byte);
-    return `\x1b]52;c;${btoa(bytes)}\x1b\\`;
+    return `\x1b]52;c;${encodeBase64(new TextEncoder().encode(text))}\x1b\\`;
+}
+
+function encodeBase64(bytes: Uint8Array): string {
+    let text = '';
+    for (const byte of bytes)
+        text += String.fromCharCode(byte);
+    return btoa(text);
 }

@@ -64,6 +64,17 @@ describe('T62 the terminal input parser', () => {
             .toEqual(['Escape', 'Ctrl+i', 'a:repeat', 'a:release', 'ContextMenu', 'Shift+Enter']);
     });
 
+    test('a reply of the kitty graphics protocol, also across chunks, and Alt+_, which starts the same way', () => {
+        const events: TerminalInput[] = [];
+        const parser = new InputParser(e => events.push(e));
+        for (const chunk of ['\x1b_', 'Gi=1;O', 'K\x1b\\x', '\x1b_Gi=1;EINVAL:x\x1b\\'])
+            parser.feed(chunk);
+        expect(events).toEqual([{ type: 'image-support', isSupported: true }, expect.objectContaining({ key: 'x' }),
+                                { type: 'image-support', isSupported: false }]);
+        expect(keys('\x1b_')).toEqual(['Alt+_']);
+        expect(parse('\x1b[6;18;8t')).toEqual([{ type: 'cell-size', width: 8, height: 18 }]);
+    });
+
     test('SGR mouse reports: presses, releases, motion with and without a button, the wheel', () => {
         const events = parse('\x1b[<0;3;5M', '\x1b[<0;3;5m', '\x1b[<35;10;2M', '\x1b[<32;11;2M', '\x1b[<65;1;1M',
                              '\x1b[<18;4;4M');

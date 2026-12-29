@@ -111,7 +111,7 @@ the core's hooks exactly as the other heads do.
 - `cells/`: `CellBuffer` (a grid of cells: grapheme, width, foreground, background, attributes);
   string width and grapheme splitting (`Intl.Segmenter` plus East Asian width); the stages of S4.7
   after the first (`displayList.ts`, `combine.ts`, and `plainBackend.ts` with `characters.ts`, the
-  masks; `rasterizer.ts` and `resvg.ts`, which draw SVG); the frame differ that turns two buffers into the escape sequences between them.
+  masks; `simpleKitty.ts`, the backend with images; `rasterizer.ts` and `resvg.ts`, which draw SVG); the frame differ that turns two buffers into the escape sequences between them.
 - `host/`: the React reconciler (`react-reconciler` 0.34) and its host nodes, each with a Yoga
   node; the px-to-cell quantizer (S4); layout; the collector (`collect.ts`: host tree to
   `DisplayList`, with clipping and scroll offsets); the event dispatcher (capture and bubble); `TuiSession` (one
@@ -518,11 +518,31 @@ water and the page), it split the one of medium brightness at random, e.g. as `â
 `pickPictureCharacter` takes the mask that divides the pixels into the two most even colors instead, if
 that is clearly better.
 
-**Not built yet:** an `m.Image` as a picture, and **`simpleKitty`**, a backend that draws cells without a picture as the
-plain backend does, and their background colors hide any image under them. A cell with a picture
-keeps its character but gets the default background, through which one image of the whole screen
-shows, sent zlib-compressed in strips of rows, for the strips that changed, at a z-index below
--1,073,741,824.
+**`simpleKitty`** (`SimpleKitty` in `src/cells/simpleKitty.ts`) shows pictures as images, in terminals that
+answer a query of the kitty graphics protocol at startup (`TuiOptions.backend` forces a backend). It draws cells
+without a picture as the plain backend does. A cell with a picture keeps its character, but gets the
+default background, and its pixels, lines included, go to one image of the whole screen:
+
+- The image is transparent in every cell that shows no picture, such as those under a popup, and in those
+  that the selection inverts.
+- Pictures are drawn at 5 by 10 pixels per cell (`TuiOptions.imagePixelsPerCell`), and the terminal scales
+  them to its cells. kitty fits an image in its cells without stretching it, which would leave gaps between
+  strips where cells are not exactly twice as tall as wide. So the head asks for the size of a cell
+  (`CSI 16 t`), at startup and after a resize, and repeats pixels until a strip has the same aspect ratio
+  (`getSentPixelsPerCell`).
+- It is sent in strips of 4 rows (`StripRows`), as raw pixels compressed with zlib: only strips that have a
+  picture and whose pixels changed. A strip of which only cells changed is placed again without its pixels,
+  since a terminal may remove an image from a cell that is written. (WezTerm of 2026-12-23 keeps an image that has
+  a placement id, as ours do.)
+- Its z-index is -1. A "very deep" one, below -1,073,741,824, would hide the image under colored cells by
+  itself, but WezTerm has no such layer: it draws every image with z < 0 over the cells' backgrounds.
+- WezTerm draws no text in the exact color of the terminal's background, so such text on a picture gets a
+  color that differs by 1.
+
+On Windows, images pass through the ConPTY that WezTerm's nightly build of 2026-12-23 includes, but not the one of
+its last stable release (20240203), where the query gets no answer and drawings are characters.
+
+**Not built yet:** an `m.Image` as a picture.
 
 ## S5. Colors and attributes
 
@@ -1227,6 +1247,10 @@ Left out for now, to limit complexity: sixel (Windows Terminal's only image prot
 draw under text, and needs palettes and tracking of covered images), kitty's Unicode placeholders,
 and borders in the image.
 
+The first design of `simpleKitty` put the image at a "very deep" z-index, where the background colors of
+other cells would hide it. Since WezTerm has no such layer, the user changed it to z=-1 with an image that is
+transparent wherever no picture shows, which makes popups right in every terminal.
+
 **D11. resvg draws `m.Svg`** (2026-12-28). The proposal was to write a rasterizer for
 common shapes, since hit testing needs their geometry anyway. The user preferred a library, as "SVG is
 complex", and chose the WebAssembly build of resvg (`@resvg/resvg-wasm`, 2.5 MB). Its native build was
@@ -1253,7 +1277,7 @@ As built:
   that come after it, and clips do not cut it.
 - A clip or mask in `objectBoundingBox` units is wrong, since the dot enlarges the box.
 
-The plain backend draws at 4 by 8 pixels per cell, the size of its masks. `simpleKitty` will use 5 by
+The plain backend draws at 4 by 8 pixels per cell, the size of its masks. `simpleKitty` uses 5 by
 10 by default, "freely settable (eg 6x12 is a good choice too)", so that a pixel is 2 by 2 layout
 pixels. A chart that filled 160 by 50 cells took 17 ms to draw and 90 KB to send at 5 by 10, against
 34 ms and 161 KB at 8 by 16.

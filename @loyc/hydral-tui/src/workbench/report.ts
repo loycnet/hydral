@@ -28,6 +28,7 @@ export function getTerminalFacts(session: InspectedSession, env: NodeJS.ProcessE
         ['Background', answers.background ? `${color} (${tone})` : `no answer, assumed ${color} (${tone})`],
         ['Kitty keyboard', answers['kitty-flags'] ? 'yes' : 'no',
          'With it, apps see key releases, and tell Ctrl+I from Tab'],
+        ['Images', answers['image-support']?.isSupported ? 'yes' : 'no', 'The kitty graphics protocol, for m.Svg'],
         ['Mouse hover', ...(session.hasHover.get() ? ['yes'] as const : ['not seen', 'Move the mouse to check'] as const)],
         ['Emoji icons', session.emoji ? 'yes' : 'no'],
     ];

@@ -6,13 +6,14 @@ import { createContext, createElement, useContext, type ReactNode } from 'react'
 import { DefaultColor, toColor, type ColorDepth } from '../ansi/colors.js';
 import { getKeyName, InputParser, type KeyInput, type MouseInput, type TerminalInput } from '../ansi/input.js';
 import {
-    alternateScreenOff, alternateScreenOn, backgroundQuery, clipboardQuery, cursorHide, cursorPositionQuery, cursorShow,
-    deviceAttributesQuery, eraseBelow, kittyPop, kittyPush, kittyQuery, mouseOff, mouseOn, moveTo, pasteOff, pasteOn,
-    resetStyle, secondaryDeviceAttributesQuery, setClipboard, syncEnd, syncStart, truecolorQuery,
+    alternateScreenOff, alternateScreenOn, backgroundQuery, cellSizeQuery, clipboardQuery, cursorHide, cursorPositionQuery, cursorShow,
+    deviceAttributesQuery, eraseBelow, imageQuery, kittyPop, kittyPush, kittyQuery, mouseOff, mouseOn, moveTo,
+    pasteOff, pasteOn, resetStyle, secondaryDeviceAttributesQuery, setClipboard, syncEnd, syncStart, truecolorQuery,
 } from '../ansi/sequences.js';
 import { Attr, CellBuffer, isInside } from '../cells/buffer.js';
-import { DisplayList } from '../cells/displayList.js';
+import { DisplayList, type PixelSize } from '../cells/displayList.js';
 import { plainBackend } from '../cells/plainBackend.js';
+import { SimpleKitty } from '../cells/simpleKitty.js';
 import { collectTree, getPaintedChildren, sortByZIndex } from './collect.js';
 import { hookConsole, holdConsoleOutput, type ConsoleSink } from './console.js';
 import { CopyAid } from './copyAid.js';
@@ -95,8 +96,15 @@ export interface TuiOptions {
     /** Whether to report the mouse (default true). */
     mouse?: boolean;
     /** Whether to ask the terminal about itself at startup (default true): its background color,
-     *  24-bit colors and the kitty keyboard protocol. */
+     *  24-bit colors, and the kitty keyboard and graphics protocols. */
     query?: boolean;
+    /** How to show drawings (`m.Svg`): `simpleKitty` as images, in the kitty graphics protocol, and
+     *  `plain` as characters. By default, as images if the terminal answers that it can show them.
+     *  With `onFrame`, always as characters. */
+    backend?: 'simpleKitty' | 'plain';
+    /** The width of a cell in pixels in the images of `simpleKitty` (default 5). The height is twice
+     *  that. The terminal scales images to the size of its cells. */
+    imagePixelsPerCell?: number;
     keys?: Partial<KeyBindings>;
     /** The keys of pointer mode (docs/design/tui-head.md, S6.4), in which the keyboard drives a
      *  simulated mouse pointer, and its settings. */
@@ -268,10 +276,14 @@ export class TuiSession implements NodeOwner, TuiApp {
     private resolveExited!: () => void;
     private isMouseOn: boolean;
     private hasKitty = false;
+    /** Shows drawings as images, if the terminal can. */
+    private simpleKitty: SimpleKitty | undefined;
+    /** The size of the terminal's cells in pixels, if it said. */
+    private cellSize: PixelSize | undefined;
     private isCursorShown = false;
     private setRaw = false;
     /** Answers to startup questions, while they are awaited. */
-    private replies: { done(): void; truecolor?: boolean } | undefined;
+    private replies: { done(): void; truecolor?: boolean; images?: boolean } | undefined;
     /** Inline mode: the screen row of the app's first row, and how many rows it has. */
     private regionTop = 0;
     private regionHeight = 0;
@@ -350,14 +362,15 @@ export class TuiSession implements NodeOwner, TuiApp {
                 if (this.options.console !== false)
                     this.releaseConsole = hookConsole(this.options.console ?? holdConsoleOutput());
             }
-            let truecolor: boolean | undefined;
+            let truecolor: boolean | undefined, hasImages: boolean | undefined;
             if (this.options.query ?? true) {
                 await new Promise<void>(resolve => {
                     const timer = setTimeout(done, this.options.queryTimeout ?? 1000);
                     this.replies = { done };
                     if (this.options.inline)
                         this.parser.expectCursorPosition();
-                    output.write(backgroundQuery + kittyQuery + truecolorQuery + secondaryDeviceAttributesQuery
+                    output.write(backgroundQuery + kittyQuery + imageQuery + cellSizeQuery + truecolorQuery
+                                 + secondaryDeviceAttributesQuery
                                  + (this.options.inline ? cursorPositionQuery : '') + deviceAttributesQuery);
                     function done() {
                         clearTimeout(timer);
@@ -365,6 +378,7 @@ export class TuiSession implements NodeOwner, TuiApp {
                     }
                 });
                 truecolor = this.replies?.truecolor;
+                hasImages = this.replies?.images;
                 this.replies = undefined;
             }
             if (this.isExited)
@@ -373,6 +387,13 @@ export class TuiSession implements NodeOwner, TuiApp {
             this.isOsc52Ignored ||= !!env.VTE_VERSION;
             this.depth = this.options.colors ?? (truecolor || /truecolor|24bit/i.test(env.COLORTERM ?? '') ? 'truecolor'
                 : /256/.test(env.TERM ?? '') ? 256 : env.TERM && truecolor === false ? 16 : 'truecolor');
+            const { backend = hasImages ? 'simpleKitty' : 'plain', imagePixelsPerCell } = this.options;
+            if (backend === 'simpleKitty') {
+                // Not an import, which would break bundles of the browser host
+                const zlib = nodeProcess?.getBuiltinModule?.('node:zlib');
+                this.simpleKitty = new SimpleKitty(imagePixelsPerCell, zlib?.deflateSync);
+                this.simpleKitty.cellSize = this.cellSize;
+            }
             output.write((this.options.inline ? '' : alternateScreenOn) + cursorHide + (this.isMouseOn ? mouseOn : '')
                          + pasteOn + (this.hasKitty ? kittyPush : ''));
         }
@@ -421,7 +442,8 @@ export class TuiSession implements NodeOwner, TuiApp {
         this.rows = rows;
         this.previous = undefined;
         this.selection = undefined;
-        this.output?.write(this.options.inline ? moveTo(this.regionTop, 0) + eraseBelow : '\x1b[2J');
+        this.output?.write((this.options.inline ? moveTo(this.regionTop, 0) + eraseBelow : '\x1b[2J')
+                           + (this.simpleKitty && (this.options.query ?? true) ? cellSizeQuery : ''));
         this.info = this.makeInfo();
         this.render(this.element);
         // A new size need not change the tree, so the commit may not call afterCommit
@@ -633,14 +655,14 @@ export class TuiSession implements NodeOwner, TuiApp {
         }
         const clip = { x: 0, y: 0, width: this.columns, height };
         const list = new DisplayList(this.columns, height);
-        const { pixelsPerCell } = plainBackend;
+        const backend = this.simpleKitty ?? plainBackend, { pixelsPerCell } = backend;
         collectTree(this.root, list, clip, pixelsPerCell);
         for (const layer of this.layers) {
             if (layer.props.layer === 'modal')
                 list.add({ kind: 'backdrop', color: isLightColor(this.background) ? 0x8cffffff : 0x8c000000 }, clip);
             collectTree(layer, list, clip, pixelsPerCell);
         }
-        const buffer = plainBackend.draw(list, this.background);
+        const buffer = backend.draw(list, this.background);
         if (this.selection && !this.selection.isEmpty)
             this.selection.paint(buffer);
         this.pointerMode.paint(buffer);
@@ -682,10 +704,11 @@ export class TuiSession implements NodeOwner, TuiApp {
                 out += moveTo(this.regionTop + height, 0) + eraseBelow;
             this.regionHeight = height;
         }
-        out += diffFrames(this.previous?.width === buffer.width ? this.previous : undefined, buffer, this.depth,
-                          inline ? this.regionTop : 0);
+        const top = inline ? this.regionTop : 0;
+        out += diffFrames(this.previous?.width === buffer.width ? this.previous : undefined, buffer, this.depth, top)
+            + (this.simpleKitty?.updateImages(this.previous, buffer, top) ?? '');
         if (caret)
-            out += moveTo((inline ? this.regionTop : 0) + caret.y, caret.x) + (this.isCursorShown ? '' : cursorShow);
+            out += moveTo(top + caret.y, caret.x) + (this.isCursorShown ? '' : cursorShow);
         else if (this.isCursorShown)
             out += cursorHide;
         this.isCursorShown = !!caret;
@@ -740,7 +763,7 @@ export class TuiSession implements NodeOwner, TuiApp {
                 // scrolls the screen if the frame ends on the bottom row)
                 const end = !this.options.inline ? alternateScreenOff : !this.regionHeight ? moveTo(this.regionTop, 0)
                     : moveTo(this.regionTop + this.regionHeight - 1, 0) + '\r\n';
-                this.output?.write(resetStyle + (this.hasKitty ? kittyPop : '') + (this.isMouseOn ? mouseOff : '')
+                this.output?.write((this.simpleKitty?.deleteImages() ?? '') + resetStyle + (this.hasKitty ? kittyPop : '') + (this.isMouseOn ? mouseOff : '')
                                    + pasteOff + cursorShow + end);
             }
         } finally {
@@ -794,6 +817,18 @@ export class TuiSession implements NodeOwner, TuiApp {
                 return;
             case 'kitty-flags':
                 this.hasKitty = true;
+                return;
+            case 'image-support':
+                if (this.replies)
+                    this.replies.images = input.isSupported;
+                return;
+            case 'cell-size':
+                this.cellSize = input;
+                if (this.simpleKitty) {
+                    this.simpleKitty.cellSize = input;
+                    this.previous = undefined; // to send the images again
+                    this.scheduleFrame();
+                }
                 return;
             case 'sgr-state':
                 if (this.replies)

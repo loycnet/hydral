@@ -40,7 +40,7 @@ export function diffFrames(previous: CellBuffer | undefined, next: CellBuffer, d
     return out && out + (style?.link ? setHyperlink('') : '') + '\x1b[0m';
 }
 
-function isSameCell(a: Cell, b: Cell): boolean {
+export function isSameCell(a: Cell, b: Cell): boolean {
     return a.ch === b.ch && isSameStyle(a, b);
 }
 

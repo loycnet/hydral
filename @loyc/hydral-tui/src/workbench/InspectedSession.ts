@@ -36,7 +36,7 @@ export class InspectedSession extends TuiSession {
         this.latestInput = undefined;
         if (input && input.type !== 'key' && input.type !== 'mouse' && input.type !== 'paste')
             Object.assign(this.answers, { [input.type]: input });
-        else if (input || !/^\x1b[\]P]/.test(bytes)) { // OSC and DCS strings are answers too
+        else if (input || !/^\x1b[\]P_]/.test(bytes)) { // OSC, DCS and APC strings are answers too
             const log = this.log.get(), isSameMove = isMouseMove(input) && isMouseMove(log[0]?.input);
             this.log.set([{ id: isSameMove ? log[0].id : ++this.lastId, bytes, input },
                           ...log.slice(isSameMove ? 1 : 0, LogLength - 1)]);

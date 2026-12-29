@@ -17,7 +17,8 @@ import {
 /** What a cell shows. */
 export interface CombinedCell {
     /** The colors of the pixels, row by row: opaque, or `DefaultColor` where nothing covers the
-     *  terminal's background. Undefined if they all are `background`. */
+     *  terminal's background. Undefined if they all are `background`, or if there is a `character`
+     *  without a picture behind it. */
     pixels: number[] | undefined;
     /** The color behind what is drawn: with a line or a character, that of the last fill that
      *  reached the cell; with a picture, the color behind that; otherwise `DefaultColor` unless the
@@ -27,6 +28,8 @@ export interface CombinedCell {
     character: VisibleCharacter | undefined;
     /** Whether a backdrop covers something in the terminal's default colors. */
     isFaint: boolean;
+    /** Whether the pixels show a part of a picture. */
+    showsPicture: boolean;
 }
 
 /** A character with its final colors: opaque, or `DefaultColor`. */
@@ -75,14 +78,17 @@ export class CellCombiner {
             background: DefaultColor, fills: undefined, lines: undefined, behindPicture: undefined, character: undefined,
             isFaint: false,
         });
+        const showsPicture = behindPicture !== undefined;
         if (character)
-            return { pixels: undefined, background, character, isFaint };
+            return { pixels: showsPicture ? fills : undefined, background, character, isFaint, showsPicture };
         if (lines && hasLines({ lines })) {
-            const behind = behindPicture === undefined ? undefined : fills;
+            const behind = showsPicture ? fills : undefined;
             return { pixels: lines.map((line, i) => this.blend(behind ? behind[i] : background, line)),
-                     background: behindPicture ?? background, character, isFaint };
+                     background: behindPicture ?? background, character, isFaint, showsPicture };
         }
-        return { pixels: fills, background: fills ? behindPicture ?? DefaultColor : background, character, isFaint };
+        return { pixels: fills, background: fills ? behindPicture ?? DefaultColor : background, character, isFaint,
+                 // A fill of a part of the cell, unlike one of the whole cell, leaves some of the picture
+                 showsPicture: !!fills && hasPicture(entries) };
     }
 
     private draw(entries: readonly Entry[], cell: Layers): Layers {
@@ -237,6 +243,9 @@ export class CellCombiner {
         return {
             ...after,
             background: mixBackgrounds(before.background, after.background),
+            // A picture still shows through the group's opaque fills
+            behindPicture: after.behindPicture ?? (before.behindPicture === undefined ? undefined
+                : mixBackgrounds(before.behindPicture, after.background)),
             fills: mixPixels(before.fills, after.fills, i => mixBackgrounds(
                 getPixel(before.fills, i, before.background), getPixel(after.fills, i, after.background))),
             lines: mixPixels(before.lines, after.lines, i => {
@@ -360,6 +369,7 @@ function isInRoundedRect(x: number, y: number, rect: Rect, radii: readonly numbe
         && isInCorner(radii[3], left, bottom);
 }
 
-function hasPicture(entries: readonly Entry[]): boolean {
+/** Whether a cell's entries include a picture, which others may hide. */
+export function hasPicture(entries: readonly Entry[]): boolean {
     return entries.some(entry => entry.kind === 'picture' || (entry.kind === 'group' && hasPicture(entry.entries)));
 }

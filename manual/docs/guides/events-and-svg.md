@@ -56,7 +56,9 @@ Use `<m.Svg>` as the drawing surface and elements from the `s` registry (`s.G`, 
 and terminals.
 
 In a terminal (`@loyc/hydral-tui`), a drawing becomes the line, block and braille characters that look
-most like it, at 10 by 20 layout pixels per character. So:
+most like it, at 10 by 20 layout pixels per character. Terminals with the kitty graphics protocol (such as kitty,
+Ghostty and WezTerm) show it as an image instead, behind its text; the option `backend` of `renderTui` chooses
+one or the other, and `imagePixelsPerCell` the resolution. For the terminals without images:
 
 - Make drawings large, with thick lines. If a drawing is too small to be readable, give `<m.Svg>` a
   `fallback` such as `▁▃▅▇`, which terminals show instead. For icons, use `<m.Icon>`, which shows

@@ -38,6 +38,8 @@ export type TerminalInput =
     | { type: 'background'; color: number }
     | { type: 'kitty-flags'; flags: number }
     | { type: 'device-attributes' }
+    | { type: 'image-support'; isSupported: boolean }
+    | { type: 'cell-size'; width: number; height: number }
     | { type: 'secondary-device-attributes'; parameters: number[] }
     | { type: 'clipboard'; text: string }
     | { type: 'cursor-position'; row: number; column: number }
@@ -145,6 +147,14 @@ export class InputParser {
             this.parseString(next, b.slice(i + 2, end));
             return end + (end === bell ? 1 : 2) - i;
         }
+        if (next === '_' && (i + 2 >= b.length ? !final : b[i + 2] === 'G')) {
+            // A reply of the kitty graphics protocol, unless ESC _ is all that comes: Alt+_
+            const end = b.indexOf('\x1b\\', i + 2);
+            if (end < 0)
+                return final ? b.length - i : 0;
+            this.emit({ type: 'image-support', isSupported: b.slice(i, end).endsWith(';OK') });
+            return end + 2 - i;
+        }
         if (next === 'O') {
             if (i + 2 >= b.length) {
                 if (!final)
@@ -210,7 +220,9 @@ export class InputParser {
         if (final === 'R' && this.cursorReports > 0 && fields.length === 2) {
             this.cursorReports--;
             this.emit({ type: 'cursor-position', row: Number(fields[0]) - 1, column: Number(fields[1]) - 1 });
-        } else if (final === 'u')
+        } else if (final === 't' && number === '6' && Number(fields[1]) > 0 && Number(fields[2]) > 0)
+            this.emit({ type: 'cell-size', width: Number(fields[2]), height: Number(fields[1]) });
+        else if (final === 'u')
             this.parseKittyKey(number, mods, event, textField);
         else if (final === '~') {
             const n = Number(number);

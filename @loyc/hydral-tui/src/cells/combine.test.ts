@@ -13,7 +13,7 @@ const White = 0xffffff, Red = 0xff0000, Blue = 0x0000ff, size = { width: 4, heig
 
 describe('combining entries', () => {
     test('a cell with one color has no pixels, only a background', () => {
-        expect(combine([])).toEqual({ pixels: undefined, background: DefaultColor, isFaint: false });
+        expect(combine([])).toMatchObject({ pixels: undefined, background: DefaultColor, isFaint: false });
         expect(combine([fill(Red), fill(Blue)])).toMatchObject({ pixels: undefined, background: Blue });
         expect(combine([fill(Red), fill(0x800000ff)]).background).toBe(0x80007f);
         // A translucent fill blends with the terminal's background, as reported
