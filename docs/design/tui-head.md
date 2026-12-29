@@ -1202,6 +1202,10 @@ While it was being built, the user decided:
   It was proposed to drop the 0.25 allowance at edges for the sake of a fast search. The user kept it,
   since it "doesn't require an extra mask array as it can be computed too with SWAR math".
 
+After seeing it, the user kept thin borders faint ("I choose P54"): a 1px border gets about half of its
+color, and a 4px one 80%. The proposal was to round the widths of lines to whole pixels, which would
+have made 1px and 2px borders look the same.
+
 Decided without asking, because the first design did not work (revisit if wrong): the color behind
 lines and characters is that of the last fill that reached the cell, rather than the most common
 one, which gave a popup's border the page's background on some sides; spaces are entries; colors are
@@ -1213,3 +1217,16 @@ terminal needs them.
 Left out for now, to limit complexity: sixel (Windows Terminal's only image protocol, but it cannot
 draw under text, and needs palettes and tracking of covered images), kitty's Unicode placeholders,
 and borders in the image.
+
+**D11. resvg draws `m.Svg`** (2026-12-28, not built yet). The proposal was to write a rasterizer for
+common shapes, since hit testing needs their geometry anyway. The user preferred a library, as "SVG is
+complex", and chose the WebAssembly build of resvg (`@resvg/resvg-wasm`, 2.5 MB). Its native build was
+up to 4 times faster, but needs a file per platform and cannot run in a browser. A drawing is drawn
+once and cached, and cells sample it; it is drawn again only when it changes. Which shape is at a point
+comes from a second picture, drawn on demand, in which each shape has its own color and no smoothing.
+`s.Text` becomes characters of the terminal, because letters would be unreadable at this resolution.
+
+The plain backend draws at 4 by 8 pixels per cell, the size of its masks. `simpleKitty` will use 5 by
+10 by default, "freely settable (eg 6x12 is a good choice too)", so that a pixel is 2 by 2 layout
+pixels. A chart that filled 160 by 50 cells took 17 ms to draw and 90 KB to send at 5 by 10, against
+34 ms and 161 KB at 8 by 16.
