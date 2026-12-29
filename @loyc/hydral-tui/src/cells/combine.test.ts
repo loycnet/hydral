@@ -131,6 +131,53 @@ describe('combining entries', () => {
     });
 });
 
+describe('pictures', () => {
+    const none = [0, 0, 0, 0], red = [0xff, 0, 0, 0xff], blue = [0, 0, 0xff, 0xff];
+    const half = [0x80, 0, 0, 0x80]; // premultiplied
+
+    test('a picture blends with the fills and lines behind it, and hides a character', () => {
+        expect(combine([fill(Blue), text('x'), picture([half])])).toMatchObject({ character: undefined, background: Blue });
+        expect(combine([fill(Blue), picture([half])]).pixels![0]).toBe(0x80007f);
+        const line = border({ x: 5, y: 0, width: 50, height: 20 }, [, , , solid(2.5)]);
+        expect(combine([fill(0), line, picture([red, none, none, none])]).pixels!.slice(0, 4)).toEqual([Red, 0, White, 0]);
+        expect(combine([fill(0), line, picture([none, none, red, none])]).pixels!.slice(0, 4)).toEqual([0, 0, Red, 0]);
+        // The terminal's own background stays where the picture is transparent
+        expect(combine([picture([half, none])], { terminalBackground: 0 }).pixels!.slice(0, 2))
+            .toEqual([0x800000, DefaultColor]);
+    });
+
+    test('each cell shows its own part of a picture', () => {
+        const entry = picture([red, red, red, red, blue, blue, blue, blue]);
+        expect([0, 1].map(x => combine([entry], { x }).pixels![0])).toEqual([Red, Blue]);
+    });
+
+    test('a character on a picture gets its average color as background', () => {
+        const entry = picture([red, blue]), group = (entry: Entry): Entry => ({ kind: 'group', opacity: 0.5, entries: [entry] });
+        expect(combine([entry, text('x')])).toMatchObject({ background: 0x800080, character: { color: White } });
+        expect(combine([fill(0), text('x'), group(entry)]).character).toBeUndefined();
+        expect(combine([fill(0), text('x'), group(group(entry))]).character).toBeUndefined();
+        expect(combine([fill(0), group(entry)]).pixels!.slice(0, 2)).toEqual([0x800000, 0x000080]);
+    });
+
+    test('a line over a picture leaves the rest of the picture as it is', () => {
+        const line = border({ x: 0, y: 0, width: 100, height: 100 }, [solid(2.5)]);
+        const { pixels } = combine([fill(0), picture([red, red, blue, blue]), line]);
+        expect(pixels!.slice(0, 8)).toEqual([White, White, White, White, Red, Red, Blue, Blue]);
+    });
+
+    test('a thin shape on a panel leaves the color of the panel as it is', () => {
+        const faint = [0x40, 0, 0, 0x40];
+        const cell = drawCells([fill(Blue), picture([none, red, faint, none])], 1).cells[0];
+        expect([cell.ch, cell.bg]).toEqual(['│', Blue]);
+    });
+
+    test('a picture on another background gets new colors', () => {
+        const entry = picture([red, red, none, none]);
+        for (const color of [Blue, 0, Blue])
+            expect(drawCells([fill(color), entry], 1).cells[0]).toMatchObject({ ch: '▌', fg: Red, bg: color });
+    });
+});
+
 describe('plain backend', () => {
     test('a wide character needs both of its cells', () => {
         const wide = text('日', {}, 20);
@@ -183,6 +230,13 @@ function drawCells(entries: Entry[], width: number) {
 
 function fill(color: number, rect: Rect = { x: 0, y: 0, width: 10, height: 20 }): Entry {
     return { kind: 'fill', rect, color };
+}
+
+/** Makes a picture of one row of cells, whose rows of pixels all repeat `row`: premultiplied RGBA. */
+function picture(row: number[][]): Entry {
+    const width = Math.max(size.width, row.length);
+    const pixels = Array.from({ length: width * size.height }, (_, i) => row[i % width % row.length]).flat();
+    return { kind: 'picture', x: 0, y: 0, picture: { width, height: size.height, pixels: Uint8Array.from(pixels) } };
 }
 
 function border(rect: Rect, sides: BorderEntry['sides'], radii: number[] = []): BorderEntry {

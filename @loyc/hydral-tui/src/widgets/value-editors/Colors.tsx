@@ -11,8 +11,9 @@ import { Box, Text } from '../../host/components.js';
 import { CellWidth, type HostNode } from '../../host/nodes.js';
 import { useFocused, usePart } from '../css/styling.js';
 
-// The terminal cannot draw an `m.Svg`, so it has a ColorBar of colored cells, and a ColorWheel of
-// two of them, which the plain ColorChoice uses instead of the plain ones.
+// An `m.Svg` would need many cells to be precise, so the terminal has a ColorBar of
+// colored cells, and a ColorWheel of two of them, which the plain ColorChoice uses instead of the
+// plain ones.
 
 /** A ColorWheel: ColorBars of hue and saturation. */
 export const ColorWheel = reactive(function ColorWheel<T extends HeldColor>(p: ColorWheelProps<T>) {

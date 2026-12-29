@@ -55,6 +55,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
     "get-east-asian-width": "^1.7.0",
     "react-reconciler": "^0.34.0",
     "yoga-layout": "^3.2.1"

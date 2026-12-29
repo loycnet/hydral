@@ -2,12 +2,14 @@ import { createContext } from 'react';
 import createReconciler from 'react-reconciler';
 import { DefaultEventPriority, NoEventPriority } from 'react-reconciler/constants.js';
 
-import { freeYoga, markTextDirty, unlinkYoga } from './layout.js';
+import { Drawing } from './drawing.js';
+import { freeYoga, unlinkYoga } from './layout.js';
 import { HostNode, type HostProps } from './nodes.js';
-import { markTextDirtyIfText, refreshStyle, styleIfBareText } from './styles.js';
+import { markContentDirty, refreshStyle, styleIfBareText } from './styles.js';
 
 // The React renderer of the terminal head, in React's mutation mode: React creates, changes and
-// removes host nodes (`tui-box` and `tui-text` elements, made by `Box` and `Text`), and after each
+// removes host nodes (`tui-box`, `tui-text`, `tui-svg` and `tui-shape` elements, made by the components
+// in components.ts), and after each
 // commit the session lays the tree out (before layout effects, so that they can measure) and
 // schedules painting. Every element can be anywhere, since an error would blank the whole screen: a
 // box can be in a text (see text.ts), and a string in a box, where `Box`'s widgets could not wrap it
@@ -29,7 +31,8 @@ export const reconciler = createReconciler<
     supportsHydration: false,
     isPrimaryRenderer: true,
     getRootHostContext: () => outside,
-    getChildHostContext: (parent, type) => type === 'tui-text' ? inside : type === 'tui-box' ? outside : parent,
+    // (A drawing ignores strings, except in its texts)
+    getChildHostContext: (_, type) => type === 'tui-box' ? outside : inside,
     prepareForCommit: () => null,
     preparePortalMount: () => null,
     clearContainer: container => {
@@ -39,7 +42,12 @@ export const reconciler = createReconciler<
         container.owner?.afterCommit();
     },
     shouldSetTextContent: () => false,
-    createInstance: (type, props) => new HostNode(type === 'tui-text' ? 'text' : 'box', props),
+    createInstance(type, props) {
+        const node = new HostNode(type === 'tui-text' ? 'text' : type === 'tui-shape' ? 'shape' : 'box', props);
+        if (type === 'tui-svg')
+            node.drawing = new Drawing(node);
+        return node;
+    },
     createTextInstance(text, _root, context) {
         const raw = new HostNode('raw', {}, text);
         if (context.isInsideText)
@@ -68,24 +76,24 @@ export const reconciler = createReconciler<
     commitTextUpdate(node, _oldText, newText) {
         const raw = node.isBareText ? node.children[0] : node;
         raw.text = newText;
-        markTextDirty(raw);
+        markContentDirty(raw);
     },
     resetTextContent() {},
     hideInstance(node) {
         node.hidden = true;
-        markTextDirtyIfText(node);
+        markContentDirty(node);
     },
     unhideInstance(node) {
         node.hidden = false;
-        markTextDirtyIfText(node);
+        markContentDirty(node);
     },
     hideTextInstance(node) {
         node.hidden = true;
-        markTextDirty(node);
+        markContentDirty(node);
     },
     unhideTextInstance(node) {
         node.hidden = false;
-        markTextDirty(node);
+        markContentDirty(node);
     },
     getPublicInstance: node => node,
     scheduleTimeout: setTimeout,
@@ -132,7 +140,7 @@ function appendChild(parent: HostNode, child: HostNode): void {
     parent.children.push(child);
     child.parent = parent;
     styleIfBareText(child);
-    markTextDirtyIfText(parent);
+    markContentDirty(parent);
 }
 
 function insertBefore(parent: HostNode, child: HostNode, before: HostNode): void {
@@ -141,13 +149,13 @@ function insertBefore(parent: HostNode, child: HostNode, before: HostNode): void
     parent.children.splice(index < 0 ? parent.children.length : index, 0, child);
     child.parent = parent;
     styleIfBareText(child);
-    markTextDirtyIfText(parent);
+    markContentDirty(parent);
 }
 
 function removeChild(parent: HostNode, child: HostNode): void {
     freeYoga(child);
     detach(child);
-    markTextDirtyIfText(parent);
+    markContentDirty(parent);
 }
 
 /** Takes a node out of its parent's children (React moves a node by inserting it again). */

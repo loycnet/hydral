@@ -13,7 +13,7 @@ export {
     getAdornmentStyle, isOnTopOrBottom, layOutAdornments, type AdornmentBox, type AdornmentLayout,
     type AdornmentPosition, type AdornmentStyle,
 } from './geometry/adornments.js';
-export { getViewBoxMatrix } from './geometry/matrices.js';
+export { getViewBoxMatrix, makeMatrix, toLocal, type Bounds, type Point } from './geometry/matrices.js';
 export { computeOverlapSplit, type OverlapSplit, type PaneIndex } from './geometry/overlapSplit.js';
 export * from './geometry/placing.js';
 export * from './geometry/rows.js';

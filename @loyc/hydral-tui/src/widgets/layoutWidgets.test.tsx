@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { holdValue } from '@loyc/hydral';
-import { c, e, initUi, m, s, type DrawingHandle } from '@loyc/hydral/react';
-import { createRef, type ReactNode } from 'react';
+import { c, e, initUi, m } from '@loyc/hydral/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 
 import { Box, Text } from '../host/components.js';
@@ -298,7 +298,7 @@ describe('T71 SplitPane and Draggable', () => {
     });
 });
 
-describe('T72 GroupBox, Expander, Separator and Svg', () => {
+describe('T72 GroupBox, Expander and Separator', () => {
     test('a GroupBox is a frame with its title in the top border', async () => {
         const t = await renderForTest(
             <c.FlexCol style={{ width: 160 }}>
@@ -340,25 +340,5 @@ describe('T72 GroupBox, Expander, Separator and Svg', () => {
                 <c.FlexRow><Text>a</Text><m.Separator/><Text>b</Text></c.FlexRow>
             </c.FlexCol>);
         expect(t.screen()).toBe('above\n────────\na │b');
-    });
-
-    test('m.Svg shows its fallback instead, in as much room as that needs', async () => {
-        const t = await renderForTest(
-            <c.FlexRow><m.Svg width={100} height={60} fallback={<m.Span>▁▃▅▇</m.Span>}/><m.Span>trend</m.Span></c.FlexRow>);
-        expect(t.screen()).toBe('▁▃▅▇ trend');
-    });
-
-    test('m.Svg takes its size but draws nothing yet, and its ref finds nothing', async () => {
-        const drawing = createRef<DrawingHandle>();
-        const t = await renderForTest(
-            <c.FlexCol style={{ gap: 0 }}>
-                <m.Svg ref={drawing} width={100} height={60} viewBox="0 0 100 60">
-                    <s.Circle cx={50} cy={30} r={20} fill="red"/>
-                </m.Svg>
-                <Text>below</Text>
-            </c.FlexCol>);
-        expect(t.screen()).toBe('\n\n\nbelow');
-        expect(drawing.current?.hitTest(50, 30)).toBeUndefined();
-        expect(drawing.current?.getScreenCTM()).toBeNull();
     });
 });

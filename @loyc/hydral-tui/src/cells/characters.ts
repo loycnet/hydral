@@ -1,6 +1,6 @@
 import { clamp, packColor } from '@loyc/hydral';
 
-import { DefaultColor, getChannels } from '../ansi/colors.js';
+import { averageColors, DefaultColor, getChannels } from '../ansi/colors.js';
 import type { PixelSize } from './displayList.js';
 
 // Chooses the character that looks most like the pixels of a cell (docs/design/tui-head.md, S4.7).
@@ -171,23 +171,14 @@ export function pickCharacter(pixels: readonly number[], background: number, ter
     const index = findMask(pixels, background, terminalBackground), ch = maskCharacters[index];
     const isPainted = (pixel: number) => (masks[index] & getBit(pixel)) !== 0;
     const painted = pixels.filter((_, i) => isPainted(i)), rest = pixels.filter((_, i) => !isPainted(i));
-    const bg = rest.includes(background) ? background : average(rest);
-    let fg = average(painted);
+    const bg = rest.includes(background) ? background : averageColors(rest, terminalBackground);
+    let fg = averageColors(painted, terminalBackground);
     if (lightLines.has(ch)) {
-        const behind = getChannels(resolve(bg));
+        const behind = getChannels(bg === DefaultColor ? terminalBackground : bg);
         const [r, g, b] = getChannels(fg).map((c, i) => clamp(c + (c - behind[i]) * LightLineBoost, 0, 255));
         fg = packColor(r, g, b);
     }
     return { ch, fg, bg };
-
-    function average(colors: readonly number[]): number {
-        const channels = colors.map(color => getChannels(resolve(color)));
-        const [r, g, b] = [0, 1, 2].map(i => channels.reduce((sum, c) => sum + c[i], 0) / colors.length);
-        return packColor(r, g, b);
-    }
-    function resolve(color: number) {
-        return color === DefaultColor ? terminalBackground : color;
-    }
 }
 
 /** The mask that `findMask` found for each pattern of two colors. */

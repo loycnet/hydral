@@ -1062,7 +1062,7 @@ These are plain widgets (see "Registries"). T is `string`, `number`, null or und
 
   With `preview`, the other parts of a ColorChoice show the stored color during a drag. The holder's
   `set` can track colors instead, but then a drag stores every color it passes.
-- **The terminal head** cannot draw an `m.Svg`, so its ColorBar is a row of colored cells and its
+- **The terminal head** draws no `m.Svg` for these: its ColorBar is a row of colored cells and its
   ColorWheel is a ColorBar of hue above one of saturation; presets, the text box and the CheckBox
   work as elsewhere.
 

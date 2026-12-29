@@ -1,7 +1,7 @@
 # The terminal head (`@loyc/hydral-tui`): design
 
 Status (2026-12-21): milestones M1, M2, M3 and M5 are built, and pointer mode (S6.4); the rest of M4
-(the SSH demo server and `m.Svg`) is not. The user chose P1, P5 and the D3 proposal (S10); the rest was decided without
+(the SSH demo server) is not. The user chose P1, P5 and the D3 proposal (S10); the rest was decided without
 asking and can be revisited.
 
 `@loyc/hydral-tui` renders the widgets in a text terminal, from Node.js 24, including over SSH. It is a
@@ -111,7 +111,7 @@ the core's hooks exactly as the other heads do.
 - `cells/`: `CellBuffer` (a grid of cells: grapheme, width, foreground, background, attributes);
   string width and grapheme splitting (`Intl.Segmenter` plus East Asian width); the stages of S4.7
   after the first (`displayList.ts`, `combine.ts`, and `plainBackend.ts` with `characters.ts`, the
-  masks); the frame differ that turns two buffers into the escape sequences between them.
+  masks; `rasterizer.ts` and `resvg.ts`, which draw SVG); the frame differ that turns two buffers into the escape sequences between them.
 - `host/`: the React reconciler (`react-reconciler` 0.34) and its host nodes, each with a Yoga
   node; the px-to-cell quantizer (S4); layout; the collector (`collect.ts`: host tree to
   `DisplayList`, with clipping and scroll offsets); the event dispatcher (capture and bubble); `TuiSession` (one
@@ -508,8 +508,12 @@ One pattern has no good character: two lines of the same color with one empty pi
 left one on the cell's edge (a frame's right side beside a light border). The nearest mask is braille
 (`⣿`). `║` would be right, but its mask has its lines a pixel further to the right.
 
-**Not built yet:** pictures (an `m.Image` or `m.Svg` as an entry, drawn once at the resolution that
-the backend asks for), and **`simpleKitty`**, a backend that draws cells without a picture as the
+**Pictures.** An `m.Svg` is one `PictureEntry` in each cell that it touches, all with the same `Picture`:
+the whole drawing at the backend's pixels per cell. The combiner reads the cell's own block of it. Since a
+drawing has antialiased edges, most of its cells have more than two colors, so `plainBackend` remembers
+the character it picked for each cell of a picture while its pixels stay the same. See D11.
+
+**Not built yet:** an `m.Image` as a picture, and **`simpleKitty`**, a backend that draws cells without a picture as the
 plain backend does, and their background colors hide any image under them. A cell with a picture
 keeps its character but gets the default background, through which one image of the whole screen
 shows, sent zlib-compressed in strips of rows, for the strips that changed, at a z-index below
@@ -815,7 +819,7 @@ First guesses at looks, to settle while building:
 | InfoTip | `ⓘ`, with a bubble in a popup layer on hover, focus or F1 |
 | SplitPane, Draggable | a one-cell `│` or `─` separator that drags by whole cells; arrow keys move it 10px |
 | Separator | a `─` row in a column, a `│` column in a row |
-| m.Svg | its `fallback`, if it has one (such as `▁▃▅▇` for a sparkline, since a drawing needs many cells); otherwise an empty box of the drawing's size for now; later (M4), shapes drawn with half blocks (two pixels per cell, each in its own color) or braille dots (2×4 per cell, one color) |
+| m.Svg | its `fallback`, if it has one (such as `▁▃▅▇` for a sparkline, since a drawing needs many cells); otherwise the drawing, as the characters that look most like it (S4.7, D11), with its `s.Text` as ordinary characters |
 
 ## S8. Demo
 
@@ -837,7 +841,7 @@ Later (M4), `npm run demo:tui -- --ssh 2222` would serve it over SSH with the `s
   CheckBoxGroup.
 - **M3. Layout widgets:** Scroller and scroll bars, SplitPane, Draggable, Slider, GroupBox,
   Expander, Separator, Stepper.
-- **M4. Extras:** the SSH demo server, pointer mode (S6.4, built), `m.Svg`.
+- **M4. Extras:** the SSH demo server, pointer mode (S6.4, built), `m.Svg` (built).
 - **The terminal inspector** (`src/workbench/`, 2026-12-24), which `npx @loyc/hydral-tui` runs. The user: "rather
   than just a demo I would think it should help users of hydra-tui in some way while incidentally being a demo".
   So it shows the input that apps get and what the terminal supports, beside a page of widgets. Its session is a
@@ -1218,13 +1222,29 @@ Left out for now, to limit complexity: sixel (Windows Terminal's only image prot
 draw under text, and needs palettes and tracking of covered images), kitty's Unicode placeholders,
 and borders in the image.
 
-**D11. resvg draws `m.Svg`** (2026-12-28, not built yet). The proposal was to write a rasterizer for
+**D11. resvg draws `m.Svg`** (2026-12-28). The proposal was to write a rasterizer for
 common shapes, since hit testing needs their geometry anyway. The user preferred a library, as "SVG is
 complex", and chose the WebAssembly build of resvg (`@resvg/resvg-wasm`, 2.5 MB). Its native build was
 up to 4 times faster, but needs a file per platform and cannot run in a browser. A drawing is drawn
 once and cached, and cells sample it; it is drawn again only when it changes. Which shape is at a point
 comes from a second picture, drawn on demand, in which each shape has its own color and no smoothing.
 `s.Text` becomes characters of the terminal, because letters would be unreadable at this resolution.
+
+As built:
+
+- `cells/resvg.ts` is the only module that knows resvg. `cells/rasterizer.ts` imports it for the first
+  drawing, which appears a moment later. If it cannot load, drawings stay blank and one warning says why.
+- `host/svgMarkup.ts` writes the drawing's nodes as SVG, `host/svgLabels.ts` lays out its text, and
+  `host/drawing.ts` (`Drawing`) caches the pictures and answers `DrawingHandle`'s questions.
+- resvg crashes when an element with an opacity, a clip or a mask has nothing inside the picture, so
+  `writeElement` puts an invisible dot in each. It does not know all of CSS's color notations, so colors are
+  rewritten as `#rrggbb`.
+- The picture for hits has 5 by 10 pixels per cell, in which lines are at least 3 layout pixels wide.
+  A click on a cell hits the shape at its center or else the nearest one in the cell with a pointer
+  handler, as a thin line rarely crosses a center. `hitTestAll` and `contains` draw one pixel per shape.
+- `s.TextPath` draws nothing, and text ignores its font size and rotation. Text shows on top of shapes
+  that come after it, and clips do not cut it.
+- A clip or mask in `objectBoundingBox` units is wrong, since the dot enlarges the box.
 
 The plain backend draws at 4 by 8 pixels per cell, the size of its masks. `simpleKitty` will use 5 by
 10 by default, "freely settable (eg 6x12 is a good choice too)", so that a pixel is 2 by 2 layout

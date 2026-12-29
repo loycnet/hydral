@@ -55,8 +55,8 @@ title: Why Hydral (is Awesome)
 - **Portable events.** Every widget accepts DOM-style pointer, capture, keyboard, and context-menu
   handlers where the platform produces them.
 - **Hit-testable SVG.** `<m.Svg>` adds inline `linearGradient()`/`radialGradient()`, styleable 
-  `part`s, and viewBox `hitTest()`/`getScreenCTM()` in HTML, MUI, 3D, and React Native (with 
-  `fallback` in terminals). See [Events, SVG, and icons](guides/events-and-svg.md).
+  `part`s, and viewBox `hitTest()`/`getScreenCTM()` in every head, terminals included 
+  (or a `fallback` there). See [Events, SVG, and icons](guides/events-and-svg.md).
 - **Thoughtful support for third-party libraries.** I doubt it's perfect, but we gave some 
   thought to how components and translations would compose with the main library; see 
   [Writing Components in Libraries](/extending/writing-components). By "we" I mean me, Opus 5.5/5.6,

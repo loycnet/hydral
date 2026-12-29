@@ -658,7 +658,7 @@ wrong):
   came, and a Select's search box and a ComboBox get the focus after their first key).
 - **D8.** Inline mode (M5) is an option of `renderTui` (`inline: true`): the app draws in as many
   rows as it needs below the prompt, scrolling the screen to grow, and leaves its last frame there
-  on exit. The SSH demo server, hint mode and `m.Svg` (M4) are not built yet.
+  on exit. The SSH demo server and hint mode (M4) are not built yet.
 
 ## 2026-12-20: `@holders/*` becomes `@loyc/hydra*`
 

@@ -4,9 +4,10 @@ import { toColor } from '../ansi/colors.js';
 import { intersect, isInside, type Rect } from '../cells/buffer.js';
 import { MaskSize } from '../cells/characters.js';
 import {
-    CellHeight, CellWidth, DisplayList, type Entry, type Stroke,
+    CellHeight, CellWidth, DisplayList, type CharacterStyle, type Entry, type Picture, type PixelSize, type Stroke,
 } from '../cells/displayList.js';
 import { getGraphemeWidth, splitGraphemes } from '../cells/width.js';
+import type { Drawing } from './drawing.js';
 import { getPlacedLines } from './layout.js';
 import type { HostNode } from './nodes.js';
 import { getBorderPixels, getContentlessSize, hasBackground, isBorderVisible } from './quantize.js';
@@ -16,15 +17,17 @@ import { getNodeOpacity, getShownBoxes } from './text.js';
 // (docs/design/tui-head.md, S4.2 and S4.7). Layout places boxes at whole cells; this module decides
 // where in its cell each line lies (see `getLineInset`) and where in a cell a background starts.
 
-/** Adds what `node` and its descendants (but not layers) draw to `list`, inside `clip` (in cells). */
-export function collectTree(node: HostNode, list: DisplayList, clip: Rect): void {
-    collectGroup(list, 1, c => collectNode(node, c, clip, clip));
+/** Adds what `node` and its descendants (but not layers) draw to `list`, inside `clip` (in cells).
+ *  Pictures get `pixelsPerCell`. */
+export function collectTree(node: HostNode, list: DisplayList, clip: Rect, pixelsPerCell = MaskSize): void {
+    collectGroup(list, 1, pixelsPerCell, c => collectNode(node, c, clip, clip));
 }
 
 interface Collector {
     list: DisplayList;
     /** The outlines to draw after everything else. */
     outlines: Outline[];
+    pixelsPerCell: PixelSize;
 }
 
 interface Outline {
@@ -38,10 +41,12 @@ interface Outline {
 }
 
 /** Collects entries, then the outlines among them, and adds them to `list` with an opacity. */
-function collectGroup(list: DisplayList, opacity: number, collect: (c: Collector) => void): void {
+function collectGroup(list: DisplayList, opacity: number, pixelsPerCell: PixelSize, collect: (c: Collector) => void)
+    : void {
     if (opacity > 0) {
         const c: Collector = {
             list: opacity < 1 ? new DisplayList(list.width, list.height, list) : list, outlines: [],
+            pixelsPerCell,
         };
         collect(c);
         for (const outline of c.outlines)
@@ -54,11 +59,11 @@ function collectGroup(list: DisplayList, opacity: number, collect: (c: Collector
 /** `outlineClip` is `clip` without the borders of the node's ancestors, which no outline covers. */
 function collectNode(node: HostNode, c: Collector, clip: Rect, outlineClip: Rect): void {
     if (node.hidden || node.isTextOverflowHidden || node.style.display === 'none'
-        || node.type === 'raw' || node.isNestedText)
+        || !node.isLaidOut || node.isNestedText)
         return;
     const opacity = getNodeOpacity(node);
     if (opacity < 1)
-        collectGroup(c.list, opacity, group => collectNodeCore(node, group, clip, outlineClip));
+        collectGroup(c.list, opacity, c.pixelsPerCell, group => collectNodeCore(node, group, clip, outlineClip));
     else
         collectNodeCore(node, c, clip, outlineClip);
 }
@@ -74,7 +79,9 @@ function collectNodeCore(node: HostNode, c: Collector, clip: Rect, outlineClip: 
         addRing(list, box, strokes, getRadii(node), clip);
     }
     if (node.type === 'text')
-        addText(node, list, clip);
+        addText(node, c, clip);
+    if (node.drawing)
+        addDrawing(node, node.drawing, c, clip);
     const inner = node.isClipping ? intersect(clip, insetBox(node, box, true)) : clip;
     const hasBorder = sides.some(side => node.cells[`border${side}Width`] > 0);
     const outlineInner = intersect(inner, hasBorder ? intersect(outlineClip, insetBox(node, box, false))
@@ -120,7 +127,7 @@ function addSeparator(node: HostNode, box: Rect, list: DisplayList, clip: Rect):
     const height = getContentlessSize(node, 'height'), width = getContentlessSize(node, 'width');
     const isRow = node.cells.contentheight !== undefined && height !== undefined && height < CellHeight / 2;
     const isColumn = node.cells.contentwidth !== undefined && width !== undefined && width < CellWidth / 2;
-    if (!hasBackground(node) || (!isRow && !isColumn))
+    if (!hasBackground(node) || node.drawing || (!isRow && !isColumn))
         return false;
     const stroke = makeStroke('solid', (isRow ? height : width)!, toColor(node.style.backgroundColor));
     const joinBorder = (x: number, y: number) => list.hasJoinableLine(x, y) ? stroke : undefined;
@@ -131,22 +138,15 @@ function addSeparator(node: HostNode, box: Rect, list: DisplayList, clip: Rect):
     return true;
 }
 
-function addText(node: HostNode, list: DisplayList, clip: Rect): void {
+function addText(node: HostNode, { list, pixelsPerCell }: Collector, clip: Rect): void {
     const textClip = intersect(clip, node.getContentBox());
     for (const { parts, x: lineX, y } of getPlacedLines(node)) {
         for (const { text, x: partX, width, piece: { style } } of isRowVisible(y) ? parts : []) {
-            let x = lineX + partX;
-            collectGroup(list, style.opacity, group => {
+            const x = lineX + partX;
+            collectGroup(list, style.opacity, pixelsPerCell, group => {
                 if (style.background !== undefined)
                     addFill(toPixels({ x, y, width, height: 1 }), style.background, group.list, textClip);
-                for (const grapheme of splitGraphemes(text)) {
-                    const cells: Rect = { x, y, width: getGraphemeWidth(grapheme), height: 1 };
-                    const isWhole = isInside(x, y, textClip) && isInside(x + cells.width - 1, y, textClip);
-                    if (cells.width > 0 && isWhole)
-                        group.list.add({ kind: 'character', text: grapheme, x: x * CellWidth,
-                                         width: cells.width * CellWidth, style }, cells);
-                    x += cells.width;
-                }
+                addCharacters(text, x, y, style, group.list, textClip);
             });
         }
     }
@@ -154,6 +154,45 @@ function addText(node: HostNode, list: DisplayList, clip: Rect): void {
     function isRowVisible(y: number) {
         return y >= textClip.y && y < textClip.y + textClip.height;
     }
+}
+
+/** Adds the characters of a text that starts at the cell (x, y). */
+function addCharacters(text: string, x: number, y: number, style: CharacterStyle, list: DisplayList, clip: Rect)
+    : void {
+    for (const grapheme of splitGraphemes(text)) {
+        const cells: Rect = { x, y, width: getGraphemeWidth(grapheme), height: 1 };
+        const isWhole = isInside(x, y, clip) && isInside(x + cells.width - 1, y, clip);
+        if (cells.width > 0 && isWhole)
+            list.add({ kind: 'character', text: grapheme, x: x * CellWidth, width: cells.width * CellWidth, style }, cells);
+        x += cells.width;
+    }
+}
+
+/** Adds a drawing's picture, to the cells where it is not transparent, and then its text. */
+function addDrawing(node: HostNode, drawing: Drawing, { list, pixelsPerCell }: Collector, clip: Rect): void {
+    const { x, y, width, height } = node.getContentBox(), area = intersect(clip, { x, y, width, height });
+    if (area.width > 0 && area.height > 0) {
+        const picture = drawing.getPicture(pixelsPerCell), entry: Entry | undefined = picture && { kind: 'picture', x, y, picture };
+        for (let cy = area.y; entry && cy < area.y + area.height; cy++) {
+            for (let cx = area.x; cx < area.x + area.width; cx++) {
+                if (isPartVisible(entry.picture, cx - x, cy - y, pixelsPerCell))
+                    list.add(entry, { x: cx, y: cy, width: 1, height: 1 });
+            }
+        }
+        for (const label of drawing.getLabels())
+            addCharacters(label.text, x + label.x, y + label.y, label.style, list, area);
+    }
+}
+
+/** Whether a picture shows anything in the cell at column `x` and row `y` of it. */
+function isPartVisible({ pixels, width }: Picture, x: number, y: number, pixelsPerCell: PixelSize): boolean {
+    for (let py = y * pixelsPerCell.height; py < (y + 1) * pixelsPerCell.height; py++) {
+        for (let px = x * pixelsPerCell.width; px < (x + 1) * pixelsPerCell.width; px++) {
+            if (pixels[(py * width + px) * 4 + 3] > 0)
+                return true;
+        }
+    }
+    return false;
 }
 
 /** Adds the sides of an outline that have room: a side needs all of its cells inside the clip and
@@ -294,7 +333,7 @@ function insetBox(node: HostNode, box: Rect, withPadding: boolean): Rect {
  *  for painting and hit testing, so its opacity, clipping and pointer events apply to them. */
 export function getPaintedChildren(node: HostNode): HostNode[] {
     return sortByZIndex(node.type === 'text' ? getShownBoxes(node)
-        : node.children.filter(child => child.type !== 'raw' && !child.props.layer));
+        : node.children.filter(child => child.isLaidOut && !child.props.layer));
 }
 
 /** Orders children by `zIndex`, keeping tree order among equals. */

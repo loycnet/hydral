@@ -12,7 +12,7 @@ import { intersect, type Rect } from './buffer.js';
 export const CellWidth = 10, CellHeight = 20;
 
 /** Something to draw. An entry that touches several cells is one object, listed in each. */
-export type Entry = FillEntry | BorderEntry | CharacterEntry | GroupEntry | BackdropEntry;
+export type Entry = FillEntry | BorderEntry | CharacterEntry | PictureEntry | GroupEntry | BackdropEntry;
 
 /** A filled rectangle. */
 export interface FillEntry {
@@ -61,6 +61,23 @@ export interface CharacterStyle {
     underlineColor: number | undefined;
     /** The URL of a hyperlink. */
     link: string | undefined;
+}
+
+/** A picture, each cell of which shows its own part. */
+export interface PictureEntry {
+    kind: 'picture';
+    /** The cell that shows the top left corner. */
+    x: number;
+    y: number;
+    picture: Picture;
+}
+
+/** The pixels of a picture, as many per cell as the backend asks for (`Backend.pixelsPerCell`). */
+export interface Picture {
+    width: number;
+    height: number;
+    /** Premultiplied RGBA, row by row. */
+    pixels: Uint8Array;
 }
 
 /** Entries that are drawn together and then blended with what is behind them, as CSS's `opacity`
@@ -134,10 +151,11 @@ export class DisplayList {
     }
 
     /** Checks whether a cell shows `surface` (see `findSurface`) with at most lines, and fills of a
-     *  part of the cell, on it. */
+     *  part of the cell, on it (no character or picture). */
     isClear(x: number, y: number, surface: Entry | undefined): boolean {
         return surface === this.findTop(x, y, entry =>
-            entry.kind === 'character' || entry.kind === 'group' || isSurface(entry, x, y));
+            entry.kind === 'character' || entry.kind === 'picture' || entry.kind === 'group'
+            || isSurface(entry, x, y));
     }
 
     /** Finds the last entry of a cell that matches, in this list or else in those below it. */

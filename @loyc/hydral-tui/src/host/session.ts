@@ -611,7 +611,7 @@ export class TuiSession implements NodeOwner, TuiApp {
         };
     }
 
-    private scheduleFrame(): void {
+    scheduleFrame(): void {
         if (!this.cancelFrame && !this.isExited)
             this.cancelFrame = scheduleSoon(() => {
                 this.cancelFrame = undefined;
@@ -633,11 +633,12 @@ export class TuiSession implements NodeOwner, TuiApp {
         }
         const clip = { x: 0, y: 0, width: this.columns, height };
         const list = new DisplayList(this.columns, height);
-        collectTree(this.root, list, clip);
+        const { pixelsPerCell } = plainBackend;
+        collectTree(this.root, list, clip, pixelsPerCell);
         for (const layer of this.layers) {
             if (layer.props.layer === 'modal')
                 list.add({ kind: 'backdrop', color: isLightColor(this.background) ? 0x8cffffff : 0x8c000000 }, clip);
-            collectTree(layer, list, clip);
+            collectTree(layer, list, clip, pixelsPerCell);
         }
         const buffer = plainBackend.draw(list, this.background);
         if (this.selection && !this.selection.isEmpty)
@@ -1198,7 +1199,7 @@ export class TuiSession implements NodeOwner, TuiApp {
 
 function hitTestNode(node: HostNode, x: number, y: number): HostNode | undefined {
     if (node.hidden || node.isTextOverflowHidden || node.style.display === 'none'
-        || node.style.pointerEvents === 'none' || node.type === 'raw')
+        || node.style.pointerEvents === 'none' || !node.isLaidOut)
         return undefined;
     const inside = x >= node.x && y >= node.y && x < node.x + node.width && y < node.y + node.height;
     if (!node.isClipping || isInside(x, y, node.getContentBox())) {
@@ -1209,7 +1210,8 @@ function hitTestNode(node: HostNode, x: number, y: number): HostNode | undefined
                 return hit;
         }
     }
-    return !inside || node.type === 'root' ? undefined : node.type === 'text' ? hitTestText(node, x, y) : node;
+    return !inside || node.type === 'root' ? undefined : node.type === 'text' ? hitTestText(node, x, y)
+        : node.drawing?.findShape(x, y) ?? node;
 }
 
 /** Finds the span (nested text) at a cell of an outermost text. */

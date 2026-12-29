@@ -14,7 +14,7 @@ import { CellHeight, CellWidth, type HostNode } from './nodes.js';
 //   one cell, since a border that has none cannot be drawn as a line.
 // - Q2: cells go first to borders (two borders on either side of a margin may share a cell, which
 //   the margin then overlaps by -1, so that the painter joins them), then to boxes without content
-//   that show a background (a separator), then to padding that shows a background, then to the rest
+//   that show a background (a separator) or a drawing, then to padding that shows a background, then to the rest
 //   in proportion to their pixels.
 // - Q3: where a run splits, because it enters a container whose children sit side by side, what
 //   comes before the split is rounded first, and the leftover pixels carry into each branch.
@@ -78,7 +78,7 @@ export function quantize(root: HostNode): void {
 function clearCells(node: HostNode): void {
     node.cells = {};
     for (const child of node.children) {
-        if (child.type !== 'raw' && !child.props.layer)
+        if (child.isLaidOut && !child.props.layer)
             clearCells(child);
     }
 }
@@ -116,9 +116,11 @@ function walkChildren(node: HostNode, axis: Axis, run: Run): Run {
     if (!inFlow.length) {
         const size = getContentlessSize(node, axis.size);
         if (size !== undefined && node.type !== 'root') {
-            // A box without content, such as a separator: its size (inside its edges) is an edge
+            // A box without content, such as a separator or a drawing: its size (inside its edges) is an
+            // edge
             const px = Math.max(0, size - getEdgePixels(node, axis));
-            run.edges.push({ node, key: 'content' + axis.size, px, kind: hasBackground(node) ? 'solid' : 'plain', cells: 0 });
+            const kind = hasBackground(node) || (node.drawing && px > 0) ? 'solid' : 'plain';
+            run.edges.push({ node, key: 'content' + axis.size, px, kind, cells: 0 });
         } else {
             flush(run, axis);
             run = newRun(0);
@@ -312,7 +314,7 @@ export function getDirection(node: HostNode): string {
 }
 
 function isLaidOut(node: HostNode): boolean {
-    return node.type !== 'raw' && !node.props.layer && !node.hidden && node.style.display !== 'none';
+    return node.isLaidOut && !node.props.layer && !node.hidden && node.style.display !== 'none';
 }
 
 function toPixels(value: unknown): number {

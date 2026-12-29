@@ -52,10 +52,20 @@ Use `<m.Svg>` as the drawing surface and elements from the `s` registry (`s.G`, 
 `s.Circle`, `s.Rect`, `s.Ellipse`, `s.Line`, `s.Polyline`, `s.Polygon`, `s.Text`, `s.TSpan`,
 `s.TextPath`, `s.Image`, `s.Defs`, `s.Symbol`, `s.Use`, `s.ClipPath`, `s.Mask`, `s.Pattern`,
 `s.LinearGradient`, `s.RadialGradient`, `s.Stop`) inside it. Using `s.*` instead of raw `<svg>` /
-`<path>` tags makes drawings portable across HTML, MUI, and React Native (`react-native-svg`). In
-`@loyc/hydral-tui`, `<m.Svg>` currently renders an empty placeholder box: shapes draw nothing,
-`hitTest()` / `hitTestAll()` return no hits, and `getScreenCTM()` returns `null` (for icons in a
-terminal, use `<m.Icon>`, which falls back to `terminalText` or `terminalEmoji`).
+`<path>` tags makes drawings portable across HTML, MUI, React Native (`react-native-svg`),
+and terminals.
+
+In a terminal (`@loyc/hydral-tui`), a drawing becomes the line, block and braille characters that look
+most like it, at 10 by 20 layout pixels per character. So:
+
+- Make drawings large, with thick lines. If a drawing is too small to be readable, give `<m.Svg>` a
+  `fallback` such as `▁▃▅▇`, which terminals show instead. For icons, use `<m.Icon>`, which shows
+  its `terminalText` or `terminalEmoji`.
+- `s.Text` and `s.TSpan` become ordinary characters, whatever their font size and rotation. They
+  always show on top of the drawing's shapes, and clips do not cut them. `s.TextPath` shows nothing.
+- Clicks and other pointer events reach shapes, but only as precisely as a character's cell.
+- The renderer, [resvg](https://github.com/yisibl/resvg-js) in WebAssembly (2.5 MB), loads when the first
+  drawing appears, so that drawing shows a moment later than the rest.
 
 ### Styling SVG parts from the style sheet
 

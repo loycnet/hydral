@@ -1,4 +1,4 @@
-import { getOpacity } from '@loyc/hydral';
+import { getOpacity, packColor } from '@loyc/hydral';
 import { parseColor, type ComputedValue } from '@loyc/hydral/css';
 
 // Colors in the terminal head: numbers 0xTTRRGGBB (see colors.ts in @loyc/hydral). Cells hold opaque
@@ -74,6 +74,18 @@ function findNearestIndex(color: number, palette: readonly number[], count: numb
         }
     }
     return best;
+}
+
+/** Averages opaque colors, among which `background` stands for `DefaultColor`. */
+export function averageColors(colors: readonly number[], background: number): number {
+    let r = 0, g = 0, b = 0;
+    for (const color of colors) {
+        const rgb = color === DefaultColor ? background : color;
+        r += rgb >> 16 & 255;
+        g += rgb >> 8 & 255;
+        b += rgb & 255;
+    }
+    return packColor(r / colors.length, g / colors.length, b / colors.length);
 }
 
 /** Gets the red, green and blue of a color. */

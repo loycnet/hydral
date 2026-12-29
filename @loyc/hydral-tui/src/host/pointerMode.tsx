@@ -396,7 +396,8 @@ export class PointerMode implements PointerControl {
                     continue;
                 const target = child.props.pointerTarget, isFocusable = canFocus && target !== false
                     && child.props.tabIndex !== undefined && !child.props['aria-disabled'];
-                const isStop = (target || isFocusable) && !(outer && isAboutTheSameArea(outer, child));
+                const isStop = (target || isFocusable) && !(outer && isAboutTheSameArea(outer, child))
+                    && (child.type !== 'shape' || child.getBoundingClientRect().width > 0);
                 if (isStop)
                     stops.push(child);
                 collect(child, isStop ? child : outer, canFocus && target !== false);
@@ -505,10 +506,14 @@ export class PointerMode implements PointerControl {
     }
 }
 
-/** Gets the center of a node, in layout pixels. */
+/** Gets the center of a node, or the point of a shape in a drawing that is nearest to its center, in
+ *  layout pixels. */
 export function getCenter(node: HostNode | undefined): [number, number] {
     if (!node)
         return [0, 0];
+    const point = node.type === 'shape' ? node.getDrawing()?.getCenter(node) : undefined;
+    if (point)
+        return [point.x, point.y];
     const area = node.getBoundingClientRect();
     return [area.x + area.width / 2, area.y + area.height / 2];
 }

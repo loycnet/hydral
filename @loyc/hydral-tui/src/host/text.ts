@@ -83,7 +83,7 @@ export function getInlineBoxes(text: HostNode): HostNode[] {
 /** Gets the nodes that a box lays out: its children, except layers, and the absolute boxes in its
  *  paragraphs. Painting follows the text hierarchy so paragraph effects still apply. */
 export function getBoxChildren(box: HostNode): HostNode[] {
-    return box.children.filter(child => child.type !== 'raw' && !child.props.layer).flatMap(child =>
+    return box.children.filter(child => child.isLaidOut && !child.props.layer).flatMap(child =>
         child.type === 'text' ? [child, ...getShownBoxes(child).filter(isAbsolute)] : [child]);
 }
 

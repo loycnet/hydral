@@ -7,12 +7,14 @@ import type { ReactNode, Ref } from 'react';
 import type { Node as YogaNode } from 'yoga-layout/load';
 
 import { CellHeight, CellWidth } from '../cells/displayList.js';
+import type { Drawing } from './drawing.js';
+import type { SvgElement } from './svgMarkup.js';
 import type { TextLine } from './text.js';
 
 export { CellHeight, CellWidth };
 
-// The nodes of the terminal head's host tree: what React creates for <Box> and <Text>, as React DOM
-// creates DOM elements. Each box and outermost text has a Yoga node for layout; layout leaves each
+// The nodes of the terminal head's host tree: what React creates for <Box>, <Text>, <Surface> and
+// <Shape>, as React DOM creates DOM elements. Each box and outermost text has a Yoga node for layout; layout leaves each
 // node's position and size on the screen, in cells. Refs to them offer a little of the DOM's API
 // (`focus()`, `getBoundingClientRect()`, pointer capture), in layout pixels.
 
@@ -20,7 +22,7 @@ export { CellHeight, CellWidth };
  *  numbers 0xTTRRGGBB), or hand-written values (also CSS colors as strings). */
 export type HostStyle = { readonly [property: string]: ComputedValue | undefined };
 
-/** The props of `Box` and `Text`. */
+/** The props of the host components. */
 export interface HostProps extends ElementEventProps, ElementAccessibilityProps {
     style?: HostStyle;
     id?: string;
@@ -56,6 +58,8 @@ export interface HostProps extends ElementEventProps, ElementAccessibilityProps 
     /** Makes the node a stop of pointer mode, which its arrow keys jump to (see `pickEvents`), as
      *  focusable nodes are; false keeps it and the focusable nodes inside it from being stops. */
     pointerTarget?: boolean;
+    /** For a Surface or a Shape: the SVG element that it stands for. */
+    svg?: SvgElement;
     /** Called after layout when the node's area on the screen changed, in layout pixels. */
     onLayout?(area: Required<PointOrRect>): void;
 }
@@ -75,9 +79,12 @@ export interface NodeOwner {
     onStyleChanged(node: HostNode, oldStyle: HostStyle): void;
     /** Called after React changes the host tree, before layout effects run. */
     afterCommit(): void;
+    /** Paints again soon. */
+    scheduleFrame(): void;
 }
 
-export type HostType = 'root' | 'box' | 'text' | 'raw';
+/** A `shape` is an element inside a drawing, which layout ignores. */
+export type HostType = 'root' | 'box' | 'text' | 'raw' | 'shape';
 
 const emptyStyle: HostStyle = {};
 
@@ -99,6 +106,8 @@ export class HostNode implements Measurable, PointerCaptureTarget {
     cells: Record<string, number> = {};
     /** The lines of an outermost text, as laid out for `lines.width` cells. */
     lines: { width: number; lines: TextLine[] } | undefined;
+    /** What a Surface shows: the shapes in it. */
+    drawing: Drawing | undefined;
     hidden = false;
     /** Whether this inline box was excluded by its paragraph's ellipsis during layout. */
     isTextOverflowHidden = false;
@@ -135,11 +144,24 @@ export class HostNode implements Measurable, PointerCaptureTarget {
         return node.owner;
     }
 
-    /** The node's area in layout pixels, as in the DOM. Nested text reports its paragraph's area. */
+    /** Whether layout gives the node a place on the screen: it is not a string, nor in a drawing. */
+    get isLaidOut(): boolean {
+        return this.type !== 'raw' && this.type !== 'shape';
+    }
+
+    /** Gets the drawing that this node is in or shows, if any. */
+    getDrawing(): Drawing | undefined {
+        return this.isLaidOut ? this.drawing : this.parent?.getDrawing();
+    }
+
+    /** The node's area in layout pixels, as in the DOM. Nested text reports its paragraph's area, and a
+     *  shape the area where it shows (empty if it does not). */
     getBoundingClientRect() {
         const node = this.type === 'raw' || this.isNestedText ? this.getParagraph() : this;
-        const x = node.x * CellWidth, y = node.y * CellHeight;
-        const width = node.width * CellWidth, height = node.height * CellHeight;
+        const { x, y, width, height } = this.type === 'shape'
+            ? this.getDrawing()?.getArea(this) ?? { x: 0, y: 0, width: 0, height: 0 }
+            : { x: node.x * CellWidth, y: node.y * CellHeight, width: node.width * CellWidth,
+                height: node.height * CellHeight };
         return { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height };
     }
 

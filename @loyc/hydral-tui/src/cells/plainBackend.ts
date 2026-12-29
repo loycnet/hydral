@@ -1,7 +1,7 @@
 import { Attr, CellBuffer, type Cell } from './buffer.js';
-import { MaskSize, pickCharacter } from './characters.js';
+import { MaskSize, pickCharacter, type PickedCharacter } from './characters.js';
 import { CellCombiner } from './combine.js';
-import { CellWidth, type Backend, type CharacterEntry } from './displayList.js';
+import { CellWidth, type Backend, type CharacterEntry, type Entry, type Picture } from './displayList.js';
 
 /** Draws a display list as cells that any terminal can show: text, box-drawing
  *  lines, blocks and braille. */
@@ -14,11 +14,11 @@ export const plainBackend: Backend<CellBuffer> = {
         // The cell to the left, and the character in it
         let left: Cell | undefined, leftEntry: CharacterEntry | undefined;
         for (const [i, entries] of list.cells.entries()) {
-            const cell = buffer.cells[i], x = i % list.width;
+            const cell = buffer.cells[i], x = i % list.width, y = Math.floor(i / list.width);
             let entry: CharacterEntry | undefined;
             if (entries) {
                 const { pixels, background: bg, character, isFaint } =
-                    combiner.combine(entries, x, Math.floor(i / list.width));
+                    combiner.combine(entries, x, y);
                 entry = character?.entry;
                 if (character) {
                     const { text, style } = character.entry;
@@ -29,7 +29,7 @@ export const plainBackend: Backend<CellBuffer> = {
                     cell.underline = character.underlineColor;
                     cell.link = style.link ?? '';
                 } else if (pixels?.some(color => color !== pixels[0]))
-                    Object.assign(cell, pickCharacter(pixels, bg, background));
+                    Object.assign(cell, pickCharacterOnce(entries, x, y, pixels, bg, background));
                 else
                     cell.bg = pixels ? pixels[0] : bg;
                 if (isFaint)
@@ -50,6 +50,37 @@ export const plainBackend: Backend<CellBuffer> = {
         return buffer;
     },
 };
+
+/** What was picked for a cell of a picture, and for what. */
+interface Pick {
+    pixels: readonly number[];
+    background: number;
+    terminalBackground: number;
+    character: PickedCharacter;
+}
+
+/** The last pick for each cell of each picture, by y * width + x in cells. */
+const picks = new WeakMap<Picture, Pick[]>();
+
+/** Does `pickCharacter` for the cell at (x, y), but if it has a picture, only if its pixels or colors
+ *  changed since the last frame. Most of a picture's cells have more than two colors, for which
+ *  `pickCharacter` has no cache of its own, so this makes frames several times faster. */
+function pickCharacterOnce(entries: readonly Entry[], x: number, y: number, pixels: readonly number[],
+                           background: number, terminalBackground: number): PickedCharacter {
+    const entry = entries.find(e => e.kind === 'picture');
+    if (!entry)
+        return pickCharacter(pixels, background, terminalBackground);
+    let picksOfPicture = picks.get(entry.picture);
+    if (!picksOfPicture)
+        picks.set(entry.picture, picksOfPicture = []);
+    const i = (y - entry.y) * entry.picture.width / MaskSize.width + x - entry.x, old = picksOfPicture[i];
+    if (old?.background === background && old.terminalBackground === terminalBackground
+        && old.pixels.every((color, j) => color === pixels[j]))
+        return old.character;
+    const character = pickCharacter(pixels, background, terminalBackground);
+    picksOfPicture[i] = { pixels, background, terminalBackground, character };
+    return character;
+}
 
 function blank(cell: Cell): void {
     cell.ch = ' ';

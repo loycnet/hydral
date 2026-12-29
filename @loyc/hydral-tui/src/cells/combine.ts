@@ -1,10 +1,10 @@
-import { getOpacity, isLightColor, mixColors } from '@loyc/hydral';
+import { getOpacity, isLightColor, mixColors, packColor } from '@loyc/hydral';
 
-import { DefaultColor } from '../ansi/colors.js';
+import { averageColors, DefaultColor } from '../ansi/colors.js';
 import { intersect, type Rect } from './buffer.js';
 import {
     CellHeight, CellWidth, coversCell, type BorderEntry, type CharacterEntry, type Entry, type FillEntry,
-    type GroupEntry, type PixelSize, type Stroke,
+    type GroupEntry, type PictureEntry, type PixelSize, type Stroke,
 } from './displayList.js';
 
 // Turns what a cell's entries draw into pixels, for any backend (docs/design/tui-head.md, S4.7).
@@ -20,7 +20,8 @@ export interface CombinedCell {
      *  terminal's background. Undefined if they all are `background`. */
     pixels: number[] | undefined;
     /** The color behind what is drawn: with a line or a character, that of the last fill that
-     *  reached the cell, otherwise `DefaultColor` unless the whole cell has another color. */
+     *  reached the cell; with a picture, the color behind that; otherwise `DefaultColor` unless the
+     *  whole cell has another color. */
     background: number;
     /** The character on top, if any. */
     character: VisibleCharacter | undefined;
@@ -43,6 +44,8 @@ interface Layers {
     fills: number[] | undefined;
     /** The color of the lines in each pixel, as opaque as they cover it, if any were drawn. */
     lines: number[] | undefined;
+    /** The color behind the last picture, if any was drawn since the last opaque fill. */
+    behindPicture: number | undefined;
     character: VisibleCharacter | undefined;
     isFaint: boolean;
 }
@@ -68,14 +71,18 @@ export class CellCombiner {
     combine(entries: readonly Entry[], x: number, y: number): CombinedCell {
         this.x = x;
         this.y = y;
-        const { background, fills, lines, character, isFaint } = this.draw(entries, {
-            background: DefaultColor, fills: undefined, lines: undefined, character: undefined, isFaint: false,
+        const { background, fills, lines, behindPicture, character, isFaint } = this.draw(entries, {
+            background: DefaultColor, fills: undefined, lines: undefined, behindPicture: undefined, character: undefined,
+            isFaint: false,
         });
         if (character)
             return { pixels: undefined, background, character, isFaint };
-        if (lines && hasLines({ lines }))
-            return { pixels: lines.map(line => this.blend(background, line)), background, character, isFaint };
-        return { pixels: fills, background: fills ? DefaultColor : background, character, isFaint };
+        if (lines && hasLines({ lines })) {
+            const behind = behindPicture === undefined ? undefined : fills;
+            return { pixels: lines.map((line, i) => this.blend(behind ? behind[i] : background, line)),
+                     background: behindPicture ?? background, character, isFaint };
+        }
+        return { pixels: fills, background: fills ? behindPicture ?? DefaultColor : background, character, isFaint };
     }
 
     private draw(entries: readonly Entry[], cell: Layers): Layers {
@@ -86,6 +93,8 @@ export class CellCombiner {
                 this.drawBorder(cell, entry);
             else if (entry.kind === 'character')
                 this.drawCharacter(cell, entry);
+            else if (entry.kind === 'picture')
+                this.drawPicture(cell, entry);
             else if (entry.kind === 'backdrop')
                 this.drawBackdrop(cell, entry.color);
             else
@@ -99,7 +108,7 @@ export class CellCombiner {
         const oldBackground = cell.background;
         cell.background = this.blend(oldBackground, color);
         if (opacity >= 1) {
-            cell.character = undefined;
+            cell.character = cell.behindPicture = undefined;
             cell.isFaint = false;
         } else if (cell.character)
             cell.character = this.mixCharacter(cell.character, rgb, rgb, opacity);
@@ -174,6 +183,30 @@ export class CellCombiner {
         cell.isFaint = false;
     }
 
+    /** Draws the cell's part of a picture on the fills and lines, which become one picture with it, and
+     *  hides the character. A character drawn on it later gets its average color as background. */
+    private drawPicture(cell: Layers, { x, y, picture }: PictureEntry): void {
+        const { width, height } = this.size, { lines } = cell, { pixels } = picture;
+        const start = (this.y - y) * height * picture.width + (this.x - x) * width;
+        const fills = cell.fills ??= new Array<number>(this.pixelCount).fill(cell.background);
+        for (let i = 0; i < this.pixelCount; i++) {
+            const at = 4 * (start + Math.floor(i / width) * picture.width + i % width);
+            const transparency = 1 - pixels[at + 3] / 255;
+            if (lines)
+                fills[i] = this.blend(fills[i], lines[i]);
+            if (transparency < 1) {
+                const behind = fills[i] === DefaultColor ? this.terminalBackground : fills[i];
+                fills[i] = packColor(pixels[at] + (behind >> 16 & 255) * transparency,
+                                     pixels[at + 1] + (behind >> 8 & 255) * transparency,
+                                     pixels[at + 2] + (behind & 255) * transparency);
+            }
+        }
+        cell.behindPicture = cell.background;
+        cell.background = averageColors(fills, this.terminalBackground);
+        cell.lines = cell.character = undefined;
+        cell.isFaint = false;
+    }
+
     private drawBackdrop(cell: Layers, color: number): void {
         const opacity = getOpacity(color), rgb = color & 0xffffff;
         const darken = (old: number) => old === DefaultColor ? old : mixColors(old, rgb, opacity);
@@ -196,10 +229,11 @@ export class CellCombiner {
         const mixPixels = (a: number[] | undefined, b: number[] | undefined, mixPixel: (i: number) => number) =>
             a || b ? Array.from({ length: this.pixelCount }, (_, i) => mixPixel(i)) : undefined;
         // Lines and characters of the group fade in from the background, and those behind it fade
-        // out, except a character that lines of the group replace
+        // out, except a character that lines or a picture of the group replace
+        const isReplaced = hasLines(after) || hasPicture(entries);
         const resolve = (color: number) => color === DefaultColor ? this.terminalBackground : color;
         const start = isNew ? { ...top, color: resolve(before.background), underlineColor: resolve(before.background) }
-            : top || !hasLines(after) ? before.character : undefined;
+            : top || !isReplaced ? before.character : undefined;
         return {
             ...after,
             background: mixBackgrounds(before.background, after.background),
@@ -324,4 +358,8 @@ function isInRoundedRect(x: number, y: number, rect: Rect, radii: readonly numbe
     return left >= 0 && top >= 0 && right > 0 && bottom > 0 && isInCorner(radii[0], left, top)
         && isInCorner(radii[1], right, top) && isInCorner(radii[2], right, bottom)
         && isInCorner(radii[3], left, bottom);
+}
+
+function hasPicture(entries: readonly Entry[]): boolean {
+    return entries.some(entry => entry.kind === 'picture' || (entry.kind === 'group' && hasPicture(entry.entries)));
 }

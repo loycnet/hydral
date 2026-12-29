@@ -4,7 +4,7 @@ import { pickTextStyle } from './text.js';
 
 /** Updates what depends on a node's style, after it changed: its text, and the bare text in it. */
 export function refreshStyle(node: HostNode): void {
-    markTextDirtyIfText(node);
+    markContentDirty(node);
     for (const child of node.children)
         styleIfBareText(child);
 }
@@ -17,8 +17,9 @@ export function styleIfBareText(node: HostNode): void {
     }
 }
 
-/** Marks the paragraph that a node is part of, if any, stale: a text's, or that of a box in text. */
-export function markTextDirtyIfText(node: HostNode): void {
+/** Marks what a node is part of stale: the paragraph of a text or of a box in text, or a drawing. */
+export function markContentDirty(node: HostNode): void {
+    node.getDrawing()?.invalidate();
     const text = node.type === 'box' ? node.parent : node;
     if (text?.type === 'text' || text?.type === 'raw')
         markTextDirty(text);
