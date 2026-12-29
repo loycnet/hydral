@@ -135,6 +135,13 @@ for (let code = 1; code < 256; code++)
 export const masks = Int32Array.from(charactersByMask.keys());
 /** The character of each of `masks`. */
 export const maskCharacters = [...charactersByMask.values()];
+/** The number of pixels that each of `masks` paints. */
+const maskSizes = Array.from(masks, mask => {
+    let size = 0;
+    for (let i = 0; i < 32; i++)
+        size += mask >>> i & 1;
+    return size;
+});
 
 function addMasks(ch: string, versions: readonly number[]): void {
     for (const mask of versions) {
@@ -168,10 +175,18 @@ export interface PickedCharacter {
  *  have the color `background`, that is the cell's background color, and the character shows the rest. */
 export function pickCharacter(pixels: readonly number[], background: number, terminalBackground: number)
     : PickedCharacter {
-    const index = findMask(pixels, background, terminalBackground), ch = maskCharacters[index];
+    return colorCharacter(findMask(pixels, background, terminalBackground), pixels, background, terminalBackground);
+}
+
+/** Gives the character of a mask the average colors of the pixels that it paints and of the others. But if
+ *  one of the others (or more than half of them, if `averagesMore`) is `background`, that is the cell's. */
+function colorCharacter(index: number, pixels: readonly number[], background: number, terminalBackground: number,
+                        averagesMore = false): PickedCharacter {
+    const ch = maskCharacters[index];
     const isPainted = (pixel: number) => (masks[index] & getBit(pixel)) !== 0;
     const painted = pixels.filter((_, i) => isPainted(i)), rest = pixels.filter((_, i) => !isPainted(i));
-    const bg = rest.includes(background) ? background : averageColors(rest, terminalBackground);
+    const backgroundCount = rest.filter(color => color === background).length;
+    const bg = backgroundCount * 2 > (averagesMore ? rest.length : 0) ? background : averageColors(rest, terminalBackground);
     let fg = averageColors(painted, terminalBackground);
     if (lightLines.has(ch)) {
         const behind = getChannels(bg === DefaultColor ? terminalBackground : bg);
@@ -180,6 +195,43 @@ export function pickCharacter(pixels: readonly number[], background: number, ter
     }
     return { ch, fg, bg };
 }
+
+/** Picks a character and its two colors for the pixels of a cell with a picture. Such a cell often has
+ *  three colors or more, such as an outline between two areas. `findMask` sees only brightness, so there
+ *  it may split an area of medium brightness anywhere. So if another mask divides the pixels into two
+ *  parts of much more even color, this picks that one. */
+export function pickPictureCharacter(pixels: readonly number[], background: number, terminalBackground: number)
+    : PickedCharacter {
+    const channels = pixels.map(color => getChannels(color === DefaultColor ? terminalBackground : color));
+    const totals = channelSums.map((sums, c) => {
+        fillByteSums(sums, i => channels[i][c]);
+        return channels.reduce((sum, channel) => sum + channel[c], 0);
+    });
+    const squares = channels.reduce((sum, [r, g, b]) => sum + r * r + g * g + b * b, 0);
+    const first = findMask(pixels, background, terminalBackground);
+    let index = first, limit = getError(first) / MinGain;
+    for (let i = 0; i < masks.length; i++) {
+        const error = getError(i);
+        if (error < limit - 0.01) {
+            index = i;
+            limit = error;
+        }
+    }
+    return colorCharacter(index, pixels, background, terminalBackground, index !== first);
+
+    /** Gets the sum of the squared distances from the pixels to the average color of their part. */
+    function getError(i: number): number {
+        // (This runs for every mask, so it has no inner loop)
+        const mask = masks[i], size = maskSizes[i];
+        const r = sumBits(redSums, mask), g = sumBits(greenSums, mask), b = sumBits(blueSums, mask);
+        const r2 = totals[0] - r, g2 = totals[1] - g, b2 = totals[2] - b;
+        return squares - (r * r + g * g + b * b) / size - (r2 * r2 + g2 * g2 + b2 * b2) / (pixels.length - size);
+    }
+}
+
+/** How many times smaller another mask's error must be to replace the one that `findMask` found. */
+const MinGain = 1.25;
+const channelSums = [0, 1, 2].map(() => new Float64Array(4 * 256)), [redSums, greenSums, blueSums] = channelSums;
 
 /** The mask that `findMask` found for each pattern of two colors. */
 const masksByPattern = new Map<number, number>();

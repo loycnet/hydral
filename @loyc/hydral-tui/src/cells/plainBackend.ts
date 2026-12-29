@@ -1,5 +1,5 @@
 import { Attr, CellBuffer, type Cell } from './buffer.js';
-import { MaskSize, pickCharacter, type PickedCharacter } from './characters.js';
+import { MaskSize, pickCharacter, pickPictureCharacter, type PickedCharacter } from './characters.js';
 import { CellCombiner } from './combine.js';
 import { CellWidth, type Backend, type CharacterEntry, type Entry, type Picture } from './displayList.js';
 
@@ -62,9 +62,9 @@ interface Pick {
 /** The last pick for each cell of each picture, by y * width + x in cells. */
 const picks = new WeakMap<Picture, Pick[]>();
 
-/** Does `pickCharacter` for the cell at (x, y), but if it has a picture, only if its pixels or colors
+/** Picks a character for the cell at (x, y), but if it has a picture, only if its pixels or colors
  *  changed since the last frame. Most of a picture's cells have more than two colors, for which
- *  `pickCharacter` has no cache of its own, so this makes frames several times faster. */
+ *  characters.ts has no cache, so this makes frames several times faster. */
 function pickCharacterOnce(entries: readonly Entry[], x: number, y: number, pixels: readonly number[],
                            background: number, terminalBackground: number): PickedCharacter {
     const entry = entries.find(e => e.kind === 'picture');
@@ -77,7 +77,7 @@ function pickCharacterOnce(entries: readonly Entry[], x: number, y: number, pixe
     if (old?.background === background && old.terminalBackground === terminalBackground
         && old.pixels.every((color, j) => color === pixels[j]))
         return old.character;
-    const character = pickCharacter(pixels, background, terminalBackground);
+    const character = pickPictureCharacter(pixels, background, terminalBackground);
     picksOfPicture[i] = { pixels, background, terminalBackground, character };
     return character;
 }

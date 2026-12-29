@@ -513,6 +513,11 @@ the whole drawing at the backend's pixels per cell. The combiner reads the cell'
 drawing has antialiased edges, most of its cells have more than two colors, so `plainBackend` remembers
 the character it picked for each cell of a picture while its pixels stay the same. See D11.
 
+`findMask` compares brightness only, so where three areas meet in a cell (an outline between a tank's
+water and the page), it split the one of medium brightness at random, e.g. as `╚`. So for pictures,
+`pickPictureCharacter` takes the mask that divides the pixels into the two most even colors instead, if
+that is clearly better.
+
 **Not built yet:** an `m.Image` as a picture, and **`simpleKitty`**, a backend that draws cells without a picture as the
 plain backend does, and their background colors hide any image under them. A cell with a picture
 keeps its character but gets the default background, through which one image of the whole screen

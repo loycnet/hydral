@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import { DefaultColor, getChannels } from '../ansi/colors.js';
 import { Attr, type Rect } from './buffer.js';
+import { pickPictureCharacter } from './characters.js';
 import { CellCombiner } from './combine.js';
 import { DisplayList, type BorderEntry, type CharacterStyle, type Entry, type Stroke } from './displayList.js';
 import { diffFrames } from './diff.js';
@@ -169,6 +170,16 @@ describe('pictures', () => {
         const faint = [0x40, 0, 0, 0x40];
         const cell = drawCells([fill(Blue), picture([none, red, faint, none])], 1).cells[0];
         expect([cell.ch, cell.bg]).toEqual(['│', Blue]);
+    });
+
+    test('Bug_2026_12_SvgCorners: an area of medium brightness is not split', () => {
+        // The bottom of a tank: blue water, with a light outline below it that slopes a little
+        const water = 0x2fafea, outline = 0xc9d1d9, dark = 0x676b6f, middle = 0x95a0a9;
+        const rows = [...Array<number[]>(6).fill([water, water, water, water]), [outline, outline, middle, water],
+                      [dark, middle, outline, outline]];
+        const { ch, fg, bg } = pickPictureCharacter(rows.flat(), DefaultColor, 0);
+        expect(ch).toBe('▂');
+        expect([fg, bg].map(color => color === water)).toEqual([false, true]);
     });
 
     test('a picture on another background gets new colors', () => {
