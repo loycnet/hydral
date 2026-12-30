@@ -4,11 +4,13 @@ import { parseColor } from '../css/values.js';
 // Services of the operating system or browser that work on every platform without a head's help.
 // For the clipboard, which differs by platform, see `useClipboard` of `@loyc/hydral/react`.
 
-/** The browser globals used here, which other platforms lack. */
-const globals: {
+/** The browser globals used here, which other platforms lack. This is a type assertion because a
+ *  declared type fails where no types define `navigator` or `CSS`, as in demo/native: "error TS2559:
+ *  Type 'typeof globalThis' has no properties in common with type '{ navigator?: ..." */
+const globals = globalThis as {
     navigator?: { userAgent?: string };
     CSS?: { supports?(property: string, value: string): boolean };
-} = globalThis;
+};
 
 /** True in a browser on macOS or iOS, where ⌘ plays the role that Ctrl plays elsewhere (the OS
  *  treats Ctrl+click as a right-click, so Ctrl can't be used as a mouse modifier there). It is
